@@ -267,7 +267,7 @@ export class Hud {
     if (this.notices) this.notices.sync(match);
     if (this.help) this.help.sync(match, alpha);          // 알림 뒤에: 이번 프레임에 뜬 글자까지 세어 둘을 넘기지 않는다
     this.radarAcc += frame && frame.rawDt !== undefined ? frame.rawDt : 1 / 60;
-    if (this.radarAcc >= 1 / 21) { this.radarAcc = 0; this._radar(match); }
+    if (this.radarAcc >= 1 / 34) { this.radarAcc = 0; this._radar(match); }      // 초에 서른 번 (60 으로 그리면 두 장에 한 번, 30 이면 장마다)
   }
 
   update(dt, frame) {
@@ -811,7 +811,7 @@ export class Hud {
     g.globalCompositeOperation = 'copy';                     // 바탕 그림이 지난 그림을 통째로 갈아 끼운다
     g.drawImage(this.radarBase || (this.radarBase = radarLines(W, H)), 0, 0);
     g.globalCompositeOperation = 'source-over';
-    const put = (n, x, z) => g.drawImage(S, n * DOT, 0, DOT, DOT, Math.round(8 + (x + HL) * kx) - DOT / 2, Math.round(8 + (z + HW) * kz) - DOT / 2, DOT, DOT);
+    const put = (n, x, z) => g.drawImage(S, n * DOT, 0, DOT, DOT, 8 + (x + HL) * kx - DOT / 2, 8 + (z + HW) * kz - DOT / 2, DOT, DOT);      // 반올림하지 않는다: 느린 점도 매끄럽게 흐른다
     let own = null;
     for (let i = 0; i < m.players.length; i++) {
       const p = m.players[i];

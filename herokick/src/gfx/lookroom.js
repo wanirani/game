@@ -7,6 +7,7 @@
 // 방은 앱에 하나다. 걸음을 넘기면 캔버스만 새것이고 몸은 그대로 쓴다. 닫히고 잠깐 뒤에 몸과 렌더 타깃을 치운다 — 경기에 들고 가지 않는다.
 
 import * as THREE from './three.js';
+import { breathe } from '../core/slice.js';
 import '../data/playerdef.js';
 import { BALANCE } from '../data/index.js';
 import { getClub } from '../data/career/leagues.js';
@@ -39,6 +40,7 @@ const BEATS = Object.freeze({
   first: [['jog', 36], ['wait', 14], ['kick', 20], ['stand', 36]],
   drib: [['run', 120], ['feint', 34], ['stop', 72]],
 });
+const NONE = Object.freeze([]);
 const KICKS = ['firm', 'curl', 'knuckle', 'first'], T = 1 / 60, R = BALANCE.ball.radius, HALF = BALANCE.field.halfLength;
 
 /**
@@ -166,7 +168,7 @@ function createRoom(ctx) {
   const cur = { y: 0, h: 0, x: 0, yaw: 0, tall: 1 }, goal = { ...cur };
   // 미리 보기 (play): spin = 달려간 만큼 되돌리고 손가락으로 돌린 각을 거는 손잡이
   const spin = new THREE.Group();
-  let show = null, on = null, live = false, ball = null, ballP = null, ballN = 0, acc = 0, drew = 0, reading = false, plain = false, slow = 0, cost = 0, seen = 0;      // on = 부탁받은 것 { shelf, id, kick, onKick }, live = 움직이는 중
+  let show = null, on = null, live = false, ball = null, ballP = null, ballN = 0, acc = 0, drew = 0, reading = false, plain = false, slow = 0, cost = 0, seen = 0, first = false;      // on = 부탁받은 것 { shelf, id, kick, onKick }, live = 움직이는 중
   scene.add(spin);
 
   const renderer = () => { const r = ctx.stage && ctx.stage.renderer; return r && !r.getContext().isContextLost() ? r : null; };
@@ -291,6 +293,7 @@ function createRoom(ctx) {
       acc = Math.max(0, acc - n); drew = now;
       spin.position.set(0, 0, 0); spin.rotation.set(0, 0, 0); spin.updateMatrix(); spin.matrixWorld.identity();      // 동작 층은 세계 자리로 셈한다 (발 붙들기): 손잡이를 놓고 셈한 뒤 place() 가 다시 건다
       show.run(n, ball);
+      if (first) { first = false; raf = requestAnimationFrame(tick); return; }      // 첫 셈은 걸음의 클립을 묶느라 길다: 그리기는 다음 그림에
       draw();
       cost = cost * 0.85 + (performance.now() - t0) * 0.15;
       if (++seen > 24 && cost > PLAY.slowMs && slow < 2) { slow += 1; seen = 0; cost = 0; }
@@ -307,15 +310,29 @@ function createRoom(ctx) {
     for (const [k, x, y, z] of POSE) { const b = a.bones.get(k); if (b) b.rotation.set(x, y, z); }
   }
 
-  /** 렌더 타깃에 맞춰 셰이더를 미리 짠다 (물건을 고른 순간에 새로 만들지 않게) */
-  function compile(o) {
-    const r = renderer();
-    if (!r || !r.compileAsync || !face || !size(face.el)) return null;
-    const was = r.getRenderTarget(), up = o.parent, vis = o.visible;
-    o.visible = true; scene.add(o); r.setRenderTarget(rt);
-    const done = r.compileAsync(scene, cam);
-    r.setRenderTarget(was); o.visible = vis; if (up) up.add(o); else scene.remove(o);
-    return Promise.race([done, new Promise((k) => setTimeout(k, 1500))]).catch(() => {});
+  /**
+   * 렌더 타깃에 맞춰 셰이더를 미리 짜고, 다 짜진 것의 이름표를 읽고, 그림을 칩에 올린다 (gfx/warmup.js 와 같은 차례). 한 번에 하면 화면을 여는 그 순간에
+   * 한 덩이로 걸린다: 물체 하나, 셰이더 하나, 그림 하나마다 자리를 내준다. o 는 아직 어디에도 걸지 않은 것이라 그사이 다른 그림에 끼지 않는다
+   */
+  async function compile(o) {
+    let r = renderer();
+    if (!r || !r.compile || !face || !size(face.el)) return;
+    const was = r.info.programs ? r.info.programs.length : 0, L = [], pics = new Set(), until = performance.now() + 1500;
+    o.traverse((x) => { if (x.isMesh && x.material) L.push(x); });
+    for (const x of L) {
+      if (!(r = renderer()) || !rt) return;
+      const to = r.getRenderTarget(), kids = x.children;
+      x.children = NONE;                                              // 이 물체만: three 는 그 아래까지 한꺼번에 짠다
+      r.setRenderTarget(rt);
+      try { r.compile(x, cam, scene); } finally { x.children = kids; r.setRenderTarget(to); }
+      for (const m of [].concat(x.material)) for (const k in m) if (m[k] && m[k].isTexture && !m[k].isRenderTargetTexture && m[k].image) pics.add(m[k]);
+      await breathe();
+    }
+    for (const p of (r.info.programs || []).slice(was)) {
+      try { while (!p.isReady() && performance.now() < until) await new Promise((k) => { setTimeout(k, 8); }); p.getUniforms(); p.getAttributes(); } catch { /* 처음 그릴 때 읽는다 */ }
+      await breathe();
+    }
+    for (const t of pics) { if (!(r = renderer())) return; try { r.initTexture(t); } catch { /* 처음 그릴 때 올린다 */ } await breathe(); }
   }
 
   /** 미리 보기의 공: 방에 하나. 방을 치울 때 함께 치운다 */
@@ -335,14 +352,22 @@ function createRoom(ctx) {
     await C.ensureLib();
     if (w.shelf === 'cele') await C.loadParty(); else await loadBall();
     if (on !== w || !actor || !face) return;
-    const a = actor;
+    const a = actor, late = async () => { await breathe(); return on !== w || actor !== a || !face; };      // 준비를 토막으로 나눈다. 그사이 다른 것을 골랐으면 그쪽이 다시 시작한다
+    if (await late()) return;
     if (a.animator.src !== C.src) { a.animator.dispose(); a.animator = new a.animator.constructor(a, C.src, { warn: (m) => C.warn(m), special: C._special }); }
     C._motion(a);
     a.ballView = ball;
-    for (const n of w.shelf === 'cele' ? styleClips({ cele: [w.id] }) : []) if (C.src.has(n) || n.startsWith('proc:')) a.animator._action(C.src.pick(n), 0);
+    if (await late()) return;
+    for (const n of w.shelf === 'cele' ? styleClips({ cele: [w.id] }) : []) if (C.src.has(n) || n.startsWith('proc:')) { a.animator._action(C.src.pick(n), 0); if (await late()) return; }
+    if (!show || show.actor !== a) {                                   // 새 몸의 첫 셈이 걸음의 클립을 한 그림에 몰아서 재지 않게 (Motion.warm). 재는 동안 뼈가 움직이므로 토막마다 서 있는 자세로 돌려놓는다
+      a.root.scale.setScalar(cur.tall);
+      const mo = a.animator.mo;
+      for (const job of mo && mo.warm ? mo.warm() : []) { void job; stand(a); if (await late()) return; }
+      stand(a);
+    }
     show = show || createShow(C);
     show.pick(a, w.shelf, w.id, w.kick, w.onKick);
-    if (!live) { live = true; acc = 0; drew = 0; }
+    if (!live) { live = true; first = true; acc = 0; drew = 0; }
     wake();
   }
 
@@ -363,13 +388,14 @@ function createRoom(ctx) {
         if (!r || !ctx.chars) break;
         const built = await genericModel(w.def, { assets: ctx.assets, colors: w.colors, slotRole: w.role, warn });
         if (!built) break;
-        const next = ctx.chars._makeActor(built, w.def, w.colors, -1), first = !actor;
+        await breathe();
+        const next = ctx.chars._makeActor(built, w.def, w.colors, -1);
         stand(next);
         next.uniforms.uRim.value = 0.22; next.uniforms.uRimColor.value.set(0.82, 0.9, 1);
         if (next.outline) next.outline.visible = false;
         if (next.blob) next.blob.visible = false;
         next.root.position.set(0, 0, 0);
-        if (first) await compile(next.root);     // 처음 한 번: 셰이더가 다 될 때까지 다른 일을 막지 않는다
+        if (!actor) { await breathe(); await compile(next.root); }     // 처음 한 번: 셰이더가 다 될 때까지 다른 일을 막지 않는다
         drop();
         actor = next; have = w.key;
         spin.add(actor.root);

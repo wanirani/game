@@ -5,6 +5,7 @@
 //   const mix = new PoseMixer(animator.mixer);  mix.update(acts)   acts = 이번 그림에 무게를 받은 action 들
 // 클립의 값은 줄(뼈)마다가 아니라 자세(시각)마다 이어 담아 둔다: 한 자세가 400 바이트로 붙어 있어, 그림마다 뼈 스물넷의 배열을 따로 찾아 읽던 것이 두 군데를 읽는 일이 된다.
 // 값이 지난 그림과 같아도 언제나 쓴다: 믹서 뒤의 덧입힘이 같은 뼈에 프레임마다 쌓이지 않게.
+// 줄에는 예 · 아니오도 있다 (손에 드는 찻잔 · 사진기의 visible: procparty.js 의 dress). three 와 같이 사이를 섞지 않고 앞 열쇠의 값을 쓰며, 무게가 절반을 넘을 때만 켠다.
 // 이 뼈들의 bone.rotation 은 따라오지 않는다 (읽는 곳은 rotation.setFromQuaternion 을 먼저 부른다: portrait.js).
 
 const mute = () => {};
@@ -55,8 +56,8 @@ function pack(clip) {
 export class PoseMixer {
   constructor(mixer) {
     this.mixer = mixer;
-    this.slots = [];                                      // { pm, v, quat, size } — 움직이는 값 하나 (뼈의 회전 · 골반의 자리 …)
-    this.val = new Float64Array(0); this.cum = new Float64Array(0); this.quat = new Uint8Array(0);
+    this.slots = [];                                      // { pm, v, node, prop, kind, size } — 움직이는 값 하나 (뼈의 회전 · 골반의 자리 · 찻잔이 보이는가 …)
+    this.val = new Float64Array(0); this.cum = new Float64Array(0); this.kind = new Uint8Array(0);           // kind: 0 수 셋 · 1 사원수 · 2 예 · 아니오
     this.known = 0;                                       // 믹서가 지금 쓰는 값의 수 (클립이 늘면 다시 본다)
     this.list = [];
   }
@@ -65,15 +66,16 @@ export class PoseMixer {
   _slot(pm) {
     if (pm.hkSlot !== undefined) return pm.hkSlot;
     const b = pm.binding; b.getValue(V, 0);               // 이름을 뼈에 잇는다 (three 는 처음 쓸 때 잇는다)
-    const node = b.targetObject || b.node, prop = b.parsedPath.propertyName, i = pm.hkSlot = this.slots.length;
-    if (node && prop === 'quaternion') node.quaternion._onChange(mute);
+    const node = b.targetObject || b.node, prop = b.parsedPath.propertyName, own = node ? node[prop] : null, kind = prop === 'quaternion' ? 1 : typeof own === 'boolean' ? 2 : 0, i = pm.hkSlot = this.slots.length;
+    if (kind === 0 && node && !(own && 'x' in own)) console.warn('[hk:chars] PoseMixer: 쓸 줄 모르는 값', node.name, prop);
+    if (node && kind === 1) node.quaternion._onChange(mute);
     else if (node) { node.hkLoose = true; if (node.hkRig) node.hkRig.loose[node.hkAt] = 1; }      // 자리 · 크기가 움직이는 뼈 (rigfast.js 는 나머지 뼈의 것을 외워 둔다)
-    this.slots.push({ pm, v: (node && node[prop]) || {}, quat: prop === 'quaternion', size: pm.valueSize });
+    this.slots.push({ pm, v: kind !== 2 && own ? own : {}, node, prop, kind, size: pm.valueSize });
     if (this.cum.length <= i) {
-      const val = new Float64Array((i + 32) * 4), cum = new Float64Array(i + 32), quat = new Uint8Array(i + 32);
-      val.set(this.val); cum.set(this.cum); quat.set(this.quat); this.val = val; this.cum = cum; this.quat = quat;
+      const val = new Float64Array((i + 32) * 4), cum = new Float64Array(i + 32), kinds = new Uint8Array(i + 32);
+      val.set(this.val); cum.set(this.cum); kinds.set(this.kind); this.val = val; this.cum = cum; this.kind = kinds;
     }
-    this.quat[i] = prop === 'quaternion' ? 1 : 0;
+    this.kind[i] = kind;
     return i;
   }
 
@@ -104,16 +106,17 @@ export class PoseMixer {
       if (w < 1) {                                        // 모자란 무게는 처음 자세가 채운다
         const B = s.pm.buffer, n = s.size, b = n * 3;
         if (!(w > 0)) for (let k = 0; k < n; k++) val[o + k] = B[b + k];
-        else if (s.quat) slerp(val, o, val, o, B, b, 1 - w);
+        else if (s.kind === 1) slerp(val, o, val, o, B, b, 1 - w);
         else for (let k = 0; k < n; k++) val[o + k] = val[o + k] * w + B[b + k] * (1 - w);
       }
-      if (s.quat) { v._x = val[o]; v._y = val[o + 1]; v._z = val[o + 2]; v._w = val[o + 3]; }
+      if (s.kind === 1) { v._x = val[o]; v._y = val[o + 1]; v._z = val[o + 2]; v._w = val[o + 3]; }
+      else if (s.kind === 2) s.node[s.prop] = val[o] > 0.5;
       else { v.x = val[o]; v.y = val[o + 1]; v.z = val[o + 2]; }
     }
   }
 
   _sample(P, t, w) {
-    const g = P.g, T = g.times, n = T.length, S = P.slot, F = P.off, D = g.data, val = this.val, cum = this.cum, Q = this.quat;
+    const g = P.g, T = g.times, n = T.length, S = P.slot, F = P.off, D = g.data, val = this.val, cum = this.cum, Q = this.kind;
     // 자리: T[i-1] <= t < T[i]. 앞뒤 끝이면 그 끝의 값
     let i = P.at, k = 0;
     if (n === 1 || t < T[0]) i = 0;
@@ -127,6 +130,11 @@ export class PoseMixer {
     const a0 = (i === 0 ? 0 : i - 1) * g.step, a1 = i === 0 || i === n ? a0 : a0 + g.step;
     for (let q = 0; q < S.length; q++) {
       const s = S[q], o = s * 4, c = cum[s], a = a0 + F[q], b = a1 + F[q], quat = Q[s] === 1, first = c === 0, to = first ? val : V, d = first ? o : 0;
+      if (Q[s] === 2) {                                   // 예 · 아니오: 앞 열쇠의 값, 섞는 몫이 절반을 넘으면 새 것
+        cum[s] = c + w;
+        if (first || w / (c + w) >= 0.5) val[o] = D[a];
+        continue;
+      }
       if (quat) slerp(to, d, D, a, D, b, k);
       else { to[d] = D[a] * (1 - k) + D[b] * k; to[d + 1] = D[a + 1] * (1 - k) + D[b + 1] * k; to[d + 2] = D[a + 2] * (1 - k) + D[b + 2] * k; }
       cum[s] = c + w;

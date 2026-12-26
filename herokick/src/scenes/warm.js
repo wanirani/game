@@ -23,10 +23,10 @@ const common = (ctx) => [
 const career = (ctx, tier) => [
   () => ctx.assets.buffer('chars/generic.glb'), () => import('../gfx/stage/venue.js'), () => import('../ui/misline.js'),
   ...(tier <= 1 ? [() => ctx.assets.buffer(pack('town')), () => ctx.assets.buffer(pack('calls'))] : [() => ctx.assets.buffer(pack('calls')), () => ctx.assets.buffer(pack('support'))]),
-  () => ctx.assets.image('tex/crowd/fans.webp'),
+  () => ctx.assets.buffer('tex/crowd/fans.webp').then(() => ctx.assets.stow('tex/crowd/fans.webp')),
 ];
 
-const hero = (ctx) => [() => ctx.assets.buffer(pack('sfx_special')), () => ctx.assets.buffer(pack('crowd_l')), () => ctx.assets.buffer(pack('support')), () => ctx.assets.image('tex/crowd/fans.webp')];
+const hero = (ctx) => [() => ctx.assets.buffer(pack('sfx_special')), () => ctx.assets.buffer(pack('crowd_l')), () => ctx.assets.buffer(pack('support')), () => ctx.assets.buffer('tex/crowd/fans.webp').then(() => ctx.assets.stow('tex/crowd/fans.webp'))];
 
 /** 다 받으면 끝나는 약속. 몇 번을 불러도 같은 두 줄로만 받는다 */
 export function warmMatch(ctx, { tier = null } = {}) {

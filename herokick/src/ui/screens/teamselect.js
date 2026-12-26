@@ -132,7 +132,6 @@ export default function teamselect(ui, params = {}) {
         else if (info.kind === 'dream') dreamMark(crest(ui.ctx, x.mark, null), face);
         else el('b', 'k2-cut', x.mark, '?');
         x.name.textContent = name; x.more.textContent = more; x.tag.textContent = tag;
-        layId(i);
       };
       /** 팀 이름은 문장과 능력치 사이에 든다 (직접 지은 드림팀의 이름은 열 글자까지) */
       const layId = (i) => { const a = ids[i].name.parentNode.getBoundingClientRect(), b = tb.getBoundingClientRect(); fitText(ids[i].name, (i ? a.right - b.right : b.left - a.left) - 14 * kit.U, 16); };
@@ -159,7 +158,6 @@ export default function teamselect(ui, params = {}) {
         const all = lineupOf(data, info).map((x) => ({ ...x, id: x.hero.id }));
         const cap = all.find((x) => x.captain);
         labels[i] = { mates: all.filter((x) => !x.captain).map((x) => label(i, x.id, x.role, false)), cap: cap ? label(i, cap.id, cap.role, true) : null };
-        layNames(i);
       };
       /** 이름을 놓는다: 칸은 이름의 너비만큼, 남는 자리는 고르게. 모자라면 글자를 13px 까지 줄이고, 그래도 모자라면 둘씩 두 줄로 엇갈린다 */
       const layNames = (i) => {
@@ -218,6 +216,7 @@ export default function teamselect(ui, params = {}) {
           numbers(1, b, a);
           kit.tint((!face.wash && idOf(info)) || face.pair[0]);
         }
+        layId(side); layNames(side);                  // 다 적은 뒤에 한꺼번에 잰다: 적고 재기를 번갈아 하면 그때마다 화면 전체의 배치를 다시 계산한다
         if (!quiet) { clash.hit(); warm(k + 1); warm(k - 1); }
       };
 
@@ -237,7 +236,7 @@ export default function teamselect(ui, params = {}) {
       if (side === 1) {
         clash.side(0, whoOf(mine, mineFace), true);
         fillId(0, mine, mineFace, t(params.watch ? 'team.home' : 'team.you'));
-        fillNames(0, mine);
+        fillNames(0, mine);                           // 자리는 pick 뒤의 lay 가 놓는다
       } else {
         ids[1].name.textContent = t(params.watch ? 'team.next.awayWatch' : 'team.next.away');
         ids[1].tag.textContent = t(params.title ? 'team.next.cup' : 'team.next.later');

@@ -34,6 +34,9 @@ const SLOT = 60;               // 손으로 만지는 기기의 처음 박자는
 const MISS_BAD = 0.34, MISS_SOME = 0.12, MISS_NONE = 0.03;      // 늦은 그림의 몫
 const ROOM = 0.62;             // 빠른 박자에서 일한 ms 가 한 박자의 이만큼 안이어야 다시 올려 본다 (나머지는 브라우저와 그림 칩의 몫)
 const UP_WINS = 8;             // 넉넉한 묶음이 이만큼 이어지면 (12초)
+const HELD_WINS = 8;           // 빠른 박자를 이만큼(12초) 지켜 냈으면 그 박자는 이 기기의 것이다: 필살기 하나에 내려왔어도 다시 올려 본다
+const ROOM_HELD = 0.85;        // 지켜 낸 적이 있는 박자는 이만큼만 비어도 된다 (느린 박자의 그림에는 틱이 하나 더 들어 있다)
+const UPS_MAX = 3;             // 그렇게 다시 올리는 것은 한 경기에 이만큼까지. 올릴 때마다 두 배로 기다린다
 const FORCE_MS = 1500;         // 내리기는 조용한 때를 이만큼만 기다린다
 const TRY_MS = 30000;          // 올린 뒤 이 안에 다시 내렸으면 이 경기에서는 더 올리지 않는다
 
@@ -76,7 +79,7 @@ export function createPace({ touch = false, from = 0, fromWork = 0, screen = 0 }
   const s = {
     v: screen || screenMs || 1000 / 60, known: !!(screen || screenMs), gn: 0, last: 0, alike: 0, cand: 0, tries: 0, half: 0,
     every: 1, low: 1, high: 1, cap: 0, lock: 0, start: from,
-    n: 0, miss: 0, ms: 0, wn: 0, bad: 0, good: 0, want: 0, wantAt: 0, upAt: -1e9, stuck: false, dropWork: fromWork, changes: 0, drawn: 0, wins: 0, clean: 0,
+    n: 0, miss: 0, ms: 0, wn: 0, bad: 0, good: 0, want: 0, wantAt: 0, upAt: -1e9, stuck: false, fine: 0, held: 0, ups: 0, dropWork: fromWork, changes: 0, drawn: 0, wins: 0, clean: 0,
   };
 
   /** 이 화면에서 고를 수 있는 박자의 끝 둘 (몇 번마다 한 번) */
@@ -120,6 +123,9 @@ export function createPace({ touch = false, from = 0, fromWork = 0, screen = 0 }
   }
   function take(v) { s.v = v; s.known = true; s.alike = 0; s.gn = 0; screenMs = v; return true; }
 
+  /** 이 경기에서 지켜 낸 적이 있는 더 빠른 박자로 다시 올려 볼 수 있나 */
+  function again() { return s.held > 0 && s.held < s.every && !s.stuck && s.ups < UPS_MAX; }
+
   first();
   return {
     get every() { return s.lock || s.every; },
@@ -129,8 +135,8 @@ export function createPace({ touch = false, from = 0, fromWork = 0, screen = 0 }
     get changes() { return s.changes; },
     get slowest() { return s.every >= s.high; },
     get pending() { return s.want !== 0; },
-    /** 다음 경기에 넘길 것: 머문 박자 · 내려올 때 한 장에 일한 ms · 늦은 그림이 거의 없던 경기였나 */
-    get memory() { return { fps: s.every > s.low ? Math.round(1000 / (s.v * s.every)) : 0, work: s.every > s.low ? Math.round(s.dropWork * 10) / 10 : 0, clean: s.wins >= 8 && s.clean >= s.wins * 0.8 }; },
+    /** 다음 경기에 넘길 것: 머문 박자 · 내려올 때 한 장에 일한 ms (빠른 박자를 지켜 낸 적이 있고 다시 해 볼 틈이 없었으면 0: 다음 경기가 해 본다) · 늦은 그림이 거의 없던 경기였나 */
+    get memory() { return { fps: s.every > s.low ? Math.round(1000 / (s.v * s.every)) : 0, work: s.every > s.low && !again() ? Math.round(s.dropWork * 10) / 10 : 0, clean: s.wins >= 8 && s.clean >= s.wins * 0.8 }; },
     lock(n) { s.lock = Math.max(0, n | 0); clear(); },
     cap(fps) { const free = s.cap && !fps, was = s.every; s.cap = fps || 0; range(); s.every = free ? s.low : Math.min(Math.max(s.every, s.low), s.high); if (was !== s.every) clear(); },
     /** 쉬었다 이어 간다: 묶음을 새로 */
@@ -164,11 +170,14 @@ export function createPace({ touch = false, from = 0, fromWork = 0, screen = 0 }
       s.n = 0; s.miss = 0; s.ms = 0; s.wn = 0;
       s.wins += 1; if (share <= MISS_NONE) s.clean += 1;
       s.bad = share > MISS_BAD ? s.bad + 2 : share > MISS_SOME ? s.bad + 1 : 0;
+      if (share <= MISS_SOME && ++s.fine >= HELD_WINS && !(s.held && s.held < s.every)) s.held = s.every;
       if (s.bad >= 3 && s.every < s.high) { s.want = s.every + 1; s.wantAt = 0; s.dropWork = w90; s.bad = 0; s.good = 0; return; }
-      // 다시 올리기: 늦은 그림이 없고, 빠른 박자에서도 넉넉하고, 내려올 때보다 분명히 가벼워졌을 때만 (그림 칩이 모자라 내려온 기기는 일한 ms 가 그대로라 올라가지 않는다)
-      const ok = s.every > s.low && !s.stuck && share <= MISS_NONE && w90 < ROOM * s.v * (s.every - 1) && (!s.dropWork || w90 < s.dropWork * 0.75);
-      s.good = ok ? s.good + 1 : 0;
-      if (s.good >= UP_WINS) { s.good = 0; s.want = s.every - 1; s.wantAt = 0; }
+      // 다시 올리기: 늦은 그림이 없고 빠른 박자에서도 넉넉할 때. 내려올 때보다 분명히 가벼워졌으면 한 단계, 이 경기에서 지켜 낸 박자가 있으면 그 박자로 곧장.
+      // 처음부터 버거웠던 기기(그림 칩이 모자라면 일한 ms 가 그대로다)는 올라가지 않는다. 필살기 하나에 내려온 기기는 올라간다: 남은 경기를 모두 30 으로 보내지 않는다
+      const calm = s.every > s.low && !s.stuck && share <= MISS_NONE;
+      const light = calm && (!s.dropWork || w90 < s.dropWork * 0.75) && w90 < ROOM * s.v * (s.every - 1), back = calm && again() && w90 < ROOM_HELD * s.v * s.held;
+      s.good = light || back ? s.good + 1 : 0;
+      if (s.good >= (light ? UP_WINS : UP_WINS << s.ups)) { s.good = 0; s.want = back ? s.held : s.every - 1; s.wantAt = 0; }
     },
     settle(now, quiet) {
       if (!s.want || s.lock) return false;
@@ -176,7 +185,8 @@ export function createPace({ touch = false, from = 0, fromWork = 0, screen = 0 }
       const down = s.want > s.every;
       if (!quiet && !(down && now - s.wantAt > FORCE_MS)) return false;
       if (down && now - s.upAt < TRY_MS) s.stuck = true;
-      if (!down) s.upAt = now;
+      if (!down) { s.upAt = now; s.ups += 1; }
+      s.fine = 0;
       s.every = Math.min(s.high, Math.max(s.low, s.want));
       s.want = 0; s.changes += 1;
       clear();

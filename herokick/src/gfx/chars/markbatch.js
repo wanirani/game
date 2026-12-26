@@ -47,10 +47,11 @@ export class ArcBatch {
 }
 
 const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
-/** 카메라를 보는 삼각표들 (폭 1 · 높이 1, 꼭짓점이 원점). 테두리(grow 만큼 넓힌 것) 위에 색. 깊이를 보지 않는다 */
+/** 카메라를 보는 삼각표들 (폭 1 · 높이 1, 꼭짓점이 원점). 테두리(grow 만큼 넓힌 것) 위에 색. 깊이를 보지 않는다. 먼 것부터, 테두리를 모두 그린 뒤에 색을 (두 주인공이 맞붙어 겹쳐도 색이 테두리에 덮이지 않는다) */
 export class ArrowBatch {
   constructor(max, grow) {
     this.max = max; this.n = 0; this.grow = grow;
+    this.items = Array.from({ length: max }, () => ({ x: 0.1, y: 0.1, z: 0.1, w: 0.1, h: 0.1, near: 0.1, back: null, face: null }));
     const g = this.geo = new THREE.BufferGeometry();
     this.pos = new THREE.BufferAttribute(new Float32Array(max * 18), 3).setUsage(THREE.DynamicDrawUsage);
     this.col = new THREE.BufferAttribute(new Float32Array(max * 24), 4).setUsage(THREE.DynamicDrawUsage);
@@ -63,19 +64,22 @@ export class ArrowBatch {
   begin(q) { this.n = 0; _x.set(1, 0, 0).applyQuaternion(q); _y.set(0, 1, 0).applyQuaternion(q); _z.set(0, 0, 1).applyQuaternion(q); }
   put(x, y, z, w, h, back, face) {
     if (this.n >= this.max) return;
-    const P = this.pos.array, C = this.col.array;
-    let o = this.n * 18, c = this.n * 24;
-    this.n += 1;
-    for (let k = 0; k < 2; k++) {
-      const g = k ? 0 : this.grow, lift = k ? 0.002 : 0, col = k ? face : back;
-      for (let i = 0; i < 3; i++) {
-        const u = (i === 1 ? 0 : i === 0 ? -0.5 - g : 0.5 + g) * w, v = (i === 1 ? -g * 1.5 : 1 + g * 0.7) * h;
-        P[o++] = x + _x.x * u + _y.x * v + _z.x * lift; P[o++] = y + _x.y * u + _y.y * v + _z.y * lift; P[o++] = z + _x.z * u + _y.z * v + _z.z * lift;
-        C[c++] = col.r; C[c++] = col.g; C[c++] = col.b; C[c++] = paint(1);
-      }
+    const L = this.items, q = L[this.n];
+    let i = this.n++;
+    q.x = x; q.y = y; q.z = z; q.w = w; q.h = h; q.back = back; q.face = face; q.near = x * _z.x + y * _z.y + z * _z.z;
+    for (; i > 0 && L[i - 1].near > q.near; i--) L[i] = L[i - 1];
+    L[i] = q;
+  }
+  _write(q, k, o, c) {
+    const P = this.pos.array, C = this.col.array, g = k ? 0 : this.grow, lift = k ? 0.002 : 0, col = k ? q.face : q.back;
+    for (let i = 0; i < 3; i++) {
+      const u = (i === 1 ? 0 : i === 0 ? -0.5 - g : 0.5 + g) * q.w, v = (i === 1 ? -g * 1.5 : 1 + g * 0.7) * q.h;
+      P[o++] = q.x + _x.x * u + _y.x * v + _z.x * lift; P[o++] = q.y + _x.y * u + _y.y * v + _z.y * lift; P[o++] = q.z + _x.z * u + _y.z * v + _z.z * lift;
+      C[c++] = col.r; C[c++] = col.g; C[c++] = col.b; C[c++] = paint(1);
     }
   }
   end() {
+    for (let k = 0, at = 0; k < 2; k++) for (let i = 0; i < this.n; i++, at++) this._write(this.items[i], k, at * 9, at * 12);
     this.geo.setDrawRange(0, this.n * 6);
     this.mesh.visible = this.n > 0;
     if (this.n) this.pos.needsUpdate = this.col.needsUpdate = true;

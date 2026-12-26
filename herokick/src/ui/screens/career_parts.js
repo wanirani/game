@@ -4,8 +4,8 @@
 
 import { t } from '../text.js';
 import { el } from '../hud.js';
-import { anim, stillMode, calmMode, menuPath, fetchPic, onColor } from '../stagekit.js';
-import { picOf } from '../menupics.js';
+import { anim, stillMode, calmMode, menuPath, onColor } from '../stagekit.js';
+import { fetchBits } from '../menupics.js';
 import { rareFont } from '../rarefont.js';
 import { fz } from '../../core/textzoom.js';
 import { breathe } from '../../core/slice.js';
@@ -47,7 +47,7 @@ export const groundOf = (tier) => ['dawn', 'town'][tier] || 'night';
 
 const worn = new Map();                    // 구단 id → 칠해 둔 캔버스
 let cloth = null;
-const loadCloth = (ctx) => (cloth ||= fetchPic(ctx, menuPath('shirt.webp')).then((ok) => { if (ok) return picOf(menuPath('shirt.webp')); cloth = null; throw new Error('shirt'); }));      // 다 풀어 둔 그림: 칠하는 순간에 풀지 않는다
+const loadCloth = (ctx) => (cloth ||= fetchBits(ctx, menuPath('shirt.webp')).then((m) => { if (m) return m; cloth = null; throw new Error('shirt'); }));      // 다 풀어 둔 그림: 칠하는 순간에 풀지 않는다
 
 /** 등판. o = { club(없으면 흰 연습복), name, no, w(u) } → { el, set({ club, name, no, w }) }. 옷의 무늬는 그 구단의 것이다 */
 export function shirtOf(kit, parent, o) {
@@ -76,7 +76,6 @@ export function shirtOf(kit, parent, o) {
     n1.style.fontSize = fz(616 * Math.min(0.095, (kitOf(st.club).pattern === 1 ? 0.44 : 0.56) / Math.max(4, [...name].length * (/^[ -~]*$/.test(name) ? 0.72 : 1)))).toFixed(1) + 'px';      // 긴 이름은 어깨 솔기 안에, 세로 줄 옷에서는 두 줄 사이에 든다
     if (name) rareFont(kit.ctx, name);
   };
-  kit.waitFor(fetchPic(kit.ctx, menuPath('shirt.webp')));
   const first = paint();
   if (first) kit.waitFor(first);
   kit.onLay(lay);

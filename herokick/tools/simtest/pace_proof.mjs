@@ -118,6 +118,14 @@ async function main() {
   // 버거웠다가 가벼워진 기기: 한 번 올라온다. 올리면 또 버거운 기기: 한 번만 해 보고 그친다
   { const m = await machine(NEW, { V: H60, sec: 60, work: (k, n, t) => (t < 21000 ? 19 : 6) }); const b = judge(m.pics, 45000); ok('가벼워지면 다시 60', Math.abs(b.fps - 60) < 0.5, `${f(b.fps)}장, 바꾼 수 ${m.loop.pace.changes}`); }
   { let slow = false; const m = await machine(NEW, { V: H60, sec: 180, work: () => (slow ? 9 : 20), each: (l) => { slow = l.pace.every > 1; } }); ok('올리면 또 버거운 기기에서 오가지 않는다', m.loop.pace.changes <= 3, `3분에 ${m.loop.pace.changes}번`); }
+  // 멀쩡한 기기의 버거운 필살기 하나(4.5초): 끝나면 60 으로 돌아온다. 남은 경기도 다음 경기도 30 으로 보내지 않는다
+  for (const [hz, V] of [[60, H60], [120, H120]]) {
+    let t = 0; const sp = () => t > 21000 && t < 25500, m = await machine(NEW, { V, sec: 90, work: (k, n, at) => { t = at; return 9; }, chip: () => (sp() ? 26 : 3) }), b = judge(m.pics, 45000), M = m.loop.pace.memory;
+    ok(`${hz} Hz: 필살기 하나에 내려온 박자는 60 으로 돌아온다`, Math.abs(b.fps - 60) < 0.5 && m.loop.pace.changes <= 3 && !M.fps, `${f(b.fps)}장, 바꾼 수 ${m.loop.pace.changes}`);
+  }
+  { let t = 0; const m = await machine(NEW, { V: H60, sec: 24, work: (k, n, at) => { t = at; return 9; }, chip: () => (t > 18000 ? 26 : 3) }), M = m.loop.pace.memory; ok('경기의 끝에 내려왔으면 다음 경기가 다시 해 본다', M.fps === 30 && M.work === 0, JSON.stringify(M)); }
+  // 경기 도중에 뜨거워져 그림 칩이 계속 모자라는 기기: 한 번 해 보고 그친다
+  { let t = 0; const m = await machine(NEW, { V: H60, sec: 240, work: (k, n, at) => { t = at; return 9; }, chip: () => (t > 40000 ? 21 : 3) }), b = judge(m.pics, 80000); ok('뜨거워진 기기는 한 번만 해 보고 고른 30 에 머문다', m.loop.pace.changes === 3 && b.odd < 0.5 && m.loop.pace.memory.work > 0, `4분에 ${m.loop.pace.changes}번, 어긋난 그림 ${f(b.odd)} %`); }
   { const m = await machine(NEW, { V: H60, sec: 30, work: () => 20, quiet: () => false }); ok('조용한 때가 없어도 내려간다', m.loop.pace.every === 2); }
   { const m = await machine(NEW, { V: H120, sec: 30, work: (k) => 5 + (k % 7), blind: true }); ok('모르고 시작해도 화면 간격을 안다', Math.abs(m.loop.pace.screen - H120) < 0.05, m.loop.pace.screen.toFixed(2)); }
   console.log(bad ? `FAIL ${bad}` : 'PASS'); process.exitCode = bad ? 1 : 0;

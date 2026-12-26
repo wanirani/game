@@ -87,7 +87,7 @@ const STEP_KEEP_MS = 12 * 3600 * 1000;   // 줄인 한 걸음은 이보다 오�
 /** 지난 실행이 남긴 것 가운데 지금도 맞는 것 → { tier, step, falls, good, fell, beat } | null */
 export function savedAuto(saved, gpu, touch = false, at = Date.now()) {
   if (!saved || saved.rule !== AUTO_RULE || saved.gpu !== gpuHash(gpu)) return null;
-  const old = !(at - saved.at < STEP_KEEP_MS && at >= saved.at), step = !old && STEPS[saved.step] ? saved.step : '';
+  const old = !(at - saved.at < STEP_KEEP_MS && at >= saved.at), step = !old && !touch && STEPS[saved.step] ? saved.step : '';
   return { tier: !touch && TIERS.includes(saved.tier) ? saved.tier : '', step, falls: saved.falls | 0, good: saved.good | 0, fell: TIERS.includes(saved.fell) ? saved.fell : '', beat: old ? null : saved.beat || null };
 }
 
@@ -101,11 +101,11 @@ export function detectTier(renderer, env = {}) {
   return env.touch ? 'mid' : 'high';
 }
 
-/** name = 'low'|'mid'|'high'|'ultra'|'auto' → ctx.quality (17.1절의 모양). env.step = 자동 화질의 마지막 한 걸음 ('' | 'chip' | 'cpu', STEPS). 손으로 고른 화질에는 걸음이 없다 */
+/** name = 'low'|'mid'|'high'|'ultra'|'auto' → ctx.quality (17.1절의 모양). env.step = 자동 화질의 마지막 한 걸음 ('' | 'chip' | 'cpu', STEPS). 손으로 고른 화질과 손으로 만지는 기기에는 걸음이 없다 */
 export function resolveQuality(name, renderer, env = {}) {
   const auto = name === 'auto' || !TIERS.includes(name);
   const tier = auto ? (env.tier && TIERS.includes(env.tier) ? env.tier : detectTier(renderer, env)) : name;
-  const t = QUALITY[tier], step = auto && STEPS[env.step] ? env.step : '', S = step ? STEPS[step] : FULL;
+  const t = QUALITY[tier], step = auto && !env.touch && STEPS[env.step] ? env.step : '', S = step ? STEPS[step] : FULL;
   const dpr = env.dpr || 1;
   return {
     name: tier, auto, step,
@@ -123,6 +123,7 @@ export function resolveQuality(name, renderer, env = {}) {
 
 /**
  * 자동 화질의 마지막 한 걸음 (17.1절). 경기 중에는 그림이 한 점도 달라지지 않는다: 늦으면 먼저 박자가 내려간다 (core/loop.js: 60 → 40 → 30).
+ * 손으로 만지는 기기(핸드폰 · 태블릿)에서는 걸음도 없다. 소유자의 조건이 '화질을 낮추지 말고' 이므로 그림은 스스로 줄지 않는다: 줄이는 것은 설정에서 사람이 고를 때뿐이다.
  * 가장 느린 박자에서도 고르지 못했던 경기가 끝난 뒤에만, 까닭에 맞는 것 하나를 다음 경기부터 줄인다. 아무것도 새로 만들지 않는 것만 있다.
  *   chip 그림 칩이 버겁다: 해상도 0.85   ·   cpu 처리기(주 스레드)가 버겁다: 빛 번짐(그리기 12번). 해상도를 줄여도 가벼워지지 않으므로 건드리지 않는다
  */
@@ -142,12 +143,11 @@ const FALLS_MAX = 4;
  *   { sample(gapMs, f), settle(), tier, step, memory, history, reset() }
  * sample 은 재기만 한다. f 는 루프가 준 이번 그림 (core/loop.js: work · lag · period · screen · slowest · chip).
  * settle() 은 경기가 끝났을 때 한 번: 다음 경기의 그림을 정한다 → 'step' 걸음만 바뀌었다 | 'tier' 단계가 바뀌었다 | ''.
- * 손으로 만지는 기기는 걸음 하나가 끝이다. 단계가 바뀌는 것은 데스크톱뿐이다 (high 에서 시작하므로).
+ * 손으로 만지는 기기(touch)에서는 언제나 '' 다: 재기만 하고 그림은 온전한 mid 그대로 둔다. 걸음과 단계가 바뀌는 것은 데스크톱뿐이다 (high 에서 시작한다).
  */
 export function createAutoQuality({ initial = 'high', step = '', fell = '', falls = 0, good = 0, touch = false } = {}) {
-  const top = touch ? 'mid' : 'ultra';
   const st = {
-    tier: TIERS.includes(initial) ? initial : 'high', step: STEPS[step] ? step : '', fell: TIERS.includes(fell) ? fell : '', falls: Math.min(FALLS_MAX, falls | 0), good: good | 0, history: [],
+    tier: TIERS.includes(initial) ? initial : 'high', step: !touch && STEPS[step] ? step : '', fell: TIERS.includes(fell) ? fell : '', falls: Math.min(FALLS_MAX, falls | 0), good: good | 0, history: [],
     ms: 0, n: 0, late: 0, own: 0, fast: 0,                 // 지금 묶음: 흐른 ms · 그림 · 늦은 그림 · 그 가운데 처리기의 것 · 한 박자의 6할 안에 끝난 그림
     wins: 0, slow: 0, bad: 0, light: 0, lateAll: 0, ownAll: 0,      // 이 경기: 묶음 · 가장 느린 박자의 묶음 · 고르지 못한 묶음 · 넉넉한 묶음
   };
@@ -188,10 +188,11 @@ export function createAutoQuality({ initial = 'high', step = '', fell = '', fall
       const sunk = st.bad >= SUNK_WINS && st.bad >= st.slow * SUNK_SHARE, calm = st.wins >= 4 && st.bad === 0, light = calm && st.light >= st.wins * 0.8;
       const kind = st.ownAll * CHIP_SURE < st.lateAll ? 'chip' : 'cpu', i = TIERS.indexOf(st.tier);
       fresh();
+      if (touch) return '';
       if (sunk) {
         st.good = 0;
         if (!st.step) { st.step = kind; st.falls = Math.min(FALLS_MAX, st.falls + 1); return change('step'); }
-        if (touch || i === 0) return '';
+        if (i === 0) return '';
         st.fell = st.tier; st.falls = Math.min(FALLS_MAX, st.falls + 1); st.tier = TIERS[i - 1]; st.step = '';
         return change('tier');
       }
@@ -200,7 +201,7 @@ export function createAutoQuality({ initial = 'high', step = '', fell = '', fall
       const wait = TRY_AFTER * 2 ** Math.max(0, st.falls - 1);
       if (st.step) { if (st.good < wait) return ''; st.step = ''; st.good = 0; return change('step'); }
       if (!st.fell && st.good >= TRY_AFTER) st.falls = 0;      // 온전한 그림으로 잘 이어진다: 옛일은 잊는다
-      if (touch || !light || i >= TIERS.indexOf(top) || (st.fell === TIERS[i + 1] && st.good < wait)) return '';
+      if (!light || i >= TIERS.length - 1 || (st.fell === TIERS[i + 1] && st.good < wait)) return '';
       if (st.fell === TIERS[i + 1]) st.fell = '';
       st.tier = TIERS[i + 1]; st.good = 0;
       return change('tier');

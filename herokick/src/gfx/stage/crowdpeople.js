@@ -337,6 +337,18 @@ function stub() {
   return { out, w, h };
 }
 
+/** the picture for unpack(). An <img> is decoded once more, in one piece, on the main thread when a canvas first draws it (159 ms on a slow machine); a bitmap made from the bytes is decoded on another thread. The pixels are the same to the byte */
+async function atlasPicture(assets) {
+  if (!assets || !assets.has || assets.has(ATLAS_FILE) !== true) return null;
+  if (typeof createImageBitmap === 'function' && assets.buffer && assets.stow) {
+    try {
+      const raw = await assets.buffer(ATLAS_FILE);
+      if (raw) { const bits = await createImageBitmap(new Blob([raw], { type: 'image/webp' })); assets.stow(ATLAS_FILE); return bits; }
+    } catch { /* the <img> below */ }
+  }
+  return assets.image(ATLAS_FILE);
+}
+
 const shared = new Map();   // size → { p: Promise<{ tex, art }>, refs }: one atlas for every arena of that quality, the last dispose() frees it
 export function acquireAtlas(assets, half) {
   const key = half ? 1 : 2;
@@ -344,8 +356,9 @@ export function acquireAtlas(assets, half) {
   if (!e) {
     e = { refs: 0, p: (async () => {
       let im = null;
-      try { im = assets && assets.has && assets.has(ATLAS_FILE) === true ? await assets.image(ATLAS_FILE) : null; } catch { im = null; }
+      try { im = await atlasPicture(assets); } catch { im = null; }
       const art = !!(im && im.width === ATLAS.w * 2), { out, w, h } = art ? await unpack(im, half ? 0.5 : 1) : stub();
+      if (im && im.close) im.close();
       const tex = new THREE.DataTexture(out, w, h, THREE.RGBAFormat, THREE.UnsignedByteType);
       tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.anisotropy = 2;
       tex.needsUpdate = true;

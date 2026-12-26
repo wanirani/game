@@ -11,7 +11,7 @@ import '../text_modes.js';
 import { t, clean } from '../text.js';
 import * as D from '../dreamteam.js';
 import { el, anim, calmMode, nightPath, stillMode, px, TAN } from '../stagekit.js';
-import { fetchPic, picOf } from '../menupics.js';
+import { fetchBits } from '../menupics.js';
 import { rareFont } from '../rarefont.js';
 import { pickMatch } from '../flow.js';
 import { breathe } from '../../core/slice.js';
@@ -24,18 +24,23 @@ const GOLD = '#ffc93c';
 
 const face = (id) => `portraits/${id}.webp`;
 const FACES = 'ui/menu/faces.webp', FACE_PX = 192;      // 벽과 목록의 작은 얼굴: 마흔 초상을 이름 차례로 8칸씩 모은 한 장 (tools/pipeline/img_slim.py faces)
-let cutting = null;
+let cutting = null, bits = null, spare = 0;
+/** 모은 그림을 푼 것. 오릴 것이 한동안 없으면 내려놓는다 (한 장이 6 MB 다) */
+const faces = (ctx) => {
+  clearTimeout(spare);
+  spare = setTimeout(() => { const b = bits; bits = null; if (b) b.then((m) => { if (m && m.close) m.close(); }, () => {}); }, 20000);
+  return (bits ||= fetchBits(ctx, FACES));
+};
 /** 작은 얼굴 하나. 모은 그림이 없으면 초상 파일로. wait = 그림이 와야 화면이 들어온다 (빈 칸이 먼저 보이지 않게) */
 function small(kit, data, parent, id, wait = false) {
   const { assets } = kit.ctx, at = data.listHeroes().map((h) => h.id).sort().indexOf(id);
   if (at < 0 || !assets || !assets.has || assets.has(FACES) !== true) return kit.pic(parent, face(id), '', false);
-  const c = el('canvas', null, parent), draw = () => {
-    const img = picOf(FACES);
-    if (!img) return;
+  const c = el('canvas', null, parent), draw = (img) => {
+    if (!img || !(img.naturalWidth || img.width)) return;      // 못 받았거나 이미 내려놓았다
     c.width = c.height = FACE_PX;
     c.getContext('2d').drawImage(img, (at % 8) * FACE_PX, Math.floor(at / 8) * FACE_PX, FACE_PX, FACE_PX, 0, 0, FACE_PX, FACE_PX);
   };
-  const got = cutting = Promise.all([fetchPic(kit.ctx, FACES), cutting]).then(() => breathe()).then(draw);      // 마흔 장을 한 그림에 오리지 않는다
+  const got = cutting = Promise.all([faces(kit.ctx), cutting]).then(async ([img]) => { await breathe(); draw(img); });      // 마흔 장을 한 그림에 오리지 않는다
   if (wait) kit.waitFor(got);
   return c;
 }

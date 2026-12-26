@@ -179,7 +179,7 @@ export class Markers {
     this.nameUntil = new Map();      // id → 이 match.tick 까지 이름표
     this.time = 0;
     this._q = new THREE.Quaternion();
-    this._cam = new THREE.Vector3(); this._v1 = new THREE.Vector3(); this._v2 = new THREE.Vector3();
+    this._cam = new THREE.Vector3(); this._back = new THREE.Vector3(); this._v1 = new THREE.Vector3(); this._v2 = new THREE.Vector3();
     // 사람의 안내 (PLAY3 2.9)
     this.cue = { pass: { to: -1, strong: false }, tackle: { to: -1, level: 0, by: '' }, glide: null, ctrl: -1, popT0: -1e9, tick: -1, meetA: 0, tackA: 0, passA: 0, mx: 0.001, mz: 0.001 };
     this.cues = null;
@@ -192,10 +192,11 @@ export class Markers {
   _buildCues(L) {
     const C = L.color;
     this.cue.glide = new this.ctx.cueHud.Glide(L.pass.moveTicks);
-    const make = (list, color) => ({ visible: false, x: 0, z: 0, rot: 0, scale: 1, r: 0, w: 0, face: 1, back: 0.5, list, color: new THREE.Color(color) });
+    const make = (list, color) => ({ visible: false, x: 0, z: 0, rot: 0, scale: 1, r: 0, w: 0, far: 0.1, face: 1, back: 0.5, list, color: new THREE.Color(color) });
     this.cueInk = new THREE.Color(C.ink);
     const n = L.meet.dashes, dash = Array.from({ length: n }, (_, i) => [((i + 0.2) / n) * TAU, (0.6 / n) * TAU]);
-    this.cues = { pass: make([[0, TAU]], C.pass), meet: make(dash, C.meet), tackle: make([[-Math.PI / 2, Math.PI]], C.tackle) };
+    this.cues = { pass: make([[0, TAU]], C.pass), meet: make(dash, C.meet), tackle: make([[-Math.PI / 2, Math.PI]], C.tackle), order: null };
+    this.cues.order = [this.cues.pass, this.cues.meet, this.cues.tackle];
   }
 
   /** 그 자리에서 1 m 가 화면의 몇 px 인가, 바닥이 눌려 보이는 몫 (위에서 볼수록 1) */
@@ -337,6 +338,7 @@ export class Markers {
     if (!this.list.length) return;
     const cam = this.ctx.stage && this.ctx.stage.camera;
     if (cam) { cam.getWorldQuaternion(this._q); cam.getWorldPosition(this._cam); }
+    const back = this._back.set(0, 0, 1).applyQuaternion(this._q);
     const phaseAll = match.phase === 'intro' || match.phase === 'kickoff';
     const ball = match.ball;
     const show = match.phase !== 'ended';
@@ -441,41 +443,54 @@ export class Markers {
         if (cam) s.quaternion.copy(this._q);
       }
       m.group.visible = m.tag.visible || m.chevron.visible || down;      // 보일 것이 없으면 three 가 들르지 않는다
-      m.far = (at.x - this._cam.x) ** 2 + (at.z - this._cam.z) ** 2;
+      m.far = -(at.x * back.x + at.z * back.z);      // 카메라가 보는 쪽으로의 거리 (three 가 겹친 것을 세우는 차례와 같다)
     }
     this._draw();
   }
 
-  /** 바닥의 고리와 머리 위 삼각표를 두 묶음에 담는다: 어두운 테 → 고리 → 굵은 고리 · 기력 칸 → 안내, 한 겹 안에서는 먼 선수부터 */
+  /** 바닥의 고리와 머리 위 삼각표를 두 묶음에 담는다: 어두운 테 → 고리 → 굵은 고리 · 기력 칸 → 안내의 테 → 안내, 한 겹 안에서는 먼 것부터 */
   _draw() {
     const A = this.arcs, V = this.arrows, L = this.order, R = RING.radius, X = this.cross;
     for (let i = 1; i < L.length; i++) { const m = L[i]; let j = i - 1; while (j >= 0 && L[j].far < m.far) { L[j + 1] = L[j]; j -= 1; } L[j + 1] = m; }
+    const at = X ? X.group.position : null, far = at ? -(at.x * this._back.x + at.z * this._back.z) : -Infinity;
+    let x = 0;                                                 // 낙하지점의 고리를 이 겹까지 담았다
     A.begin(); V.begin(this._q);
-    for (const m of L) { if (m.ring.visible) { const g = m.group.position; A.arc(g.x, 0.018, g.z, R - THIN.width - THIN.back, R + THIN.back, 0, TAU, INK, THIN.backOpacity); } }
-    if (X) X.draw(A, 1);
+    for (const m of L) {
+      if (x < 1 && far > m.far) { X.draw(A, 1); x = 1; }
+      if (m.ring.visible) { const g = m.group.position; A.arc(g.x, 0.018, g.z, R - THIN.width - THIN.back, R + THIN.back, 0, TAU, INK, THIN.backOpacity); }
+    }
+    if (X && x < 1) { X.draw(A, 1); x = 1; }
     for (const m of L) {
       const g = m.group.position, T = m.thick;
+      if (x < 2 && far > m.far) { X.draw(A, 2); x = 2; }
       if (m.ring.visible) A.arc(g.x, 0.02, g.z, R - THIN.width, R, 0, TAU, m.color, THIN.opacity);
-      if (T.visible) A.arc(g.x, 0.021, g.z, (T.r - T.w * 1.3) * T.k, (T.r + T.w * 0.3) * T.k, 0, TAU, WHITE, 1);
       if (m.flashRing.visible) A.arc(g.x, 0.02, g.z, R + 0.04, R + 0.2, 0, TAU, WHITE, m.flashRing.op);
+      if (T.visible) A.arc(g.x, 0.021, g.z, (T.r - T.w * 1.3) * T.k, (T.r + T.w * 0.3) * T.k, 0, TAU, WHITE, 1);
     }
-    if (X) X.draw(A, 2);
+    if (X && x < 2) { X.draw(A, 2); x = 2; }
     for (const m of L) {
       const g = m.group.position, T = m.thick, E = m.meRing;
+      if (x < 3 && far > m.far) { X.draw(A, 3); x = 3; }
       if (T.visible) A.arc(g.x, 0.024, g.z, (T.r - T.w) * T.k, T.r * T.k, 0, TAU, m.color, T.op);
       for (let i = 0; i < 3; i++) { const q = m.pips[i]; if (q.visible) A.arc(g.x + q.x, 0.025, g.z + q.z, 0, 0.055, 0, TAU, q.on ? m.color : DIM, q.on ? 1 : 0.55); }
       if (E && E.visible) A.arc(g.x, 0.026, g.z, E.r - E.w, E.r, 0, TAU, m.meColor, 1);
       if (m.arrow.visible) V.put(g.x, m.arrow.position.y, g.z, m.arrow.scale.x, m.arrow.scale.y, WHITE, m.color);
     }
-    if (X) X.draw(A, 3);
-    if (this.cues) { this._cue(this.cues.pass); this._cue(this.cues.meet); this._cue(this.cues.tackle); }
+    if (X && x < 3) X.draw(A, 3);
+    if (this.cues) {
+      const C = this.cues.order, z = this._back;
+      for (const c of C) c.far = -(c.x * z.x + c.z * z.z);
+      for (let i = 1; i < C.length; i++) { const c = C[i]; let j = i - 1; while (j >= 0 && C[j].far < c.far) { C[j + 1] = C[j]; j -= 1; } C[j + 1] = c; }
+      for (const c of C) this._cue(c, false);                  // 세 안내가 겹쳐도 색은 모든 테의 위에
+      for (const c of C) this._cue(c, true);
+    }
     A.end(); V.end();
   }
-  _cue(c) {
+  _cue(c, face) {
     if (!c.visible) return;
     const A = this.arcs, k = c.scale, r = c.r, w = c.w;
-    for (const [a, span] of c.list) A.arc(c.x, 0.03, c.z, (r - w * 1.35) * k, (r + w * 0.35) * k, a + c.rot, span, this.cueInk, c.back);
-    for (const [a, span] of c.list) A.arc(c.x, 0.034, c.z, (r - w) * k, r * k, a + c.rot, span, c.color, c.face);
+    if (face) for (const [a, span] of c.list) A.arc(c.x, 0.034, c.z, (r - w) * k, r * k, a + c.rot, span, c.color, c.face);
+    else for (const [a, span] of c.list) A.arc(c.x, 0.03, c.z, (r - w * 1.35) * k, (r + w * 0.35) * k, a + c.rot, span, this.cueInk, c.back);
   }
 
   update(dt) { this.time += dt; }

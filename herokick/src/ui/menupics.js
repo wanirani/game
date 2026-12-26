@@ -62,6 +62,24 @@ export const picOf = (path) => (hasPic(path) ? got.get(path).img : null);
 /** 이미 받아 둔 그림인가 */
 export const hasPic = (path) => !!(got.get(path) && got.get(path).ok);
 
+/** 캔버스에 오려 그리는 그림들: <img> 가 아니라 바이트로 미리 받는다 (fetchBits 가 푼다) */
+const CUT = new Set([`${M}faces.webp`, `${M}shirt.webp`]);
+const take = (ctx, path) => (CUT.has(path) && typeof createImageBitmap === 'function' && ctx.assets && ctx.assets.has(path) !== false ? ctx.assets.buffer(path).then(() => ctx.assets.stow(path)) : fetchPic(ctx, path));
+/**
+ * 캔버스에 그릴 그림 → Promise<ImageBitmap | HTMLImageElement | null>. <img> 는 미리 풀어 두어도 캔버스에 그리는 그 순간에 화면의 실에서 다시 푼다(느린 기기에서 한 장에 30~70 ms).
+ * 바이트에서 만든 비트맵은 다른 실에서 풀린다. 다 쓴 쪽이 close() 한다. 만들지 못하면 예전처럼 <img> 다
+ */
+export async function fetchBits(ctx, path) {
+  const A = ctx.assets;
+  if (A && A.has(path) !== false && typeof createImageBitmap === 'function') {
+    try {
+      const raw = await A.buffer(path);
+      if (raw) { const bits = await createImageBitmap(new Blob([raw], { type: 'image/webp' })); A.stow(path); return bits; }
+    } catch { /* 아래의 <img> 로 */ }
+  }
+  return (await fetchPic(ctx, path)) ? picOf(path) : null;
+}
+
 const teamOf = (ctx, hero) => { try { return ctx.data.getHero(hero).team; } catch { return null; } };
 
 /** 메인 메뉴의 첫 그림 묶음: 타이틀이 누름을 받기 시작한 뒤에 */
@@ -77,7 +95,7 @@ const MODE_PICS = { quick: ['tunnel'], career: ['dawn', 'locker', 'town', `${M}s
 const picsOf = (id) => (MODE_PICS[id] || []).map(groundPath);
 
 /** 메인 메뉴에서 그 줄을 골랐다: 누르기 전에 그 영웅과 첫 화면의 바탕부터 */
-export const warmHero = (ctx, id) => Promise.all([bigPath(MAIN_HEROES[id]), nightPath(teamOf(ctx, MAIN_HEROES[id])), ...picsOf(id)].map((p) => fetchPic(ctx, p)));
+export const warmHero = (ctx, id) => Promise.all([bigPath(MAIN_HEROES[id]), nightPath(teamOf(ctx, MAIN_HEROES[id])), ...picsOf(id)].map((p) => take(ctx, p)));
 
 /**
  * 메뉴에서 쉬는 동안 나머지를 하나씩 이어서 받는다: 지난번에 고른 두 팀(빠른 대전의 첫 화면) → 줄마다 그 영웅과 바탕 · 그 모드의 모듈(warm). alive() 가 거짓인 동안(경기 중)은 쉰다.

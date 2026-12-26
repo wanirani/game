@@ -8,6 +8,7 @@
 // 키는 여기서 만지지 않는다: Actor 가 선수 정의의 height / 1.8 로 몸 전체를 키운다. 뼈의 이름 · 차례 · 자리는 대역 인형과 같다.
 
 import * as THREE from '../three.js';
+import { breathe } from '../../core/slice.js';
 import { peekGLB, canvasTexture } from '../gltf.js';
 import { buildPlaceholder, loadLooks, PH_BONE } from './placeholder.js';
 import { getClub } from '../../data/career/leagues.js';
@@ -208,6 +209,7 @@ export function genericKey(def, colors, role) {
 export async function genericModel(def, opts = {}) {
   if (!(await loadGeneric(opts.assets))) return null;
   await loadLooks();
+  await breathe();                                  // 몸 하나를 짓는 일은 길다: 앞의 일과 한 덩이가 되지 않게
   const b = buildGeneric(def.look, kitFor(def, opts.colors), opts.slotRole, { build: def.build, number: def.no, name: def.nameEn, mark: markOf(def), def });
   const tris = b.skinned.geometry.index.count / 3;
   if (tris > TRI_LIMIT && opts.warn) opts.warn('generic body over budget: ' + tris);

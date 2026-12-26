@@ -52,7 +52,7 @@ const NEW = {
   'perf.title': '끊김 기록',
   'perf.none': '아직 기록이 없습니다. 경기를 한 번 끝까지 하면 여기에 나옵니다.',
   'perf.wait': '기록을 읽는 중입니다.',
-  'perf.what': '게임이 끊겼다면 아래 단추로 기록을 복사해서 보내 주세요. 이름과 점수는 들어 있지 않고, 게임이 스스로 보내는 일도 없습니다.',
+  'perf.what': '게임이 끊겼다면 아래 단추로 기록을 복사해서 보내 주세요. 기기 종류와 화면 크기가 함께 복사됩니다. 이름과 점수는 들어 있지 않고, 게임이 스스로 보내는 일도 없습니다.',
   'perf.mode.quick': '영웅 경기', 'perf.mode.cup': '컵 경기', 'perf.mode.practice': '수련', 'perf.mode.career': '도전 모드 경기', 'perf.mode.demo': '구경한 경기',
   'perf.time': '{m}분 {s}초',
   'perf.good': '매끄러웠습니다.', 'perf.some': '가끔 멈칫했습니다.', 'perf.bad': '자주 멈칫했습니다.',

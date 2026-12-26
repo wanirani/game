@@ -4,6 +4,7 @@
 //   node tools/career/style_proof.mjs --quick      경기를 돌리지 않는다
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { load, ROOT, playSeason, playBot } from './bot.mjs';
 
 const QUICK = process.argv.includes('--quick');
@@ -275,6 +276,40 @@ await section('later leagues: the word-play leagues fit the ladder, and the two 
   // 기사 옆의 소식: 빈칸이 남지 않고 짧으며, 옛 기사의 차례 번호는 그대로다
   const st = start(byRole.FW, 'news'), base = st.news[0]; eq(NT.SIDES.N0[5], '줄넘기 교실 새 학기', 'old numbers N0'); eq(NT.SIDES.N1[5], '골목 화분 가꾸기 모집', 'old numbers N1');
   for (const fmt of ['N0', 'N1']) NT.SIDES[fmt].forEach((_, i) => { const a = { ...base, fmt, tpl: 0, body: 0, paper: 0, side: i }; ok(N.okArticle(a), 'can be drawn'); const [x] = N.renderArticle(a).side; ok(x.length <= 18 && !/[{}|]|undefined/.test(x), `side line ${x}`); });
+});
+
+await section('the pose writer: every celebration is written as three writes it, and the cup and the camera are in the hand', async () => {
+  const { registerHooks } = await import('node:module'), at = (f) => pathToFileURL(path.join(ROOT, f)).href, addons = at('vendor/three/addons/');
+  registerHooks({ resolve: (q, c, next) => (q === 'three' ? { url: at('vendor/three/three.module.js'), shortCircuit: true } : q.startsWith('three/addons/') ? { url: addons + q.slice(13), shortCircuit: true } : next(q, c)) });
+  const [THREE, PA, AN, PM] = await Promise.all(['src/gfx/three.js', 'src/gfx/chars/procanim.js', 'src/gfx/chars/animator.js', 'src/gfx/chars/posemix.js'].map(load)); await load('src/gfx/chars/procparty.js');
+  // 일반 선수의 뼈대만 GLB 에서 (겉면은 필요 없다)
+  const b = fs.readFileSync(path.join(ROOT, 'assets/chars/generic.glb')), len = b.readUInt32LE(12), J = JSON.parse(b.toString('utf8', 20, 20 + len)), bin = 20 + len + 8, skin = J.skins[0], ac = J.accessors[skin.inverseBindMatrices], bv = J.bufferViews[ac.bufferView];
+  const inv = (i) => new THREE.Matrix4().fromArray(Array.from({ length: 16 }, (_, k) => b.readFloatLE(bin + (bv.byteOffset || 0) + (ac.byteOffset || 0) + i * (bv.byteStride || 64) + k * 4)));
+  const body = () => {
+    const N = J.nodes.map((n, i) => { const o = skin.joints.includes(i) ? new THREE.Bone() : new THREE.Object3D(); o.name = n.name || 'n' + i; if (n.translation) o.position.fromArray(n.translation); if (n.rotation) o.quaternion.fromArray(n.rotation); if (n.scale) o.scale.fromArray(n.scale); return o; });
+    J.nodes.forEach((n, i) => (n.children || []).forEach((c) => N[i].add(N[c])));
+    const model = new THREE.Group(); for (const i of J.scenes[J.scene || 0].nodes) model.add(N[i]);
+    const m = new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()); m.bind(new THREE.Skeleton(skin.joints.map((i) => N[i]), skin.joints.map((_, i) => inv(i))), new THREE.Matrix4()); model.add(m);
+    return { model, rig: PA.readRig(model), id: 0 };
+  };
+  const src = AN.createClipSource(null, PA.createProcAnim(THREE)), A = new AN.Animator(body(), src), B = new AN.Animator(body(), src);      // A 는 three 가, B 는 우리 것이 쓴다
+  B.mo = { mix: new PM.PoseMixer(B.mixer), invalidate() {} };
+  const state = (x) => { const out = []; x.actor.model.traverse((o) => { if (o.isBone || o.name === 'cup' || o.name === 'cam') out.push([o.name, o.visible, ...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray()]); }); return out; };
+  const differ = () => { const p = state(A), q = state(B); if (p.length !== q.length) return 'other bones'; for (let i = 0; i < p.length; i++) { const s = p[i][5] * q[i][5] + p[i][6] * q[i][6] + p[i][7] * q[i][7] + p[i][8] * q[i][8] < 0 ? -1 : 1; for (let k = 0; k < p[i].length; k++) if (k < 2 ? p[i][k] !== q[i][k] : Math.abs(p[i][k] - q[i][k] * (k >= 5 && k < 9 ? s : 1)) > 2e-6) return `${p[i][0]}[${k}] ${p[i][k]} != ${q[i][k]}`; } return ''; };
+  const names = PA.createProcAnim(THREE).names().filter((n) => /^(st_|mt_)/.test(n)); ok(names.length >= 30, `clips ${names.length}`);
+  const seen = { cup: 0, cam: 0 }, hand = (k) => B.actor.rig[k] && B.actor.rig[k].visible;
+  for (const n of names) {
+    const d = src.dur('proc:' + n); let bad = '';
+    for (const u of [0, 0.13, 0.37, 0.5, 0.81, 1]) { for (const x of [A, B]) x.pose('proc:' + n, d * u); bad = bad || differ(); if (hand('cup')) seen.cup += 1; if (hand('cam')) seen.cam += 1; }
+    ok(!bad, `${n}: ${bad}`);
+    ok(!!hand('cup') === (n === 'st_tea') && !!hand('cam') === (n === 'st_photo'), `${n}: in the hand cup ${hand('cup')} camera ${hand('cam')}`);
+  }
+  eq(seen, { cup: 6, cam: 6 }, 'moments with the cup and with the camera');
+  // 섞는 동안: 무게가 절반을 넘는 동작의 것이 손에 있다
+  for (const [n, other, k] of [['st_tea', 'st_clap', 'cup'], ['st_photo', 'mt_fist', 'cam'], ['st_tea', 'st_photo', 'cup']]) for (const w of [1, 0.75, 0.52, 0.48, 0.2, 0]) {
+    const two = [A, B].map((x) => { for (const a of x.actions.values()) a.setEffectiveWeight(0); const l = [[n, w], [other, 1 - w]].map(([q, v]) => { const a = x._action('proc:' + q, 0); a.time = 0.6; a.setEffectiveWeight(v); return a; }); if (x.mo) x.mo.mix.update(l); else x.mixer.update(0); return l; });
+    ok(two.length === 2 && !differ(), `${n} ${w} with ${other}: ${differ()}`); eq(!!hand(k), w > 0.5, `${n} ${w}: ${k}`);
+  }
 });
 
 await section('purity: the rules and the data stay away from the screen, the clock and chance', () => {
