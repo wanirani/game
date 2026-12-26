@@ -29,7 +29,10 @@ const put = (rel, body) => {
   t[0]++; t[1] += raw.length; t[2] += b.length;
 };
 const walk = (rel) => fs.readdirSync(path.join(ROOT, rel), { withFileTypes: true }).flatMap((e) => (e.name.startsWith('.') ? [] : e.isDirectory() ? walk(rel + '/' + e.name) : [rel + '/' + e.name]));
-const how = (f) => (f.endsWith('.js') ? slim : f.endsWith('.css') ? slimCss : f.endsWith('.json') ? (s) => JSON.stringify(JSON.parse(s)) : null);
+/** 브라우저에게 '읽을 때 모두 풀어 두라'고 알리는 줄은 주석이지만 남긴다 (처음 부르는 순간의 끊김을 막는다) */
+const EAGER = '//# allFunctionsCalledOnLoad';
+const slimJs = (s, from) => { const o = slim(s, from); return s.includes('\n' + EAGER) || s.startsWith(EAGER) ? EAGER + '\n' + o : o; };
+const how = (f) => (f.endsWith('.js') ? slimJs : f.endsWith('.css') ? slimCss : f.endsWith('.json') ? (s) => JSON.stringify(JSON.parse(s)) : null);
 
 put('index.html');
 for (const f of [...walk('css'), ...walk('src'), ...used().map((x) => path.relative(ROOT, x)), 'vendor/three/LICENSE']) put(f, how(f));
