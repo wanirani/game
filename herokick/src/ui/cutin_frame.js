@@ -516,10 +516,17 @@ export class CutinFrame {
     this._pose(0, match);
   }
 
-  /** 멈추지 않는 띠의 자리: 공도 골키퍼도 없는 위쪽 가장자리, 거기 있으면 아래쪽 가장자리. 높이 솟은 공과 바닥의 골키퍼가 둘 다 차지했으면 그 사이 */
+  /** 멈추지 않는 띠의 자리: 공도 골키퍼도 없는 위쪽 가장자리, 거기 있으면 아래쪽 가장자리. 높이 솟은 공과 바닥의 골키퍼가 둘 다 차지했으면 그 사이.
+   *  터치에서는 아래를 쓰지 않는다: 단추가 기술 이름을, 띠가 스틱과 내 선수의 카드를 덮는다. 늘 위다 — 돌파 · 수비 때는 카메라가 시전자와 공을 열 틱 안에 가운데로 옮겨 주므로 위에 있던 것도 곧 드러난다.
+   *  날아가는 슛의 공이나 그 골키퍼가 정말 위쪽 띠 밑에 들 때만 가운데로 내린다 (가운데가 비었을 때) */
   _bandEdge(match, lk) {
     const b = match.ball, gk = b.sp ? match.players[(1 - b.sp.team) * 5] : null, H = this.vp.h, live = match.spx ? match.spx.live : [];
     if (live.some((R) => (R.kind === 'shot' || R.kind === 'ultimate') && R.phase === 'windup')) return lk.y[0];      // 차는 사람이 화면 아래에 크게 섰다: 막으러 온 영웅은 위로
+    if (this._touchPad()) {
+      const half = (lk.h[0] / 1440 + 0.03) * H, tan = Math.tan((F.tilt.band * Math.PI) / 180);
+      const under = (y) => [b, { x: gk.x, y: 1.6, z: gk.z }].some((q) => { const s = this._toScreen(q.x, q.y, q.z); return s && s.on && Math.abs(s.y - y * H - (s.x - this.vp.w / 2) * tan) < half; });
+      return gk && H > 0 && under(lk.y[0]) && !under(0.53) ? 0.53 : lk.y[0];
+    }
     let top = false, low = false;
     for (const q of [b, gk && { x: gk.x, y: 1.6, z: gk.z }]) {
       const s = q && H > 0 ? this._toScreen(q.x, q.y, q.z) : null;

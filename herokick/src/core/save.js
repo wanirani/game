@@ -29,7 +29,7 @@ export function defaultSettings() {
     recvAssist: o.recvAssist,     // 받기 도움 (PLAY3 2.1): 'full' 켬 | 'soft' 약하게 | 'off' 끔 (경기 설정 options.recvAssist)
     flightSlow: o.flightSlow,     // 필살 슛 보여 주기 (PLAY3 2.7): 'long' 길게 | 'normal' 보통 | 'short' 짧게 (경기 설정 options.flightSlow)
     popupSize: 'normal',          // 칭찬 팝업 · 알림 글자 크기 (FEEL F-17 · F-33): 'small' | 'normal' | 'big' (ui/notices.js)
-    crowdVoice: true,             // 관중석의 말 · 구호 · 응원가 (audio/stands.js). 끄면 함성과 박수만 남는다
+    crowdVoice: true,             // 관중석의 말 · 구호 (audio/stands.js). 끄면 함성과 박수만 남는다
     voiceSubtitle: true,          // 영웅의 녹음 대사가 나오는 동안의 한글 자막 (ui/subtitle.js)
     commentary: false,            // 해설 자막 띠 (FEEL F-18, 기본 꺼짐): 켜면 화면 아래에 해설 한 줄 (ui/notices.js)
     touch: { size: 1, opacity: BALANCE.touch.opacity },

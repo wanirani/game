@@ -1243,7 +1243,7 @@ await guard('응원석', async () => {
     if (!late) await settle();
     audio.begin(m);
     if (late) await settle();                        // 소리가 경기보다 늦게 온다
-    const tracks = [], seen = new Set(), songs = new Set();
+    const tracks = [], seen = new Set();
     if (audio.calls) audio.calls.onCall = (n, at) => { if (!/_(breath|heave|oof)$/.test(n)) calls.push([n, at]); };
     if (audio.calls) { const C = audio.calls, was = C.hit; C.hit = function (sec) { hard.push(audio.ac.currentTime); return was.call(this, sec); }; }
     for (let k = 0; m.phase !== 'ended' && k < 20000; k++) {
@@ -1253,14 +1253,13 @@ await guard('응원석', async () => {
       audio.update(1 / 60, {});
       audio.ac.advance(1 / 60);
       if (k % 2 === 0) pumpTimers();
-      if (audio.stands && audio.stands.song) songs.add(audio.stands.song.id);
       if (k % 30 === 0) { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); const id = audio.info().music.id; if (id !== tracks.at(-1)) tracks.push(id); }
     }
     for (let i = 0; i < 60; i++) { audio.ac.advance(0.05); pumpTimers(); }
     // 지어낸 순간들: 넘어지는 선수의 신음 · 강한 타격 · 골 · 경기장의 호루라기
     for (const [i, ev] of ALL_EVENTS.entries()) if (['hit', 'knockdown', 'steal', 'tackle', 'jostle', 'goal', 'whistle', 'nearMiss', 'save', 'swing'].includes(ev.type) && i % 3 === 0) { audio.onEvent(ev, m); audio.ac.advance(0.4); pumpTimers(); }
     const st = audio.stands && audio.stands.state();
-    return { st, tracks, songs: [...songs], got: got.slice(), last: audio.info().music.id, calls, hard };
+    return { st, tracks, got: got.slice(), last: audio.info().music.id, calls, hard };
   };
   const doubled = (r) => r.got.filter((p, i, a) => names.includes(p) && a.indexOf(p) !== i);      // 묶음은 한 번만 (낱개의 바이트는 assets 가 갖고 있어 다시 물어도 받지 않는다)
   // 동네: 트로트는 구단 화면의 것이다. 경기에는 노래가 없고, 위 리그의 소리와 전투 음악 · 골든골 곡은 받지 않는다
@@ -1361,12 +1360,13 @@ await guard('응원석', async () => {
     notes.push(`${what} 리그의 푼 소리: 경기 ${most.toFixed(1)} MB, 기록 화면 ${after.toFixed(1)} MB, 구단 화면 ${heavy().toFixed(1)} MB`);
   }
   // 지역 · 5부 위의 무대 · 영웅 경기 · 큰 해외 리그
-  for (const [what, mk, need] of [['1단계', career(1, 45, 5), ['stands/region_drum', 'stands/pa_1']], ['5단계', career(5, 15000, 3), ['stands/bed_l_calm', 'stands/call_1', 'voice/ann_goal']], ['6단계', career(6, 40000, 3), ['stands/bed_l_calm', 'stands/chant_oh']], ['영웅 경기', hero(5), ['stands/bed_l_calm', 'stands/call_1', 'voice/ann_goal']]]) {
+  for (const [what, mk, need] of [['1단계', career(1, 45, 5), ['stands/region_drum', 'stands/pa_1']], ['5단계', career(5, 15000, 3), ['stands/bed_l_calm', 'stands/call_1', 'voice/ann_goal']], ['6단계', career(6, 40000, 3), ['stands/bed_l_calm', 'stands/drum_lo']], ['영웅 경기', hero(5), ['stands/bed_l_calm', 'stands/call_1', 'voice/ann_goal']]]) {
     const r = await play(mk);
     if (!r.st || !r.st.live) fail(what + ': 응원석이 서지 않음 ' + JSON.stringify(r.st));
     for (const n of need) if (!audio._files.get('audio/' + n + '.mp3')) fail(`${what}: 제 소리(${n})를 받지 않음 ` + r.got.join());
     if (doubled(r).length) fail(what + ': 같은 파일을 두 번 받음 ' + doubled(r).join());
-    if (what === '5단계' && !r.songs.some((x) => x.startsWith('song_'))) fail('5단계에서 응원가를 부르지 않음: ' + r.songs.join());
+    const sung = [...r.got, ...audio._files.keys()].filter((p) => /song_|chant_/.test(p));
+    if (sung.length) fail(what + ': 경기에 부르지 않는 응원가를 받음 ' + sung.join());
     if (what === '5단계' && r.got.some((p) => p.includes('golden'))) fail('도전 모드가 골든골 곡을 받음');
     if (r.calls.length) callRules(r, what);
     audio.end();
@@ -1436,10 +1436,10 @@ await guard('응원석', async () => {
   }
   const mem = audio.fileMemory();
   if (!(mem.stands > 0)) fail('fileMemory 에 응원석이 없음: ' + JSON.stringify(mem));
-  // 설정을 끄고: 낱말 없는 응원가를 받는다
+  // 설정을 끄고: 낱말 없는 응원가도 받지 않는다. 북과 함성이 남는다
   ctx.settings.crowdVoice = false;
   await play(career(5, 15000, 7));
-  if (!audio._files.get('audio/stands/chant_oh.mp3')) fail("'응원 목소리' 를 끈 높은 리그에 낱말 없는 응원가가 없음");
+  if ([...audio._files.keys()].some((p) => /song_|chant_/.test(p)) || !audio._files.get('audio/stands/drum_lo.mp3')) fail("'응원 목소리' 를 끈 높은 리그: 응원가의 토막을 받았거나 북이 없음");
   ctx.settings.crowdVoice = true;
   audio.dispose();
   delete globalThis.OfflineAudioContext;

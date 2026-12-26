@@ -75,7 +75,7 @@ function specsOf(ctx) {
     // 저장하는 설정이 아니다: 지금 전체 화면인지를 보이고, 고르면 곧바로 바꾼다. 거절되면 다음에 열 때 '끔' 으로 보인다
     ...(ctx.fullscreen ? { fullscreen: { ...onOff('fullscreen', ctx.fullscreen.on), save: (v) => ctx.fullscreen.set(v) } } : {}),
     'vol.music': vol('music'), 'vol.sfx': vol('sfx'), 'vol.crowd': vol('crowd'), 'vol.voice': vol('voice'),
-    crowdVoice: onOff('crowdVoice'),                       // 관중석의 말 · 구호 · 응원가 (audio/stands.js)
+    crowdVoice: onOff('crowdVoice'),                       // 관중석의 말 · 구호 (audio/stands.js)
     voiceSubtitle: onOff('voiceSubtitle'),                 // 영웅의 녹음 대사 밑에 뜨는 글 (ui/subtitle.js)
     // 받기 도움 (PLAY3 2.1) · 필살 슛 보여 주기 (PLAY3 2.7): 다음 경기부터 (경기 설정 options 로 간다)
     recvAssist: pick('recvAssist', RECV_ASSISTS, oneOf(RECV_ASSISTS, S.recvAssist, 'full')),
