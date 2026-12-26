@@ -433,6 +433,9 @@ export class CameraDirector {
     this.load();
   }
 
+  /** 막 뒤에서 골 장면의 셈을 미리 해 본다: 첫 골의 순간이 가볍게 (camera/goalseq.js). 토막으로 나눠 돈다 */
+  rehearse(match) { return this._goalSeq && this.mode === 'broadcast' && match && match.players && match.ball ? this._goalSeq.rehearse(this, match) : []; }
+
   /** 카메라 기준 스틱 (FOOTBALL2 8.1): 장치 스틱을 돌릴 요(라디안). 추적 시점의 요, 연출 샷 중에는 마지막 추적 요. scenes/match.js 가 읽는다 */
   stickYaw() { return this._stickYaw; }
 

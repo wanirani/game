@@ -230,7 +230,7 @@ async function measure(root, count) {
   await c.addInitScript(inPage, { count, gpu: 'Tablet GPU 740', cores: 8 });
   const p = await c.newPage(), bad = [];
   p.on('pageerror', (e) => bad.push(String(e).slice(0, 200)));
-  p.on('console', (m) => { if (m.type() === 'warning' && m.text().includes('막 뒤의 준비를 건너뜀')) bad.push(m.text().slice(0, 200)); });
+  p.on('console', (m) => { if (m.type() === 'warning' && /\[hk:core\].*건너뜀:/.test(m.text())) bad.push(m.text().slice(0, 200)); });
   const cdp = await c.newCDPSession(p), bcdp = await browser.newBrowserCDPSession();
   const say = (s) => { if (VERBOSE) console.error('  ' + s); };
   const res = {};

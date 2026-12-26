@@ -240,12 +240,19 @@ function createSession(ctx, driver) {
         for (const m of frameOrder) m.update(0, still);
         await breathe();
         if (s.done) break;
+        if (!i) await rehearse();
         ctx.stage.render(still);
       }
       await drawn(ctx.stage, over);
     } catch (err) { console.warn('[hk:core] 막 뒤의 준비를 건너뜀:', err); }
     if (hold) hold.classList.remove('hk-hold');
     ctx.ui.loading(null);
+  }
+
+  /** 골 장면의 셈을 막 뒤에서 미리 해 본다 (첫 골이 끊기지 않게). 실패해도 경기는 그대로 연다 */
+  async function rehearse() {
+    if (!ctx.camera.rehearse) return;
+    try { for (const _ of ctx.camera.rehearse(driver.match)) { await breathe(); if (s.done) return; } } catch (err) { console.warn('[hk:core] 골 장면의 연습을 건너뜀:', err); }
   }
 
   function resyncAll() { for (const m of frameOrder) m.resync(driver.match); }

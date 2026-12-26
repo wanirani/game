@@ -111,6 +111,22 @@ export function onGoal(cam, ev, match) {
   cam._queueShot('goalCeleb', GOAL_FNS.goalCeleb, cs, CELEB * TICK, plan.far ? { blend: 0, fovKeep: true, endless: true } : { blend: (CHANGE.moveTicks ?? 38) * TICK, lead: CHANGE.lookLead ?? 1.15, endless: true });
 }
 
+/**
+ * 막 뒤에서 골의 순간을 여섯 번 해 본다 (scenes/match.js 의 lift). 자리 고르기와 앞을 막는 소품 찾기는 첫 골에서 처음 도는데, 브라우저가 그제야 코드를 짜느라 느린 기계에서 그림 두 장이 늦었다.
+ * 아무것도 남기지 않는다: 샷은 껍데기 카메라에 걸고, 감춘 소품은 바로 되돌린다. 난수를 쓰지 않는다
+ */
+export function* rehearse(cam, match) {
+  const arena = cam.ctx.stage && cam.ctx.stage.active;
+  const stub = { _pose: cam._pose, _cur: null, _follow: cam._follow, _fovBase: cam._fovBase, camera: cam.camera, ctx: cam.ctx, goalPlan: null, _start() {}, _queueShot() {} };
+  for (let i = 0; i < 6; i++) {
+    const side = i & 1 ? -1 : 1, who = match.players.find((p, k) => !p.isGK && p.team === (i & 1) && k % 5 === 1 + (i >> 1));
+    if (!who) continue;
+    onGoal(stub, { type: 'goal', x: side * (F.halfLength + 0.5), y: 0.6, z: (i - 2.5) * 0.6, team: who.team, scorer: who.id, own: false }, match);
+    if (arena && arena.veil) { arena.veil(null); arena.veil = null; }
+    yield i;
+  }
+}
+
 /** 이긴 경기의 끝 (gfx/endview.js): 골 없이 넣은 선수 토막만. match 는 골 단계인 척하는 껍데기다 → 자리 | null. 늘 겹쳐 넘긴다 */
 export function onWin(cam, match) {
   const p = cam._pose, g = match.goal, aspect = cam.camera ? cam.camera.aspect : 16 / 9;
