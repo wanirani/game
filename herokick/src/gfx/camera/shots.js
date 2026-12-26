@@ -1,4 +1,5 @@
 // src/gfx/camera/shots.js — 연출 샷의 자세 (ARCHITECTURE 20.10 · 12.5절, BALANCE.camera). 담당 gfx-camera.
+//# allFunctionsCalledOnLoad
 // 샷 하나 = (진행 k 0…1, 장면 값 s) → 카메라 자리 pos · 보는 점 look 에 쓰고 시야각(도)을 돌려준다. 모두 순수 함수.
 // s = { C, f, l, Pc, advance, ... } — C 시전자 자리, f 목표 쪽 수평 단위 벡터, l 그 왼쪽, Pc 차는 점 (모두 Vector3).
 

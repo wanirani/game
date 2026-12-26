@@ -1,4 +1,5 @@
 // src/gfx/camera/follow.js — 추적 시점 (GDD 12.1 · ARCHITECTURE 12.5절). 담당 gfx-camera.
+//# allFunctionsCalledOnLoad
 // 시점 셋(BALANCE.camera.views): diagonal(대각, 기본) · broadcast(중계, +Z 높은 곳에서 52°) · close(가까이).
 // 목표점 = 공 0.65 + 조종 선수 0.35 + 공 속도 × 0.25 초(최대 4 m) — 셋 모두 같고, 시점마다 자르는 범위 · 내려다보는 각 ·
 // 돌린 각(yaw) · 시야각 · 거리만 다르다. 대각 · 가까이는 +Z 쪽에서 사람 팀이 공격하는 쪽의 반대로 돌아 서서(사람 팀이 +X 로

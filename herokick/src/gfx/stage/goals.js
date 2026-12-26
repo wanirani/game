@@ -1,4 +1,5 @@
 // src/gfx/stage/goals.js — 골대 둘과 그물 (ARCHITECTURE 12.2 · 13.5 · 20.1절). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // 골대는 props/goal.glb (없으면 원기둥), 그물은 Stage 가 만든 격자 천(선)이다. net · goal 사건에 출렁이고 ballPost 에 떤다.
 // 골대 지역 좌표: 입구가 +Z, 그물 부피는 x −2.75…2.75 · y 0…2.4 · z −2…0 (goal.glb 의 meta 와 같다).
 
@@ -101,7 +102,8 @@ function writePatch(p, pos) {
 function createNet(segU, segV) {
   const patches = patchesFor(segU, segV);
   const geo = netGeometry(patches);
-  const mat = new THREE.LineBasicMaterial({ color: 0xf4f6f8, transparent: true, opacity: 0.78, depthWrite: false });
+  geo.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(geo.attributes.position.count * 4).fill(255), 4, true));      // 흰색: 뒤 그물(fx/backnet.js)과 셰이더를 나눠 쓴다
+  const mat = new THREE.LineBasicMaterial({ color: 0xf4f6f8, vertexColors: true, transparent: true, opacity: 0.78, depthWrite: false });
   const lines = new THREE.LineSegments(geo, mat);
   lines.name = 'net';
   lines.renderOrder = 2;

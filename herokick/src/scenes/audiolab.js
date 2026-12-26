@@ -1,4 +1,5 @@
 // src/scenes/audiolab.js — 소리 실험실 (ARCHITECTURE 16.2절). 담당 audio.
+//# allFunctionsCalledOnLoad
 // 화면의 단추로 음악 · 관중 · 배경음 · 해설 · 영웅 목소리 · 효과음(분류별) · 믹서를 하나씩 틀어 본다.
 // 화면을 처음 누를 때 main.js 가 잠금을 풀고, 단추도 사용자 동작 안에서 unlock() 을 한 번 더 부른다.
 // check() 는 잠금 없이 OfflineAudioContext 로 모든 소리를 그려 NaN · 무음(최대 < 0.001) · 넘침(최대 > 1.0)을 센다. 소리 파일도 모두 풀어 같은 것과 첫 소리가 늦지 않은지 본다.

@@ -1,4 +1,5 @@
 // src/gfx/chars/generic_paint.js — 일반 선수의 질감 한 장을 캔버스에 그린다 (docs/CAREER_SPEC.md 8.1 · 8.4). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 //   paintGeneric(g, uv, o)   g = 512×256 캔버스의 2D, uv = assets/chars/generic_uv.json (칸 · 글자 자리 · 눈코입 자리)
 //   o = { look: normLook(…), kit: { primary, secondary, pattern 0–3, crest }, gk, number, name }
 // 피부 · 머리 · 축구화 색과 구단 문장의 무늬는 도전 모드 화면(src/ui/career_art.js)이 쓰는 표 그대로다 — 화면의 그림과 경기의 몸이 같은 사람으로 보인다.

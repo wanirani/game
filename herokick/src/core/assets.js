@@ -1,4 +1,5 @@
 // src/core/assets.js — 에셋 목록과 받기 (ARCHITECTURE 11.7 · 13.1절).
+//# allFunctionsCalledOnLoad
 // 던지지 않는다. 목록에 없는 파일은 네트워크에 가지 않는다. 같은 경로는 한 번만 받는다(Promise 캐시).
 // 끊긴 것과 없는 것을 가른다: 없는 파일(4xx)은 다시 묻지 않고, 끊긴 파일은 몇 번 더 받아 본 뒤 그래도 안 되면 null 을 주되 잊는다 — 다음에 부르면 새로 받는다.
 
@@ -20,6 +21,7 @@ export function createAssets({ base = 'assets/', empty = false, fetchFn = null }
   const doFetch = fetchFn || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
   let files = null;                 // null = 모름 모드
   let urls = null;                  // 목록의 urls: 경로 → 실제 주소 (glb 를 따로 올리는 정적 호스팅용)
+  let ready = null;                 // 한 파일로 묶은 판(tools/onefile.mjs)만: 경로 → 그 파일을 다 푼 때의 Promise. 이것을 기다리면 푸는 일이 화면의 실에서 일어나지 않는다
   let mode = empty ? 'empty' : 'unknown';
   let requested = 0;
   let bytes = 0;
@@ -118,6 +120,7 @@ export function createAssets({ base = 'assets/', empty = false, fetchFn = null }
       const m = await pull(root + MANIFEST, async (res) => (typeof res.text === 'function' ? parse(await text(res)) : res.json()), { cache: 'no-store' });
       if (m && m.v === 1 && m.files && typeof m.files === 'object') { files = m.files; mode = 'manifest'; }
       if (m && m.urls && typeof m.urls === 'object') urls = m.urls;
+      if (m && typeof m.ready === 'function') ready = m.ready;
     } catch { /* 모름 모드 */ }
     return mode;
   }
@@ -131,6 +134,9 @@ export function createAssets({ base = 'assets/', empty = false, fetchFn = null }
     const p = cleanPath(path);
     return (urls && typeof urls[p] === 'string') ? urls[p] : root + p;
   }
+
+  /** url(path) 과 같은 주소 → Promise. 한 파일 판에서는 그 파일을 다 풀 때까지 기다린다: 화면의 실에서 풀지 않으려면 url 대신 이것을 쓴다 */
+  const locate = async (path) => { if (ready) await ready(cleanPath(path)); return url(path); };
 
   function track(kind, path, run) {
     const p = cleanPath(path);
@@ -153,7 +159,7 @@ export function createAssets({ base = 'assets/', empty = false, fetchFn = null }
     return promise;
   }
 
-  const get = async (p, read) => (doFetch ? pull(url(p), read) : null);
+  const get = async (p, read) => { if (!doFetch) return null; if (ready) await ready(p); return pull(url(p), read); };
 
   function json(path) {
     return track('json', path, (p) => get(p, async (res) => {
@@ -180,7 +186,7 @@ export function createAssets({ base = 'assets/', empty = false, fetchFn = null }
   async function stow(path) {
     const at = cleanPath(path), key = 'buffer:' + at, p = cache.get(key), raw = p && await p;
     if (!raw || cache.get(key) !== p || typeof Blob === 'undefined') return;
-    if (!kept.has(at) && raw.byteLength) kept.set(at, new Blob([raw]));
+    if (!ready && !kept.has(at) && raw.byteLength) kept.set(at, new Blob([raw]));     // 한 파일 판은 푼 것을 이미 Blob 으로 갖고 있다: 두 벌 두지 않는다
     cache.delete(key);
   }
 
@@ -197,6 +203,7 @@ export function createAssets({ base = 'assets/', empty = false, fetchFn = null }
       img.src = url(p);
     });
     return track('image', path, async (p) => {
+      if (ready) await ready(p);
       const img = await tries(one(p));
       if (img && typeof img.decode === 'function') await img.decode().catch(() => {});
       return img;
@@ -204,7 +211,7 @@ export function createAssets({ base = 'assets/', empty = false, fetchFn = null }
   }
 
   return {
-    init, has, url, json, buffer, stow, image, missing, progress,
+    init, has, url, locate, json, buffer, stow, image, missing, progress,
     get mode() { return mode; },
     get givenUp() { return givenUp; },
     /** 16.3절 Info.assets 의 모양 */

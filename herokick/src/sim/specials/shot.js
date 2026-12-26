@@ -1,4 +1,5 @@
 // src/sim/specials/shot.js — 필살 슛 공통과 원형 여덟 (GDD 9.2 · 9.3, ARCHITECTURE 14.5 · 20.1 · 20.5절).
+//# allFunctionsCalledOnLoad
 //
 //   startShotWindup(match, R, cine)   onCineEnd: 조준 · 목표점, 시전자 special(windup), 공 띄우기(sp.stage 'launch'), launch 슬로
 //   tickShotWindup(match, R)          updateSpecials: 14.5절의 자리 → u ≥ 1 인 틱에 releaseShot
@@ -13,7 +14,7 @@
 // 드롭이 오르는 동안과 사라짐이 숨은 동안은 볼 것이 적으므로 waySpeed.free 배로 지나간다 (이것도 계단 없이 이어진다).
 
 import { BALANCE } from '../../data/index.js';
-import { clamp, lerp } from '../../core/math.js';
+import { clamp, lerp, hyp2, hyp3 } from '../../core/math.js';
 import { rand } from '../../core/rng.js';
 import { emit } from '../events.js';
 import { applyFeel, requestSlow, slowSoon, clearSlow, SLOW_TAG } from '../time.js';
@@ -62,7 +63,7 @@ function aimFor(match, R, p) {
   const human = p.ctrl >= 0;
   const gk = defGk(match, R.team);
   let z;
-  const m = Math.hypot(R.aimX, R.aimZ);
+  const m = hyp2(R.aimX, R.aimZ);
   if (human && m > 0.2) z = clamp((R.aimZ / m) * AIM.goalHalf, -AIM.goalHalf, AIM.goalHalf);
   else {
     // 중립 · AI: 골키퍼 반대쪽 1.8 m (골키퍼가 가운데면 시전자에서 먼 쪽)
@@ -92,7 +93,7 @@ export function startShotWindup(match, R) {
   const b = match.ball;
   const T = aimFor(match, R, p);
   const dx = T.x - p.x; const dz = T.z - p.z;
-  const n = Math.hypot(dx, dz) || 1;
+  const n = hyp2(dx, dz) || 1;
   const fx = dx / n; const fz = dz / n;
   const S = launchSetup(R.arch, R.launch, R.ult);
   R.phase = 'windup';
@@ -208,9 +209,11 @@ export function wayScale(R, sp, t) { return paced(R.data.pace, sp, t); }
 function wayPace(match, sp) {
   const want = wayTicks(match);
   let lo = 0.01; let hi = 3;
+  const shape = [];                                            // 빠르기 모양은 pace 와 상관없다: 한 번만 셈해 두고 24번 쓴다 (쏘는 틱이 무겁지 않게)
+  for (let t = 0.25; t < sp.aux.tp; t += 0.5) if (!(sp.archetype === 'vanish' && quietAt(sp, t))) shape.push(wayShape(sp, t));
   for (let i = 0; i < 24; i++) {
     const p = (lo + hi) / 2; let n = 0;
-    for (let t = 0.25; t < sp.aux.tp; t += 0.5) { if (!(sp.archetype === 'vanish' && quietAt(sp, t))) n += 0.5 / paced(p, sp, t); }
+    for (let j = 0; j < shape.length; j++) n += 0.5 / clamp(p * shape[j], FL.waySpeed.min, 1);
     if (n > want) lo = p; else hi = p;
   }
   return (lo + hi) / 2;
@@ -225,20 +228,20 @@ function setFlightSlow(match, R, on) {
 
 /** 드롭이 오르는 틱: riseTicks. 멀리 차서 첫 빠르기(감속하며 오르므로 평균의 두 배)가 상한을 넘으면 그만큼 길다. */
 function riseOf(a, p0) {
-  return Math.max(FL.riseTicks, (2 * Math.hypot(a.ax - p0.x, a.ay - p0.y, a.az - p0.z) * 60) / FL.cap);
+  return Math.max(FL.riseTicks, (2 * hyp3(a.ax - p0.x, a.ay - p0.y, a.az - p0.z) * 60) / FL.cap);
 }
 
 /** 가까운 상대의 반대쪽 (curve · zigzag 의 σ) — 스틱이 옆을 가리키면 그쪽. */
 function bendSide(match, R, p, x0, z0, nx, nz) {
-  const m = Math.hypot(R.aimX, R.aimZ);
+  const m = hyp2(R.aimX, R.aimZ);
   if (p.ctrl >= 0 && m > 0.2) {
     const s = (R.aimX * nx + R.aimZ * nz) / m;
     if (Math.abs(s) > 0.2) return s > 0 ? 1 : -1;
   }
   let best = null; let bd = 1e9;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team === R.team || q.isGK || q.state === 'out') continue;
-    const d = Math.hypot(q.x - x0, q.z - z0);
+    const d = hyp2(q.x - x0, q.z - z0);
     if (d < bd) { bd = d; best = q; }
   }
   if (!best) return 1;
@@ -250,7 +253,7 @@ function bendSide(match, R, p, x0, z0, nx, nz) {
 function buildPath(match, R, p, sp) {
   const p0 = sp.p0; const T = sp.target;
   const dx = T.x - p0.x; const dz = T.z - p0.z;
-  const d = Math.hypot(dx, dz) || 1;
+  const d = hyp2(dx, dz) || 1;
   const ux = dx / d; const uz = dz / d;
   const nx = -uz; const nz = ux;
   const a = sp.aux;
@@ -275,7 +278,7 @@ function buildPath(match, R, p, sp) {
       a.ax = p0.x + ux * C.apexAt * d; a.az = p0.z + uz * C.apexAt * d;
       a.ay = C.apexBase + C.apexPerPower * R.power;
       a.rise = riseOf(a, p0); a.hang = C.hangTicks;
-      const dl = Math.hypot(T.x - a.ax, T.y - a.ay, T.z - a.az);
+      const dl = hyp3(T.x - a.ax, T.y - a.ay, T.z - a.az);
       a.dive = Math.max(1, (dl / capped(C.diveSpeedBase + C.diveSpeedPerPower * R.power)) * 60);
       a.phase = 'rise';
       sp.dur = a.rise + a.hang + a.dive;
@@ -293,7 +296,7 @@ function buildPath(match, R, p, sp) {
       // 진짜: 스틱으로 겨냥한 z 에 가장 가까운 공. 중립 · AI 는 골키퍼에서 먼 쪽에 무게를 둔 난수 (rng.sim)
       const gk = defGk(match, R.team);
       let real = 0;
-      const m = Math.hypot(R.aimX, R.aimZ);
+      const m = hyp2(R.aimX, R.aimZ);
       if (p.ctrl >= 0 && m > 0.2) {
         const want = (R.aimZ / m) * AIM.goalHalf;
         let bd = 1e9;
@@ -309,7 +312,7 @@ function buildPath(match, R, p, sp) {
       T.z = a.zs[real];
       sp.target.z = T.z;
       a.dz0 = T.z;
-      sp.dur = (Math.hypot(T.x - p0.x, T.z - p0.z) / v) * 60;
+      sp.dur = (hyp2(T.x - p0.x, T.z - p0.z) / v) * 60;
       a.ents = [];
       for (let i = 0; i < n; i++) {
         splitPos(sp, i, 0, TMP);
@@ -344,7 +347,7 @@ function buildPath(match, R, p, sp) {
       let total = 0;
       for (let k = 0; k < 4; k++) {
         const P = pts[k]; const Q = pts[k + 1];
-        const tk = Math.max(1, (Math.hypot(Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]) / v) * 60);
+        const tk = Math.max(1, (hyp3(Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]) / v) * 60);
         a.segT.push(tk);
         total += tk;
       }
@@ -356,7 +359,7 @@ function buildPath(match, R, p, sp) {
       const C = SH.giant;
       a.scaleMax = C.radius / BR;
       a.grow = C.growTicks;
-      sp.dur = (Math.hypot(T.x - p0.x, T.z - p0.z) / v) * 60;
+      sp.dur = (hyp2(T.x - p0.x, T.z - p0.z) / v) * 60;
       break;
     }
     case 'vanish': {
@@ -366,7 +369,7 @@ function buildPath(match, R, p, sp) {
       a.fz = fzT;
       // 보이는 구간: 가짜 목표(반대 구석)를 향해 전체 거리의 30% (최소 4 m), 속도 speedA
       const fdx = T.x - p0.x; const fdz = fzT - p0.z;
-      const fd = Math.hypot(fdx, fdz) || 1;
+      const fd = hyp2(fdx, fdz) || 1;
       const visLen = Math.min(fd * 0.9, Math.max(C.visibleFrac * d, C.visibleMin));
       a.vx = p0.x + (fdx / fd) * visLen; a.vz = p0.z + (fdz / fd) * visLen;
       a.tVis = Math.max(1, (visLen / capped(C.speedA)) * 60);
@@ -377,12 +380,12 @@ function buildPath(match, R, p, sp) {
       a.tMid = C.fadeTicks + FL.hidden;
       a.tFade = C.fadeTicks;
       const vb = capped(C.speedBBase + C.speedBPerPower * R.power);
-      a.tFin = Math.max(1, (Math.hypot(T.x - a.rx, T.y - 1, T.z - a.rz) / vb) * 60);
+      a.tFin = Math.max(1, (hyp3(T.x - a.rx, T.y - 1, T.z - a.rz) / vb) * 60);
       sp.dur = a.tVis + a.tMid + a.tFin;
       break;
     }
     default: { // blast
-      sp.dur = Math.max(1, (Math.hypot(T.x - p0.x, T.y - p0.y, T.z - p0.z) / v) * 60);
+      sp.dur = Math.max(1, (hyp3(T.x - p0.x, T.y - p0.y, T.z - p0.z) / v) * 60);
       break;
     }
   }
@@ -399,7 +402,7 @@ function arcLength(sp, n) {
   let px = TMP2.x; let py = TMP2.y; let pz = TMP2.z;
   for (let i = 1; i <= n; i++) {
     pathAt(sp, i / n, TMP2, 1);
-    len += Math.hypot(TMP2.x - px, TMP2.y - py, TMP2.z - pz);
+    len += hyp3(TMP2.x - px, TMP2.y - py, TMP2.z - pz);
     px = TMP2.x; py = TMP2.y; pz = TMP2.z;
   }
   return len;
@@ -575,7 +578,7 @@ function estimateFlight(R) {
 function buildPathPure(sp, R) {
   const p0 = sp.p0; const T = sp.target;
   const dx = T.x - p0.x; const dz = T.z - p0.z;
-  const d = Math.hypot(dx, dz) || 1;
+  const d = hyp2(dx, dz) || 1;
   const a = sp.aux;
   a.ux = dx / d; a.uz = dz / d; a.nx = -a.uz; a.nz = a.ux; a.d = d;
   const v = speedOf(R.arch, R.power);
@@ -585,7 +588,7 @@ function buildPathPure(sp, R) {
       const C = SH.drop;
       a.ax = p0.x + a.ux * C.apexAt * d; a.az = p0.z + a.uz * C.apexAt * d; a.ay = C.apexBase + C.apexPerPower * R.power;
       a.rise = riseOf(a, p0); a.hang = C.hangTicks;
-      a.dive = Math.max(1, (Math.hypot(T.x - a.ax, T.y - a.ay, T.z - a.az) / capped(C.diveSpeedBase + C.diveSpeedPerPower * R.power)) * 60);
+      a.dive = Math.max(1, (hyp3(T.x - a.ax, T.y - a.ay, T.z - a.az) / capped(C.diveSpeedBase + C.diveSpeedPerPower * R.power)) * 60);
       sp.dur = a.rise + a.hang + a.dive;
       break;
     }
@@ -598,7 +601,7 @@ function buildPathPure(sp, R) {
         const s = k === 4 ? 0 : (k % 2 === 1 ? -1 : 1) * B;
         const qx = k === 4 ? T.x : p0.x + a.ux * d * (k / 4) + a.nx * s;
         const qz = k === 4 ? T.z : p0.z + a.uz * d * (k / 4) + a.nz * s;
-        total += Math.max(1, (Math.hypot(qx - px, qz - pz) / v) * 60);
+        total += Math.max(1, (hyp2(qx - px, qz - pz) / v) * 60);
         px = qx; pz = qz;
       }
       return total * 0.75 + 2 * C.pauseTicks;   // 판정면은 마지막 구간의 끝 근처
@@ -611,7 +614,7 @@ function buildPathPure(sp, R) {
     }
     default:
       if (R.arch === 'giant') { a.grow = SH.giant.growTicks; a.scaleMax = SH.giant.radius / BR; }
-      sp.dur = Math.max(1, (Math.hypot(T.x - p0.x, T.y - p0.y, T.z - p0.z) / v) * 60);
+      sp.dur = Math.max(1, (hyp3(T.x - p0.x, T.y - p0.y, T.z - p0.z) / v) * 60);
       break;
   }
   return sp.dur;
@@ -629,7 +632,7 @@ export function releaseShot(match, R, p) {
   sp.p0 = { x: b.x, y: b.y, z: b.z };
   sp.target = { x: T.x, y: T.y, z: T.z };
   buildPath(match, R, p, sp);
-  const d = Math.hypot(sp.target.x - b.x, sp.target.z - b.z);
+  const d = hyp2(sp.target.x - b.x, sp.target.z - b.z);
   const S = shotPower(match, R, p, d);
   sp.power = S; sp.power0 = S;
   R.phase = 'fly';
@@ -641,7 +644,7 @@ export function releaseShot(match, R, p) {
   refreshInv(p);
   if (match.spx.launchRid === R.rid) { clearLaunch(match); }
   pathAt(sp, 0.5, TMP);
-  const dx = TMP.x - b.x; const dz = TMP.z - b.z; const n = Math.hypot(dx, dz) || 1;
+  const dx = TMP.x - b.x; const dz = TMP.z - b.z; const n = hyp2(dx, dz) || 1;
   b.vx = (dx / n) * sp.aux.v; b.vz = (dz / n) * sp.aux.v; b.vy = 0;
   b.lastTouch = p.id; b.lastTouchTeam = p.team; b.lastTouchTick = match.simTick;
   match.teams[p.team].stats.shots += 1;
@@ -804,9 +807,9 @@ function tickSplit(match, R, sp) {
     e.t += match.ball.ts;
     if (e.data.real) { e.data.tell = Math.max(e.data.tell, tell); continue; }
     // 가짜는 무엇에든 닿으면 연기로 사라진다
-    for (const q of match.players) {
+    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
       if (q.state === 'out' || q.isGK) continue;
-      if (Math.hypot(q.x - e.x, q.z - e.z) <= SH.split.hitRadius + 0.3 && e.y <= q.y + q.d.height + 0.2) { endEnt(match, e.id, 'broken'); break; }
+      if (hyp2(q.x - e.x, q.z - e.z) <= SH.split.hitRadius + 0.3 && e.y <= q.y + q.d.height + 0.2) { endEnt(match, e.id, 'broken'); break; }
     }
   }
 }
@@ -820,7 +823,7 @@ function bodyHits(match, R, sp, ox, oz) {
   const ultK = R.ult ? SP.ultimate.hitRadiusScale : 1;
   let rad = (C.hitRadius || 0.5) * ultK;
   if (arch === 'ground') rad = C.halfWidth * ultK;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (!isOpponent(R, q) || q.isGK) continue;
     if (a.hits.includes(q.id) || a.struck.includes(q.id)) continue;
     if (q.state === 'down' || q.state === 'getup') continue;
@@ -867,10 +870,10 @@ function strikesOnBall(match, R, sp) {
   const b = match.ball;
   const a = sp.aux;
   const reach = ballRadius(b) + 1.0;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (!isOpponent(R, q) || q.isGK || !swingActive(q)) continue;
     if (a.struck.includes(q.id)) continue;
-    if (Math.hypot(q.x - b.x, q.z - b.z) > reach) continue;
+    if (hyp2(q.x - b.x, q.z - b.z) > reach) continue;
     a.struck.push(q.id);
     let loss;
     if (sp.archetype === 'zigzag') loss = SH.zigzag.interceptLoss;
@@ -953,11 +956,11 @@ export function startPost(match, R, keep) {
   b.scale = 1;
   let vx = b.vx; let vy = b.vy; let vz = b.vz;
   const dir = dirOf(R.team);
-  const sp0 = Math.hypot(vx, vy, vz);
+  const sp0 = hyp3(vx, vy, vz);
   if (!(sp0 > 1) || vx * dir <= 0) {
     // 판정면에서 목표점으로
     const tx = sp.target.x + dir * 1.0; const ty = sp.target.y; const tz = sp.target.z;
-    const dx = tx - b.x; const dy = ty - b.y; const dz = tz - b.z; const n = Math.hypot(dx, dy, dz) || 1;
+    const dx = tx - b.x; const dy = ty - b.y; const dz = tz - b.z; const n = hyp3(dx, dy, dz) || 1;
     const v = Math.max(12, a.v || 20);
     vx = (dx / n) * v; vy = (dy / n) * v; vz = (dz / n) * v;
   }

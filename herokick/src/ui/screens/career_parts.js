@@ -1,12 +1,14 @@
 // src/ui/screens/career_parts.js — 도전 모드 화면들이 함께 쓰는 부품: 구단의 위 띠, 진짜 무늬의 유니폼, 순위표, 숫자 칸, 세어 올리는 숫자, 꾹 누르는 결정 판, 레벨이 오르는 한 방. 담당 ui.
+//# allFunctionsCalledOnLoad
 // 틀과 고르기는 ../stagekit.js 의 것이고(docs/UI_KIT.md), 모양은 css/career.css 다. 여기의 클래스는 cr- 로 시작한다.
 
 import { t } from '../text.js';
 import { el } from '../hud.js';
 import { anim, stillMode, calmMode, menuPath, fetchPic, onColor } from '../stagekit.js';
-import { src } from '../menupics.js';
+import { picOf } from '../menupics.js';
 import { rareFont } from '../rarefont.js';
 import { fz } from '../../core/textzoom.js';
+import { breathe } from '../../core/slice.js';
 import { s as svg, crest, kitOf, dressShirt, shirtInk, swatch } from '../career_art.js';
 import { CB } from '../../data/career/career_balance.js';
 import { getClub, clubShort } from '../../data/career/leagues.js';
@@ -45,7 +47,7 @@ export const groundOf = (tier) => ['dawn', 'town'][tier] || 'night';
 
 const worn = new Map();                    // 구단 id → 칠해 둔 캔버스
 let cloth = null;
-const loadCloth = (ctx) => (cloth ||= new Promise((done, no) => { const m = new Image(); m.onload = () => done(m); m.onerror = () => { cloth = null; no(new Error('shirt')); }; m.src = src(ctx, menuPath('shirt.webp')); }));
+const loadCloth = (ctx) => (cloth ||= fetchPic(ctx, menuPath('shirt.webp')).then((ok) => { if (ok) return picOf(menuPath('shirt.webp')); cloth = null; throw new Error('shirt'); }));      // 다 풀어 둔 그림: 칠하는 순간에 풀지 않는다
 
 /** 등판. o = { club(없으면 흰 연습복), name, no, w(u) } → { el, set({ club, name, no, w }) }. 옷의 무늬는 그 구단의 것이다 */
 export function shirtOf(kit, parent, o) {
@@ -64,7 +66,7 @@ export function shirtOf(kit, parent, o) {
     const put = (c) => { if ((st.club ? st.club.id : '') !== id) return; cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0); cv.shown = id; };
     const have = worn.get(id);
     if (have) put(have);
-    else return loadCloth(kit.ctx).then((m) => { const c = worn.get(id) || dressShirt(k, m); worn.set(id, c); put(c); }, () => {});
+    else return loadCloth(kit.ctx).then(async (m) => { await breathe(0); const c = worn.get(id) || await dressShirt(k, m); worn.set(id, c); await breathe(0); put(c); }).catch(() => {});
     return null;
   };
   const lay = () => {

@@ -1,4 +1,5 @@
 // src/core/math.js — 작은 수학 함수 (ARCHITECTURE 11.6절). 전부 순수 함수, 할당 없음.
+//# allFunctionsCalledOnLoad
 // 시뮬레이션도 쓰므로 Math.random · Date 같은 것은 없다. 쓰는 내장 함수는 floor · sqrt · pow · abs · min · max 뿐이다.
 
 const PI = Math.PI;
@@ -60,6 +61,30 @@ export function damp(v, target, halfLife, dt) {
 /** XZ 평면의 길이 √(x² + z²). */
 export function hypot2(x, z) { return Math.sqrt(x * x + z * z); }
 
+/**
+ * Math.hypot(a, b) · Math.hypot(a, b, c) 와 끝자리까지 같은 값을, 부를 때마다 배열과 수 상자를 만들지 않고 셈한다 (엔진과 같은 순서: 큰 값으로 나누고, 셋째부터 잃은 끝자리를 되돌려 더한다).
+ * 시뮬레이션은 한 틱에 수백 번 부른다: Math.hypot 은 한 번에 60바이트쯤을 만들어 쓰레기의 절반이었다. √(x² + z²) 을 바로 쓰면 끝자리가 달라져 같은 씨앗의 경기가 갈라진다.
+ */
+export function hyp2(a, b) {
+  a = Math.abs(a); b = Math.abs(b);
+  const m = a > b ? a : b;
+  if (a === 0 && b === 0) return 0;
+  if (!(m < Infinity)) return Math.hypot(a, b);
+  a /= m; b /= m;
+  return Math.sqrt(a * a + b * b) * m;
+}
+export function hyp3(a, b, c) {
+  a = Math.abs(a); b = Math.abs(b); c = Math.abs(c);
+  let m = a > b ? a : b;
+  if (c > m) m = c;
+  if (a === 0 && b === 0 && c === 0) return 0;
+  if (!(m < Infinity)) return Math.hypot(a, b, c);
+  a /= m; b /= m; c /= m;
+  a *= a; b *= b;
+  const s = a + b;
+  return Math.sqrt(s + (c * c - ((s - a) - b))) * m;
+}
+
 /** 두 점 (ax, az) · (bx, bz) 의 XZ 거리. */
 export function dist2(ax, az, bx, bz) {
   const dx = bx - ax;
@@ -69,3 +94,31 @@ export function dist2(ax, az, bx, bz) {
 
 /** prev → now 사이에 mark 를 넘었는가 (prev < mark && now >= mark). 실수 시간의 박자 판정 (5.2절 · 10.2절). */
 export function crossed(prev, now, mark) { return prev < mark && now >= mark; }
+
+// ── 물건의 모양을 경기 앞에 굳힌다 (ARCHITECTURE 17.8절) ──
+// 엔진은 칸마다 '정수만 든다'고 여기고 빠른 코드를 짠다. 0 으로 태어난 칸에 경기 중 처음 0.5 가 들어오면 그 물건의 모양이 갈리고, 그 모양을 믿던 함수
+// 백여 개의 빠른 코드가 한꺼번에 버려진다 (첫 점프 · 첫 느린 화면 · 첫 기댐마다). 그래서 소수가 될 칸에는 막 뒤에서 소수를 한 번 넣었다 뺀다: 값은 그대로다.
+
+/** o 의 칸 names(빈칸으로 띄운 이름)를 소수 칸으로. 지금 수가 아닌 칸 · 셈해서 주는 칸은 건드리지 않는다 → o */
+export function real(o, names) {
+  if (!o) return o;
+  const L = names.split(' ');
+  for (let i = 0; i < L.length; i++) {
+    const k = L[i], d = Object.getOwnPropertyDescriptor(o, k);
+    if (d && d.writable && typeof d.value === 'number') { o[k] = 0.5; o[k] = d.value; }
+  }
+  return o;
+}
+
+/** 표 { '길': '칸 칸 …' } 대로. 길은 점으로 잇고 * 은 배열의 모두, 빈 글자는 뿌리 */
+export function realAll(root, table) {
+  for (const path in table) {
+    let L = [root];
+    if (path) for (const k of path.split('.')) {
+      const N = [];
+      for (const o of L) { if (k === '*') { if (o && o.length) N.push(...o); } else if (o && o[k]) N.push(o[k]); }
+      L = N;
+    }
+    for (const o of L) real(o, table[path]);
+  }
+}

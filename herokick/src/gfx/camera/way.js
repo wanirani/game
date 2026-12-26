@@ -1,4 +1,5 @@
 // src/gfx/camera/way.js — 필살 슛을 처음부터 끝까지 찍는 카메라 하나 (PLAY3 2.7). 담당 gfx-camera.
+//# allFunctionsCalledOnLoad
 //
 // 차는 곳 → 공과 함께 → 골키퍼 앞 → 결과. 한 번도 끊지 않고 좌우도 바꾸지 않는다: 눈이 공만 따라가면 되게.
 //   makeWay(match, by, ex, ez, { advance, big })  장면을 만든다. (ex, ez) = 노리는 곳, advance = 차기 전에 나아가는 거리(m), big = 거대한 공

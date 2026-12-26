@@ -1,4 +1,5 @@
 // src/career/growth.js — 경험치 · 레벨 · 포인트(AP) · 자동 훈련 · 코인 쓰기 (CAREER_SPEC 4.3 – 4.7). 담당 career.
+//# allFunctionsCalledOnLoad
 // 이 파일에서 이름이 _ 로 시작하는 함수는 주어진 state 를 고친다(안에서만 쓴다). 나머지는 새 state 를 돌려준다.
 
 import { CB } from '../data/career/career_balance.js';

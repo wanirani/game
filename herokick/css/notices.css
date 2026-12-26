@@ -136,8 +136,8 @@
 .nt-golden { position: absolute; left: 50%; top: calc(50 * var(--u)); transform: translateX(-50%); padding: calc(3 * var(--u)) calc(12 * var(--u)); background: var(--gold); color: var(--ink); font-size: max(13px, calc(13 * var(--u))); line-height: 1.2; white-space: nowrap; display: none; }
 .nt-golden.nt-on { display: block; }
 .hud-in-half .nt-golden, .hud-in-goal .nt-golden { display: none; }
-.nt-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 1) 100%); opacity: 0; transition: opacity .6s; }
-.nt-vig.nt-on { opacity: calc(var(--nt-vig, 0) * 6); }
+.nt-vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 1) 100%); opacity: 0; visibility: hidden; transition: opacity .6s, visibility 0s .6s; }      /* 꺼져 있으면 숨긴다: 투명해도 화면만 한 층을 하나 차지한다 */
+.nt-vig.nt-on { opacity: calc(var(--nt-vig, 0) * 6); visibility: visible; transition: opacity .6s; }
 
 /* ── 막판 시계 (F-19): 60초 금색 · 30초 1 Hz 맥박 (10초의 붉은 시계는 hud.css 의 hud-hot) ── */
 .hud-clock.nt-late:not(.hud-hot) { color: var(--gold); }

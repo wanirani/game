@@ -1,4 +1,5 @@
 // src/ui/screens/career_league.js — '리그' 탭: 순위표 · 일정 · 득점과 도움 · 스카우트 보고서 · 지난 기사 (docs/CAREER_SPEC.md 6.3 · 14장). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 첫 쪽에 순위표 전체와 득점 · 도움 셋, 이번 라운드가 함께 있다. 쪽 이름은 결정 판 옆 아래에 있고, 고르면 바로 바뀐다.
 // params = { state, page } → 'back' | 'tab.*' | 'play' | 'end' | { act: 'news', index }
 

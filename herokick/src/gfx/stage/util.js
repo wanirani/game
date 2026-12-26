@@ -1,4 +1,5 @@
 // src/gfx/stage/util.js — 경기장 조립에 두루 쓰는 작은 도우미 (색 · 난수 · 기하). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 
 import * as THREE from '../three.js';
 import { makeRng, rand } from '../../core/rng.js';

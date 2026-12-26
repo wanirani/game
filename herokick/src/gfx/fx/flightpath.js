@@ -1,4 +1,5 @@
 // src/gfx/fx/flightpath.js — 공이 간 길 (PLAY3_SPEC 2.6 · 2.7). 담당 PRES. 경기 장면에서만 읽는다 (Chars.load 가 import()).
+//# allFunctionsCalledOnLoad
 // 킥 하나 = 길 하나: 틱마다 공의 자리를 모아(그린 프레임 수와 상관없이) 띠로 그린다.
 //   꼬리        공 바로 뒤를 따르는 띠 — 폭 · 길이 · 색은 킥 종류마다 (아래 KICK_LOOK). 언제나 공 뒤에서 시작해 공을 앞지르지 않는다
 //   지나간 길   찬 점에서 끝까지의 가는 줄. 결과(골 · 선방 · 골대 …)가 난 뒤에도 정해진 틱만큼 남는다
@@ -925,31 +926,20 @@ const DASH = [0.55, 0.4];
 
 /** 크로스의 낙하지점 고리 (2.9): 팀 색, 찬 틱의 r0 에서 도착의 r1 로 줄어든다 */
 const CROSS_RING = Object.freeze({ r0: 0.9, r1: 0.35, width: 0.12, minPx: 3, keep: 10 });
-const ringGeo = (r0, r1, seg) => new THREE.RingGeometry(r0, r1, seg, 1).rotateX(-Math.PI / 2);
 
-/** 크로스의 낙하지점 (crossAim): 어두운 받침 위의 팀 색 고리 + 가운데 십자. 찬 틱의 반지름 r0 에서 닿는 틱의 r1 로 줄어든다 */
+/** 크로스의 낙하지점 (crossAim): 어두운 받침 위의 팀 색 고리 + 가운데 점. 찬 틱의 반지름 r0 에서 닿는 틱의 r1 로 줄어든다. 그리는 것은 발밑 고리들의 묶음 (chars/markers.js 의 _draw) */
 export class CrossMark {
   constructor() {
-    this.group = new THREE.Group();
-    this.group.name = 'cross_mark';
-    this.group.visible = false;
-    const flat = (g, color, op, y, order) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, toneMapped: false })); m.position.y = y; m.renderOrder = order; this.group.add(m); return m; };
-    this.back = flat(ringGeo(0.76, 1.12, 44), 0x0b0d14, 0.5, 0.022, 1);
-    this.fill = flat(new THREE.CircleGeometry(0.9, 32).rotateX(-Math.PI / 2), 0xffffff, 0.24, 0.02, 1);
-    this.ring = flat(ringGeo(0.82, 1.06, 44), 0xffffff, 1, 0.026, 2);
-    this.goal = flat(ringGeo(0.9, 1, 32), 0xffffff, 0.9, 0.027, 2);          // 닿을 때의 크기 — 큰 고리가 여기로 모인다
-    this.goal.scale.setScalar(CROSS_RING.r1);
-    this.dot = flat(new THREE.CircleGeometry(0.1, 14).rotateX(-Math.PI / 2), 0xffffff, 0.95, 0.028, 3);
+    this.group = { position: new THREE.Vector3(), visible: false };
     this.on = false; this.t = 0; this.len = 1; this.to = -1; this.out = -1;
-    this.color = new THREE.Color(1, 1, 1);
+    this.color = new THREE.Color(1, 1, 1); this.ink = new THREE.Color(0x0b0d14); this.white = new THREE.Color(1, 1, 1);
+    this.r = 0; this.k = 0; this.a = 0;
   }
 
   start(ev, color) {
     this.on = true; this.t = 0; this.len = Math.max(1, ev.ticks || 1); this.to = ev.to ?? -1; this.out = -1;
     this.group.position.set(ev.x, 0, ev.z);
     this.color.set(color);
-    this.ring.material.color.copy(this.color);
-    this.fill.material.color.copy(this.color);
   }
 
   /** 누가 공에 닿았다 · 공이 떨어졌다 → 짧게 사라진다 */
@@ -967,11 +957,17 @@ export class CrossMark {
     const k = Math.min(1, this.t / this.len), a = this.out < 0 ? 1 : 1 - this.out / CROSS_RING.keep;
     const r = CROSS_RING.r0 + (CROSS_RING.r1 - CROSS_RING.r0) * k;
     this.group.visible = true;
-    this.ring.scale.setScalar(r); this.back.scale.setScalar(r); this.fill.scale.setScalar(r);
-    this.fill.material.opacity = 0.24 * a;
-    this.ring.material.opacity = a * (0.8 + 0.2 * k); this.back.material.opacity = 0.5 * a;
-    this.goal.material.opacity = 0.9 * a; this.dot.material.opacity = 0.95 * a;
+    this.r = r; this.k = k; this.a = a;
   }
 
-  dispose() { this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); if (this.group.parent) this.group.parent.remove(this.group); }
+  /** 겹 pass(1 받침 · 2 고리 · 3 가운데 점)를 묶음 A 에 담는다 */
+  draw(A, pass) {
+    if (!this.on || !this.group.visible) return;
+    const { x, z } = this.group.position, r = this.r, a = this.a, T = Math.PI * 2;
+    if (pass === 1) { A.arc(x, 0.02, z, 0, 0.9 * r, 0, T, this.color, 0.24 * a); A.arc(x, 0.022, z, 0.76 * r, 1.12 * r, 0, T, this.ink, 0.5 * a); }
+    else if (pass === 2) { A.arc(x, 0.026, z, 0.82 * r, 1.06 * r, 0, T, this.color, a * (0.8 + 0.2 * this.k)); A.arc(x, 0.027, z, 0.9 * CROSS_RING.r1, CROSS_RING.r1, 0, T, this.white, 0.9 * a); }      // 닿을 때의 크기 — 큰 고리가 여기로 모인다
+    else A.arc(x, 0.028, z, 0, 0.1, 0, T, this.white, 0.95 * a);
+  }
+
+  dispose() { this.clear(); }
 }

@@ -1,4 +1,5 @@
 // src/ui/screens/practice.js — 수련 · 연습 화면 (GDD 16.1 연습). 담당 ui. 부품은 stagekit.js, 자리는 css/modes.css.
+//# allFunctionsCalledOnLoad
 // 처음 열 때 flow.js 가 import() 로 받는다. 과제 데이터 · 판정 · 기록(herokick.practice)은 practice.js, 이 파일은 화면과 흐름:
 //   runPractice(ui)           : 과제 10개 + 자유 연습 목록 → 설명 · 목표 · 최고 기록 → 시작 | 시범 보기 → Intent | null
 //   afterPractice(ui, s, it)  : 과제 결과(통과 · 시간 초과 · 새 최고 기록) → 다시 하기 | 다음 과제 | 과제 목록 → Intent

@@ -49,9 +49,9 @@
 .hud-panel-l { left: calc(12 * var(--u)); --tc: var(--c0); }
 .hud-panel-r { right: calc(18 * var(--u) + max(44px, 48 * var(--u))); flex-direction: row-reverse; --tc: var(--c1); }
 .hud-mini { position: relative; width: calc(37 * var(--u)); }
-.hud-mini canvas { display: block; width: 100%; height: calc(32 * var(--u)); background: var(--tc); }
-.hud-mini.hud-ctrl canvas { outline: calc(2.5 * var(--u)) solid #fff; }
-.hud-mini.hud-down canvas { filter: grayscale(1) brightness(.5); }
+.hud-mini > img { display: block; width: 100%; height: calc(32 * var(--u)); background: var(--tc); }
+.hud-mini.hud-ctrl > img { outline: calc(2.5 * var(--u)) solid #fff; }
+.hud-mini.hud-down > img { filter: grayscale(1) brightness(.5); }
 .hud-mini-ki { display: flex; gap: calc(2 * var(--u)); margin-top: calc(3 * var(--u)); }
 .hud-noki .hud-mini-ki, .hud-noki .hud-card-ki { display: none; }
 .hud-dot { position: relative; flex: 1 1 0; height: calc(6 * var(--u)); background: rgba(255, 255, 255, .26); overflow: hidden; }
@@ -82,9 +82,9 @@
 .hud-pausebar { width: calc(6 * var(--u)); height: calc(20 * var(--u)); background: #fff; }
 
 /* ── 조종 선수 (206 × 54, 가운데 줄의 왼쪽) · 레이더 (122 × 76, 오른쪽). 공이 가까이 오면 비친다 (hud.js _dock) ── */
-.hud-card { position: absolute; right: calc(50% + 34 * var(--u)); bottom: calc(10 * var(--u)); width: calc(206 * var(--u)); height: calc(54 * var(--u)); display: flex; background: rgba(11, 12, 16, .74); transition: opacity .12s linear; }
+.hud-card { position: absolute; right: calc(50% + 34 * var(--u)); bottom: calc(10 * var(--u)); width: calc(206 * var(--u)); height: calc(54 * var(--u)); display: flex; background: rgba(11, 12, 16, .74); transition: opacity .12s linear; will-change: opacity; }      /* 제 층: 공이 가까이 올 때마다 비친다 */
 .hud-card-face { flex: none; width: calc(54 * var(--u)); }
-.hud-card-face canvas { display: block; width: 100%; height: 100%; }
+.hud-card-face img { display: block; width: 100%; height: 100%; }
 .hud-card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding: calc(5 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u)); }
 .hud-card-row { display: flex; align-items: baseline; gap: calc(7 * var(--u)); }
 .hud-card-name { font-family: var(--cut); font-size: max(13px, calc(18 * var(--u))); line-height: 1.12; letter-spacing: -.025em; white-space: nowrap; }
@@ -95,7 +95,7 @@
 .hud-card-sta { height: calc(4 * var(--u)); background: rgba(255, 255, 255, .22); overflow: hidden; }
 .hud-card-sta-fill { height: 100%; background: var(--good); transform-origin: 0 50%; }
 .hud-card-sta-fill.hud-tired { background: var(--bad); }
-.hud-radar { position: absolute; left: calc(50% + 40 * var(--u)); bottom: calc(10 * var(--u)); width: calc(122 * var(--u)); height: calc(76 * var(--u)); transition: opacity .12s linear; }
+.hud-radar { position: absolute; left: calc(50% + 40 * var(--u)); bottom: calc(10 * var(--u)); width: calc(122 * var(--u)); height: calc(76 * var(--u)); transition: opacity .12s linear; will-change: opacity; }
 .hud-radar.hud-under { opacity: .4; }
 .hud-card.hud-near, .hud-radar.hud-near { opacity: .25; }
 

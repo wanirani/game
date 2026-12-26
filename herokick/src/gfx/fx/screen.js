@@ -1,4 +1,5 @@
 // src/gfx/fx/screen.js — 화면 2D 층 #hk-fx2d (ARCHITECTURE 12.4 · 20.9절). 담당 gfx-fx. 모양은 css/fx2d.css (fx2d- 머리말).
+//# allFunctionsCalledOnLoad
 // 번쩍임(두 단 이어 붙이기) · 회색 판(freeze 의 낮은 품질) · 붓 획 · 색이 돌아오는 쓸기 · 집중선 · 위아래 검은 띠 · 붓글씨 의성어.
 // 시간은 실제 시간(frame.dt). 값이 바뀔 때만 style 을 고친다. DOM 이 없으면(노드) 모두 빈 동작이다.
 

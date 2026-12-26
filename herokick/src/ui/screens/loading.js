@@ -1,4 +1,5 @@
 // src/ui/screens/loading.js — 로딩 화면 (ARCHITECTURE 12.6 의 loading(progress, label)). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 경기장으로 나가는 통로. 왼쪽 위에 두 팀(곧 열 경기 Intent 가 있으면), 왼쪽 아래에 경기장 이름과 조작 팁, 오른쪽 아래에 큰 퍼센트, 맨 아래 가장자리에 막대.
 // 막대는 진짜 진행에서 온다: 메뉴 장면이 주는 값(시뮬레이션 모듈을 받는 동안) → 경기 장면의 load 동안 ctx.assets.progress 의 받은 수 / 요청한 수.
 // 값이 앞보다 작게 오면(다음 단계의 0) 거기서부터 남은 몫을 채운다 — 막대는 뒤로 가지 않는다.

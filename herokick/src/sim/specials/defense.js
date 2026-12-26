@@ -1,4 +1,5 @@
 // src/sim/specials/defense.js — 필살 수비 다섯 가지 (GDD 9.5, ARCHITECTURE 14.5 (마) · 20.3 · 20.6절).
+//# allFunctionsCalledOnLoad
 //
 //   shock  지면 충격파   준비 동안 공 가진 상대에게 20 m/s 로 다가간 뒤 터진다. 반경이 틱당 0.75 m 씩 4.5 m 까지. 닿은 상대
 //                         균형 100 · 위 5.5 · 바깥 4 (0.6 m 넘게 뜨면 면제). 범위 안의 공(가진 선수의 것도)은 14 m/s 로 시전자에게
@@ -16,7 +17,7 @@
 // 돌파와의 힘겨루기는 돌파 쪽(dribble.js)이 판정한다 — 여기서는 겨루는 중인 돌파 시전자를 건드리지 않는다.
 
 import { BALANCE, getSpecial } from '../../data/index.js';
-import { clamp } from '../../core/math.js';
+import { clamp, hyp2 } from '../../core/math.js';
 import { emit } from '../events.js';
 import { applyFeel } from '../time.js';
 import { setState, refreshInv, stagger, stun, knockdown, isHittable } from '../players.js';
@@ -50,8 +51,8 @@ function headingFor(match, R, p) {
   const b = match.ball;
   let tx = b.x; let tz = b.z;
   if (b.mode === 'owned' && b.owner >= 0) { const c = match.players[b.owner]; tx = c.x; tz = c.z; }
-  const dx = tx - p.x; const dz = tz - p.z; const n = Math.hypot(dx, dz);
-  const m = Math.hypot(R.aimX, R.aimZ);
+  const dx = tx - p.x; const dz = tz - p.z; const n = hyp2(dx, dz);
+  const m = hyp2(R.aimX, R.aimZ);
   if (p.ctrl >= 0 && m > 0.2 && (n <= 0.3 || (dx * R.aimX + dz * R.aimZ) / (n * m) < STICK_COS)) return { x: R.aimX / m, z: R.aimZ / m, stick: true };
   if (n > 0.3) return { x: dx / n, z: dz / n, stick: false };
   return { x: Math.sin(p.yaw), z: Math.cos(p.yaw), stick: false };
@@ -68,7 +69,7 @@ function carrierOf(match, R) {
 /** 이 선수가 지금 힘겨루기를 하는 필살 돌파(dash · whirl · ride)의 시전자인가. */
 function dueling(match, q) {
   if (q.state !== 'special') return false;
-  for (const D of match.spx.live) {
+  for (let i_ = 0, l_ = match.spx.live; i_ < l_.length; i_++) { const D = l_[i_];
     if (D.by === q.id && D.kind === 'dribble' && D.phase === 'active' && DUEL_DRIBBLE.includes(D.arch)) return true;
   }
   return false;
@@ -129,15 +130,15 @@ function wallPlace(match, R, p) {
     x: clamp(x, -(L - 0.3), L - 0.3), z: clamp(z, -W, W), yaw: Math.atan2(-ux, -uz), ax: adv ? -ux : 0, az: adv ? -uz : 0,
   });
   const c = carrierOf(match, R);
-  if (c && !c.isGK && !D.stick && Math.hypot(c.x - p.x, c.z - p.z) <= AIM_KEEP) {
-    const v = Math.hypot(c.vx, c.vz);
+  if (c && !c.isGK && !D.stick && hyp2(c.x - p.x, c.z - p.z) <= AIM_KEEP) {
+    const v = hyp2(c.vx, c.vz);
     let ux = c.vx; let uz = c.vz; let n = v;
-    if (v <= WL.minSpeed) { ux = p.x - c.x; uz = p.z - c.z; n = Math.hypot(ux, uz) || 1; }
+    if (v <= WL.minSpeed) { ux = p.x - c.x; uz = p.z - c.z; n = hyp2(ux, uz) || 1; }
     ux /= n; uz /= n;
     return at(c.x + c.vx * WL.ahead + ux * WL.lead, c.z + c.vz * WL.ahead + uz * WL.lead, ux, uz, true);
   }
   if (b.mode === 'special' && b.sp && b.sp.team !== R.team && !D.stick) {
-    let ux = b.sp.target.x - b.x; let uz = b.sp.target.z - b.z; const n = Math.hypot(ux, uz) || 1;
+    let ux = b.sp.target.x - b.x; let uz = b.sp.target.z - b.z; const n = hyp2(ux, uz) || 1;
     ux /= n; uz /= n;
     const k = clamp((p.x - b.x) * ux + (p.z - b.z) * uz, WL.shotGap, Math.max(WL.shotGap, n - WL.shotGap));
     return at(b.x + ux * k, b.z + uz * k, ux, uz, false);
@@ -150,7 +151,7 @@ function freezeCenter(match, R, p, f) {
   const FZ = DF.freeze;
   const c = carrierOf(match, R);
   if (c) {
-    const dx = c.x - p.x; const dz = c.z - p.z; const d = Math.hypot(dx, dz);
+    const dx = c.x - p.x; const dz = c.z - p.z; const d = hyp2(dx, dz);
     if (d <= FZ.autoAimRange && d > 1e-6 && (dx * f.x + dz * f.z) / d >= Math.cos(FZ.autoAimArc)) return { x: c.x, z: c.z };
   }
   return { x: clamp(p.x + f.x * FZ.ahead, -(L - 1), L - 1), z: clamp(p.z + f.z * FZ.ahead, -(W - 1), W - 1) };
@@ -195,7 +196,7 @@ function followTarget(match, R, p) {
   const D = R.data;
   const c = carrierOf(match, R);
   if (!c || c.isGK || D.stick || R.arch === 'freeze') return;
-  const dx = c.x - p.x; const dz = c.z - p.z; const d = Math.hypot(dx, dz);
+  const dx = c.x - p.x; const dz = c.z - p.z; const d = hyp2(dx, dz);
   if (d < 1e-6 || d > AIM_KEEP) return;
   D.fx = dx / d; D.fz = dz / d;
   p.yaw = Math.atan2(D.fx, D.fz);
@@ -225,7 +226,7 @@ function watchSteal(match, R) {
 
 /** 상대 c 가 sec 초 뒤에 있을 자리를 겨냥한다. */
 function aimAhead(D, p, c, sec) {
-  const dx = c.x + c.vx * sec - p.x; const dz = c.z + c.vz * sec - p.z; const d = Math.hypot(dx, dz);
+  const dx = c.x + c.vx * sec - p.x; const dz = c.z + c.vz * sec - p.z; const d = hyp2(dx, dz);
   if (d > 0.3) { D.fx = dx / d; D.fz = dz / d; }
 }
 
@@ -243,7 +244,7 @@ function release(match, R, p) {
       // 정면 ±30° 의 공 가진 상대를, 닿을 때 그가 가 있을 자리로 겨냥한다
       const c = carrierOf(match, R);
       if (c) {
-        const d = Math.hypot(c.x - p.x, c.z - p.z);
+        const d = hyp2(c.x - p.x, c.z - p.z);
         if (d > 1e-6 && d <= RUSH_AIM_RANGE && ((c.x - p.x) * D.fx + (c.z - p.z) * D.fz) / d >= Math.cos(DF.rush.aimArc)) aimAhead(D, p, c, d / DF.rush.speed);
       }
       p.yaw = Math.atan2(D.fx, D.fz);
@@ -251,7 +252,7 @@ function release(match, R, p) {
     }
     case 'pull': {
       const c = carrierOf(match, R);
-      if (c && !D.stick && Math.hypot(c.x - p.x, c.z - p.z) <= DF.pull.range) aimAhead(D, p, c, DF.pull.carrierHoldTicks / 60 * DF.pull.carrierSlowScale);
+      if (c && !D.stick && hyp2(c.x - p.x, c.z - p.z) <= DF.pull.range) aimAhead(D, p, c, DF.pull.carrierHoldTicks / 60 * DF.pull.carrierSlowScale);
       p.yaw = Math.atan2(D.fx, D.fz);
       const e = spawnEnt(match, R, 'pull', { x: p.x, y: 1, z: p.z, yaw: p.yaw, sx: DF.pull.range, sy: 1, sz: DF.pull.halfAngle, life: 0, data: { target: -1, tx: p.x + D.fx * DF.pull.range, ty: 0.5, tz: p.z + D.fz * DF.pull.range } });
       D.pull = e.id; D.hold = {}; D.slowedShot = -1; D.spHit = -1;
@@ -286,9 +287,9 @@ function toRecovery(match, R, p, ticks) {
   if (R.arch === 'pull' && R.phase === 'active') {
     // 끝날 때 2 m 안의 상대는 30틱 휘청
     const PL = DF.pull;
-    for (const q of match.players) {
+    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
       if (!isOpponent(R, q) || q.isGK || HIT_STATES.includes(q.state) || q.inv || !isHittable(match, q)) continue;
-      if (Math.hypot(q.x - p.x, q.z - p.z) > PL.endStaggerRadius + PR) continue;
+      if (hyp2(q.x - p.x, q.z - p.z) > PL.endStaggerRadius + PR) continue;
       stagger(match, q, { ticks: PL.endStaggerTicks, kx: 0, kz: 0, by: p.id, sub: 'heavy', from: 'front' });
       D.vic = q.id; D.stag = true;
     }
@@ -323,10 +324,10 @@ function shockTick(match, R, p) {
   const e = entById(match, D.shock);
   if (e) { e.sx = r; e.sz = r; }
   const victims = [];
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (!isOpponent(R, q) || D.hits.includes(q.id) || dueling(match, q)) continue;
     if (q.state === 'down' || q.state === 'getup') continue;
-    const dx = q.x - p.x; const dz = q.z - p.z; const d = Math.hypot(dx, dz);
+    const dx = q.x - p.x; const dz = q.z - p.z; const d = hyp2(dx, dz);
     if (d > r + PR) continue;
     D.hits.push(q.id);
     if (q.y > S.airborneImmuneY) continue;
@@ -343,7 +344,7 @@ function shockTick(match, R, p) {
   }
   // 범위 안의 자유 공은 시전자에게 날아온다 (맞은 선수가 흘린 공도)
   const b = match.ball;
-  if (!D.homing && b.mode === 'free' && b.y <= SHOCK_BALL_MAX_Y && Math.hypot(b.x - p.x, b.z - p.z) <= r + BR) {
+  if (!D.homing && b.mode === 'free' && b.y <= SHOCK_BALL_MAX_Y && hyp2(b.x - p.x, b.z - p.z) <= r + BR) {
     D.homing = true;
     D.homeTouch = -1;
     aimBallAt(b, p, S.ballHomeSpeed);
@@ -354,7 +355,7 @@ function shockTick(match, R, p) {
 }
 
 function aimBallAt(b, p, v) {
-  const dx = p.x - b.x; const dz = p.z - b.z; const n = Math.hypot(dx, dz) || 1;
+  const dx = p.x - b.x; const dz = p.z - b.z; const n = hyp2(dx, dz) || 1;
   b.vx = (dx / n) * v; b.vz = (dz / n) * v; b.vy = Math.max(0, Math.min(b.vy, 1));
   b.wx = 0; b.wy = 0; b.wz = 0;
 }
@@ -365,7 +366,7 @@ function homeBall(match, R, p) {
   if (!D.homing) return;
   const b = match.ball;
   if (b.mode !== 'free' || b.lastTouchTick !== D.homeTouch) { D.homing = false; return; }
-  if (Math.hypot(b.x - p.x, b.z - p.z) <= TAKE_DIST + PR && b.y <= 2) {
+  if (hyp2(b.x - p.x, b.z - p.z) <= TAKE_DIST + PR && b.y <= 2) {
     D.homing = false;
     takeBall(match, R, p);
   }
@@ -388,7 +389,7 @@ function rushTick(match, R, p) {
   const e = R.summonEnt >= 0 ? entById(match, R.summonEnt) : null;
   besideCaster(R, p, e);                                // 소환한 전차가 나란히 달린다
   breakClones(match, R, p.x, p.z, RU.hitRadius + PR);
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (!isOpponent(R, q) || D.hits.includes(q.id) || dueling(match, q)) continue;
     if (q.state === 'down' || q.state === 'getup' || q.y > 1.2) continue;
     if (segDist(q.x, q.z, p.px, p.pz, p.x, p.z) > RU.hitRadius + PR) continue;
@@ -417,7 +418,7 @@ function rushTick(match, R, p) {
 
 function inCone(R, p, x, z) {
   const PL = DF.pull;
-  const dx = x - p.x; const dz = z - p.z; const d = Math.hypot(dx, dz);
+  const dx = x - p.x; const dz = z - p.z; const d = hyp2(dx, dz);
   if (d > PL.range) return false;
   if (d < 1e-6) return true;
   return (dx * R.data.fx + dz * R.data.fz) / d >= Math.cos(PL.halfAngle);
@@ -444,9 +445,9 @@ function pullTick(match, R, p) {
         decide(match, R, 'weaken', true, shot.by, b.x, b.y, b.z);
       }
     } else {
-      const dx = p.x - b.x; const dz = p.z - b.z; const n = Math.hypot(dx, dz) || 1;
+      const dx = p.x - b.x; const dz = p.z - b.z; const n = hyp2(dx, dz) || 1;
       b.vx += (dx / n) * PL.ballAccel * dt; b.vz += (dz / n) * PL.ballAccel * dt;
-      const h = Math.hypot(b.vx, b.vz);
+      const h = hyp2(b.vx, b.vz);
       if (h > PL.ballMaxSpeed) { b.vx *= PL.ballMaxSpeed / h; b.vz *= PL.ballMaxSpeed / h; }
       if (b.pass) b.pass = null;
       target = 'ball'; tx = b.x; ty = b.y; tz = b.z;
@@ -464,7 +465,7 @@ function pullTick(match, R, p) {
   }
   // 공 가진 상대: 느려지고, 12틱 넘게 범위 안이면 빼앗긴다 (힘 비교는 PLAY3 2.8 에서 없앴다)
   const c = carrierOf(match, R);
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (!isOpponent(R, q) || q.isGK || dueling(match, q)) continue;
     if (!inCone(R, p, q.x, q.z)) { if (D.hold[q.id]) D.hold[q.id] = 0; continue; }
     if (q === c) {
@@ -478,7 +479,7 @@ function pullTick(match, R, p) {
       continue;
     }
     if (HIT_STATES.includes(q.state) || q.inv || q.state === 'special') continue;
-    const dx = p.x - q.x; const dz = p.z - q.z; const d = Math.hypot(dx, dz);
+    const dx = p.x - q.x; const dz = p.z - q.z; const d = hyp2(dx, dz);
     if (d <= PULL_STOP + PR) continue;
     const k = Math.min(PL.playerDragSpeed * dt, d - (PULL_STOP + PR));
     q.x += (dx / d) * k; q.z += (dz / d) * k;
@@ -506,7 +507,7 @@ function pullTick(match, R, p) {
 function pullSteal(match, R, p, q) {
   R.data.from = q.id;
   const b = match.ball;
-  const dx = p.x - b.x; const dz = p.z - b.z; const n = Math.hypot(dx, dz);
+  const dx = p.x - b.x; const dz = p.z - b.z; const n = hyp2(dx, dz);
   if (n <= TAKE_DIST + PR) { ballGive(match, p, 'steal', 'special'); return; }
   const PL = DF.pull;
   const v = PL.ballMaxSpeed;
@@ -528,10 +529,10 @@ function armFreeze(match, R, p) {
   e.sy = 2;
   e.life = e.t + FZ.fieldTicks;
   const victims = [];
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (!isOpponent(R, q) || q.inv || !isHittable(match, q)) continue;
     if (q.state === 'down' || q.state === 'getup' || q.state === 'launched') continue;
-    if (Math.hypot(q.x - e.x, q.z - e.z) > FZ.radius) continue;
+    if (hyp2(q.x - e.x, q.z - e.z) > FZ.radius) continue;
     q.vx = 0; q.vz = 0;
     stun(match, q, { ticks: FZ.bindTicks, by: p.id, sub: 'freeze' });
     if (q.hasBall) { match.ball.exposed = Math.max(match.ball.exposed, FZ.bindTicks); victims.unshift(q.id); }
@@ -545,12 +546,12 @@ function armFreeze(match, R, p) {
 /** 속박 장판 한 틱 (ents 의 진행에서): 상대만 0.5배 · 속박 최소 45틱. */
 export function tickFreezeEnt(match, e) {
   const FZ = DF.freeze;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team === e.team || q.state === 'out') continue;
     if (q.state === 'stun' && q.sub === 'freeze' && q.act && q.act.by === e.owner && q.stateLen < FZ.bindMinTicks) q.stateLen = FZ.bindMinTicks;
     if (!e.data.armed) continue;
     if (q.state !== 'move' && q.state !== 'idle' && q.state !== 'special') continue;
-    if (Math.hypot(q.x - e.x, q.z - e.z) > FZ.radius) continue;
+    if (hyp2(q.x - e.x, q.z - e.z) > FZ.radius) continue;
     q.x -= (q.x - q.px) * (1 - FZ.fieldMoveScale); q.z -= (q.z - q.pz) * (1 - FZ.fieldMoveScale);
     clampPlayer(q);
   }
@@ -569,7 +570,7 @@ export function tickWallEnt(match, e) {
     e.x = clamp(e.x + e.data.ax * s, -(L - 0.3), L - 0.3); e.z = clamp(e.z + e.data.az * s, -W, W);
     e.data.adv += s;
   }
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team === e.team || q.state === 'out' || q.y > e.sy) continue;
     const dn = (q.x - e.x) * fx + (q.z - e.z) * fz;
     const dw = (q.x - e.x) * fz - (q.z - e.z) * fx;
@@ -617,7 +618,7 @@ export function tickWallEnt(match, e) {
 function wallTake(match, e, q) {
   const WL = DF.wall;
   const b = match.ball; const p = match.players[e.owner];
-  const dx = p.x - b.x; const dz = p.z - b.z; const n = Math.hypot(dx, dz) || 1;
+  const dx = p.x - b.x; const dz = p.z - b.z; const n = hyp2(dx, dz) || 1;
   ballFree(match, { x: b.x, y: ballRadius(b), z: b.z, vx: (dx / n) * WL.ballSpeed, vy: WL.ballUp, vz: (dz / n) * WL.ballSpeed }, q.id);
   q.reacq = Math.max(q.reacq || 0, WL.reacqTicks);
   p.reacq = 0;
@@ -647,12 +648,12 @@ export function tickDuty(match) {
   const spx = match.spx;
   if (!spx.duty.length) return;
   const b = match.ball;
-  for (const d of spx.duty) {
+  for (let i_ = 0, l_ = spx.duty; i_ < l_.length; i_++) { const d = l_[i_];
     const D = d.data;
     const p = match.players[d.by];
     if (D.ball >= 0) {
       if (b.mode !== 'free' || b.lastTouchTick !== D.ball || HIT_STATES.includes(p.state)) D.ball = -1;
-      else if (Math.hypot(b.x - p.x, b.z - p.z) <= TAKE_DIST + PR && b.y <= 2) { D.ball = -1; ballGive(match, p, 'special', 'special'); }
+      else if (hyp2(b.x - p.x, b.z - p.z) <= TAKE_DIST + PR && b.y <= 2) { D.ball = -1; ballGive(match, p, 'special', 'special'); }
       else { const vy = b.vy; aimBallAt(b, p, DF.wall.ballSpeed); b.vy = vy; }
     }
     if (D.res) continue;
@@ -677,7 +678,7 @@ function breakClones(match, R, x, z, r) {
   for (let i = match.ents.length - 1; i >= 0; i--) {
     const e = match.ents[i];
     if (e.type !== 'clone' || e.team === R.team) continue;
-    if (Math.hypot(e.x - x, e.z - z) > r + PR) continue;
+    if (hyp2(e.x - x, e.z - z) > r + PR) continue;
     endEnt(match, e.id, 'broken');
   }
 }

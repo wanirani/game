@@ -1,4 +1,5 @@
 // src/data/career/venues.js — 도전 모드의 구장 표 (CAREER_SPEC 11장). 담당 career-venue. 순수 자료: three · DOM 을 들이지 않는다.
+//# allFunctionsCalledOnLoad
 // 줄 하나 = 단계 하나. 지금은 V0(학교 운동장)과 V1(지역 구장)만 있다. V2 … V7 은 이 표에 줄을 더하면 되고,
 // 줄이 없는 단계는 resolveVenue 가 null 을 돌려줘 지금의 경기장이 그대로 나온다.
 //

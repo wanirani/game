@@ -1,4 +1,5 @@
 // src/gfx/chars/styleform.js — 스타일 상점의 슛 폼 · 드리블 스타일 (그림 전용). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // 바탕 클립 위에 얹는 자세의 표다. 재생은 motion.js 의 _style, 묻는 곳은 stylemove.js (STYLE_SPEC 1.3 · 1.4 · 부록 B · C).
 //
 // 각은 도, 오른발(슛) · 왼쪽으로 속이기(드리블) 기준이다. 반대쪽은 motion.js 가 L ↔ R 을 바꾸고 y · z 를 뒤집어 만든다.

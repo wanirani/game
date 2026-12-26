@@ -1,4 +1,5 @@
 // src/career/names.js — 이름: 만들기, 로마자, 검사, 실존 선수 회피 (CAREER_SPEC 3.2 · 8.3 · 15.3). 담당 career.
+//# allFunctionsCalledOnLoad
 //
 //   romanize(ko) → 'HANGYEOL'            backName(name) → 등 이름 제안(로마자 대문자 10자 이하)
 //   checkName(text) · checkBackName(text) → { ok, code, soft, name }   글자는 text_career.js 의 name.err.<code>

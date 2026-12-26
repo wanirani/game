@@ -1,4 +1,5 @@
 // src/core/bus.js — 앱 수준 알림 (ARCHITECTURE 11.3절).
+//# allFunctionsCalledOnLoad
 // 시뮬레이션 사건은 여기로 다니지 않는다. 듣는 쪽이 던져도 다른 듣는 쪽은 계속 받는다.
 
 /** → { on(type, fn) → off(), once(type, fn) → off(), emit(type, payload) } */

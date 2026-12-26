@@ -1,4 +1,5 @@
 // src/gfx/chars/outline.js — 배우의 재질 · 외곽선 · 림 · 번쩍임 · 색조 · 투명도 (ARCHITECTURE 12.3 · 13.3절). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // 재질: 받은 baseColorTexture 를 그대로 쓰는 MeshStandardMaterial(금속 0, 거칠기 0.85) 에 onBeforeCompile 로
 // uRim uRimColor uFill uFillColor uFlash uFlashColor uTint uTintAmount uGhost uAlbedoGain uSat uTeam uTeamAmount 를 얹는다.
 // 외곽선은 뒤집은 껍데기(두께 0.012 m × 키 비율). 영웅 GLB 는 짙은 팀 색, 대역 인형은 먹색. 깊이만 OUTLINE_BACK 만큼 뒤로 밀어
@@ -10,6 +11,7 @@
 // 팀 물들임(uTeam · uTeamAmount)은 어두운 부분에 옅게만. 팀은 외곽선 · 발밑 고리 · 무기 색이 맡는다.
 
 import * as THREE from '../three.js';
+import { flatMat } from '../flat.js';
 
 export const OUTLINE_COLOR = 0x101018;
 export const OUTLINE_THICK = 0.012;   // m (모델 공간 — root.scale 이 키 비율을 곱한다)
@@ -226,7 +228,7 @@ export function makeBlobShadow() {
   if (!blobGeo) {
     blobGeo = new THREE.CircleGeometry(0.42, 20);
     blobGeo.rotateX(-Math.PI / 2);
-    blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false, toneMapped: false });   // 표시들과 같은 셰이더 프로그램
+    blobMat = flatMat({ color: 0x000000, opacity: 0.32 });   // 표시들과 같은 셰이더 프로그램
   }
   const m = new THREE.Mesh(blobGeo, blobMat);
   m.name = 'blob_shadow';

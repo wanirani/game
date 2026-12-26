@@ -1,4 +1,5 @@
 // src/ui/celepick.js — 도전 모드에서 내 선수가 골을 넣었을 때 세리머니를 고르는 단추 셋 (docs/CAREER_SPEC.md 22장). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 골 장면의 16틱부터 120틱까지만 화면 아래 가운데에 뜬다. 누르지 않으면 하얗게 켜진 것이 나온다. 고른 것은 그림에만 간다: ctx.chars.pickCele(선수, id).
 // 시뮬레이션에는 아무것도 보내지 않는다. 손가락은 터치 패드보다 위의 층이 받아서 건너뛰기가 되지 않고, 단추 밖을 누르면 지금처럼 건너뛴다.
 // 경기의 HUD(index.js 의 MatchHud)가 도전 모드의 경기에서만 들여와 프레임마다 sync 를 부른다 → { sync(match), skip(match), end() }

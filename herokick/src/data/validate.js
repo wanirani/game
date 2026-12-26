@@ -1,4 +1,5 @@
 // src/data/validate.js — validateData() (ARCHITECTURE 3.5절).
+//# allFunctionsCalledOnLoad
 // tools/validate_roster.mjs 의 규칙 전부(그대로 옮김)에 더해 3.5절의 교차 검사와 BALANCE · PITCHES 검사를 한다.
 // 던지지 않는다. → { ok, errors: string[], warnings: string[] }. 오류가 하나라도 있으면 ok: false.
 

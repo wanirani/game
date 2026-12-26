@@ -1,11 +1,13 @@
 // src/gfx/stage.js — 렌더러 · 장면 · 카메라 · 경기장 · 후처리 · 품질 (ARCHITECTURE 12.2 · 17.1 · 17.2절). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // 경기장은 stage/arena.js 가 조립하고, 여기서는 캐시 · 켜고 끄기 · 사건 배달 · 품질 · 그리기를 맡는다.
 
 import * as THREE from './three.js';
 import { BALANCE, PITCH_DEFAULT } from '../data/index.js';
-import { resolveQuality, createAutoQuality, readEnv, gpuHash, TIERS } from './quality.js';
+import { resolveQuality, createAutoQuality, readEnv, gpuHash, savedAuto, AUTO_RULE, TIERS } from './quality.js';      // [P]
 import { createPost } from './post.js';
 import { disposeObject, sweepGLB } from './gltf.js';
+import { placeAll } from './matrix.js';
 import { createLightRig } from './stage/lights.js';
 import { buildArena } from './stage/arena.js';
 import { loadCatalog, LAYOUTS_PATH } from './stage/props.js';
@@ -17,6 +19,7 @@ import { calmMode } from '../core/calm.js';
 const EXPOSURE = 1.0;
 const MAX_CACHED = 1;                       // 새 경기장과 켜져 있는(바로 앞) 경기장 말고 더 들고 있는 곳 + 1: 두 곳만 든다 (한 곳이 질감 약 12 MB)
 const AUTO_WARMUP_SEC = 2;
+const BEAT_TRY = 3;                         // [P] 느린 박자에서 고르게 간 경기가 이만큼 이어지면 빠른 박자를 다시 해 본다
 const OTHER_MODULES = ['chars', 'fx', 'camera', 'hud', 'audio'];
 
 function warn(ctx, msg) {
@@ -48,6 +51,7 @@ export class Stage {
 
     this.scene = new THREE.Scene();
     this.scene.name = 'hk-scene';
+    this.scene.matrixWorldAutoUpdate = false;        // 행렬은 matrix.js 의 placeAll 이 (render)
     this.camera = new THREE.PerspectiveCamera(BALANCE.camera.fovDeg, 16 / 9, 0.3, 400);
     placeDefaultCamera(this.camera);
     this.groups = { world: new THREE.Group(), chars: new THREE.Group(), fx: new THREE.Group(), markers: new THREE.Group() };
@@ -66,6 +70,7 @@ export class Stage {
     this._initAuto();                       // 후처리가 선 뒤에: 저장된 계단(빛 번짐 끄기 · 해상도)을 바로 입힌다
     if (typeof window !== 'undefined') this.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
 
+    this._uncull = null; this.over = null;             // over: 장면이 바뀌는 그림 (dissolve.js)
     this._arenas = new Map();               // key → Promise<Arena>
     this._short = new Set();                // 짓는 동안 파일을 받지 못한 경기장의 key
     this._assets = null;
@@ -76,8 +81,7 @@ export class Stage {
     this._info = { drawCalls: 0, triangles: 0, textures: 0, geometries: 0, programs: 0 };
     this._lost = false;
     this._matchTime = 0;
-    this._fps30 = false;
-    this._phaseQuiet = false;
+    this._beat = undefined; this._pace = null;      // [P] 지난 경기가 머문 박자 · 지금 루프의 박자
     this._proxies = null;
     this._center = new THREE.Vector3();
     this._v = new THREE.Vector3();
@@ -91,30 +95,26 @@ export class Stage {
 
   _initAuto() {
     const q = this.ctx.quality;
-    const s = this.env.saved, was = s && s.tier === q.name && s.gpu === gpuHash(this.env.gpu) ? s : {};      // 지난 실행이 남긴 것: 버거웠던 단계 · 머문 계단
+    const was = savedAuto(this.env.saved, this.env.gpu, !!this.env.touch) || {};      // [P] 지난 실행이 남긴 것: 버거웠던 단계 · 마지막 한 걸음 · 박자
     this.auto = q.auto ? createAutoQuality({
-      initial: q.name, touch: !!this.env.touch, ease: was.ease, fell: was.fell, falls: was.falls, good: was.good,
-      apply: () => this._applyEase(),
+      initial: q.name, touch: !!this.env.touch, step: was.step, fell: was.fell, falls: was.falls, good: was.good,      // [P]
     }) : null;
-    this._applyEase();
+    this._applyStep();
   }
 
-  /** 경기 중의 자동 조절 (17.1절의 계단): 아무것도 새로 짓지 않는다 — 입자 수 · 빛 번짐 · 그림자를 발밑 그늘로 · 해상도. 한 그림 안에 끝난다 */
-  _applyEase() {
-    const old = this.ctx.quality, ease = this.auto ? this.auto.ease : 0;
-    if (!this.auto || old.ease === ease) return;
-    const q = resolveQuality('auto', this.renderer, { ...this.env, tier: old.name, ease });
+  /** [P] 자동 화질의 마지막 한 걸음 (17.1절). 경기와 경기 사이에만 불린다. 아무것도 새로 짓지 않는다 */
+  _applyStep() {
+    const old = this.ctx.quality, step = this.auto ? this.auto.step : '';
+    if (!this.auto || old.step === step) return;
+    const q = resolveQuality('auto', this.renderer, { ...this.env, tier: old.name, step });
     this.ctx.quality = q;
-    this._ease(q);
+    this._cut(q);
     if (q.renderScale !== old.renderScale) this.resize(this.size.w, this.size.h, this.size.dpr);
     if (this.ctx.fx && this.ctx.fx.setQuality) this.ctx.fx.setQuality(q);
   }
 
-  _ease(q) {
-    this.renderer.shadowMap.autoUpdate = !q.flatShadows;
-    this.rig.setFlat(!!q.flatShadows);
-    this.post.setBloomOff(!!q.bloomOff);
-    if (this.ctx.chars && this.ctx.chars.setFlatShadows) this.ctx.chars.setFlatShadows(!!q.flatShadows);
+  _cut(q) {
+    this.post.setBloomOff(!!q.bloomOff);      // [P] 그림자를 발밑 그늘로 바꾸는 계단은 없앴다
   }
 
   _applyRendererQuality(q) {
@@ -122,14 +122,14 @@ export class Stage {
     r.shadowMap.enabled = !!q.shadows;
     this.rig.setShadows(q);
     this.post.rebuild(q);
-    this._ease(q);
+    this._cut(q);
     this.resize(this.size.w, this.size.h, this.size.dpr);
   }
 
   /** 단계를 바꾼다 (17.1절): ctx.quality 를 새 객체로 → bus 'quality' → 여섯 모듈의 setQuality. 자동 조절은 경기를 불러올 때만 여기로 온다 */
   _applyQuality(name, autoState = null) {
     const env = { ...this.env };
-    if (autoState) { env.tier = autoState.tier; env.ease = autoState.ease; }
+    if (autoState) { env.tier = autoState.tier; env.step = autoState.step; }
     const q = resolveQuality(name, this.renderer, env);
     this.ctx.quality = q;
     this._applyRendererQuality(q);
@@ -250,6 +250,7 @@ export class Stage {
   // ── 생명 주기 (12.1절) ───────────────────────────────────────────────────
 
   async load(info) {
+    if (this._restep) { this._restep = false; this._applyStep(); }      // [P] 마지막 한 걸음 (settle): 로딩 화면 뒤에서
     if (this._retier) { this._retier = false; const m = this.auto && this.auto.memory; if (m) this._applyQuality('auto', m); }      // 다음 경기의 단계 (settle): 다른 모듈의 load 보다 먼저
     try {
       const pitch = this._pitchOf(info);
@@ -283,7 +284,6 @@ export class Stage {
 
   onEvent(ev, match) {
     if (this.active) this.active.onEvent(ev, match);
-    if (ev.type === 'phase') this._phaseQuiet = true;
   }
 
   sync(match, alpha) {
@@ -315,22 +315,32 @@ export class Stage {
     this._matchTime += f.rawDt;
     // 컷인이 뜬 동안은 세지 않는다: 그때 무거운 것은 화면을 덮은 그림이라 3D 의 해상도를 줄여도 가벼워지지 않고, 경기가 이어질 때 흐리기만 하다
     const card = m.cine && m.cine.len > 0 && m.cine.kind !== 'replay';
-    if (this._matchTime >= AUTO_WARMUP_SEC && !card) a.sample(f.rawDt * 1000);
-    if (a.pending) {
-      const quiet = !m.cine && !(m.ball && m.ball.sp);
-      a.flush(quiet, this._phaseQuiet);
-    }
-    this._phaseQuiet = false;
-    if (a.wants30 && !this._fps30 && this.ctx.loop && typeof this.ctx.loop.setFps === 'function') {
-      this._fps30 = true;
-      this.ctx.loop.setFps(30);
-    }
+    if (this._matchTime >= AUTO_WARMUP_SEC && !card) a.sample(f.rawDt * 1000, f);      // [P] 재기만 한다: 경기 중에는 그림을 줄이지 않는다
+    if (f.pace) this._pace = f.pace;      // [P] 늦을 때 내려가는 것은 루프의 박자다 (core/loop.js)
+  }
+
+  /** [P] 이 경기가 머문 박자를 다음 경기에 넘긴다. 늦은 그림이 거의 없던 경기가 BEAT_TRY 번 이어지면 빠른 박자를 다시 해 본다 */
+  _keepBeat() {
+    const m = this._pace && this._pace.memory;
+    this._pace = null;
+    if (!m) return;
+    const was = this._beat;
+    this._beat = m.fps ? { fps: m.fps, work: m.work, clean: m.clean ? (was && was.fps === m.fps ? was.clean + 1 : 1) : 0 } : null;
+  }
+
+  /** [P] createLoop 에 넘길 것 (scenes/match.js) */
+  get beat() {
+    if (this._beat === undefined) { const s = savedAuto(this.env.saved, this.env.gpu, !!this.env.touch), b = s && s.beat; this._beat = b && b.fps > 0 ? { fps: +b.fps, work: +b.work || 0, clean: b.clean | 0 } : null; }
+    const b = this._beat;
+    return b ? { from: b.fps, fromWork: b.clean >= BEAT_TRY ? 0 : b.work } : null;
   }
 
   end() {
     if (this.auto && this.match) {
-      if (this.auto.settle()) this._retier = true;
-      if (this.ctx.save) this.ctx.save.set('autoTier', { v: 1, ...this.auto.memory, gpu: gpuHash(this.env.gpu) });
+      const now = this.auto.settle();
+      if (now === 'tier') this._retier = true; else if (now) this._restep = true;      // [P]
+      this._keepBeat();      // [P]
+      if (this.ctx.save) this.ctx.save.set('autoTier', { v: 1, rule: AUTO_RULE, at: Date.now(), ...this.auto.memory, beat: this._beat, gpu: gpuHash(this.env.gpu) });
     }
     if (this.active) this.active.reset();
     this.match = null;
@@ -350,13 +360,15 @@ export class Stage {
 
   resize(w, h, dpr) {
     const q = this.ctx.quality;
-    const pr = Math.min(dpr || 1, q.pixelRatio || 1) * (q.renderScale || 1);
+    // [P] 해상도의 계단: 후처리가 있으면 화면과 표적은 그대로 두고 표적의 한 부분에만 그린다 (post.setScale). 바꾸는 순간에 새로 잡는 메모리가 없다. low 는 화면에 바로 그리므로 화면을 줄인다
+    const full = Math.min(dpr || 1, q.pixelRatio || 1), k = q.renderScale || 1, part = !!this.post.composer, pr = full * k, real = part ? full : pr;
     this.size = { w: Math.max(1, w | 0), h: Math.max(1, h | 0), dpr: dpr || 1, pr };
-    this.renderer.setPixelRatio(pr);
-    this.renderer.setSize(this.size.w, this.size.h, false);
+    const c = this.renderer.domElement, same = c.width === Math.floor(this.size.w * real) && c.height === Math.floor(this.size.h * real) && this.renderer.getPixelRatio() === real;
+    if (!same) { this.renderer.setPixelRatio(real); this.renderer.setSize(this.size.w, this.size.h, false); }
     this.camera.aspect = this.size.w / this.size.h;
     this.camera.updateProjectionMatrix();
-    this.post.setSize(this.size.w, this.size.h, pr);
+    this.post.setSize(this.size.w, this.size.h, real);
+    this.post.setScale(part ? k : 1);
     if (this.active) this.active.setViewport(this.size.h * pr, this.camera.fov);
     this._box();
   }
@@ -387,7 +399,10 @@ export class Stage {
       this.scene.traverse((o) => { if (o.userData.prewarm) this.precompile(o); });
     }
     r.info.reset();
-    this.post.render();
+    const sc = this.scene, all = sc.children;
+    sc.children = placeAll(sc);            // 그리는 동안만: 그릴 것만 한 줄로 (matrix.js)
+    try { this.post.render(); } finally { sc.children = all; }
+    if (this.over) this.over.paint(r);      // 겹쳐 넘기는 지난 그림 (dissolve.js)
     if (uncull) { for (let i = 0; i < uncull.length; i++) uncull[i].frustumCulled = true; uncull.length = 0; }
     this._info.drawCalls = r.info.render.calls;
     this._info.triangles = r.info.render.triangles;
@@ -486,14 +501,16 @@ export class Stage {
     });
     let tb = 0, gb = 0;
     for (const t of tex) tb += textureBytes(t);
+    const own = new Set();                 // 여러 도형이 나눠 쓰는 배열은 칩에도 하나다: 한 번만 센다
     for (const g of geo) {
-      for (const a of Object.values(g.attributes)) gb += a.array ? a.array.byteLength : 0;
-      if (g.index && g.index.array) gb += g.index.array.byteLength;
+      for (const a of Object.values(g.attributes)) if (a.array) own.add(a.array);
+      if (g.index && g.index.array) own.add(g.index.array);
     }
+    for (const a of own) gb += a.byteLength;
     const q = this.ctx.quality;
     if (q.shadows) tb += (q.shadowMapSize || 0) ** 2 * 4;
     const rt = this.size.w * this.size.h * this.size.pr * this.size.pr;
-    if (this.post.composer) tb += rt * 8 * 2 * (q.post.msaa ? 2 : 1) + (q.post.bloom > 0 ? rt * 8 * 0.7 : 0);
+    if (this.post.composer) tb += rt * (8 * (q.post.msaa ? 2 : 1) + 4 + 4) + (q.post.bloom > 0 ? rt * 8 * 0.7 * 0.25 : 0);      // [P] 장면(넓은 색 + 깊이) · 마무리 · 빛 번짐의 작은 그림들
     return { textureMB: Math.round((tb / 1048576) * 10) / 10, geometryMB: Math.round((gb / 1048576) * 100) / 100 };
   }
 

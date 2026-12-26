@@ -1,4 +1,5 @@
 // src/sim/specials/ultimate.js — 주장 궁극기의 덧붙임과 소환물 휩쓸기 (GDD 9.10, ARCHITECTURE 14.5 · 20.6절).
+//# allFunctionsCalledOnLoad
 //
 // 궁극기 = 슛 원형 하나 + 아래:
 //   준비 동작 × windupScale (choreo.launchSetup), 위력 + powerBonus (shot.shotPower), 판정 반경 × hitRadiusScale (shot.bodyHits),
@@ -7,7 +8,7 @@
 //   summon{act}. sweeper 는 공 경로를 공 속도 × 0.8 로 쓸고(경로 좌우 summonSweepHalfWidth 의 상대: 균형 100 · 9 m/s),
 //   판정면을 지나거나 90틱이 되면(또는 그 필살기가 끝나면) 사라지며 summon{leave}.
 
-import { clamp } from '../../core/math.js';
+import { clamp, hyp2 } from '../../core/math.js';
 import { emit } from '../events.js';
 import {
   SP, L, W, G, dirOf, spawnEnt, entById, setSummonEnt, summonEvent, specialHit, isOpponent, endSummon,
@@ -79,10 +80,10 @@ export function tickSweeper(match, R, sp) {
   e.x = clamp(e.x, -(L + G.depth), L + G.depth);
   e.z = clamp(e.z, -W, W);
   R.data.sumPos = [e.x, e.y, e.z, e.yaw];
-  const sp0 = Math.hypot(e.data.vx, e.data.vz) || 1;
+  const sp0 = hyp2(e.data.vx, e.data.vz) || 1;
   const ux = e.data.vx / sp0; const uz = e.data.vz / sp0;
   const half = U.summonSweepHalfWidth;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (!isOpponent(R, q) || q.isGK || R.data.swept.includes(q.id)) continue;
     const rx = q.x - e.x; const rz = q.z - e.z;
     const along = rx * ux + rz * uz;

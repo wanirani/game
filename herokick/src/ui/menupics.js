@@ -1,4 +1,5 @@
 // src/ui/menupics.js — 메뉴의 그림: 어느 파일을 쓰는가, 얼굴이 어디 있는가, 언제 미리 받는가 (docs/UI_KIT.md 6장). 담당 ui. 타이틀 뒤에 받는다.
+//# allFunctionsCalledOnLoad
 // 그림은 assets/ui/menu/ 에 있다: key_<곳>(화면 바탕) · night_<팀>(팀 색의 밤 경기장) · duo/<영웅>(팀 두 색의 얼굴) · gray/<영웅>(흑백, 메인의 여섯만) ·
 // big/<영웅>(큰 그림, 아래의 열셋만) · ball · logo · shirt. 큰 그림이 없는 영웅은 같은 구도의 컷인(assets/cutins/<영웅>.webp)을 쓴다.
 
@@ -44,8 +45,7 @@ const got = new Map();                     // 길 → { img, ready: Promise<bool
 export function fetchPic(ctx, path) {
   let g = got.get(path);
   if (g) return g.ready;
-  const url = src(ctx, path);
-  if (!url || typeof Image === 'undefined') return Promise.resolve(false);
+  if (!ctx.assets || ctx.assets.has(path) === false || typeof Image === 'undefined') return Promise.resolve(false);
   const img = new Image();
   img.decoding = 'async';
   g = { img, ok: false, ready: null };
@@ -53,8 +53,8 @@ export function fetchPic(ctx, path) {
     img.onload = () => { const end = () => { g.ok = true; res(true); }; if (img.decode) img.decode().then(end, end); else end(); };
     img.onerror = () => { got.delete(path); res(false); };
   });
-  img.src = url;
   got.set(path, g);
+  ctx.assets.locate(path).then((url) => { img.src = url; }, img.onerror);
   return g.ready;
 }
 /** fetchPic 이 받아 둔 그림 그대로 (캔버스에 그릴 때). 아직이거나 못 받았으면 null */

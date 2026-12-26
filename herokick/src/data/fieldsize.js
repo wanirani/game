@@ -1,4 +1,5 @@
 // src/data/fieldsize.js — 경기장 크기 한 곳 (FOOTBALL2_SPEC 1.3절 · P6). 다른 모듈을 하나도 읽지 않는 잎 모듈이다.
+//# allFunctionsCalledOnLoad
 //
 // FL · FW 가 BALANCE.field.halfLength · halfWidth 의 정본이다. 크기를 바꿀 때는 이 두 숫자만 고친다:
 // balance.js · balance_ai.js · pitches.js 의 좌표 값이 모두 아래 식으로 여기서 나온다(44 × 28 기준으로 쓴 값 → 지금 크기).

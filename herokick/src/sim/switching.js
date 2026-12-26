@@ -1,4 +1,5 @@
 // src/sim/switching.js — 조종 선수 바꾸기 (GDD 4 · 16.3, GAMEPLAY_SPEC §2). sim-core (AI 를 들여오지 않는다).
+//# allFunctionsCalledOnLoad
 //
 //   modeOf(match)                    'manual' | 'semi' | 'auto' | 'legacy'  (설정 값 off | assist | always, 수련의 assist = legacy)
 //   claimRank(match, team, out)      전환할 수 있는 동료를 "공에 닿는 시간(틱)" 순으로 out 에 [{ id, t }] (같으면 id)
@@ -15,6 +16,7 @@ import { BALANCE } from '../data/index.js';
 import { predictPath } from './physics.js';
 import { surfaceAt } from './hazards.js';
 import { switchControl } from './input.js';
+import { hyp2 } from '../core/math.js';
 
 const IN = BALANCE.input;
 const SW = IN.switch;
@@ -73,12 +75,12 @@ function claimCarrier(match, q, c, spd) {
   const dq = match.teams[q.team].dir;
   const gx = -L * dq;
   let ux = gx - c.x; let uz = -c.z;
-  const ul = Math.hypot(ux, uz) || 1;
+  const ul = hyp2(ux, uz) || 1;
   ux /= ul; uz /= ul;
-  const lead = Math.min(SW.carrierLeadMax, Math.hypot(q.x - c.x, q.z - c.z) / 7);
+  const lead = Math.min(SW.carrierLeadMax, hyp2(q.x - c.x, q.z - c.z) / 7);
   const px = c.x + ux * SW.goalSide + c.vx * lead;
   const pz = c.z + uz * SW.goalSide + c.vz * lead;
-  let t = (Math.hypot(q.x - px, q.z - pz) / spd) * 60 + busy(q);
+  let t = (hyp2(q.x - px, q.z - pz) / spd) * 60 + busy(q);
   if ((q.x - c.x) * dq > SW.beatenX) t += SW.beatenPenalty;
   return t;
 }
@@ -87,18 +89,18 @@ function claimCarrier(match, q, c, spd) {
 function claimFree(match, q, spd, n) {
   const b = match.ball;
   const bz = busy(q);
-  let best = (Math.hypot(q.x - b.x, q.z - b.z) / spd) * 60 + bz;
+  let best = (hyp2(q.x - b.x, q.z - b.z) / spd) * 60 + bz;
   if (b.y > AIR_MAX_Y) best = Infinity;
   for (let k = 0; k < n; k++) {
     const P = PATH[k];
     if (P.y > AIR_MAX_Y) continue;
-    const reach = (Math.hypot(q.x - P.x, q.z - P.z) / spd) * 60 + bz;
+    const reach = (hyp2(q.x - P.x, q.z - P.z) / spd) * 60 + bz;
     const t = Math.max(reach, P.t);
     if (t < best) best = t;
   }
   if (best === Infinity && n > 0) {
     const P = PATH[n - 1];
-    best = Math.max(P.t, (Math.hypot(q.x - P.x, q.z - P.z) / spd) * 60 + bz);
+    best = Math.max(P.t, (hyp2(q.x - P.x, q.z - P.z) / spd) * 60 + bz);
   }
   return best;
 }
@@ -113,11 +115,11 @@ export function claimRank(match, team, out = RANK) {
   let n = 0;
   if (!owner && b.mode === 'free') n = predictPath(match, SW.predictTicks, SW.predictEvery, PATH);
   let c = 0;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (!switchable(q, team)) continue;
     const spd = speedOf(match, q);
     let t;
-    if (owner && owner.team === team) t = owner.id === q.id ? 0 : (Math.hypot(q.x - b.x, q.z - b.z) / spd) * 60 + busy(q);
+    if (owner && owner.team === team) t = owner.id === q.id ? 0 : (hyp2(q.x - b.x, q.z - b.z) / spd) * 60 + busy(q);
     else if (owner) t = claimCarrier(match, q, owner, spd);
     else t = claimFree(match, q, spd, n);
     if (!out[c]) out[c] = { id: 0, t: 0 };
@@ -155,19 +157,19 @@ function spent(q) {
 
 /** 공 가진 상대 c 와 붙어 있는가: engagedDist 안이고 제쳐지지(위쪽으로 beatenX 넘게) 않았다. */
 function engaged(match, q, c) {
-  if (Math.hypot(q.x - c.x, q.z - c.z) > SW.engagedDist) return false;
+  if (hyp2(q.x - c.x, q.z - c.z) > SW.engagedDist) return false;
   return (q.x - c.x) * match.teams[q.team].dir <= SW.beatenX;
 }
 
 /** 공을 가지고 누름: 스틱 ±60° 안에서 스틱에 가장 가까운 동료, 스틱이 중립이면 가장 앞선 동료. */
 function carrierHandoff(match, team, cur, cmd) {
   const dir = match.teams[team].dir;
-  const m = cmd ? Math.hypot(cmd.mx, cmd.mz) : 0;
+  const m = cmd ? hyp2(cmd.mx, cmd.mz) : 0;
   let best = null; let bestK = Infinity;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.id === cur.id || !switchable(q, team)) continue;
     const dx = q.x - cur.x; const dz = q.z - cur.z;
-    const d = Math.hypot(dx, dz) || 1e-6;
+    const d = hyp2(dx, dz) || 1e-6;
     let k;
     if (m >= IN.aimNeutral) {
       const cos = (dx * cmd.mx + dz * cmd.mz) / (d * m);
@@ -217,9 +219,9 @@ export function pressSwitch(match, team, cmd) {
 /** 자유 공이 (tx, tz) 로 갈 때 그 자리에 가장 먼저 닿는 동료 (차는 선수 제외). */
 function earliestAt(match, team, tx, tz, except) {
   let best = null; let bestT = Infinity;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.id === except || !switchable(q, team)) continue;
-    const t = Math.hypot(q.x - tx, q.z - tz) / speedOf(match, q) + busy(q) / 60;
+    const t = hyp2(q.x - tx, q.z - tz) / speedOf(match, q) + busy(q) / 60;
     if (t < bestT - 1e-9 || (Math.abs(t - bestT) <= 1e-9 && best && q.id < best.id)) { best = q; bestT = t; }
   }
   return best;
@@ -244,8 +246,8 @@ export function onHumanPass(match, p, q, tx, tz) {
 function flightTicks(match, tx, tz) {
   const b = match.ball;
   if (b.pass && Number.isFinite(b.pass.arrive)) return Math.max(0, b.pass.arrive - match.simTick);
-  const d = Math.hypot(tx - b.x, tz - b.z);
-  const v = Math.hypot(b.vx, b.vz);
+  const d = hyp2(tx - b.x, tz - b.z);
+  const v = hyp2(b.vx, b.vz);
   return Math.min(SW.passHoldMax, (d / Math.max(4, v * 0.6)) * 60);
 }
 
@@ -334,7 +336,7 @@ export function autoSwitch(match) {
     } else if (oppStruck) {
       why = 'intercept'; gain = SW.interceptGain[S]; cd = SW.looseCooldown[S];
     } else {
-      if (!curOut && Math.hypot(cur.x - b.x, cur.z - b.z) <= SW.engagedDist && b.y < AIR_MAX_Y) continue;
+      if (!curOut && hyp2(cur.x - b.x, cur.z - b.z) <= SW.engagedDist && b.y < AIR_MAX_Y) continue;
       why = 'loose'; gain = SW.looseGain[S]; cd = SW.looseCooldown[S];
       if (T.swCd > 0) continue;
     }

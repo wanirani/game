@@ -1,4 +1,5 @@
 // src/career/attrs.js — 능력치 13개: 만들 때의 보정, 배분, 종합 능력(OVR), sim 값으로 접기, 팀 막대 (CAREER_SPEC 2.3 · 3.4–3.8 · 4.1 · 4.2). 담당 career.
+//# allFunctionsCalledOnLoad
 //
 // 능력치는 늘 ATTRS 순서의 정수 배열 13칸이다. 초안(Draft)은 만들기 화면이 들고 있는 평범한 객체다:
 //   Draft { nation, name, nameEn, no, role, foot: 'R'|'L'|'B', h, w, look: {…}, pts: [13칸] }

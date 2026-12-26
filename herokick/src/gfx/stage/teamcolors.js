@@ -1,4 +1,5 @@
 // src/gfx/stage/teamcolors.js — one team palette for every stadium reader (crowd sections, tifo, confetti, smoke, fireworks, LED).
+//# allFunctionsCalledOnLoad
 // Owner gfx-stage (stadium show, lazy: imported by crowd.js / crowdfx.js / director.js only).
 // V2: two kits are "close" by perceptual distance and hue (OKLab), not by an RGB sum. When the primaries are close, the side whose
 // best alternative (secondary / accent) separates most from the other primary wears it as its main colour; a team's secondary or

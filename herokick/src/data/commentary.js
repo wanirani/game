@@ -1,4 +1,5 @@
 // src/data/commentary.js — 해설 자막 40열쇠 (FEEL_SPEC F-18). 담당 ui-hud. 경기 길에서만 불러온다(ui/notices.js 의 동적 import).
+//# allFunctionsCalledOnLoad
 //
 // 해설자: 이 게임만의 인물. 경기를 읽는 눈이 밝고 목소리가 뜨겁다 — 짧은 분석 한마디에 감탄을 붙인다.
 // 실제 중계진의 말버릇 · 유행어는 쓰지 않는다. 한 줄은 화면 아래 자막 띠 한 줄(약 18자) 안에.

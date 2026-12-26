@@ -1,4 +1,5 @@
 // src/audio/voice.js — 해설 · 영웅 기합 (ARCHITECTURE 13.1 · 13.6절). 담당 audio.
+//# allFunctionsCalledOnLoad
 //
 // 목소리 파일이 아직 없다. 그래서 대사 글자(한국어)를 데이터로 두고, 그 글자의 음절을 따라 모음 띠(formant)와 자음 숨소리를
 // 바꾸는 "말소리 비슷한" 합성음으로 낸다 — 낱말을 말하지는 않는다(13.6절). 녹음 파일이 생기면 코드 그대로 파일이 이긴다:
@@ -192,7 +193,7 @@ export class Voice {
     this.text = opts.text || (() => null);
     this.getHero = opts.hero || (() => null);
     this.getSpecial = opts.special || (() => null);
-    this.speech = false;
+    this.speech = false; this.lastLine = undefined; this._lastGain = undefined;
     this.off = false;             // 아나운서가 쉰다: 동네 · 지역 구장에서는 총무와 장내 방송이 말한다 (stands.js)
     this.volume = 1;
     this._last = new Map();

@@ -1,4 +1,5 @@
 // src/gfx/fx/trails.js — 꼬리 (ARCHITECTURE 12.4절). 담당 gfx-fx.
+//# allFunctionsCalledOnLoad
 // 지나간 자리를 고리 버퍼에 모아 StreakPool 의 띠 조각으로 그린다. 공 꼬리(ballfx.js)와 개체의 꼬리가 같이 쓴다.
 // 모양 하나 = { len 초, w 굵기, c1 · c2 색, taper 끝 가늘어짐, stripe 두 색 번갈아 }. 프레임마다 객체를 만들지 않는다.
 

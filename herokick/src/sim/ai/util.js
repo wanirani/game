@@ -1,4 +1,5 @@
 // src/sim/ai/util.js — sim-ai 의 공용 계산 (ARCHITECTURE 1.4 · 8.5절, GDD 11장).
+//# allFunctionsCalledOnLoad
 //
 // 상태를 읽기만 하는 작은 함수들: 난이도 값 고르기, rng.ai 굴리기, 명령(cmd) 채우기 · 버튼 누름의 가장자리 만들기,
 // 기하(거리 · 길이 막힘 · 열린 골문), 싼 공 예측과 공 도착 시간(ETA).
@@ -252,7 +253,7 @@ export function fakeFor(match, p, n) {
 /** p 에서 가장 가까운 상대 필드 선수(+ 골키퍼)까지의 거리. 앞쪽(ux, uz 방향)만 보려면 aheadOnly. */
 export function nearestOpponent(match, p, x, z, aheadOnly, ux, uz) {
   let best = 99;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === p.team || o.state === 'out') continue;
     const dx = o.x - x;
     const dz = o.z - z;
@@ -273,7 +274,7 @@ export function laneBlocked(match, team, x0, z0, tx, tz, halfWidth, grow = 0) {
   const len = Math.sqrt(dx * dx + dz * dz) || 1e-6;
   const ux = dx / len;
   const uz = dz / len;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === team || o.state === 'out' || o.state === 'down' || o.state === 'getup') continue;
     const rx = o.x - x0;
     const rz = o.z - z0;
@@ -300,7 +301,7 @@ export function openGoal(match, team, bx, bz, out) {
   const a0 = Math.atan2(-GOAL_HALF - bz, D);
   const a1 = Math.atan2(GOAL_HALF - bz, D);
   let n = 0;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === team || o.state === 'out' || n >= 6) continue;
     const ox = (o.x - bx) * dir;
     if (ox < 0.2 || ox > D + 0.6) continue;

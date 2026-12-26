@@ -1,4 +1,5 @@
 // src/ui/screens/vs.js — VS 화면 (GDD 16.1 "옵션 → VS → 경기"). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 화면 가득 두 주장이 흰 선을 사이에 두고 마주 보고(../clash.js), 선 위에 VS 가 떨어져 꽂힌다. 아래 띠에 두 팀의 문장 · 이름 · 주장, 가운데에 경기장 · 시간 · 난이도.
 // 띠 위의 두 색 줄이 가운데로 줄어드는 5초 뒤에, 또는 아무 데나 누르면 시작한다.
 // params = { intent, auto = true, n, total } → 'go' | '' (뒤로: 경기 설정으로)

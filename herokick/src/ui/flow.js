@@ -1,4 +1,5 @@
 // src/ui/flow.js — 메뉴 흐름 (ARCHITECTURE 1.10 · 12.6절, GDD 16.1). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 타이틀 → 메인 메뉴 → 빠른 대전 | 관전: 내 팀 → 상대 팀(무작위 가능) → 경기장(무작위 가능) → 경기 설정 → VS → Intent{match}.
 // 컵 대회 · 드림팀 · 수련은 그 화면 모듈(screens/cup.js · dream.js · practice.js)이 자기 흐름을 가진다 — 처음 열 때 import() 로 받는다.
 // 경기 뒤(after): 모드마다 결과 화면 → 다시 하기 | 메뉴, 컵이면 대진표로, 수련이면 과제 결과로. 뒤로 가기는 늘 앞 단계로 간다.
@@ -28,6 +29,7 @@ const LAZY = Object.freeze(Object.fromEntries(Object.entries({
   help: () => import('./screens/help.js'),
   settings: () => import('./screens/settings.js'),
   about: () => import('./screens/about.js'),
+  perf: () => import('./screens/perf.js'),      // [P] 끊김 기록
 }).map(([name, load]) => [name, once(load)])));
 
 /** 받은 모듈의 약속을 쥐고 있는다. import() 를 다시 부르면 브라우저가 딸린 모듈을 하나씩 다시 짚어, 바쁜 경기 화면에서는 여는 데 몇 프레임이 더 든다. 잠깐 끊긴 것은 두 번 더 해 보고(core/retry.js), 그래도 실패하면 다음에 다시 받는다 */

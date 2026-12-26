@@ -1,4 +1,5 @@
 // src/ui/clash.js — 두 팀의 충돌: 화면을 비스듬히 가르는 흰 선, 양쪽의 밤 경기장과 주장, 그 옆의 흑백 아닌 한 색 동료들 (팀 고르기 · VS). 담당 ui. 모양은 css/match_menus.css 의 k2-clash-.
+//# allFunctionsCalledOnLoad
 //
 //   const c = new Clash(kit, 부모, { mates, cap(주장 칸 너비 u), size, eye, off });
 //   c.side(0 | 1, { face, captain, mates: [영웅 …], shirt }, 조용히);  c.hit();  c.lay();

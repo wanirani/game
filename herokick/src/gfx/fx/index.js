@@ -1,4 +1,5 @@
 // src/gfx/fx/index.js — Fx: 순간 이펙트 · 이어지는 이펙트 · 상태에서 그리는 것 · 화면 이펙트 (ARCHITECTURE 12.4 · 20.9절). 담당 gfx-fx.
+//# allFunctionsCalledOnLoad
 // 이 파일은 사건을 나눠 주고 풀 넷(빛 · 먼지 · 띠 · 고리)과 바닥 자국을 돌린다. 그림의 말씨는 나눈 파일들에 있다:
 //   elements.js 원소 10종의 붓과 표 · archetypes.js 원형별 비행 모습과 준비 기운 · impacts.js 임팩트 다섯(20.9절)
 //   summons.js 소환물 · ents.js 개체 모습 · ballfx.js 공 꼬리 · hazardfx.js 해저드 · screen.js 화면 2D 층(css/fx2d.css)
@@ -266,7 +267,7 @@ export class Fx {
       sprintStreaks = shots.sprintStreaks || null;
       const views = new ents.EntViews();
       views.templates = this.entViews.templates;
-      this.root.remove(this.entViews.group); this.root.add(views.group);
+      this.root.remove(this.entViews.group); this.root.add(views.group, views.shelf);
       this.entViews = views;
       this.defense = new dfx.DefenseFx(this);
       this.root.add(this.defense.group);

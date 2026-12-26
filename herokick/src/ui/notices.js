@@ -1,4 +1,5 @@
 // src/ui/notices.js — 경기 중 알림의 그림 (FEEL_SPEC F-16 · F-17 · F-18 · F-19 · F-30 · F-37). 담당 ui-hud.
+//# allFunctionsCalledOnLoad
 //
 // 규칙(티어 · 빈도 상한 · 칭찬 고르기 · 해설 고르기 · 찬스)은 순수 모듈 src/ui/tiers.js 에 있고, 여기는 그것을 그린다:
 //   T1 · T2  → hud.banner (점수판 아래의 낱말)              T3 → 칭찬 판 (사람 팀은 왼쪽 끝 · 상대는 오른쪽 끝에 A 만, 연타는 hud._combo)
@@ -19,6 +20,7 @@ import { NOTICE_TEXT } from '../data/text_notices.js';
 import { noticeTier, commentaryPick, CommentaryGate, chanceLevel, newNoticeState, humanTeamOf, endsGrade, isGrade } from './tiers.js';
 import { RESULT_NOTICE } from './cuelook.js';
 import './text_hud.js';
+import { setText, setVar, toggle, mark, isOn } from './domset.js';
 
 addText(NOTICE_TEXT);
 
@@ -61,11 +63,11 @@ function el(tag, cls, parent, text) {
   if (parent) parent.appendChild(e);
   return e;
 }
-function setText(e, v) { const s = String(v); if (e.__t !== s) { e.__t = s; e.textContent = s; } }
-function toggle(e, cls, on) { const k = '__c_' + cls; if (e[k] !== on) { e[k] = on; e.classList.toggle(cls, on); } }
-function setVar(e, name, v) { const k = '__v_' + name; if (e[k] !== v) { e[k] = v; e.style.setProperty(name, v); } }
 /** 애니메이션을 처음부터 다시 */
-function restart(e, cls) { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); e['__c_' + cls] = true; }
+function restart(e, cls) { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); mark(e, cls, true); }
+
+/** 글자 자리 하나: 칸을 처음부터 다 둔다 (여덟 개의 모양이 같게) */
+const box = (el, on, seq = null) => ({ el, on, seq, was: false, dirty: false, last: 0, x0: 0, y0: 0, x1: 0, y1: 0 });
 
 export class Notices {
   constructor(hud) {
@@ -81,6 +83,7 @@ export class Notices {
     this.chance = { level: 0, cool: -1e9, said: 0 };
     this.lateSaid = 0;
     this.chainShown = 0;
+    this.lastLine = null; this.goalExtra = '';
     this.lineSeed = 0;
     this.lineCount = Object.create(null);
     this.practice = { shots: 0, perfect: 0 };
@@ -115,11 +118,11 @@ export class Notices {
     this.comm = { box: cm, text: el('span', 'nt-comm-t', cm) };
     const L = this.life;
     this.boxes = [
-      { el: this.pops[1].box, on: () => L[1] > 0 }, { el: this.pops[2].box, on: () => L[2] > 0 },
-      { el: this.alert.box, on: () => L[3] > 0 }, { el: this.sp.box, on: () => L[5] > 0 },
-      { el: this.chainEl, on: () => this.chainShown > 0 }, { el: this.comm.box, on: () => L[4] > 0 },
-      { el: this.hud.bannerText, on: () => this.hud.banners.life > 0 && this.hud.banners.rank < 3, seq: () => this.hud.banners.seq },      // '골!!' 은 제 자리 고르기가 따로 있다 (hud.js _goalSide)
-      { el: this.hud.comboEl, on: () => this.hud.combo.life > 0 },
+      box(this.pops[1].box, () => L[1] > 0), box(this.pops[2].box, () => L[2] > 0),
+      box(this.alert.box, () => L[3] > 0), box(this.sp.box, () => L[5] > 0),
+      box(this.chainEl, () => this.chainShown > 0), box(this.comm.box, () => L[4] > 0),
+      box(this.hud.bannerText, () => this.hud.banners.life > 0 && this.hud.banners.rank < 3, () => this.hud.banners.seq),      // '골!!' 은 제 자리 고르기가 따로 있다 (hud.js _goalSide)
+      box(this.hud.comboEl, () => this.hud.combo.life > 0),
     ];
     this.begin(match);
   }
@@ -129,7 +132,7 @@ export class Notices {
     const text = el('div', 'nt-pop-t', box);
     const sub = el('div', 'nt-pop-s', box);
     box.style.display = 'none';
-    return { box, text, sub };
+    return { box, text, sub, stamp: false, t0: 0, len: 0, step: -1, key: '' };
   }
 
   begin(match) {
@@ -259,7 +262,7 @@ export class Notices {
     setText(S.text, t(n.key));
     setVar(S.box, '--nt-c', color);
     S.box.className = 'nt-sp' + (n.good ? '' : n.foe ? ' nt-foe' : ' nt-fail') + (big ? ' nt-big' : '') + (n.small ? ' nt-small' : '') + (n.best ? ' nt-gold' : '');      // 필살 슛의 판정은 경기에서 가장 큰 순간이라 글자도 크다
-    S.box['__c_nt-on'] = S.box['__c_nt-ball'] = false;
+    mark(S.box, 'nt-on', false); mark(S.box, 'nt-ball', false);
     void S.box.offsetWidth;                                            // 움직임을 처음부터
     toggle(S.box, 'nt-on', true);
     // 물러나는 컷인 띠가 글자를 덮는 동안은 보인 것으로 치지 않는다 (얼림은 띠가 남은 틱에 맞는다)

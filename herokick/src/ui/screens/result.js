@@ -1,4 +1,5 @@
 // src/ui/screens/result.js — 결과 화면 (ARCHITECTURE 1.10 · 8.7절의 Summary). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 왼쪽: 큰 낱말(승리! · 패배 · 무승부 · 이긴 팀) · 점수 · 두 팀의 기록 · 이 경기의 네 기록. 오른쪽: 비스듬한 칸에 선 최우수 선수 (진 경기면 상대 선수). 아래 단추는 모드마다(params.actions):
 // 빠른 대전 · 관전 → 'again' | 'menu', 컵 → 'bracket'. params = { summary, intent, actions, note }
 

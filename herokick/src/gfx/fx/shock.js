@@ -1,4 +1,5 @@
 // src/gfx/fx/shock.js — 충격파 · 고리 (ARCHITECTURE 12.4 · 20.9절의 shock). 담당 gfx-fx.
+//# allFunctionsCalledOnLoad
 // 고리는 RingPool 하나로 그린다: 퍼지는 고리(emit) 와 한 프레임짜리 고리(ring — 상태에서 그리는 개체 · 예고 원).
 // 바닥 고리는 선수의 발밑 고리보다 아래(y 0.04)에, 불투명도는 readability.fxAlphaOverPlayers 까지.
 

@@ -1,4 +1,5 @@
 // src/data/career/text_missions.js — 경기 미션과 스페셜 미션의 글자 (CAREER_SPEC 6.5). 담당 career.
+//# allFunctionsCalledOnLoad
 // 새 미션(N..)마다 셋: mission.<id> 긴 말(경기 전 · 경기 뒤) · mission.<id>.s 짧은 말(경기 화면의 작은 줄, 열 자 안팎) · mission.<id>.h · .k 하는 법(단추를 알아야 하는 것만).
 // 스페셜(S.. · P..)마다: special.<id>.who 부탁한 사람 · .t 제목 · .story 사연 · .g 할 일 · .s 짧은 말 · .win 해냈을 때의 말. 포지션마다 할 일이 다르면 .g.<끝> · .s.<끝>
 // 규칙책을 읽지 않은 열 살이 알아듣는 말로 쓴다. 글꼴에 없는 글자(가운뎃점 · 화살표 · 별 · 줄표 · 말줄임표)는 쓰지 않는다. 옛 미션(M..)의 글자는 text_career.js 에 있다.

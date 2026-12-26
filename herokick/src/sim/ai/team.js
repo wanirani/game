@@ -1,4 +1,5 @@
 // src/sim/ai/team.js — 팀의 모양과 역할 나누기 (GDD 11.1 · 11.2 · 11.4, GAMEPLAY_SPEC §5.1 – 5.5 · 5.8 · 5.9).
+//# allFunctionsCalledOnLoad
 //
 // 틱마다 두 팀을 한 번씩 읽어 필드 선수마다 역할(ROLE)과 가야 할 자리(TX · TZ), 도착 반경 · 걷기 · 스프린트 거리를 정한다.
 //   우리 공   공 가진 선수(CARRY) · 남는 수비(OUTLET: DF, DF 가 공을 가지면 MF — 공 8 m 뒤, x' 4 를 넘지 않는다) ·
@@ -112,7 +113,7 @@ export function prepTeams(match) {
 
 function nearestOppDist(match, team, x, z) {
   let best = 1e9;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === team || o.state === 'out') continue;
     const dx = o.x - x; const dz = o.z - z;
     const d = dx * dx + dz * dz;
@@ -126,7 +127,7 @@ function laneBusy(match, team, x0, z0, x1, z1, half) {
   const dx = x1 - x0; const dz = z1 - z0;
   const len = Math.sqrt(dx * dx + dz * dz) || 1e-6;
   const ux = dx / len; const uz = dz / len;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === team || lying(o)) continue;
     const rx = o.x - x0; const rz = o.z - z0;
     const along = rx * ux + rz * uz;
@@ -208,7 +209,7 @@ function setForm(p, bx, bz, attack) {
 
 /** 주인 없는 공에 대해 모든 필드 선수의 도착 시간 · 자리 (PRED 가 이미 채워져 있어야 한다). */
 export function computeEtas(match) {
-  for (const p of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     if (p.state === 'out') { ETA[p.id] = 9999; continue; }
     ETA[p.id] = chaseEta(match, p, EP);
     EX[p.id] = EP.x;
@@ -271,7 +272,7 @@ function supportSpot(match, C, T, c, q, n) {
   const px = clamp(c.x + c.vx * SUP.predictSec, -L + 2, L - 2);
   const pz = clamp(c.z + c.vz * SUP.predictSec, -W + 1.5, W - 1.5);
   let front = false;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === team || o.state === 'out') continue;
     if ((o.x - c.x) * dir > 0 && dist(o.x, o.z, c.x, c.z) < SUP.frontPress) { front = true; break; }
   }
@@ -294,7 +295,7 @@ function supportSpot(match, C, T, c, q, n) {
         sc += Math.min(nearestOppDist(match, team, x, z), 6) - 0.08 * dist(q.x, q.z, x, z) + 0.08 * Math.abs(z);
         if (laneBusy(match, team, c.x, c.z, x, z, 1.0)) sc -= 2;
         if (dist(c.x, c.z, x, z) < SUP.minSpacing) sc -= 3;
-        for (const m of match.players) {
+        for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const m = l_[i_];
           if (m.team !== team || m === c || m === q || !isField(m)) continue;
           if (dist(m.x, m.z, x, z) < SUP.mateSpacing) sc -= 2;
         }
@@ -334,7 +335,8 @@ function offer2Spot(match, C, T, c, q, outlet, n) {
     let ang = ux * dir;
     if (ux * u1x + uz * u1z > cos1) ang -= 3;
     if (outlet && ux * u2x + uz * u2z > cos2) ang -= 1.5;
-    for (const d of S2.dist) {
+    for (let j = 0; j < S2.dist.length; j++) {
+      const d = S2.dist[j];
       const x = px + ux * d; const z = pz + uz * d;
       if (Math.abs(x) > L - 2 || Math.abs(z) > W - 1.5) continue;
       let sc = ang + S2.wideW * Math.abs(z) - 0.08 * dist(q.x, q.z, x, z);
@@ -414,7 +416,7 @@ function boxPoint(match, C, zone, jx, jz, s, go, out) {
   let z = (zone.z + jz) * s;
   let x = xr * dir;
   let nd = 1e9; let ox = 0; let oz = 0;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === C.team || o.state === 'out' || o.isGK) continue;
     const d = dist(o.x, o.z, x, z);
     if (d < nd) { nd = d; ox = o.x; oz = o.z; }
@@ -458,7 +460,7 @@ function pickRun(match, C, T, c, sup, n) {
 /** 상대 필드 선수 가운데 우리 골문에서 가장 먼(팀 좌표 x' 가 가장 큰) — 마지막 수비의 x'. */
 function lastDefenderX(match, C) {
   let m = -L;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === C.team || !isField(o)) continue;
     const xr = o.x * C.dir;
     if (xr > m) m = xr;
@@ -690,7 +692,7 @@ function placeLast(match, C, T, D, last, c, bx, bz) {
   const dir = C.dir;
   T.ai.lastId = last.id;
   let threat = null; let tv = -1e9;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === C.team || !isField(o) || o === c) continue;
     const xr = o.x * dir;
     if (xr > DEF.lastBoxX || Math.abs(o.z) > DEF.lastBoxZ) continue;
@@ -753,7 +755,7 @@ function defendRest(match, C, T, D, mask, c, bx, bz, toward, pre = null) {
   if (refresh) {
     T.ai.mkAt = n;
     let k = 0;
-    for (const o of match.players) {
+    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
       if (o.team === C.team || !isField(o) || o === c || (taken & (1 << o.id))) continue;
       if (o.x * dir > DEF.markFarX) continue;
       // 압박 · 커버 · 상자 지키기가 이미 곁(coveredDist)에 있는 상대는 대인 짝에서 뺀다 — 같은 상대를 둘이 막고 다른 상대가 비지 않게
@@ -987,7 +989,7 @@ function analyzeLoose(match, C, T, D) {
     if (q.team === C.team && !q.isGK && q.state !== 'out') recv = pass.to;
   }
   let best = -1; let bestT = 1e9; let opp = 1e9; let gkT = 1e9; let second = -1; let secondT = 1e9;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.state === 'out') continue;
     if (q.team !== C.team) { if (ETA[q.id] < opp) opp = ETA[q.id]; continue; }
     if (q.isGK) { gkT = ETA[q.id]; continue; }

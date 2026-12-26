@@ -1,4 +1,5 @@
 // src/gfx/endview.js — 이긴 경기의 끝 (종료 휘슬 뒤): 카메라가 위에서 내려와 우리 편의 한 사람과 달려온 동료를 본다. gfx/replay.js 가 프레임마다 부른다.
+//# allFunctionsCalledOnLoad
 //   누가   도전 모드는 내 선수, 영웅들의 경기는 우리 편에서 골 · 도움이 가장 많은 사람(같으면 주장). 산 세리머니가 있으면 그것을, 없으면 그 사람의 축하를 한다
 //   언제   휘슬 뒤 CUT 틱에 한 번 겹쳐 넘기고 LEN 틱 동안 본다. sim 의 종료 단계(whistleTicks)보다 긴 몫은 장면이 기다린다 (scenes/match.js — ctx.fx.endHold)
 //   넘기기 새로 누른 단추 하나 (넘어간 뒤 SKIP 틱부터). 진 경기 · 비긴 경기 · 관전 · 수련에는 없다. 골 장면이 끝나자마자 휘슬이 울렸고 주인공이 그 골을 넣은 사람이어도 없다
@@ -7,6 +8,7 @@
 
 import { BALANCE } from '../data/index.js';
 import { NET, CELEB } from './goalplan.js';
+import { Shell, ACTING, STAGED } from './shell.js';
 
 const WHISTLE = (BALANCE.match && BALANCE.match.fulltime && BALANCE.match.fulltime.whistleTicks) || 120;
 const F = BALANCE.field;
@@ -37,7 +39,7 @@ export class EndView {
   constructor(ctx, fx) { this.ctx = ctx; this.fx = fx; this.reset(); }
 
   /** wait = 종료 단계가 끝난 뒤 장면이 기다린 틱 */
-  reset() { this.win = undefined; this.view = null; this.plan = null; this.wait = 0; this.seen = -1; this.seenAt = -Infinity; }
+  reset() { this.win = undefined; this.view = null; this.shells = []; this.plan = null; this.wait = 0; this.seen = -1; this.seenAt = -Infinity; }
 
   /** 골 장면이 흐르는 동안 프레임마다: 지금 누구의 환호를 보고 있는가 */
   saw(match, star) { this.seen = star; this.seenAt = match.tick; }
@@ -64,6 +66,7 @@ export class EndView {
     const pt = this._t(match) - CUT + NET;
     if (pt < NET) return null;
     if (!this.view) { cut(); this._cast(match); }
+    for (const h of this.shells) h.renew();
     const E = this.view, chars = this.ctx.chars, arena = this.ctx.stage && this.ctx.stage.active, cam = this.ctx.camera;
     E.phaseTick = Math.min(pt, NET + CELEB - 1); E.tick = match.tick + this.wait;
     const plan = this.plan;
@@ -73,23 +76,22 @@ export class EndView {
   }
 
   _cast(match) {
-    const { team, star } = this.win, E = this.view = Object.create(match), s = match.players[star], arena = this.ctx.stage && this.ctx.stage.active;
+    const { team, star } = this.win, put = (src, more, own) => { const h = new Shell(src, more); this.shells.push(h); return h.wear(own); }, E = this.view = put(match, STAGED, { phase: 'goal', phaseTick: NET, phaseLen: NET + CELEB, tick: match.tick, events: [] }), s = match.players[star], arena = this.ctx.stage && this.ctx.stage.active;
     const free = !(arena && arena.goalCam), x = free ? clamp(s.x, INSIDE[0] - F.halfLength, F.halfLength - INSIDE[0]) : s.x, z = free ? clamp(s.z, INSIDE[1] - F.halfWidth, F.halfWidth - INSIDE[1]) : s.z;
-    E.phase = 'goal'; E.phaseTick = NET; E.phaseLen = NET + CELEB; E.tick = match.tick; E.events = [];
-    E.goal = { team, scorer: star, assist: -1, own: false, special: null, tick: match.tick, x, y: 0, z, replayTicks: 0 };
-    E.players = match.players.map((p) => {
+    const goal = { team, scorer: star, assist: -1, own: false, special: null, tick: match.tick, x, y: 0, z, replayTicks: 0 };
+    const players = match.players.map((p) => {
       if (p.state === 'out') return p;
-      const q = Object.create(p), me = p.id === star, won = p.team === team;
-      if (me) { q.x = q.px = x; q.z = q.pz = z; q.rec = { ...p.rec, goals: p.isGK ? 1 - turnOf(match, star) : (p.rec.goals | 0) + 1 }; }      // 산 세리머니: 골키퍼는 늘 1번, 필드 선수는 마지막 골의 다음 것 (chars.js 의 celeOf)
-      q.state = 'emote'; q.sub = won ? 'celebrate' + (1 + ((match.tick + star) % 4)) : 'lose'; q.act = { lead: won ? me : p.isCaptain };
-      return q;
+      const me = p.id === star, won = p.team === team, own = { state: 'emote', sub: won ? 'celebrate' + (1 + ((match.tick + star) % 4)) : 'lose', act: { lead: won ? me : p.isCaptain } };
+      if (me) { own.x = own.px = x; own.z = own.pz = z; own.rec = { ...p.rec, goals: p.isGK ? 1 - turnOf(match, star) : (p.rec.goals | 0) + 1 }; }      // 산 세리머니: 골키퍼는 늘 1번, 필드 선수는 마지막 골의 다음 것 (chars.js 의 celeOf)
+      return put(p, ACTING, own);
     });
+    this.shells[0].wear({ goal, players });
     const cam = this.ctx.camera, seq = cam && cam._goalSeq;
     this.plan = seq && seq.onWin ? seq.onWin(cam, E) : null;
     const b = match.ball, P = this.plan;
     if (P && b && Math.hypot(b.x - x, b.z - z) < BALL) {                     // 발치의 공은 뒤로 비켜 둔다 (춤추는 발이 공을 뚫지 않게)
       const bx = x - Math.sin(P.yaw + 0.5) * BALL, bz = z - Math.cos(P.yaw + 0.5) * BALL;
-      E.ball = Object.assign(Object.create(b), { x: bx, px: bx, z: bz, pz: bz, vx: 0, vz: 0, wx: 0, wy: 0, wz: 0, tp: true });
+      this.shells[0].wear({ ball: put(b, null, { x: bx, px: bx, z: bz, pz: bz, vx: 0, vz: 0, wx: 0, wy: 0, wz: 0, tp: true }) });
     }
     if (this.plan && this.fx.goalPaper) this.fx.goalPaper(x, z, this.plan.yaw, match.teams[team].colors ? match.teams[team].colors.primary : null);
   }

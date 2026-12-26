@@ -1,4 +1,5 @@
 // src/gfx/chars/ball.js — 공의 모습 (ARCHITECTURE 12.3절). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // props/ball_classic.glb (없으면 오각형 무늬를 그린 공). 회전은 wx · wy · wz 를 worldDt 로 적분, 찌그러짐은 kick · ballBounce 사건에서.
 // 구르는 공의 회전 (FOOTBALL2 3.7 · B.1): sim 의 회전이 실제(v / r)라 그대로 적분하되 한 프레임의 각을 BALANCE.ball.visual.stepMax 로 잘라
 // 무늬가 거꾸로 도는 것처럼 겹쳐 보이지 않게 하고, 빠른 공은 흐리는 대신 회전축 둘레의 줄무늬 껍질(streak)을 덧씌운다.
@@ -10,6 +11,7 @@
 // 그림이 없으면 지금 모습 그대로. 휘는 공 · 무회전 공의 꼬리(SpinTrail)도 ballskin.js 에 있다.
 
 import * as THREE from '../three.js';
+import { flatMat } from '../flat.js';
 import { loadGLB, canvasTexture, disposeObject } from '../gltf.js';
 import { BALANCE } from '../../data/index.js';
 import { BALL_LOOK, ballScaleFor, easeScale, isShotLook, landingOf, lookKey } from '../flightlook.js';
@@ -98,6 +100,7 @@ export class BallView {
     this.spinGroup = new THREE.Group();       // 회전
     this.object.add(this.squashGroup);
     this.squashGroup.add(this.spinGroup);
+    this.rack = new THREE.Group(); this.rack.visible = false; this.object.add(this.rack);      // 지금 쓰지 않는 공들: 숨은 채 매여 있어 막 뒤에서 칩에 올라간다 (warmup.js 의 fill)
     this.models = new Map();                  // 'ball_classic' … → Object3D
     this.current = null;
     this.glowColor = new THREE.Color();
@@ -107,24 +110,24 @@ export class BallView {
     this.vel = new THREE.Vector3();
     this.markers = new THREE.Group();
     this.markers.name = 'ball_markers';
-    const dark = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false });
+    const dark = flatMat({ color: 0x000000, opacity: 0.45 });
     this.shadow = new THREE.Mesh(new THREE.CircleGeometry(RADIUS * 1.25, 16).rotateX(-Math.PI / 2), dark);
     this.shadow.position.y = 0.015;
     this.shadow.renderOrder = 1;
-    this.line = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6, 1, true).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false }));
-    this.landing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false }));
+    this.line = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6, 1, true).translate(0, 0.5, 0), flatMat({ color: 0xffffff, opacity: 0.55 }));
+    this.landing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 32).rotateX(-Math.PI / 2), flatMat({ color: 0xffffff, opacity: 0.7 }));
     this.landing.position.y = 0.025;
     this.landing.renderOrder = 2;
-    this.shimmer = new THREE.Mesh(new THREE.SphereGeometry(RADIUS * 1.3, 12, 8), new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.18, depthWrite: false, toneMapped: false }));
+    this.shimmer = new THREE.Mesh(new THREE.SphereGeometry(RADIUS * 1.3, 12, 8), flatMat({ color: 0xbfe8ff, opacity: 0.18 }));
     this.shimmer.visible = false;
     this.object.add(this.shimmer);
     // 그림자만 드리우는 진짜 크기의 공 (보이는 공은 커져도 그림자는 진짜 크기 — 높이 · 거리 감각이 깨지지 않게)
-    this.caster = new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS, 1), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, transparent: true, toneMapped: false }));   // 아무 색도 쓰지 않는다: 바닥 그늘과 같은 셰이더를 쓰게 조건만 맞춘다
+    this.caster = new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS, 1), flatMat({ colorWrite: false }));   // 아무 색도 쓰지 않는다: 바닥 그늘과 같은 셰이더를 쓰게 조건만 맞춘다
     this.caster.name = 'ball_caster';
     this.object.add(this.caster);
     // 빛나는 꼬리 앞에서도 공이 또렷하게: 날아가는 슛 · 필살 공에만 두르는 짙은 테 (공 바로 뒤에 그린다)
     // 뒷면을 그리는 대신 도형을 뒤집는다(scale -1): 모습은 같고, 바닥 그늘과 같은 셰이더를 쓴다
-    this.ink = new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS * 1.2, 2).scale(-1, 1, 1), new THREE.MeshBasicMaterial({ color: '#0B0F1C', transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
+    this.ink = new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS * 1.2, 2).scale(-1, 1, 1), flatMat({ color: '#0B0F1C', opacity: 0.85 }));
     this.ink.name = 'ball_ink';
     this.ink.userData.prewarm = true;
     this.ink.visible = false;
@@ -203,11 +206,12 @@ export class BallView {
     const mesh = ball && ball.id !== this.designId ? await skin.createDesignBall(ball.id, RADIUS, skin.rimColorFor(this.pitch)) : null;
     if (seq !== this._designSeq) { if (mesh) disposeObject(mesh); return this.designId; }
     if (ball && ball.id === this.designId) return this.designId;
-    if (this.design) { if (this.current === this.design) this.setModel(this.models.get('ball_classic') || this._procedural()); disposeObject(this.design); }
+    if (this.design) { if (this.current === this.design) this.setModel(this.models.get('ball_classic') || this._procedural()); this.rack.remove(this.design); disposeObject(this.design); }
     this.design = mesh;
     this.designId = mesh ? ball.id : 'classic';
     if (mesh) { late(mesh); mesh.castShadow = false; }
     if (!this.current || this.current === this.models.get('ball_classic') || this.current === this.models.get('procedural')) this.setModel(this._base());
+    this._store();
     this._streakColors(skin);
     return this.designId;
   }
@@ -243,12 +247,16 @@ export class BallView {
     await this.setDesign(this.wantedDesign());
     if (this.trail) this.trail.reset();
     this.setModel(this._base());
+    this._store();
   }
+
+  /** 지금 쓰지 않는 공은 선반에 */
+  _store() { for (const m of [...this.models.values(), this.design]) if (m && m !== this.current) this.rack.add(m); }
 
   setModel(obj) {
     if (obj === this.current) return;
     this.seeThrough(false); this._ghost(1);
-    if (this.current) this.spinGroup.remove(this.current);
+    if (this.current) this.rack.add(this.current);
     this.current = obj;
     this.spinGroup.add(obj);
     this._order(this.over, true);
@@ -488,6 +496,7 @@ export class BallView {
   reset() { this.seeThrough(false); this._ghost(1); this.rim = false; this.k = 1; this.shrink = false; this.base = 1; this._camHas = false; this.loft = false; this.shot = false; this.noLanding = false; this.back = false; }
 
   dispose() {
+    this.rack.clear();
     for (const m of this.models.values()) disposeObject(m);
     this.models.clear();
     for (const off of this._offs) off();

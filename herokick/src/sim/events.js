@@ -1,4 +1,5 @@
 // src/sim/events.js — 사건 내기 (ARCHITECTURE 8.4 · 9장) 와 주입 모듈의 연결.
+//# allFunctionsCalledOnLoad
 //
 //   emit(match, type, payload)  → ev. { type, tick, simTick, ...payload } 를 match.events 에 넣는다
 //   wire(match, mods)           step · createMatch 가 그 경기를 돌리는 ai · specials 를 적어 둔다

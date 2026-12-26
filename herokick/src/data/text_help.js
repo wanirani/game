@@ -1,4 +1,5 @@
 // src/data/text_help.js — 조작법 화면의 쪽 글과 설정 화면의 줄 설명 (FOOTBALL2 8.2 · 부록 B.5, S5). ui/screens/help_body.js · settings.js 만 들여온다.
+//# allFunctionsCalledOnLoad
 // 화면 글자는 보통 src/ui/text.js 에 두지만, 이 글자들은 타이틀에서 받지 않아도 되므로(17.4절 1.2 MB 예산) 쓰는 모듈이
 // 들여올 때 text.js 의 addText 로 더한다. 열쇠 · 쓰임은 text.js 와 같다.
 //

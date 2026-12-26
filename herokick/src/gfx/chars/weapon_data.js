@@ -1,4 +1,5 @@
 // src/gfx/chars/weapon_data.js — 영웅마다 메는 무기와 자리. 손으로 고치지 않는다:
+//# allFunctionsCalledOnLoad
 // tools/pipeline/weapons.json 을 고친 뒤 node tools/pipeline/validate_weapons.mjs --install 이 새로 쓴다. 수의 뜻은 weapon_fit.js 머리말.
 
 /** 영웅마다 파일 하나 (굽기 tools/pipeline/props/build_w.py) */

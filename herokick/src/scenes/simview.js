@@ -1,4 +1,5 @@
 // src/scenes/simview.js — 시뮬레이션 내려다보기 (ARCHITECTURE 16.2 · 18.4절). sim 담당들의 눈.
+//# allFunctionsCalledOnLoad
 // three 없이 2D 캔버스로 경기 하나를 돌려 그린다: 선수 원 · 방향 · 상태 이름, 공과 예측 궤적, 개체, 해저드, 사건 글줄.
 //   ?scene=simview&seed=1&speed=4&dev=1   (&stub=ai,specials  &load=.work/simtest/fail-<seed>.json  &human=0)
 // 경기는 cfg.debug = true 로 만든다 — step 이 던진 불변식 위반은 잡아서 멈추고 화면 · check() 에 남긴다.

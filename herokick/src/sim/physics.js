@@ -1,4 +1,5 @@
 // src/sim/physics.js — 공 물리 (GDD 5장 · 6.1절, ARCHITECTURE 20.1절, 7장 10단계).
+//# allFunctionsCalledOnLoad
 //
 // 8.4절: ballGive ballKick ballFree ballSpecial predictBall ballLanding
 // 안쪽: makeBall, placeBall, dropBallFrom, stepBall (10단계), goalOf, inGoalMouth, ballRadius, predictPath (한 번에 여러 틱의 예측)
@@ -18,7 +19,7 @@
 // 경계:   20.1절 — 펜스 · 보이지 않는 벽 · 골대 · 크로스바 · 그물(안쪽 면만) · 안전 투영
 
 import { BALANCE } from '../data/index.js';
-import { clamp, wrapAngle, approachAngle } from '../core/math.js';
+import { clamp, wrapAngle, approachAngle, hyp2, hyp3 } from '../core/math.js';
 import { rand } from '../core/rng.js';
 import { emit } from './events.js';
 import { applyFeel, requestHitStop } from './time.js';
@@ -82,8 +83,8 @@ export function ballDrag(match) {
 export function wobbleNow(b) {
   if (!b.wob || b.grounded) return 0;
   const WB = B.wobble;
-  if (Math.hypot(b.wx, b.wy, b.wz) >= WB.wMax) return 0;
-  return clamp((Math.hypot(b.vx, b.vy, b.vz) - WB.vMin) / (WB.vFull - WB.vMin), 0, 1);
+  if (hyp3(b.wx, b.wy, b.wz) >= WB.wMax) return 0;
+  return clamp((hyp3(b.vx, b.vy, b.vz) - WB.vMin) / (WB.vFull - WB.vMin), 0, 1);
 }
 
 /**
@@ -213,14 +214,14 @@ export function ballKick(match, p, vel, spin, meta) {
   else { b.grounded = true; b.rolling = true; b.vy = 0; b.y = ballRadius(b); }
   capSpeed(b);
   if (!spin && b.grounded) {
-    const f = kickRollFraction(match, b.x, b.z, Math.hypot(b.vx, b.vz));
+    const f = kickRollFraction(match, b.x, b.z, hyp2(b.vx, b.vz));
     syncRoll(b); b.wx *= f; b.wz *= f;
   }
   b.bounces = 0; b.exposed = 0;
   touch(match, p);
   match.core.lastOwner = p.id;
   p.reacq = Math.max(p.reacq, DR.reacquire.kickerTicks);
-  const speed = Math.hypot(b.vx, b.vy, b.vz);
+  const speed = hyp3(b.vx, b.vy, b.vz);
   const cls = meta.cls === undefined ? null : meta.cls;
   emit(match, 'kick', {
     by: p.id, team: p.team, kind: meta.kind, foot: meta.foot || 'R', x: b.x, y: b.y, z: b.z,
@@ -276,10 +277,10 @@ export function dropBallFrom(match, p, cause) {
 
 /** 속도 상한. 회전 상한 spinMax 는 떠 있는 공에만 — 땅에 붙은 공은 v / r 그대로 돈다(8.8 m/s 위에서 덜 돌던 문제, B.1). */
 function capSpeed(b) {
-  const s = Math.hypot(b.vx, b.vy, b.vz);
+  const s = hyp3(b.vx, b.vy, b.vz);
   if (s > B.maxSpeed) { const k = B.maxSpeed / s; b.vx *= k; b.vy *= k; b.vz *= k; }
   if (b.grounded) return;
-  const w = Math.hypot(b.wx, b.wy, b.wz);
+  const w = hyp3(b.wx, b.wy, b.wz);
   if (w > B.spinMax) { const k = B.spinMax / w; b.wx *= k; b.wy *= k; b.wz *= k; }
 }
 
@@ -307,7 +308,7 @@ function envOf(match, env) {
 }
 
 function airStep(s, h, env) {
-  const sp = Math.hypot(s.vx, s.vy, s.vz);
+  const sp = hyp3(s.vx, s.vy, s.vz);
   const { k, mk } = env;
   let ax = -k * sp * s.vx + mk * (s.wy * s.vz - s.wz * s.vy);
   let ay = -env.g - k * sp * s.vy + mk * (s.wz * s.vx - s.wx * s.vz);
@@ -318,9 +319,9 @@ function airStep(s, h, env) {
   if (wob && env.wob) {
     // 무회전 흔들림 (5.2.3): 거의 돌지 않고 빠른 공만. 옆 = 수평 속도에 수직(오른쪽), 위 = ŷ.
     const WB = B.wobble;
-    if (sp > WB.vMin && Math.hypot(s.wx, s.wy, s.wz) < WB.wMax) {
+    if (sp > WB.vMin && hyp3(s.wx, s.wy, s.wz) < WB.wMax) {
       const A = wob.A0 * env.kn * Math.min(1, (sp - WB.vMin) / (WB.vFull - WB.vMin));
-      const hz = Math.hypot(s.vx, s.vz);
+      const hz = hyp2(s.vx, s.vz);
       const t = s.wobT * TWO_PI;
       const lift = Math.sin(WB.f2 * t + wob.p3);
       if (hz > 1e-6) {
@@ -350,7 +351,7 @@ function groundStep(s, h, env, surf) {
   if (td && td.active && s.z >= td.zMin && s.z <= td.zMax) { s.vx += td.px * h; s.vz += td.pz * h; }
   let hr = h;                                   // 구르는 데 쓰는 시간
   const ux = s.vx + s.wz * r; const uz = s.vz - s.wx * r;
-  const u = Math.hypot(ux, uz);
+  const u = hyp2(ux, uz);
   if (u > B.slipEps) {
     const a = surf.slideDecel;
     const hs = Math.min(h, u / (a * SLIP_RATE));
@@ -358,19 +359,19 @@ function groundStep(s, h, env, surf) {
     const dv = a * hs; const dw = dv / (K_I * r);
     s.vx -= nx * dv; s.vz -= nz * dv;
     s.wz -= nx * dw; s.wx += nz * dw;
-    const sp = Math.hypot(s.vx, s.vz);
+    const sp = hyp2(s.vx, s.vz);
     if (sp > 0) { const keep = Math.max(0, 1 - env.k * sp * hs); s.vx *= keep; s.vz *= keep; }
     hr = h - hs;
     if (hr > 0) syncRoll(s);                    // 미끄럼이 끝났다
   }
   if (hr > 0) {
-    const sp = Math.hypot(s.vx, s.vz);
+    const sp = hyp2(s.vx, s.vz);
     if (sp > 0) {
       let vx = s.vx; let vz = s.vz;
       if (s.wy !== 0) {                         // 옆 가속 groundCurl · (ωy ŷ × v): 방향만 돌린다
         const c = B.groundCurl * s.wy * hr;
         vx = s.vx + c * s.vz; vz = s.vz - c * s.vx;
-        const m = Math.hypot(vx, vz);
+        const m = hyp2(vx, vz);
         vx *= sp / m; vz *= sp / m;
       }
       const ns = sp - (surf.ballFriction + env.k * sp * sp) * hr;
@@ -407,7 +408,7 @@ function bounce(match, s, env, ctx) {
     s.vx = vx; s.vz = vz;
   }
   const ux = s.vx + s.wz * r; const uz = s.vz - s.wx * r;
-  const u = Math.hypot(ux, uz);
+  const u = hyp2(ux, uz);
   if (u > 1e-9) {
     const J = Math.min(surf.ballGrip * (1 + e) * vyIn, (u * K_I) / (1 + K_I));
     const jx = (-J * ux) / u; const jz = (-J * uz) / u;
@@ -452,7 +453,7 @@ const NET_IN = { x: 0, y: 0, z: 0 };
 
 function netEvent(match, s, goal, ctx) {
   if (!ctx) return;
-  const speed = Math.hypot(NET_IN.x, NET_IN.y, NET_IN.z);
+  const speed = hyp3(NET_IN.x, NET_IN.y, NET_IN.z);
   if (speed < 0.5 && ctx.netQuiet) return;
   emit(match, 'net', { goal, x: s.x, y: s.y, z: s.z, vx: NET_IN.x, vy: NET_IN.y, vz: NET_IN.z, speed });
 }
@@ -473,14 +474,14 @@ function posts(match, s, ctx) {
   const r = s.r * s.scale;
   const pr = G.postRadius;
   const rr = r + pr;
-  for (const sx of [1, -1]) {
+  for (let sx = 1; sx >= -1; sx -= 2) {
     const gx = sx * L;
     if (Math.abs(s.x - gx) > rr + 0.01) continue;
     // 기둥 둘 (세로)
     if (s.y <= G.height) {
-      for (const sz of [1, -1]) {
+      for (let sz = 1; sz >= -1; sz -= 2) {
         const dx = s.x - gx; const dz = s.z - sz * G.halfWidth;
-        const d = Math.hypot(dx, dz);
+        const d = hyp2(dx, dz);
         if (d < rr && d > 1e-9) {
           const nx = dx / d; const nz = dz / d;
           s.x = gx + nx * rr; s.z = sz * G.halfWidth + nz * rr;
@@ -492,7 +493,7 @@ function posts(match, s, ctx) {
     // 크로스바 (가로)
     if (Math.abs(s.z) <= G.halfWidth) {
       const dx = s.x - gx; const dy = s.y - G.height;
-      const d = Math.hypot(dx, dy);
+      const d = hyp2(dx, dy);
       if (d < rr && d > 1e-9) {
         const nx = dx / d; const ny = dy / d;
         s.x = gx + nx * rr; s.y = G.height + ny * rr;
@@ -561,9 +562,9 @@ function bumpers(match, s, ctx) {
   const r = s.r * s.scale;
   const R = h.radius + r;
   if (s.y > h.height + r) return;
-  for (const it of h.items) {
+  for (let i_ = 0, l_ = h.items; i_ < l_.length; i_++) { const it = l_[i_];
     const dx = s.x - it.x; const dz = s.z - it.z;
-    const d = Math.hypot(dx, dz);
+    const d = hyp2(dx, dz);
     if (d >= R || d < 1e-9) continue;
     const nx = dx / d; const nz = dz / d;
     s.x = it.x + nx * R; s.z = it.z + nz * R;
@@ -596,14 +597,14 @@ export function projectLegal(match, s, real) {
     s.x = sx * (L + G.depth - r); if (s.vx * sx > 0) { s.vx *= -0.4; HIT = true; } moved = true; nxv = -sx;
   }
   if (HIT) { HIT = false; if (s.grounded) syncRoll(s); }
-  if (moved && real && Math.hypot(s.vx, s.vy, s.vz) > 1) {
-    emit(match, 'ballWall', { x: s.x, y: s.y, z: s.z, nx: nxv, nz: nzv, speed: Math.hypot(s.vx, s.vy, s.vz), part: 'upper', cls: 'fence' });
+  if (moved && real && hyp3(s.vx, s.vy, s.vz) > 1) {
+    emit(match, 'ballWall', { x: s.x, y: s.y, z: s.z, nx: nxv, nz: nzv, speed: hyp3(s.vx, s.vy, s.vz), part: 'upper', cls: 'fence' });
   }
 }
 
 /** 자유 공 한 틱. ctx = { rng, hooks, netQuiet } 또는 null(예측). */
 function freeTick(match, s, dtTotal, env, ctx) {
-  const sp = Math.hypot(s.vx, s.vy, s.vz);
+  const sp = hyp3(s.vx, s.vy, s.vz);
   const n = clamp(Math.ceil((sp * dtTotal) / B.substepDistance), 1, 8);
   const h = dtTotal / n;
   for (let i = 0; i < n; i++) {
@@ -648,7 +649,7 @@ const PLAN = { x: 0, z: 0, yaw: 0 };
  */
 function planOwner(match, p, ticks, traction) {
   const pl = match.core.pl[p.id];
-  const tsp = Math.hypot(pl.tvx, pl.tvz);
+  const tsp = hyp2(pl.tvx, pl.tvz);
   const dt = 1 / 60;
   let x = p.x; let z = p.z; let vx = p.vx; let vz = p.vz; let yaw = p.yaw;
   const n = Math.max(0, Math.round(ticks));
@@ -656,7 +657,7 @@ function planOwner(match, p, ticks, traction) {
     if (pl.turn > 0) yaw = approachAngle(yaw, pl.tyaw, pl.turn * dt);
     let tvx = pl.tvx; let tvz = pl.tvz;
     if (pl.alongYaw) { tvx = Math.sin(yaw) * tsp; tvz = Math.cos(yaw) * tsp; }
-    const sp = Math.hypot(vx, vz);
+    const sp = hyp2(vx, vz);
     let acc;
     if (tsp < 1e-3) acc = PA.decel;
     else if (vx * tvx + vz * tvz < 0) acc = PA.brake;
@@ -664,7 +665,7 @@ function planOwner(match, p, ticks, traction) {
     else acc = PA.ground;
     const maxDv = acc * traction * dt;
     const dvx = tvx - vx; const dvz = tvz - vz;
-    const dv = Math.hypot(dvx, dvz);
+    const dv = hyp2(dvx, dvz);
     if (dv <= maxDv || dv < 1e-9) { vx = tvx; vz = tvz; } else { vx += (dvx / dv) * maxDv; vz += (dvz / dv) * maxDv; }
     x += vx * dt; z += vz * dt;
   }
@@ -696,7 +697,7 @@ function fitPeriod(ticks, g0, g1, a, lead) {
 function planMiss(gap, bx, bz, r) {
   const tx = clamp(PLAN.x + Math.sin(PLAN.yaw) * gap, -(L - 2 * r), L - 2 * r);
   const tz = clamp(PLAN.z + Math.cos(PLAN.yaw) * gap, -(W - 2 * r), W - 2 * r);
-  return Math.hypot(tx - bx, tz - bz);
+  return hyp2(tx - bx, tz - bz);
 }
 
 /**
@@ -709,7 +710,7 @@ function touchBall(match, p, b, ticks, gap, a, traction, rest) {
   planOwner(match, p, ticks, traction);
   const dx = clamp(PLAN.x + Math.sin(PLAN.yaw) * gap, -(L - 2 * r), L - 2 * r) - b.x;
   const dz = clamp(PLAN.z + Math.cos(PLAN.yaw) * gap, -(W - 2 * r), W - 2 * r) - b.z;
-  const d = Math.hypot(dx, dz);
+  const d = hyp2(dx, dz);
   let v = 0;
   if (d > 1e-4) {
     const dt = 1 / 60;
@@ -728,7 +729,7 @@ function carry(p, b, dt, off, cap) {
   const tz = clamp(p.z + Math.cos(p.yaw) * off, -(W - 2 * r), W - 2 * r);
   let px = (tx - b.x) * DR.carry.gain; let pz = (tz - b.z) * DR.carry.gain;
   if (cap) {
-    const m = Math.hypot(px, pz);
+    const m = hyp2(px, pz);
     if (m > DR.carry.pullMax) { px *= DR.carry.pullMax / m; pz *= DR.carry.pullMax / m; }
   }
   b.vx = p.vx + px; b.vz = p.vz + pz;
@@ -742,7 +743,7 @@ function touchStep(match, p, b, dt, surf) {
   const r = ballRadius(b);
   const a = surf.slideDecel * DT.decelScale;
   const traction = surfaceAt(match, p.x, p.z).traction;
-  const moving = Math.hypot(pl.tvx, pl.tvz) > 1e-3;
+  const moving = hyp2(pl.tvx, pl.tvz) > 1e-3;
   const sprint = p.sprinting && p.speed > p.d.runSpeed * 0.9;
   const gap = !moving ? DT.gapIdle : sprint ? DT.gapSprint : DT.gapRun;
   core.touch += b.ts;
@@ -750,7 +751,7 @@ function touchStep(match, p, b, dt, surf) {
   if (!due && core.touch >= DT.fixMinTicks) {
     // 계획한 터치 때 공이 있을 자리와 발 앞 자리가 어긋나는가 (방향을 바꿈 · 멈춤 · 출발)
     const rem = core.touchPush - core.touch;
-    const sp = Math.hypot(b.vx, b.vz);
+    const sp = hyp2(b.vx, b.vz);
     const t = Math.min(rem / 60, sp / a);
     const go = sp > 1e-6 ? (sp * t - 0.5 * a * t * t) / sp : 0;
     planOwner(match, p, rem, traction);
@@ -758,7 +759,7 @@ function touchStep(match, p, b, dt, surf) {
   }
   if (due && !moving && p.speed < 0.5) {
     // 서 있는 선수: 공이 발 앞에 서 있으면(또는 거기서 설 것이면) 건드리지 않는다
-    const sp = Math.hypot(b.vx, b.vz);
+    const sp = hyp2(b.vx, b.vz);
     const go = sp > 1e-6 ? sp / (2 * a) : 0;
     planOwner(match, p, 0, traction);
     if (planMiss(gap, b.x + b.vx * go, b.z + b.vz * go, r) <= DT.restMiss) { due = false; core.touch = 0; core.touchPush = DT.turnPeriod; }
@@ -768,7 +769,7 @@ function touchStep(match, p, b, dt, surf) {
     let ticks;
     if (core.touchPush <= 0 || turning || !moving) ticks = DT.turnPeriod;
     else {
-      const g0 = Math.hypot(b.x - p.x, b.z - p.z);
+      const g0 = hyp2(b.x - p.x, b.z - p.z);
       if (!sprint) ticks = fitPeriod(touchPeriod(a, DT.swingRun, DT.periodMax), g0, gap, a, DT.leadRun);
       else if (core.touchN % DT.longEvery === DT.longEvery - 1) ticks = fitPeriod(touchPeriod(a, DT.swingLong, DT.periodLongMax), g0, gap, a, DT.leadLong);
       else ticks = fitPeriod(touchPeriod(a, DT.swingSprint, DT.periodMax), g0, gap, a, DT.leadSprint);
@@ -776,7 +777,7 @@ function touchStep(match, p, b, dt, surf) {
     touchBall(match, p, b, ticks, gap, a, traction, !moving && p.speed < 0.5);
     emit(match, 'touch', { by: p.id, x: b.x, z: b.z, sprint });
   }
-  const sp = Math.hypot(b.vx, b.vz);
+  const sp = hyp2(b.vx, b.vz);
   if (sp > 0) {
     const ns = sp - a * dt;
     if (ns <= 0) { b.vx = 0; b.vz = 0; } else { b.vx *= ns / sp; b.vz *= ns / sp; }
@@ -808,7 +809,7 @@ function dribble(match) {
       carry(p, b, dt, windup ? DR.offsetCharge : DR.offsetRun, windup);
       core.touch = 0; core.touchPush = 0; core.recv = 0;
     } else if (core.recv > 0) receiveStep(match, p, b, dt, surfaceAt(match, b.x, b.z));
-    else if (Math.hypot(b.x - p.x, b.z - p.z) > DT.reach) {
+    else if (hyp2(b.x - p.x, b.z - p.z) > DT.reach) {
       carry(p, b, dt, DT.gapRun, true);                      // 발이 닿지 않는 공(뺏은 직후): 끌어온다
       core.touch = 0; core.touchPush = 0;
     } else touchStep(match, p, b, dt, surfaceAt(match, b.x, b.z));
@@ -818,7 +819,7 @@ function dribble(match) {
   if (b.grounded) syncRoll(b); else { b.wx = 0; b.wz = 0; }
   b.wy = 0;
   projectLegal(match, b, false);
-  const d = Math.hypot(b.x - p.x, b.z - p.z);
+  const d = hyp2(b.x - p.x, b.z - p.z);
   // 스스로 길게 친 공은 노출이고, 받기 보호도 거기서 끝난다 (FOOTBALL2 2.3)
   if (free && b.grounded && d > DT.exposeLead && core.gather <= 0) { b.exposed = Math.max(b.exposed, DT.exposeHold); p.protect = 0; }
   if (d > DR.controlRadius && core.gather <= 0) {
@@ -849,7 +850,7 @@ export function ballCushion(match, p, rel, dx, dz, heavy, inX = 0, inZ = 0, ft =
     return;
   }
   const ox = b.x - p.x; const oz = b.z - p.z;
-  if (Math.hypot(ox, oz) > C.footReach && ox * inX + oz * inZ < 0) {
+  if (hyp2(ox, oz) > C.footReach && ox * inX + oz * inZ < 0) {
     // 아직 발이 닿지 않는 거리에서 다가오는 공: 굴러오게 둔다 (dribble 의 receiveStep 이 발에 닿는 틱에 힘을 죽인다)
     b.vx = p.vx + inX; b.vz = p.vz + inZ;
     core.recv = C.recvTicks; core.recvHeavy = !!heavy; core.recvDx = dx; core.recvDz = dz;
@@ -866,7 +867,7 @@ function cushionNow(match, p, b, rel, dx, dz, heavy) {
   let s = clamp(C.k * rel, C.min, C.max) * (heavy ? C.heavyScale : 1);
   const ft = core.recvFt || 0;
   const ox = p.x - b.x; const oz = p.z - b.z;
-  const d = Math.hypot(ox, oz);
+  const d = hyp2(ox, oz);
   if (ft > 0 && !heavy) {
     // 방향 퍼스트터치: 스틱 쪽으로 ft m 굴러가 선다 (v = √(2 a ft))
     s = Math.sqrt(2 * surfaceAt(match, b.x, b.z).slideDecel * DT.decelScale * ft);
@@ -882,7 +883,7 @@ function cushionNow(match, p, b, rel, dx, dz, heavy) {
 /** 받는 중의 한 틱: 공은 굴러오던 그대로(구름 감속) 오고, 발에 닿으면 — 또는 더 가까워지지 않거나 recvTicks 가 다 되면 — 첫 터치. */
 function receiveStep(match, p, b, dt, surf) {
   const core = match.core;
-  const sp = Math.hypot(b.vx, b.vz);
+  const sp = hyp2(b.vx, b.vz);
   if (sp > 0) {
     const ns = sp - surf.ballFriction * dt;
     if (ns <= 0) { b.vx = 0; b.vz = 0; } else { b.vx *= ns / sp; b.vz *= ns / sp; }
@@ -892,7 +893,7 @@ function receiveStep(match, p, b, dt, surf) {
   core.touch = 0;
   const ox = b.x - p.x; const oz = b.z - p.z;
   const rx = b.vx - p.vx; const rz = b.vz - p.vz;
-  if (core.recv <= 0 || Math.hypot(ox, oz) <= TR.cushion.footReach || ox * rx + oz * rz >= 0) cushionNow(match, p, b, Math.hypot(rx, rz), core.recvDx, core.recvDz, core.recvHeavy);
+  if (core.recv <= 0 || hyp2(ox, oz) <= TR.cushion.footReach || ox * rx + oz * rz >= 0) cushionNow(match, p, b, hyp2(rx, rz), core.recvDx, core.recvDz, core.recvHeavy);
 }
 
 function held(match) {
@@ -941,7 +942,7 @@ export function stepBall(match, hooks) {
       if (match.phase === 'goal' && !match.cfg.headless) restInNet(b, dt);
     }
     if (b.mode === 'free') {
-      const sp = Math.hypot(b.vx, b.vy, b.vz);
+      const sp = hyp3(b.vx, b.vy, b.vz);
       if (b.shot && b.grounded && sp < 2) b.shot = null;
       if (b.pass && sp < 0.5) b.pass = null;
       if (b.shot && b.shot.after > 0) b.shot.after = Math.max(0, b.shot.after - b.ts);

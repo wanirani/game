@@ -1,4 +1,5 @@
 // src/ui/screens/settings.js — 설정 (ARCHITECTURE 11.4 · 12.6절, GDD 16.3). 담당 ui. 부품은 stagekit.js, 자리는 css/modes.css.
+//# allFunctionsCalledOnLoad
 // 고른 값은 곧바로 save.setSetting 으로 저장하고(주소 매개변수의 덮개는 그때 벗겨진다 — 16.1절) bus 'settings' 로 알린다:
 // 음량은 audio 의 버스(mixer), 시점 · 카메라 거리는 camera, 그래픽은 stage, 터치 버튼은 touch 가 듣는다.
 // 줄은 묶음 다섯(조작 · 화면 · 소리 · 경기 · 저장)의 이름표로 나눈다: Q · E, LB · RB, 누르기, 옆으로 밀기. 다섯 이하의 값은 다 펼친 칸, 퍼센트는 화살표.
@@ -33,12 +34,12 @@ const oneOf = (list, v, def) => (list.includes(v) ? v : def);
 /** 묶음 → 줄 이름 (차례대로). 여기 없는 줄은 화면에 나오지 않으므로 줄을 더하면 반드시 한 묶음에 넣는다. 'help' · 'about' 은 다른 화면으로 가는 줄, 'fullscreen' 은 그럴 수 있는 터치 기기에만 나온다 (main.js 의 ctx.fullscreen) */
 export const GROUPS = Object.freeze([
   ['control', ['scheme', 'autoSwitch', 'stickFrame', 'haptics', 'touchSize', 'touchOpacity', 'help']],
-  ['screen', ['quality', 'view', 'camera', 'shake', 'reduceFlash', 'introVideo', 'fullscreen', 'about']],
+  ['screen', ['quality', 'view', 'camera', 'shake', 'reduceFlash', 'introVideo', 'fullscreen', 'perf', 'about']],      // [P] perf 끊김 기록
   ['sound', ['vol.music', 'vol.sfx', 'vol.crowd', 'vol.voice', 'crowdVoice', 'voiceSubtitle']],
   ['match', ['recvAssist', 'flightSlow', 'cutin', 'replay', 'radar', 'popupSize', 'commentary']],
 ]);
 /** 다른 화면으로 가는 줄 → 그 줄의 글 */
-const LINKS = { help: 'set.controls', about: 'set.about' };
+const LINKS = { help: 'set.controls', about: 'set.about', perf: 'set.perf' };      // [P] perf
 /** 묶음마다 오른쪽에 서는 영웅 */
 const HEROES = { control: 'napoleon', screen: 'leonardo_da_vinci', sound: 'guan_yu', match: 'zhuge_liang', save: 'alexander' };
 
@@ -143,6 +144,7 @@ function screen(ui, params, st) {
       }
 
       function row(key) {
+        if (key === 'perf' && ctx.match) return;                     // [P] 경기 중에는 저장소가 쉰다: 메뉴의 설정에서만 본다
         if (LINKS[key]) { goRow(key, t(LINKS[key]), ''); return; }
         const sp = specs[key];
         if (!sp) return;

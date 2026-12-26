@@ -1,4 +1,5 @@
 // src/gfx/stage/venue.js — 도전 모드의 구장과 구경꾼 (CAREER_SPEC 11장). 담당 career-venue.
+//# allFunctionsCalledOnLoad
 // resolveVenue(context) 가 경기의 맥락(intent.context)에서 구장을 정하고, applyVenue 가 arena.js 의 조립 재료(색 · 배치 · 소품 목록 · 관중)를 바꿔 준다.
 // 구장이 null 이면 arena.js 는 지금과 똑같이 짓는다. 이 파일은 구장이 있을 때만 literal 동적 import 로 온다 (R11).
 // 단계마다 다른 것은 모두 src/data/career/venues.js 의 줄에 있다: V2 … V7 은 줄을 더하면 되고 여기서는 단계 번호를 보지 않는다.

@@ -1,4 +1,5 @@
 // src/career/style.js — 스타일 상점의 규칙 (사기 · 쓰기 · 열림 · 선물 · 저장 고치기). 담당 career.
+//# allFunctionsCalledOnLoad
 // 물건과 값은 data/career/styles.js. 스타일은 보이는 동작만 바꾼다: sim 은 def.style 을 읽지 않고, 여기 어느 함수도 난수 흐름(state.rng)을 쓰지 않는다.
 //
 //   state.style = { own, wear: { cele: [셋], shot, drib }, seen, fresh, open, want, n: { st, sv, air, mis, hat, champ } }

@@ -1,4 +1,5 @@
 // src/gfx/fx/marks.js — pitch marks (STADIUM_SPEC 7.1–7.3). Owner gfx-fx (loaded lazily by decals.js, not title-path code).
+//# allFunctionsCalledOnLoad
 // One InstancedMesh for every mark kind: footprints · skids · scorch · cracks · craters / divots · splash / wet, in partitioned rings
 // whose sizes follow the tier (total = maxDecals × 2). A seeded 512×256 atlas of 8 cells is generated once.
 // Fades run in the shader from uTime (world time: marks freeze with hit-stop / time-stop), so steady frames cost no CPU and no upload.

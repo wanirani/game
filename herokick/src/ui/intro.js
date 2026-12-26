@@ -1,4 +1,5 @@
 // src/ui/intro.js — 타이틀 등장 연출 (담당 ui). screens/title.js 와 scenes/menu.js 가 import() 로 받는다:
+//# allFunctionsCalledOnLoad
 // 시작 문이 먼저 뜨고 이 모듈은 그 뒤에서 온다(타이틀까지 받는 양에 들지 않는다 — 17.4절).
 // 시작 문 → (인트로 영상: assets/video/intro.json 의 clips 에서 한 편) → 붓 베기 · 번쩍 · 로고 쾅 · 낙관 · 깜빡이는 안내.
 // 영상은 기다리지 않는다: 쓸 때부터 1.5초 안에 돌지 않으면 키아트 위의 로고 쾅으로 간다. 목록에 없는 파일은 받으러 가지 않는다.
@@ -90,7 +91,7 @@ export function preload(ctx) {
       try {
         if (document.fonts && document.fonts.load) await document.fonts.load('40px "HK Title"', t('title.name'));
         if (!A || A.has('fonts/brush.woff2') === false || typeof FontFace !== 'function') return false;
-        const f = new FontFace(FONT, 'url("' + A.url('fonts/brush.woff2') + '")');
+        const f = new FontFace(FONT, 'url("' + await A.locate('fonts/brush.woff2') + '")');
         await f.load();
         document.fonts.add(f);
         return true;
@@ -125,7 +126,7 @@ export function loadClip(ctx, n) {
     const path = lite && typeof meta.small === 'string' && A.has(meta.small) === true ? meta.small : meta.file;
     if (!C.clip.has(path)) {
       // Blob 으로 받는다: 정적 호스팅이 video/mp4 로 주지 않거나 Range 를 몰라도 돌고, 시연 뒤에 다시 틀 때 다시 받지 않는다
-      C.clip.set(path, fetch(A.url(path)).then((r) => (r.ok ? r.blob() : null))
+      C.clip.set(path, A.locate(path).then((u) => fetch(u)).then((r) => (r.ok ? r.blob() : null))
         .then((b) => (b ? { meta, blob: b.slice(0, b.size, 'video/mp4') } : null)).catch(() => null));
     }
     return C.clip.get(path);

@@ -1,4 +1,5 @@
 // src/sim/debug.js — 세계 해시 · 디버그 시나리오 · 불변식 (ARCHITECTURE 8.3 · 8.7 · 16.6절).
+//# allFunctionsCalledOnLoad
 //
 //   worldHash(match)             8.3절 4번의 "세계"만 해시한다 (score · 선수 · 공 · rng.sim · rng.ai)
 //   stateHash(match)             hashMatch 의 재료 (8.3절 6번) — match.js 가 쓴다
@@ -8,7 +9,7 @@
 
 import { BALANCE, getSpecial } from '../data/index.js';
 import { hashSeed } from '../core/rng.js';
-import { clamp } from '../core/math.js';
+import { clamp, hyp2 } from '../core/math.js';
 import { setState, knockdown, allowedTransition } from './players.js';
 import { ballGive, ballFree, ballRadius } from './physics.js';
 import { buildDebugHit } from './combat.js';
@@ -32,7 +33,7 @@ function r4(v) {
 
 function worldParts(match, out) {
   out.push(match.score[0], match.score[1]);
-  for (const p of match.players) out.push(r4(p.x), r4(p.z), r4(p.y), p.state, r4(p.ki));
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_]; out.push(r4(p.x), r4(p.z), r4(p.y), p.state, r4(p.ki)); }
   const b = match.ball;
   out.push(r4(b.x), r4(b.y), r4(b.z));
   return out;
@@ -63,7 +64,7 @@ function num(v, d) { return Number.isFinite(v) ? v : d; }
 
 /** 그 필살기의 주인 (궁극기는 그 궁극기를 쓸 수 있는 주장). */
 function specialOwner(match, id) {
-  for (const p of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     const sp = p.d.sp;
     if (sp.shot === id || sp.dribble === id || sp.defense === id || sp.save === id || sp.ultimate === id) return p;
   }
@@ -139,9 +140,9 @@ function fillKi(p) {
 
 function opponentNear(match, p) {
   let best = null; let bestD = Infinity;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team === p.team || q.isGK || q.state === 'out') continue;
-    const d = Math.hypot(q.x - p.x, q.z - p.z);
+    const d = hyp2(q.x - p.x, q.z - p.z);
     if (d < bestD) { best = q; bestD = d; }
   }
   return best;
@@ -158,7 +159,7 @@ function stageSpecial(match, sc) {
     // 상대 공격수가 자기 필살 슛을 쏘고 이 골키퍼가 맞선다. 맞설지는 sim-specials 가 core.dbgSave 를 보고 정한다.
     // 계약과 다름: "반드시 맞서게" 하는 결정은 sim-specials 의 몫이라 sim-core 는 core.dbgSave 로 알리기만 한다.
     let shooter = null;
-    for (const q of match.players) if (q.team !== owner.team && !q.isGK && q.d.sp.shot && (!shooter || q.role === 'FW')) shooter = q;
+    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_]; if (q.team !== owner.team && !q.isGK && q.d.sp.shot && (!shooter || q.role === 'FW')) shooter = q; }
     if (!shooter) return;
     const sdir = -dir;
     teleport(shooter, (F.halfLength - 14) * sdir, 0, sdir > 0 ? Math.PI / 2 : -Math.PI / 2);
@@ -178,7 +179,7 @@ function stageSpecial(match, sc) {
     // 18.4절 M3 의 사람 골키퍼 시험(?auto=match&human=0&special=<팀 1 의 필살 슛>)에서 타이밍 고리와 격돌 막대가 반드시 뜨게 한다.
     // AI 끼리의 경기(simtest · 스크린샷 프리셋)는 바뀌지 않는다.
     if (match.teams[1 - owner.team].human >= 0) {
-      for (const q of match.players) if (q.team !== owner.team && q.isGK) fillKi(q);
+      for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_]; if (q.team !== owner.team && q.isGK) fillKi(q); }
     }
   } else if (kind === 'dribble') {
     teleport(owner, -2 * dir, 0, fwd);
@@ -200,7 +201,7 @@ function stageHit(match, sc) {
   const v = match.players[sc.victim];
   for (const p of [a, v]) if (p.state !== 'idle' && p.state !== 'move' && p.state !== 'out') setState(match, p, 'idle');
   const yaw = Math.atan2(v.x - a.x, v.z - a.z);
-  const ok = Number.isFinite(yaw) && Math.hypot(v.x - a.x, v.z - a.z) > 1e-3;
+  const ok = Number.isFinite(yaw) && hyp2(v.x - a.x, v.z - a.z) > 1e-3;
   const ux = ok ? Math.sin(yaw) : 1; const uz = ok ? Math.cos(yaw) : 0;
   teleport(v, a.x + ux * 0.9, a.z + uz * 0.9);
   face(a, v.x, v.z); face(v, a.x, a.z);
@@ -210,7 +211,7 @@ function stageHit(match, sc) {
 function stageGoal(match, sc) {
   const d = match.teams[sc.team].dir;
   let scorer = null;
-  for (const q of match.players) if (q.team === sc.team && !q.isGK && q.state !== 'out' && (!scorer || q.role === 'FW')) scorer = q;
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_]; if (q.team === sc.team && !q.isGK && q.state !== 'out' && (!scorer || q.role === 'FW')) scorer = q; }
   const x = (F.halfLength + 0.6) * d;
   ballFree(match, { x, y: 0.6, z: 0, vx: 3 * d, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0 }, scorer ? scorer.id : -1);
   const b = match.ball;
@@ -247,7 +248,7 @@ function applyOne(match, sc) {
       teleport(p, sc.x, sc.z, sc.yaw);
       if (sc.glide === true) {                       // 순간이동이 아니라 미끄러져 옮김: 그림이 앞 틱에서 이어지고 달리는 몸짓이 나온다 (연습의 물러서기)
         p.px = x0; p.pz = z0; p.pyaw = yaw0; p.tp = false;
-        p.vx = (p.x - x0) * 60; p.vz = (p.z - z0) * 60; p.speed = Math.hypot(p.vx, p.vz);
+        p.vx = (p.x - x0) * 60; p.vz = (p.z - z0) * 60; p.speed = hyp2(p.vx, p.vz);
       }
       if (hadBall) { const b = match.ball; b.x = p.x; b.z = p.z; b.px = b.x; b.pz = b.z; b.tp = true; }
       break;
@@ -299,7 +300,7 @@ const PL_Z = F.halfWidth - PR + 0.001;
 export function checkInvariants(match) {
   const errs = [];
   const b = match.ball;
-  for (const p of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     for (const k of P_NUMS) if (!Number.isFinite(p[k])) errs.push(`player ${p.id}.${k} not finite (${p[k]})`);
     if (Math.abs(p.x) > PL_X || Math.abs(p.z) > PL_Z || p.y < -0.05 || p.y > 30) errs.push(`player ${p.id} out of bounds (${p.x.toFixed(3)}, ${p.y.toFixed(3)}, ${p.z.toFixed(3)})`);
     if (p.hasBall !== (b.owner === p.id)) errs.push(`player ${p.id}.hasBall ${p.hasBall} but ball.owner ${b.owner}`);

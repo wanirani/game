@@ -1,4 +1,5 @@
 // src/ui/misline.js — 도전 모드의 경기 중에 미션을 세고 보이는 곳 (docs/CAREER_SPEC.md 6.5). 담당 ui.
+//# allFunctionsCalledOnLoad
 //   missionSession(ui, intent) → 경기 장면의 고리 { begin(match), step(match), ended(), summary(요약), dispose() }  (ui/index.js 의 matchHook)
 //     매 sim.step 뒤에 career/counter.js 에 그 틱의 사건을 넣는다. 읽기만 한다: 같은 경기면 화면이 있든 없든 같은 수가 나온다.
 //     경기를 다시 시작하면 처음부터 센다. 요약에는 센 것을 mis 로 붙인다: 경기 뒤의 판정(career/match.js)이 화면에서 본 수와 늘 같다.
@@ -38,12 +39,14 @@ export function missionSession(ui, intent) {
       r.run = r.info.run ? liveOf(c, r.info.run) : null;
       if (r.now.state === 'done' && was !== 'done') { r.at = match.tick; hit = r.special ? 'mission.special' : hit || 'mission.done'; }
     }
+    session.star = Number.isInteger(C.ace) && rows.some((r) => r.info.star && r.now && (r.now.state === 'run' || r.now.state === 'ok')) ? C.ace : -1;
     if (hit) missionCue(ctx, hit);                               // 둘이 한 번에 되면 스페셜의 소리 하나만
   }
   const session = {
     rows, ace: C.aceWho || null, slot: C.mySlot,
     /** 지금 찾아야 하는 상대 에이스의 번호, 없으면 -1 (그 미션이 아니거나 이미 정해졌다) */
-    starNow: () => (Number.isInteger(C.ace) && rows.some((r) => r.info.star && r.now && (r.now.state === 'run' || r.now.state === 'ok')) ? C.ace : -1),
+    star: -1,
+    starNow: () => session.star,                    // 사건이 있을 때 read 가 적는다 (그림마다 세 곳이 묻는다)
     begin(match) {
       c = newCounter({ slot: C.mySlot, half, star: Number.isInteger(C.ace) ? C.ace : -1 });
       for (const r of rows) { r.now = null; r.run = null; r.at = -1; }
@@ -117,14 +120,16 @@ export function createLine(ui) {
   }
   return {
     sync(match, hud) {
-      const S = ui.mission, host = ui.ctx.dom && ui.ctx.dom.hud && ui.ctx.dom.hud.querySelector('.hud-root');
+      const S = ui.mission, host = hud && hud.root;
       if (!S || !host) { this.end(); return; }
       if (of !== S || !box || box.parentNode !== host) { this.end(); mount(host, S); }
       const ball = hud && hud.help && hud.help.ballBox;
       markAce(match, hud, S.starNow());
       move.sync(match, hud, host);
       for (const x of cells) {
-        const now = x.r.now, run = x.r.run, txt = nowText(now, x.r.info.show, run), top = bestText(now, run);
+        const now = x.r.now, run = x.r.run;
+        if (now !== x.now || run !== x.seen) { x.now = now; x.seen = run; x.txtNow = nowText(now, x.r.info.show, run); x.topNow = bestText(now, run); }      // 센 것이 바뀐 그림에서만 글을 짓는다
+        const txt = x.txtNow, top = x.topNow;
         if (top !== x.top) { x.top = x.best.textContent = top; x.box = null; }
         const cut = run !== null && run < x.run;
         if (run !== null) x.run = run;

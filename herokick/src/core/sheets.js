@@ -1,9 +1,12 @@
 // src/core/sheets.js — 타이틀 뒤에 받는 스타일시트 (ARCHITECTURE 17.4절의 타이틀 예산). 담당 core.
+//# allFunctionsCalledOnLoad
 // index.html 은 타이틀이 쓰는 것(fonts · base · intro)만 건다. 나머지는 쓰는 화면 · 장면이 뜨기 전에 loadSheets(묶음) 을 기다린다:
 //   'menu'   메뉴 화면 · 로딩 · 일시정지: ui/flow.js 의 screenFn. k2.css 가 한 벌(docs/UI_KIT.md), menu · match_menus · modes 는 그 위의 화면마다의 자리
 //   'career' 도전 모드의 화면(ui/career.js) — 메뉴 묶음 위에. 영웅만 나오는 경기는 받지 않는다: 도전 모드의 경기는 이미 받은 뒤에 시작한다
 //   'match'  경기의 HUD · 터치 패드 · 컷인 · 화면 이펙트 · 알림 · 결과 박자 (메뉴 묶음도 함께): scenes/match.js 와 그것을 쓰는 실험실
 // 받는 때가 달라도 겹침의 차례(cascade)는 늘 ORDER 다: 새 link 는 뒤에 올 것들 앞에 끼운다. 다 받은 뒤에야 약속이 풀리므로 맨 글자가 번쩍이지 않는다.
+
+import { zoomLink } from './textzoom.js';
 
 /** 겹침의 차례. tools/check.mjs 가 이 목록 · index.html · css/** 가 서로 맞는지 본다 */
 export const ORDER = Object.freeze([
@@ -45,7 +48,7 @@ function add(path) {
       if (IDS[path]) link.id = IDS[path];
       link.rel = 'stylesheet';
       link.href = path;
-      link.onload = end;
+      link.onload = () => { zoomLink(link).then(end); };
       link.onerror = () => {
         link.remove();
         if (i < MORE.length) { setTimeout(hang, MORE[i], i + 1); return; }

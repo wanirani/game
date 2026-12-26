@@ -1,4 +1,5 @@
 // src/core/store_carry.js — 파일 하나로 묶은 게임(tools/onefile.mjs --carry)에 담아 온 저장을 빈 칸에 넣는다. 담당 core.
+//# allFunctionsCalledOnLoad
 //
 //   carry(store, codes) → [{ n, name } | { full: true, name }]      codes = 글자 코드(HK1.…)의 목록
 //

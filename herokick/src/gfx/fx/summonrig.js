@@ -1,4 +1,5 @@
 // src/gfx/fx/summonrig.js — GLB 소환물(거북선 · 대포 · 군마)의 색과 움직임. 담당 gfx-fx. summons.js · ents.js 가 읽는다.
+//# allFunctionsCalledOnLoad
 // 노드 이름은 tools/pipeline/ready/stage2b/summons_src/build_*.py 가 정한다. 돌림은 라디안, 축은 게임 축(x 왼쪽 · y 위 · z 앞).
 // 쓰는 법: const rig = rigSummon(id, tpl.clone(true), { glow, team, coat });  → rig.mats 를 v.mats 에, 매 프레임 rig.tick(dt, stage, st, speed).
 // 사람이 탄 말은 시간이 아니라 탄 선수의 상태 시계로 걷는다: rig.gait(u) (ride.js 의 rideGait — 탄 몸과 어긋나지 않게).
@@ -70,11 +71,12 @@ function pairNodes(nodes, pre) {
   return n;
 }
 
+let reinGeo = null;
 /** 고삐: 재갈에서 손까지 가는 줄 둘. 부르면 이번 걸음의 자리에 놓는다 (null = 감춘다). 말에 탄 사람이 있을 때만 보인다 */
 function makeReins(n, own, oneHand) {
   const mat = new THREE.MeshLambertMaterial({ name: 'rein', map: whiteMap(), color: '#4A2C18', transparent: true });      // 흰 점 = 공의 줄무늬 껍질과 같은 셰이더
   own.set(mat, mat);
-  const geo = new THREE.CylinderGeometry(0.016, 0.016, 1, 5).translate(0, 0.5, 0).rotateX(Math.PI / 2);     // z 로 1 m
+  const geo = reinGeo || (reinGeo = new THREE.CylinderGeometry(0.016, 0.016, 1, 5).translate(0, 0.5, 0).rotateX(Math.PI / 2));     // z 로 1 m. 말마다 새로 짓지 않는다: 막 뒤에서 한 번 올린 것을 나눠 쓴다
   const B = RIDE.bit, H = n.rest.head, R = RIDE.rein;
   const lines = [1, -1].map((s) => { const m = new THREE.Mesh(geo, mat); m.visible = false; m.userData.s = s; n.root.add(m); return m; });
   return (u) => {

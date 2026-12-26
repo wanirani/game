@@ -1,4 +1,5 @@
 // src/gfx/camera/goalseq.js — 골 장면의 카메라 (FEEL F-11 · F-12). 담당 feel-build 그림 줄기.
+//# allFunctionsCalledOnLoad
 // 골이 먼저, 그다음 넣은 선수. 화면은 한 번만 바뀐다:
 //   goalWatch  공이 줄을 넘는 순간부터 netCamTicks. 플레이어가 보던 쪽 그대로 — 끊지도 돌아서지도 않는다 — 공 · 그물 · 골키퍼로 한 번에 다가가 선다
 //   goalCeleb  넣은 선수의 정면. 그가 이미 화면 안이고 카메라가 갈 길이 짧으면 moveTicks 에 걸쳐 천천히 옮겨 가고, 아니면 겹쳐 넘긴다(gfx/dissolve.js) — 경기장을 가로질러 날지 않는다

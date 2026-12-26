@@ -1,4 +1,5 @@
 // src/ui/portrait.js — 그려 낸 초상과 영웅의 색 묶음 (ARCHITECTURE 13.4절). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 그림 파일(portraits/<id>.webp)이 없거나 아직 오지 않았을 때 HUD 와 컷인의 작은 칸에 그린다: 팀 색 대각선 배경 · 원소 색 테두리 · 이름 첫 글자 ·
 // 체형별 어깨 실루엣 · 역할 띠. 같은 영웅은 언제나 같은 그림이다(무작위 없음 — 이름에서 얻은 해시만 쓴다). 만든 선수(ext)는 사진관(ctx.portraits)이 덧그린다.
 

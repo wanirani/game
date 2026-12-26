@@ -1,4 +1,5 @@
 // src/audio/matchfx.js — AudioSys 의 경기 반쪽 (ARCHITECTURE 12.7 · 13.6절, FEEL_SPEC F-04 · F-06 · F-10 · F-14 · F-19 · F-28 · F-32 · F-37). 담당 audio.
+//# allFunctionsCalledOnLoad
 //
 // 사건 → 소리 · 해설, 관중의 두 단계 반응(reactions.js), 슛 게이지의 음, 정지 중 누름의 딸깍, 막판 · 골든골의 긴장(북과 심장 박동).
 // 경기에는 노래가 없다 (index.js _closeSongs): 끝난 뒤의 승리 · 패배 곡만 여기서 건다. 음악을 낮추는 일(duck · hush)은 노래가 이어지는 타이틀의 시연에서만 들린다.

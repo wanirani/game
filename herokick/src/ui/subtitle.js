@@ -1,4 +1,5 @@
 // src/ui/subtitle.js — 영웅 대사의 한글 자막 (ARCHITECTURE 13.6절). 담당 audio.
+//# allFunctionsCalledOnLoad
 //
 // 녹음된 대사(열 영웅의 외침 · 골 · 맞는 소리와 필살기, 모두 40줄)가 나오는 동안 아래 가운데에 '이름 대사' 한 줄을 낸다.
 // 언제 · 무엇을: 소리 층의 bus 'voice:line' { heroId, kind, specialId, text, at, end } — at · end 는 오디오 시계의 초라서 소리와 같이 멈추고 같이 간다.

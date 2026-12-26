@@ -1,4 +1,5 @@
 // src/gfx/stage/pitch.js — 바닥(절차 질감) · 선 · 바깥 땅 (ARCHITECTURE 12.2절). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // 질감은 경기장 판(−25…25 × −16…16 m)을 한 장의 캔버스로 그린다. 선은 따로 띠 기하라 어느 각도에서도 또렷하다.
 // assets/tex/pitch/<id>.webp 가 있으면 그것을 바닥 질감으로 쓴다.
 

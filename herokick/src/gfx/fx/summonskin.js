@@ -1,4 +1,5 @@
 // src/gfx/fx/summonskin.js — 소환물 GLB 하나를 '재질마다 한 번에 그리는' 모델로 엮는다. 담당 gfx-fx. summons.js 가 읽는다.
+//# allFunctionsCalledOnLoad
 // 노 열 개 · 바퀴 넷 · 날개 넷이 저마다 메시면 배 한 척에 그리기 스무 번이다. 이름 있는 노드는 뼈가 되고, 같은 재질의 메시는
 // 한 SkinnedMesh 로 합친다 (움직임은 전처럼 노드를 돌리면 된다). 그리기 수 = 재질 수 (1 – 3).
 // 원본은 한 번만 엮어 scene.userData.skin 에 둔다. 복제끼리 geometry 를 나눠 쓴다.

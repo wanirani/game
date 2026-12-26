@@ -1,4 +1,5 @@
 // src/gfx/fx/archetypes.js — 원형별 모습 (ARCHITECTURE 12.4절: "비행 중에는 원형의 모습 × 원소"). 담당 gfx-fx.
+//# allFunctionsCalledOnLoad
 // 필살 공(ball.sp)이 날아가는 동안 원형마다 덧붙는 무늬를 ARCHETYPE_LOOK 표 하나로 정한다. 꼬리 · 지나간 길 · 떨어지는 원소 입자는
 // flightpath.js 가 원소마다 그린다 (PLAY3 2.7) — trail · shed 는 splitBall 같은 개체의 꼬리(ents.js)가 쓴다.
 //   trail: 꼬리 { len 배율, w 굵기, stripe 두 색 번갈아 }, halo 공 빛무리 크기, shed 초당 흩뿌림 수, extra 덧붙는 무늬 이름

@@ -1,4 +1,5 @@
 // src/ui/screens/career_hub.js — 도전 모드 허브의 '운동장' 탭과 도전 모드 설정 (docs/CAREER_SPEC.md 14장). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 스페셜 미션이 걸린 경기면 금색 띠와 일정의 금색 칸이 먼저 알린다.
 // 뒤 그림이 우리 동네 운동장이고 리그가 오르면 자란다. 왼쪽에 다음 상대가 가장 크고, 가운데 내 유니폼, 오른쪽에 순위표. 들어오자마자 결정 한 번이면 경기 전 화면이다.
 // params = { state, memory(저장되지 않는 곳) } → 'play' | 'end' | 'tab.player' | 'tab.league' | 'style' | 'options' | 'news' | 'keep'(저장하기) | 'back'

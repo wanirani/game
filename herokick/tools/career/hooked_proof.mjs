@@ -191,7 +191,7 @@ const RUN = {
     await matchReady();
     await page.evaluate(() => window.__hk.ffwd(6)); await page.waitForTimeout(700); await shot('hud');
     const hud = await page.evaluate(() => {
-      const faces = [...document.querySelectorAll('.hud-mini canvas')].map((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 16) h = (h * 31 + d[i] * 3 + d[i + 1] * 5 + d[i + 2]) | 0; return h; });
+      const faces = [...document.querySelectorAll('.hud-mini > img')].map((im) => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 16) h = (h * 31 + d[i] * 3 + d[i + 1] * 5 + d[i + 2]) | 0; return h; });
       return { n: faces.length, kinds: new Set(faces).size, cache: window.__hk.ctx.ui.hud.portraitCache.size };
     });
     ok('HUD: 얼굴 열이 저마다 다르다', hud.n === 10 && hud.kinds >= 9, JSON.stringify(hud));

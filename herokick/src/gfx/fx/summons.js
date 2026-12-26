@@ -1,4 +1,5 @@
 // src/gfx/fx/summons.js — 소환물 (ARCHITECTURE 12.4 · 13.5절). 담당 gfx-fx.
+//# allFunctionsCalledOnLoad
 // props/<summonId>.glb 가 있으면 그것을, 없으면 13.5절 표의 도형 대역을 쓴다. 대역도 같은 크기 · 같은 원점(바닥 가운데, 앞 = +Z).
 // 색은 그 필살기의 fx.color(c1) · fx.color2(c2), 빛나는 부분은 HDR(색 × 2.2, 톤매핑 끔).
 // 등장 · 행동 · 퇴장(summon 사건의 appear · act · leave)은 SUMMON_MOTION 표의 시간 곡선으로 — 개체(ents.js)가 그 모습에 얹는다.

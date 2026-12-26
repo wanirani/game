@@ -1,4 +1,5 @@
 // src/sim/specials/dribble.js — 필살 돌파 다섯 가지 (GDD 9.4, ARCHITECTURE 14.5 (마) · 20.3 · 20.6절).
+//# allFunctionsCalledOnLoad
 //
 //   dash  무적 돌진      16 m/s · 8 m, 조향 1.2 rad/s. 경로 1 m 의 상대 균형 45 · 옆 6 + 위 3. 방벽에 막히면 30틱 휘청 · 공 흘림
 //   whirl 회오리         6 m/s 조종. 2.6 m 안 상대를 3 m/s 로 끌고 1.6 m 안이면 위 8 · 바깥 3 (균형 60, 한 명당 한 번)
@@ -10,7 +11,7 @@
 // 준비 동작과 발동 중 무적(act.inv) — clone 은 발동이 곧 move 라 본체가 무적이 아니다.
 
 import { BALANCE } from '../../data/index.js';
-import { clamp, wrapAngle } from '../../core/math.js';
+import { clamp, wrapAngle, hyp2 } from '../../core/math.js';
 import { emit } from '../events.js';
 import { applyFeel } from '../time.js';
 import { setState, refreshInv } from '../players.js';
@@ -36,11 +37,11 @@ function timing(arch) {
 
 /** 돌파의 방향: 사람은 컷인 끝의 스틱, 아니면 상대 골문 가운데 쪽. */
 function headingFor(match, R, p) {
-  const m = Math.hypot(R.aimX, R.aimZ);
+  const m = hyp2(R.aimX, R.aimZ);
   if (p.ctrl >= 0 && m > 0.2) return { x: R.aimX / m, z: R.aimZ / m };
   const d = dirOf(p.team);
   const gx = L * d - p.x; const gz = -p.z * 0.6;
-  const n = Math.hypot(gx, gz) || 1;
+  const n = hyp2(gx, gz) || 1;
   return { x: gx / n, z: gz / n };
 }
 
@@ -94,12 +95,12 @@ function blinkTarget(match, p, f) {
       const x = clamp(want.x + Math.cos(a) * r, -lx, lx);
       const z = clamp(want.z + Math.sin(a) * r, -lz, lz);
       let ok = true;
-      for (const q of match.players) {
+      for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
         if (q.id === p.id || q.state === 'out') continue;
-        if (Math.hypot(q.x - x, q.z - z) < B.landClear + PR) { ok = false; break; }
+        if (hyp2(q.x - x, q.z - z) < B.landClear + PR) { ok = false; break; }
       }
       if (!ok) continue;
-      const d = Math.hypot(x - want.x, z - want.z);
+      const d = hyp2(x - want.x, z - want.z);
       if (d < bd) { bd = d; best = { x, z }; }
     }
     if (best) break;
@@ -109,7 +110,7 @@ function blinkTarget(match, p, f) {
 
 function steer(p, R, rate, ts) {
   const cmd = p.cmd;
-  const m = Math.hypot(cmd.mx || 0, cmd.mz || 0);
+  const m = hyp2(cmd.mx || 0, cmd.mz || 0);
   if (m < BALANCE.input.stickDeadzone) return;
   const cur = Math.atan2(R.data.fx, R.data.fz);
   const want = Math.atan2(cmd.mx, cmd.mz);
@@ -223,13 +224,13 @@ function activeTick(match, R, p, ts) {
     case 'whirl': {
       const C = DR.whirl;
       steer(p, R, 6, ts);
-      const m = Math.hypot(p.cmd.mx || 0, p.cmd.mz || 0);
+      const m = hyp2(p.cmd.mx || 0, p.cmd.mz || 0);
       const sp = m >= BALANCE.input.stickDeadzone || p.ctrl < 0 ? C.moveSpeed : C.moveSpeed * 0.5;
       p.vx = D.fx * sp; p.vz = D.fz * sp;
       p.yaw = wrapAngle(p.yaw + 0.5 * ts);
-      for (const q of match.players) {
+      for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
         if (!isOpponent(R, q) || q.isGK || q.inv || HIT_STATES.includes(q.state) || q.state === 'special') continue;
-        const dx = p.x - q.x; const dz = p.z - q.z; const d = Math.hypot(dx, dz);
+        const dx = p.x - q.x; const dz = p.z - q.z; const d = hyp2(dx, dz);
         if (d > C.pullRadius || d < 1e-6) continue;
         if (d <= C.launchRadius) {
           if (D.hits.includes(q.id)) continue;
@@ -274,7 +275,7 @@ function activeTick(match, R, p, ts) {
 function pathHits(match, R, p, radius, mk) {
   const D = R.data;
   const ox = p.px; const oz = p.pz;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (!isOpponent(R, q) || D.hits.includes(q.id)) continue;
     if (q.state === 'down' || q.state === 'getup') continue;
     if (segDist(q.x, q.z, ox, oz, p.x, p.z) > radius + PR) continue;
@@ -318,7 +319,7 @@ function dismount(match, R, p, how) {
 
 /** 방벽 · 범위 수비와 닿으면 힘겨루기 (GDD 9.6). 한 틱에 하나만: 승부는 연출 정지가 끝날 때 난다. */
 function wallsAndDuels(match, R, p) {
-  for (const e of match.ents) {
+  for (let i_ = 0, l_ = match.ents; i_ < l_.length; i_++) { const e = l_[i_];
     if (e.type !== 'wall' || e.team === R.team || dueled(R, `e${e.id}`)) continue;
     const fx = Math.sin(e.yaw); const fz = Math.cos(e.yaw);
     const dn = (p.x - e.x) * fx + (p.z - e.z) * fz;
@@ -328,7 +329,7 @@ function wallsAndDuels(match, R, p) {
     startDuel(match, R, null, e);
     return;
   }
-  for (const D of match.spx.live.slice()) {
+  for (let i_ = 0, l_ = match.spx.live.slice(); i_ < l_.length; i_++) { const D = l_[i_];
     if (D.kind !== 'defense' || D.team === R.team || D.phase !== 'active' || !DUEL_DEFENSE.includes(D.arch) || D.arch === 'wall') continue;
     if (dueled(R, `r${D.rid}`)) continue;
     if (!defenseTouches(match, D, p)) continue;
@@ -340,7 +341,7 @@ function wallsAndDuels(match, R, p) {
 /** 수비 기록의 판정이 이 돌파 시전자에게 닿는가. */
 function defenseTouches(match, D, p) {
   const c = match.players[D.by];
-  const dx = p.x - c.x; const dz = p.z - c.z; const d = Math.hypot(dx, dz);
+  const dx = p.x - c.x; const dz = p.z - c.z; const d = hyp2(dx, dz);
   switch (D.arch) {
     case 'shock': return d <= (D.data.radius || 0) + PR;
     case 'rush': return d <= DEF.rush.hitRadius + PR;
@@ -376,11 +377,11 @@ export function tickCloneEnt(match, e) {
     e.x = clamp(e.x, -(L - PR), L - PR); e.z = clamp(e.z, -(W - PR), W - PR);
     e.data.vx *= -0.3; e.data.vz *= -1;
   }
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team === e.team || q.state === 'out') continue;
     const swinging = (q.state === 'strike' || q.state === 'barge' || q.state === 'slide') && q.act;
     if (!swinging) continue;
-    if (Math.hypot(q.x - e.x, q.z - e.z) > 1.3) continue;
+    if (hyp2(q.x - e.x, q.z - e.z) > 1.3) continue;
     // 헛손질: 그 동작의 길이가 20틱 늘어난다
     if (q.stateLen > 0) q.stateLen += DR.clone.whiffPenaltyTicks;
     if (q.act && Number.isFinite(q.act.recovery)) q.act.recovery += DR.clone.whiffPenaltyTicks;

@@ -1,4 +1,5 @@
 // src/audio/crowd.js — 관중 · 경기장 배경음 (ARCHITECTURE 12.7 · 13.1 · 13.6절). 담당 audio.
+//# allFunctionsCalledOnLoad
 //
 // 관중 바닥: 걸러 낸 잡음 네 겹(웅성임 왼쪽 · 오른쪽, 떠드는 소리, "와아" 모음 띠) — 긴장(0…1)과 함성(swell)으로 크기가 움직인다.
 // 긴장은 상태에서(tensionOf): 공이 골문에 가까울수록, 슛이 날아가는 동안, 필살기 동안 오른다.

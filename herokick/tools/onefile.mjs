@@ -67,54 +67,93 @@ const pack = (id, buf) => {
   return `<script type="text/plain" data-hk-file="${id}"${z ? ' data-z="1"' : ''}>${b.toString('base64')}</script>\n`;
 };
 
+// 글(base64)을 푸는 일은 모두 일꾼(worker)이 한다: 화면의 실은 글을 건네고 Blob 을 받을 뿐이다. 56 MB 를 풀어도 그림이 멈추지 않는다.
+//   시작: 코드 · 스타일 · 명단 (이것이 와야 게임이 뜬다) → 그 뒤로 에셋을 하나씩, 첫 화면이 도는 동안 끝까지. 달라는 것이 있으면 그것을 먼저.
+//   다 푼 글은 지운다. 글이 남아 있는 파일은 페이지에 매달지 않는다(스타일 계산이 스크립트 수백 개를 훑지 않는다).
+//   일꾼을 만들 수 없는 곳(담는 틀이 막는 앱)에서는 예전처럼 처음 쓸 때 이 자리에서 푼다.
+const worker = `
+const bin = (s) => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const t = atob(s), n = t.length, u = new Uint8Array(n); for (let i = 0; i < n; i += 1) u[i] = t.charCodeAt(i); return u; };
+onmessage = async (e) => {
+  const { id, s, z, type, text } = e.data;
+  try {
+    let b = new Blob([bin(s)], { type });
+    if (z) b = new Blob([await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()], { type });
+    postMessage({ id, v: text ? await b.text() : b });
+  } catch (err) { postMessage({ id, err: String(err) }); }
+};
+postMessage({ id: '' });
+`;
+
 const loader = `
 (async () => {
   const MIME = ${JSON.stringify(MIME)}, MODS = ${JSON.stringify([...mods.keys()])};
-  const els = new Map(), blobs = new Map();
-  for (const s of document.querySelectorAll('script[data-hk-file]')) els.set(s.dataset.hkFile, s);
+  const els = new Map(), blobs = new Map(), jobs = new Map(), wake = new Map();
+  for (const s of document.querySelectorAll('script[data-hk-file]')) { els.set(s.dataset.hkFile, s); s.remove(); }
+  const kind = (id) => (id.endsWith('.js') ? 'text/javascript' : MIME[id.split('.').pop()] || 'text/plain');
+
+  // 이 자리에서 푼다 (일꾼이 없거나, 아직 풀지 않은 것을 기다릴 수 없는 곳에서 달라고 할 때)
   function bytes(id) {
-    const el = els.get(id); if (!el) return null;
-    const bin = atob(el.textContent), n = bin.length, u = new Uint8Array(n);
+    const bin = atob(els.get(id).textContent), n = bin.length, u = new Uint8Array(n);
     for (let i = 0; i < n; i += 1) u[i] = bin.charCodeAt(i);
     return u;
   }
-  async function open(id) {                                     // gzip 을 푼 내용 (한 번 쓰고 글에서 지운다)
-    const el = els.get(id), b = bytes(id); if (!b) return null;
-    el.remove(); els.delete(id);
-    return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  async function here(id, text) {
+    let b = new Blob([bytes(id)], { type: kind(id) });
+    if (els.get(id).dataset.z) b = new Blob([await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()], { type: kind(id) });
+    return text ? b.text() : b;
   }
-  const dec = new TextDecoder(), T = new Map();
-  await Promise.all([...els.keys()].filter((k) => !k.startsWith('assets/')).map(async (k) => { T.set(k, dec.decode(await open(k))); }));
+
+  // 일꾼. 첫 대답이 3초 안에 오지 않으면 없는 것으로 친다
+  let hand = null;
+  try {
+    const u = URL.createObjectURL(new Blob([${JSON.stringify(worker)}], { type: 'text/javascript' }));
+    hand = new Worker(u);
+    await new Promise((ok, no) => { hand.onmessage = ok; hand.onerror = no; setTimeout(no, 3000); });
+    hand.onmessage = (e) => { const w = wake.get(e.data.id); wake.delete(e.data.id); if (w) w(e.data); };
+    hand.onerror = () => { hand = null; for (const w of wake.values()) w({ err: 'worker' }); wake.clear(); };
+  } catch { hand = null; }
+
+  /** 푼 내용 → Promise<Blob | 글자>. 같은 파일은 한 번만 푼다 */
+  function open(id, text) {
+    if (jobs.has(id)) return jobs.get(id);
+    const el = els.get(id);
+    const p = !el ? Promise.reject(new Error('없는 파일: ' + id)) : (!hand ? here(id, text) : new Promise((ok) => {
+      wake.set(id, ok);
+      hand.postMessage({ id, s: el.textContent, z: !!el.dataset.z, type: kind(id), text });
+    }).then((r) => (r.err ? here(id, text) : r.v))).then((v) => { els.delete(id); return v; });
+    jobs.set(id, p);
+    return p;
+  }
+  const name = (id, blob) => { if (!blobs.has(id)) blobs.set(id, URL.createObjectURL(blob)); return blobs.get(id); };
+  /** 에셋 하나를 미리 푼다 → Promise. 이것이 끝난 뒤의 urls[p] 는 주소만 준다 (core/assets.js 가 받기 전에 기다린다) */
+  const ready = (p) => (els.has('assets/' + p) ? open('assets/' + p).then((b) => { if (!zipped(p)) name('assets/' + p, b); }) : Promise.resolve());
+  const at = (p) => { const id = 'assets/' + p; if (!blobs.has(id)) name(id, new Blob([bytes(id)], { type: kind(id) })); return blobs.get(id); };
+
+  const T = new Map();
+  const code = await Promise.all([...els.keys()].filter((k) => !k.startsWith('assets/')).map(async (k) => {
+    if (k.endsWith('.js')) name(k, await open(k)); else T.set(k, await open(k, true));
+  })).then(() => MODS.map((p) => blobs.get(p)));
   const str = (id) => T.get(id);
-  function url(id, type, body) {
-    if (!blobs.has(id)) {
-      blobs.set(id, URL.createObjectURL(new Blob([body === undefined ? bytes(id) : body], { type })));
-      const el = els.get(id); if (el) { el.remove(); els.delete(id); }      // 푼 것은 글에서 지워 메모리를 돌려준다
-    }
-    return blobs.get(id);
-  }
   const files = JSON.parse(str('manifest')), urls = {};
-  const zipped = (p) => /\\.(json|txt|glb)$/.test(p), boxes = new Map();
-  for (const p of Object.keys(files)) if (!zipped(p)) Object.defineProperty(urls, p, { enumerable: true, get: () => url('assets/' + p, MIME[p.split('.').pop()]) });
+  const zipped = (p) => /\\.(json|txt|glb)$/.test(p);
+  for (const p of Object.keys(files)) if (!zipped(p)) Object.defineProperty(urls, p, { enumerable: true, get: () => at(p) });
   const roster = str('src/data/roster.json');
 
   const realFetch = window.fetch.bind(window);
   window.fetch = (u, o) => {
     const s = String((u && u.url) || u);
-    if (/(^|\\/)assets\\/manifest\\.json$/.test(s)) return Promise.resolve({ ok: true, status: 200, json: async () => ({ v: ${manifest.v}, files, urls }) });
+    if (/(^|\\/)assets\\/manifest\\.json$/.test(s)) return Promise.resolve({ ok: true, status: 200, json: async () => ({ v: ${manifest.v}, files, urls, ready }) });
     if (/(^|\\/)src\\/data\\/roster\\.json$/.test(s)) return Promise.resolve(new Response(roster, { headers: { 'content-type': 'application/json' } }));
     const m = s.match(/(?:^|\\/)assets\\/(.+)$/);
-    if (m && files[m[1]] !== undefined && zipped(m[1])) {
-      const p = m[1];
-      if (!boxes.has(p)) boxes.set(p, open('assets/' + p).then((b) => new Blob([b], { type: MIME[p.split('.').pop()] })));
-      return boxes.get(p).then((b) => new Response(b));
-    }
-    if (m && files[m[1]] !== undefined) return realFetch(urls[m[1]], o);
+    if (m && files[m[1]] !== undefined && zipped(m[1])) return open('assets/' + m[1]).then((b) => new Response(b));
+    if (m && files[m[1]] !== undefined) return ready(m[1]).then(() => realFetch(urls[m[1]], o));
     return realFetch(u, o);
   };
 
   // css/x.css 를 거는 link 는 그 자리에서 blob 주소로 바꾼다. getAttribute('href') 는 원래 이름을 돌려준다 (core/sheets.js 의 차례 판정)
-  const sheet = (p) => url(p, 'text/css', str(p).replace(/url\\((['"]?)\\.\\.\\/assets\\/([^'")]+)\\1\\)/g, (m, q, f) => 'url("' + urls[f] + '")'));
+  const REF = /url\\((['"]?)\\.\\.\\/assets\\/([^'")]+)\\1\\)/g;
+  await Promise.all([...T.keys()].filter((k) => k.endsWith('.css')).flatMap((k) => [...str(k).matchAll(REF)].map((m) => ready(m[2]))));
+  const sheet = (p) => name(p, new Blob([str(p).replace(REF, (m, q, f) => 'url("' + urls[f] + '")')], { type: 'text/css' }));
   const names = new WeakMap(), proto = HTMLLinkElement.prototype;
   const href = Object.getOwnPropertyDescriptor(proto, 'href');
   const getAttr = proto.getAttribute;
@@ -127,11 +166,17 @@ const loader = `
   }
 
   const imports = {};
-  for (const p of MODS) imports['hk/' + p] = url(p, 'text/javascript', str(p));
+  MODS.forEach((p, i) => { imports['hk/' + p] = code[i]; });
   const im = document.createElement('script'); im.type = 'importmap'; im.textContent = JSON.stringify({ imports }); document.head.append(im);
   const go = document.createElement('script'); go.type = 'module'; go.textContent = "import 'hk/src/main.js';";
   document.body.append(go);
   const wait = document.getElementById('hk-onefile'); if (wait) wait.remove();
+
+  // 나머지 에셋: 하나가 끝나면 다음 하나. 화면의 실이 하는 일은 글을 건네는 것뿐이고(한 번에 몇 ms), 그림 사이의 빈틈에서만 건넨다
+  const rest = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 30));
+  const line = hand ? Object.keys(files) : [];
+  const next = () => { while (line.length) { const p = line.shift(); if (els.has('assets/' + p) && !jobs.has('assets/' + p)) { ready(p).then(() => rest(next), () => rest(next)); return; } } };
+  if (line.length) setTimeout(next, 1500);
 })().catch((err) => {
   const wait = document.getElementById('hk-onefile');
   if (wait) wait.textContent = '이 앱에서는 게임을 열지 못했습니다. 파일을 크롬 브라우저로 열어 주세요. (' + (err && err.message ? err.message : err) + ')';
@@ -146,7 +191,9 @@ const fd = fs.openSync(out, 'w');
 const w = (s) => fs.writeSync(fd, s);
 w(`<!doctype html>\n<html lang="ko" data-hk="loading">\n<head>${head}</head>\n<body>${body}`);
 w('<div id="hk-onefile" style="position:fixed;inset:0;z-index:99;display:grid;place-content:center;background:#0b0d12;color:#fff;font:600 18px/1.5 sans-serif;text-align:center;padding:24px"><div>풍운축구를 여는 중입니다.<br><small style="font-weight:400;opacity:.75">30초가 지나도 그대로이면 이 파일을 크롬 브라우저로 열어 주세요.</small></div><noscript>이 앱에서는 게임을 열 수 없습니다. 파일을 크롬 브라우저로 열어 주세요.</noscript></div>\n');
-for (const [p, code] of mods) w(pack(p, code));
+// 함수를 처음 부르는 순간에 번역하면 그 순간이 끊긴다(첫 골, 첫 필살기). 이 한 줄이 있으면 크롬이 파일을 읽을 때 뒤에서 모두 번역해 둔다. 모르는 브라우저에는 그냥 주석이다
+const EAGER = '//# allFunctionsCalledOnLoad';
+for (const [p, code] of mods) w(pack(p, code.includes(EAGER) ? code : EAGER + '\n' + code));
 for (const p of css) w(pack(p, text(p)));
 w(pack('src/data/roster.json', text('src/data/roster.json')));
 w(pack('manifest', JSON.stringify(manifest.files)));

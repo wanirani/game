@@ -1,4 +1,5 @@
 // src/data/career/nations.js — 선수 만들기의 나라 51줄 (CAREER_SPEC 3.2 · 9장의 작은 표). 담당 career.
+//# allFunctionsCalledOnLoad
 // 국기 · 경기복 · 문장 · 조 편성은 CA6 의 nations48.js 가 가진다. 여기는 이름 · 대륙 · 이름 풀 id · 등급뿐이다.
 // 등급(1 … 5)은 소집 문턱을 정하는 속 숫자다. 화면에 보이지 않는다(9.2).
 // 나라는 능력치에 아무 영향이 없다(3.2).

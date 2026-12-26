@@ -1,4 +1,5 @@
 // src/data/fieldmap.js — 44 × 28 m 기준으로 쓴 좌표를 지금 경기장 크기로 옮기는 식 (FOOTBALL2_SPEC 1.3절 · 9.2절 0단계).
+//# allFunctionsCalledOnLoad
 //
 // 세 종류의 규칙 (L = BALANCE.field.halfLength, W = BALANCE.field.halfWidth, 기준 BASE = { L: 22, W: 14 }):
 //   선 기준   골라인까지의 거리를 지킨다            fromLine(d) = L − d            lineX(x) = sign(x)·(L − (22 − |x|))

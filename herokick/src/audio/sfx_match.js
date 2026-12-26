@@ -1,4 +1,5 @@
 // src/audio/sfx_match.js — 경기의 조리법: 세 겹 타격음과 새 소리 (FEEL_SPEC 1.4절 · F-04 · F-06 · F-08 · F-09 · F-10 · F-14 · F-31). 담당 audio.
+//# allFunctionsCalledOnLoad
 // 경기를 받을 때(AudioSys.load) 한 번 받아 sfx.js 의 RECIPES 에 건다 — 타이틀까지의 길에는 없다 (17.4절).
 // 이름은 sfx.js 의 MATCH_SFX 와 같아야 한다 (audio_smoke 가 맞춰 본다).
 

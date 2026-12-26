@@ -1,4 +1,5 @@
 // src/ui/screens/help.js — 조작법 (ARCHITECTURE 1.10 · BRIEF 4장, FOOTBALL2 8.2 · 부록 B.5). 담당 ui. 부품은 stagekit.js, 자리는 css/modes.css.
+//# allFunctionsCalledOnLoad
 // 메뉴 · 설정에서는 화면 하나, 일시정지에서는 경기 위에 덮개로 뜬다(params.overlay · silent). params.page = 처음 펼 쪽. → 'back'
 // 쪽 다섯(공격 · 수비 · 슛 종류 · 필살기 · 전환, 화면)을 이름표로 넘긴다: Q · E, LB · RB, 누르기, 옆으로 밀기. 처음 선 칸이 이름표라 좌우도 곧바로 쪽을 넘긴다.
 // 처음에는 지금 손에 쥔 것의 단추를 보이고, 아래의 '보기' 로 다른 장치와 다른 조작 방식도 본다(설정은 바꾸지 않는다). 장치를 바꿔 쥐면 따라 바뀐다.

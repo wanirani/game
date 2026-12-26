@@ -1,4 +1,5 @@
 // src/sim/shoot.js — 슛 충전 · 발사 · 감아차기(애프터터치), 발리 · 헤딩 · 오버헤드, 크로스 받을 준비 (GDD 6.5 · 6.6 · 6.7, GAMEPLAY_SPEC §3.6 · §3.7).
+//# allFunctionsCalledOnLoad
 //
 // FOOTBALL2_SPEC 9.2절 0단계에서 actions.js 에서 옮긴 파일(S 흐름의 파일). 함수 몸통은 옮기기 전과 같다(순수 이동).
 //   solveShot · forceShot · aerialTiming · crossArmable 는 actions.js 가 다시 내보낸다 (다른 파일의 import 경로 그대로).
@@ -58,7 +59,7 @@
 //   오버헤드: 접촉 aerial.slow.overhead.lead 틱 전(늦게 눌렀으면 누른 틱)부터 슬로 (tickAerial).
 
 import { BALANCE } from '../data/index.js';
-import { clamp, clamp01, lerp, wrapAngle, crossed } from '../core/math.js';
+import { clamp, clamp01, lerp, wrapAngle, crossed, hyp2, hyp3 } from '../core/math.js';
 import { rand } from '../core/rng.js';
 import { emit, emitEdge, emitNearMiss, modsOf } from './events.js';
 import { setState, addKi } from './players.js';
@@ -185,7 +186,7 @@ function lateralAt(match, x0, y0, z0, yaw, v, th, top, wy, nx, nz, dn) {
  */
 function curlYaw(match, x0, y0, z0, tx, tz, v, th, top, wy, side) {
   let nx = tx - x0; let nz = tz - z0;
-  const dn = Math.hypot(nx, nz) || 1;
+  const dn = hyp2(nx, nz) || 1;
   nx /= dn; nz /= dn;
   const base = yawOf(nx, nz);
   const lim = Math.atan(CU.maxBend / dn);
@@ -210,7 +211,7 @@ const CHIP = { vh: 0, vy: 0, apex: 0, range: 0 };
 /** (vh, vy) 로 띄운 칩(백스핀 포함)의 정점 높이와 땅에 처음 닿는 수평 거리를 CHIP.apex · range 에 (simulateLaunch 세 번). */
 function chipProbe(match, x0, y0, z0, ux, uz, vh, vy) {
   const g = pitchOf(match).gravity;
-  const top = (CH.backspin * Math.hypot(vh, vy)) / BALL_R;
+  const top = (CH.backspin * hyp2(vh, vy)) / BALL_R;
   const a = LAUNCH;
   a.x = x0; a.y = y0; a.z = z0;
   a.vx = ux * vh; a.vy = vy; a.vz = uz * vh;
@@ -240,7 +241,7 @@ function solveChip(match, x0, y0, z0, ux, uz, R, H, vMax = CH.maxSpeed) {
   const rise = Math.max(0.2, H - y0);
   let vy = Math.sqrt(2 * g * rise);
   let vh = R / (vy / g + Math.sqrt((2 * Math.max(0.1, H - BALL_R)) / g));
-  const cap = () => { if (Math.hypot(vh, vy) > vMax) vh = Math.sqrt(Math.max(1, vMax * vMax - vy * vy)); };
+  const cap = () => { if (hyp2(vh, vy) > vMax) vh = Math.sqrt(Math.max(1, vMax * vMax - vy * vy)); };
   cap();
   for (let i = 0; i < CH.solveIters; i++) {
     chipProbe(match, x0, y0, z0, ux, uz, vh, vy);
@@ -292,7 +293,7 @@ export function shotAim(match, p, anyFacing = false) {
   const gx = attackGoalX(p);
   const toGoal = yawOf(gx - p.x, -p.z);
   const facing = anyFacing || Math.abs(wrapAngle(toGoal - p.yaw)) <= SH.aim.facingLimit;
-  const dist = Math.hypot(gx - p.x, p.z);
+  const dist = hyp2(gx - p.x, p.z);
   if (facing && dist <= SH.aim.maxAssistDist) {
     const A = SH.aim;
     const s = stickOf(p);
@@ -442,7 +443,7 @@ function pulledLow(match, p) {
   const s = stickOf(p);
   if (s.m < IN.aimNeutral) return false;
   const gx = attackGoalX(p) - p.x;
-  const d = Math.hypot(gx, p.z) || 1;
+  const d = hyp2(gx, p.z) || 1;
   return (s.x * gx - s.z * p.z) / (d * s.m) <= Math.cos(SH.low.pullDeg * DEG);
 }
 
@@ -465,7 +466,7 @@ export function shotError(match, p, ux, uz, perfect, over, scale) {
   if (isAiControlled(match, p)) {
     // GAMEPLAY_SPEC §5.3: AI 의 오차는 골문에서 aiErrFrom m 를 넘는 m 마다 aiErrPerM 씩 커진다 (먼 슛이 거의 다 골문으로 가지 않게)
     const S = BALANCE.ai.utility.shoot;
-    const dG = Math.hypot(attackGoalX(p) - p.x, p.z);
+    const dG = hyp2(attackGoalX(p) - p.x, p.z);
     sd *= aiDiff(match, p).aimError * (1 + S.aiErrPerM * Math.max(0, dG - S.aiErrFrom));
   }
   return { h: gauss(match.rng.sim) * sd, v: gauss(match.rng.sim) * sd * E.verticalScale };
@@ -499,7 +500,7 @@ function predictOnTarget(match, sgn) {
 /** 퍼펙트 땅볼 슛의 느린 화면 (PLAY3 2.6, balance.shot.slow). 걷어내기 · 공중 슛 · 우리 진영에서 찬 공에는 없다. */
 function perfectSlow(match, p) {
   const S = SH.slow; const b = match.ball; const s = b.shot; const dir = dirOf(p.team);
-  if (match.phase !== 'play' || s.pre || !s.onTarget || b.x * dir <= 0 || Math.hypot(L * dir - b.x, b.z) > S.maxDist) return;
+  if (match.phase !== 'play' || s.pre || !s.onTarget || b.x * dir <= 0 || hyp2(L * dir - b.x, b.z) > S.maxDist) return;
   const fx = shotFx(match);
   if (match.simTick - fx.shotT < S.cooldown || match.time.slows.some((q) => q.tag === SLOW_TAG.flight)) return;
   if (match.cfg.mode === 'practice' && (fx.shotN += 1) > S.practiceMax) return;
@@ -511,7 +512,7 @@ function perfectSlow(match, p) {
 /** x = { style, grade, band, t, pre } (사건 계약의 칸 · pre = 이미 건 예고 슬로). */
 export function finishShot(match, p, kind, c, perfect, over, v, tx, ty, tz, x) {
   const b = match.ball;
-  const dist = Math.hypot(tx - b.x, tz - b.z);
+  const dist = hyp2(tx - b.x, tz - b.z);
   const onTarget = predictOnTarget(match, dirOf(p.team));
   const style = x && x.style ? x.style : null;
   const ground = !!(x && x.band);
@@ -539,7 +540,7 @@ export function releaseShot(match, p) {
   let tx = a.tx; let tz = a.tz;
   if (a.goal) { const aim = shotAim(match, p); if (aim.goal) { tx = aim.tx; tz = aim.tz; } }
   let ux = tx - b.x; let uz = tz - b.z;
-  let d = Math.hypot(ux, uz) || 1;
+  let d = hyp2(ux, uz) || 1;
   ux /= d; uz /= d;
   const t = a.t == null ? Math.round(a.charge * SH.chargeMaxTicks) : a.t;
   const band = a.band || shotBand(Math.max(t, SH.tapTicks), a.perfect, a.over);
@@ -559,7 +560,7 @@ export function releaseShot(match, p) {
     if (Math.abs(tz) > KN.aimMax) {
       tz = tz < 0 ? -KN.aimMax : KN.aimMax;
       ux = tx - b.x; uz = tz - b.z;
-      d = Math.hypot(ux, uz) || 1;
+      d = hyp2(ux, uz) || 1;
       ux /= d; uz /= d;
     }
   }
@@ -609,7 +610,7 @@ function curveEvent(match, p, b) {
   const s = b.shot;
   if (!s || s.curved) return;
   s.curved = true;
-  const sp = Math.hypot(b.vx, b.vz) || 1;
+  const sp = hyp2(b.vx, b.vz) || 1;
   emit(match, 'curve', { by: p.id, side: b.wy < 0 ? 1 : -1, top: Math.round(((b.wx * b.vz - b.wz * b.vx) / sp) * 100) / 100 });
 }
 
@@ -634,7 +635,7 @@ function releaseChip(match, p, tx, tz, band, errScale, tRec) {
   const y0 = Math.max(b.y, ballRadius(b));
   const r = ballRadius(b);
   let ux = tx - b.x; let uz = tz - b.z;
-  const d = Math.hypot(ux, uz) || 1;
+  const d = hyp2(ux, uz) || 1;
   ux /= d; uz /= d;
   const E = CH.landErr;
   const mid = (CH.landBefore[0] + CH.landBefore[1]) / 2;
@@ -666,7 +667,7 @@ function releaseChip(match, p, tx, tz, band, errScale, tRec) {
   const err = shotError(match, p, ux, uz, a.perfect, a.over, errScale * (2 - footScale(p, ux, uz)));
   const ang = yawOf(ux, uz) + err.h;
   ux = Math.sin(ang); uz = Math.cos(ang);
-  const v = Math.hypot(CHIP.vh, CHIP.vy);
+  const v = hyp2(CHIP.vh, CHIP.vy);
   const top = (CH.backspin * v) / BALL_R;
   const foot = footFor(p, ux, uz);
   a.foot = foot;
@@ -702,7 +703,7 @@ export function aftertouch(match, p) {
   if (!(scale > 0)) return;
   const st = stickOf(p);
   if (st.m < IN.aimNeutral) return;
-  const sp = Math.hypot(b.vx, b.vz);
+  const sp = hyp2(b.vx, b.vz);
   if (sp < 1) return;
   const ux = b.vx / sp; const uz = b.vz / sp;
   const side = st.x * -uz + st.z * ux;
@@ -740,7 +741,7 @@ export function aerialMeet(match, p) {
   for (let k = 0; k < n; k++) {
     const q = PATH[k];
     if (q.t < tMin || q.y < AE.minBallY || q.y > AE.header.yMax) continue;
-    const d = Math.hypot(q.x - p.x, q.z - p.z);
+    const d = hyp2(q.x - p.x, q.z - p.z);
     if (d <= AE.reach && d < bestD - 1e-6) { best = q; bestD = d; }
   }
   if (best) return { t: best.t, x: best.x, y: best.y, z: best.z };
@@ -758,7 +759,7 @@ function diveMeet(match, p, n, tMin) {
     const q = PATH[k];
     if (q.t < tMin || q.y < DV.yMin || q.y > DV.yMax) continue;
     const dx = q.x - p.x; const dz = q.z - p.z;
-    const d = Math.hypot(dx, dz);
+    const d = hyp2(dx, dz);
     if (d > DV.reachMax || d >= bestD - 1e-6) continue;
     if (Math.abs(wrapAngle(yawOf(dx, dz) - p.yaw)) > DV.cone) continue;
     if ((d / q.t) * 60 > DV.lungeSpeed) continue;                 // 몸을 던져도 닿지 못하는 자리
@@ -816,7 +817,7 @@ export function armPoint(match, p) {
   for (let k = 0; k < n; k++) {
     const q = ARM_PATH[k];
     if (q.t < 2 || q.y < AE.minBallY || q.y > AE.header.yMax) continue;
-    const d = Math.hypot(q.x - p.x, q.z - p.z);
+    const d = hyp2(q.x - p.x, q.z - p.z);
     if (d < bestD - 1e-6) { best = q; bestD = d; }
   }
   if (!best || bestD > ARM.radius) return null;
@@ -912,7 +913,7 @@ export function armSteer(match, p) {
   const t = own || armPoint(match, p);
   if (!t) return;
   const dx = t.x - p.x; const dz = t.z - p.z;
-  const d = Math.hypot(dx, dz);
+  const d = hyp2(dx, dz);
   if (d < 0.15) {
     pl.tvx = 0; pl.tvz = 0;
     if (own && pl.aerArm === 'b') { pl.tyaw = yawOf(attackGoalX(p) - p.x, -p.z); pl.turn = PL.turn.run; }
@@ -921,7 +922,7 @@ export function armSteer(match, p) {
   const ux = dx / d; const uz = dz / d;
   const s = stickOf(p);
   if (s.m >= IN.aimNeutral && (s.x * ux + s.z * uz) / s.m < 0) { pl.aerOff = true; return; }
-  if (!own && Math.hypot(p.x - pl.aerX, p.z - pl.aerZ) >= ARM.maxStep) { pl.tvx = 0; pl.tvz = 0; return; }
+  if (!own && hyp2(p.x - pl.aerX, p.z - pl.aerZ) >= ARM.maxStep) { pl.tvx = 0; pl.tvz = 0; return; }
   const need = own && d > CR.human.meet.sprintFrom ? p.d.sprintSpeed : (d / Math.max(1, t.t)) * 60;
   const speed = Math.min(Math.max(need, p.d.runSpeed * 0.6), p.d.sprintSpeed) * surfaceAt(match, p.x, p.z).moveScale;
   pl.tvx = ux * speed; pl.tvz = uz * speed;
@@ -940,9 +941,9 @@ const PT = PS.target;
 
 function oppDist(match, team, x, z) {
   let best = Infinity;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === team || o.state === 'out') continue;
-    const d = Math.hypot(o.x - x, o.z - z);
+    const d = hyp2(o.x - x, o.z - z);
     if (d < best) best = d;
   }
   return best;
@@ -958,24 +959,24 @@ function throughReceiver(match, p, aim) {
   const dir = dirOf(p.team);
   const ay = yawOf(aim.x, aim.z);
   let best = null; let bestS = Infinity;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team !== p.team || q.id === p.id || q.isGK || q.state === 'out') continue;
     const dx = q.x - p.x; const dz = q.z - p.z;
-    const d = Math.hypot(dx, dz);
+    const d = hyp2(dx, dz);
     if (d < TH.minDist || d > TH.maxDist || dx * dir <= H.minForward) continue;
     const ang = Math.abs(wrapAngle(yawOf(dx, dz) - ay));
     if (ang > TH.coneMax) continue;
-    const sp = Math.hypot(q.vx, q.vz);
+    const sp = hyp2(q.vx, q.vz);
     const run = sp > PS.through.runMinSpeed && (q.vx * dir) / sp >= PS.through.runMinDot;
     const sc = ang / TH.cone + TH.distWeight * d - (run ? TH.runBonus : 0) - (q.call === 2 ? TH.callBonus : 0)
       + TH.markWeight * Math.max(0, (TH.markRadius - oppDist(match, p.team, q.x, q.z)) / TH.markRadius);
     if (sc < bestS - 1e-9) { best = q; bestS = sc; }
   }
   if (best) return best;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team !== p.team || q.id === p.id || q.isGK || q.state === 'out') continue;
     const dx = q.x - p.x; const dz = q.z - p.z;
-    const d = Math.hypot(dx, dz);
+    const d = hyp2(dx, dz);
     if (d < H.dist[0] || d > H.dist[1]) continue;
     const ang = Math.abs(wrapAngle(yawOf(dx, dz) - ay));
     if (ang > H.cone) continue;
@@ -1085,7 +1086,7 @@ function releaseLobSpace(match, p) {
   const b = match.ball;
   const a = p.act;
   let ux = a.tx - b.x; let uz = a.tz - b.z;
-  const d = Math.max(1, Math.hypot(ux, uz));
+  const d = Math.max(1, hyp2(ux, uz));
   ux /= d; uz /= d;
   const th = PB.lob.spaceAngle;
   const v = Math.min(lobPassSpeed(match, d, th), PS.lob.speedMax / massScale(match));
@@ -1095,7 +1096,7 @@ function releaseLobSpace(match, p) {
   SPIN.x = -uz * PS.lob.backspin; SPIN.y = 0; SPIN.z = ux * PS.lob.backspin;
   ballKick(match, p, VEL, SPIN, { kind: 'lob', foot, cls: 'kick_pass', mag: null });
   b.pass = { from: p.id, to: -1, kind: 'lob', tick: match.simTick, oneTouch: false, kickX: b.x, kickZ: b.z, kickTick: match.simTick };
-  emit(match, 'pass', { by: p.id, to: -1, kind: 'lob', x: b.x, y: b.y, z: b.z, tx: a.tx, tz: a.tz, speed: Math.hypot(b.vx, b.vy, b.vz), oneTouch: false });
+  emit(match, 'pass', { by: p.id, to: -1, kind: 'lob', x: b.x, y: b.y, z: b.z, tx: a.tx, tz: a.tz, speed: hyp3(b.vx, b.vy, b.vz), oneTouch: false });
   match.teams[p.team].stats.passes += 1;
   p.rec.passes += 1;
   onHumanPass(match, p, null, a.tx, a.tz);
@@ -1104,7 +1105,7 @@ function releaseLobSpace(match, p) {
 /** 머리 높이의 공이 가까이(hint 의 "헤딩" 과 같은 식) 떠 있는가 — 그동안 A · B 는 타격 · 태클로 쓰지 않고 선입력으로 남긴다. */
 export function aerialNear(match, p) {
   const b = match.ball;
-  return b.mode === 'free' && !b.grounded && b.y > AE.minBallY && Math.hypot(b.x - p.x, b.z - p.z) < AE.reach * 2;
+  return b.mode === 'free' && !b.grounded && b.y > AE.minBallY && hyp2(b.x - p.x, b.z - p.z) < AE.reach * 2;
 }
 
 /**
@@ -1120,12 +1121,12 @@ export function aerialKind(match, p, meet) {
   const gx = attackGoalX(p) - p.x;
   const away = Math.abs(wrapAngle(yawOf(gx, -p.z) - p.yaw));
   const dx = meet.x - p.x; const dz = meet.z - p.z;
-  const dist = Math.hypot(dx, dz);
+  const dist = hyp2(dx, dz);
   if (meet.y >= OH.yMin && meet.y <= OH.yMax) {
     if (away > OH.facingAway) return 'overhead';
     const s = stickOf(p);
     if (s.m >= IN.aimNeutral && away >= OH.minAway) {
-      const gd = Math.hypot(gx, p.z) || 1;
+      const gd = hyp2(gx, p.z) || 1;
       if ((s.x * gx - s.z * p.z) / (gd * s.m) <= Math.cos(OH.pullAway)) return 'overhead';
     }
   }
@@ -1133,7 +1134,7 @@ export function aerialKind(match, p, meet) {
     && Math.abs(wrapAngle(yawOf(dx, dz) - p.yaw)) <= DV.cone) return 'diving';
   if (meet.y >= SC.yMin && meet.y <= SC.yMax && dist <= SC.reach) {
     const b = match.ball;
-    const sp = Math.hypot(b.vx, b.vz);
+    const sp = hyp2(b.vx, b.vz);
     if (sp > 1) {
       // 공이 오는 길(선)과 몸 방향의 각: 0 = 앞뒤로 오는 공, 90° = 옆에서 오는 공
       const c = Math.abs((b.vx * Math.sin(p.yaw) + b.vz * Math.cos(p.yaw)) / sp);
@@ -1151,9 +1152,9 @@ function crossKind(p, meet) {
   if (meet.y >= OH.yMin && meet.y <= OH.yMax) {
     const s = stickOf(p);
     const gx = attackGoalX(p) - p.x;
-    if (s.m >= IN.aimNeutral && (s.x * gx - s.z * p.z) / ((Math.hypot(gx, p.z) || 1) * s.m) <= Math.cos(OH.pullAway)) return 'overhead';
+    if (s.m >= IN.aimNeutral && (s.x * gx - s.z * p.z) / ((hyp2(gx, p.z) || 1) * s.m) <= Math.cos(OH.pullAway)) return 'overhead';
   }
-  const dist = Math.hypot(meet.x - p.x, meet.z - p.z);
+  const dist = hyp2(meet.x - p.x, meet.z - p.z);
   if (meet.y >= DV.yMin && meet.y <= DV.yMax && dist >= DV.reachMin && dist <= DV.reachMax && p.speed >= DV.minSpeed) return 'diving';
   return meet.y >= AE.header.yMin ? 'header' : 'volley';
 }
@@ -1169,7 +1170,7 @@ export function startAerial(match, p, meet, shoot, timingOverride) {
   setState(match, p, 'aerial', { sub, len, act: { foot: jump || dive ? 'head' : 'R', contact: meet.t, done: false, timing, jump, mx: meet.x, mz: meet.z } });
   if (cross && shoot && sub !== 'overhead') p.act.face = true;      // 접촉까지 골문 쪽으로 몸을 돌린다 (tickAerial)
   const dx = meet.x - p.x; const dz = meet.z - p.z;
-  const dist = Math.hypot(dx, dz);
+  const dist = hyp2(dx, dz);
   if (dist > 0.05) setVel(p, dx / dist, dz / dist, Math.min(dive ? DV.lungeSpeed : AE.lungeSpeed, (dist / meet.t) * 60));
   if (jump) {
     p.vy = PL.jump.vel * pitchOf(match).jumpScale;
@@ -1182,9 +1183,9 @@ export function startAerial(match, p, meet, shoot, timingOverride) {
 /** 공중 경합 (GDD 6.7): 같은 공을 노리고 떠 있던 상대보다 먼저 닿으면 기력 +0.08. */
 export function aerialContest(match, p) {
   const b = match.ball;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === p.team || o.state !== 'aerial' || !o.act || o.act.done) continue;
-    if (Math.hypot(o.x - b.x, o.z - b.z) > AE.reach + PL.radius) continue;
+    if (hyp2(o.x - b.x, o.z - b.z) > AE.reach + PL.radius) continue;
     addKi(match, p, KI.aerialWin, 'aerialWin');
     return;
   }
@@ -1206,10 +1207,10 @@ export function aerialDuel(match, p) {
   const b = match.ball;
   const DU = AE.duel;
   let rival = null; let rivalD = Infinity;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === p.team || o.state !== 'aerial' || !o.act || o.act.done) continue;
     if (Math.abs(o.act.contact - o.stateTick) > DU.tieTicks) continue;
-    const d = Math.hypot(o.x - b.x, o.z - b.z);
+    const d = hyp2(o.x - b.x, o.z - b.z);
     if (d > DU.radius || d >= rivalD) continue;
     rival = o; rivalD = d;
   }
@@ -1243,7 +1244,7 @@ export function releaseHeaderPass(match, p) {
       const side = Math.abs(uz) > 1e-3 ? Math.sign(uz) : (p.z >= 0 ? 1 : -1);
       uz = side * Math.sqrt(1 - C.minUpfield * C.minUpfield);
     }
-    const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
+    const l = hyp2(ux, uz) || 1; ux /= l; uz /= l;
     ballKick(match, p, { x: ux * C.speed, y: C.up, z: uz * C.speed }, null, { kind: 'headerPass', foot: 'head', cls: 'header', mag: null });
     b.pass = null;
     emit(match, 'pass', { by: p.id, to: -1, kind: 'headerPass', x: b.x, y: b.y, z: b.z, tx: b.x + ux * 18, tz: b.z + uz * 18, speed: C.speed, oneTouch: true });
@@ -1254,13 +1255,13 @@ export function releaseHeaderPass(match, p) {
   let tx; let tz; let v;
   if (q) {
     tx = q.x + q.vx * 0.3; tz = q.z + q.vz * 0.3;
-    const d = Math.hypot(tx - b.x, tz - b.z) || 1;
+    const d = hyp2(tx - b.x, tz - b.z) || 1;
     v = Math.min(AE.headerPassMaxSpeed, groundPassSpeed(match, d, PS.ground.arriveSpeed, AE.headerPassMaxSpeed));
   } else {
     tx = b.x + aim.x * HP.spaceDist; tz = b.z + aim.z * HP.spaceDist;
     v = HP.spaceSpeed;
   }
-  const d = Math.hypot(tx - b.x, tz - b.z) || 1;
+  const d = hyp2(tx - b.x, tz - b.z) || 1;
   const ux = (tx - b.x) / d; const uz = (tz - b.z) / d;
   ballKick(match, p, { x: ux * v, y: 1.5, z: uz * v }, null, { kind: 'headerPass', foot: 'head', cls: 'header', mag: null });
   b.pass = { from: p.id, to: q ? q.id : -1, kind: 'headerPass', tick: match.simTick, oneTouch: true, kickX: b.x, kickZ: b.z, kickTick: match.simTick };
@@ -1273,7 +1274,7 @@ export function releaseHeaderPass(match, p) {
 export function releaseAerial(match, p, duelDone = false) {
   const b = match.ball;
   const a = p.act;
-  if (b.mode !== 'free' || Math.hypot(b.x - p.x, b.z - p.z) > 1.2 || b.y > AE.header.yMax + 0.3) {
+  if (b.mode !== 'free' || hyp2(b.x - p.x, b.z - p.z) > 1.2 || b.y > AE.header.yMax + 0.3) {
     emit(match, 'whiff', { by: p.id, kind: p.sub, x: p.x, y: p.y + 1, z: p.z });
     return;
   }
@@ -1295,7 +1296,7 @@ export function releaseAerial(match, p, duelDone = false) {
   // 오버헤드는 골문을 등지고(스틱도 골문 반대로 당긴 채) 찬다: 스틱으로 구석을 고르지 않고 골키퍼 반대쪽 (5.3 — 공중 슛도 4.3 의 자동 조준)
   if (p.sub === 'overhead') { tx = attackGoalX(p); tz = autoSide(match, p) * AE.overhead.aimZ; }
   let ux = tx - b.x; let uz = tz - b.z;
-  const d = Math.hypot(ux, uz) || 1;
+  const d = hyp2(ux, uz) || 1;
   ux /= d; uz /= d;
   const v = p.d.shotMax * def.speedScale * tScale;
   const AA = AE.aim;
@@ -1398,7 +1399,7 @@ export function tickAerial(match, p, prev) {
 const CROSS_EPS = 0.005;   // 한 틱 안의 저항으로 줄어드는 거리(약 2 mm)보다 조금 넉넉한 여유 — 측정 오차이지 균형 값이 아니다
 
 function eventThisTick(match, type) {
-  for (const e of match.events) if (e.type === type) return true;
+  for (let i_ = 0, l_ = match.events; i_ < l_.length; i_++) { const e = l_[i_]; if (e.type === type) return true; }
   return false;
 }
 
@@ -1410,7 +1411,7 @@ function eventThisTick(match, type) {
 function edgeCheck(match, s, sgn, plane) {
   const b = match.ball;
   const E = SH.edge;
-  if (Math.hypot(b.vx, b.vy, b.vz) < E.minSpeed) return;
+  if (hyp3(b.vx, b.vy, b.vz) < E.minSpeed) return;
   // 예측 경로에서 골라인 평면(공 중심 x = L − r)에 닿는 점: 평면 앞 마지막 두 점을 이어 늘인다 (벽에 튄 뒤의 점은 쓰지 않는다)
   const n = predictPath(match, E.ticks + 2, 1, PATH);
   let x0 = b.x; let y0 = b.y; let z0 = b.z;
@@ -1455,7 +1456,7 @@ export function watchShot(match) {
       fx.live = false;
       // 이번 틱에 슛이 몸에 맞아 끝났고(actions.bodies 의 ballBody{block}) 그 몸이 막는 쪽 골키퍼면 선방으로 친다
       if (!s && fx.saveTick !== match.simTick) {
-        for (const e of match.events) {
+        for (let i_ = 0, l_ = match.events; i_ < l_.length; i_++) { const e = l_[i_];
           if (e.type !== 'ballBody' || !e.block) continue;
           const gk = match.players[e.victim];
           if (gk && gk.isGK && gk.team !== fx.team) gkBlock(match, gk, fx);
@@ -1491,5 +1492,5 @@ export function watchShot(match) {
   }
   s.lvx = b.vx; s.lvy = b.vy; s.lvz = b.vz;
   fx.live = true; fx.tick = s.tick; fx.by = s.by; fx.team = s.team; fx.on = !!s.onTarget; fx.sup = strongShot(s);
-  fx.sp = Math.hypot(b.vx, b.vy, b.vz);
+  fx.sp = hyp3(b.vx, b.vy, b.vz);
 }

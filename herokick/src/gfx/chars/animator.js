@@ -1,9 +1,10 @@
 // src/gfx/chars/animator.js — 배우 하나의 애니메이터 (ARCHITECTURE 14.1–14.2 · 14.6절). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // 자세는 시뮬레이션 상태만으로 정한다: 프레임마다 resolveAnim → pick → 클립 시각 τ (일곱 방법) → action.time = τ, mixer.update(0).
 // 바탕 층은 지금 · 직전 클립 둘의 가중치를 실제 시간으로 섞고, 덧입힘은 믹서 뒤에 절차 동작을 곱한다.
 
 import * as THREE from '../three.js';
-import { resolveAnim, createSpec, liftOf } from './animmap.js';
+import { resolveAnim, createSpec, liftOf, copySpec } from './animmap.js';
 import { procOf } from './procanim.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -89,6 +90,18 @@ export function createClipSource(lib, proc) {
   return src;
 }
 
+/** 한 상태 동안의 적바림 (animmap.js 가 읽고 쓴다). 칸을 처음부터 다 두고 비울 때도 지우지 않는다: 칸을 붙였다 지우면 엔진이 이 물체를 느린 사전으로 바꾸고 만들어 둔 빠른 코드를 버린다 */
+class Memo {
+  constructor() { this.wipe(); }
+  wipe() {
+    this.prevState = this.prevSub = this.cut = this.cutTo = this.cutAt = this.cutClip = this.cutOut = this.hop = this.stride = this.kickFoot = this.bargeLeft = this.slideLeft = this.long = this.trip = undefined;
+    this.hold0 = this.t0 = this.t1 = this.n = this.wind = this.w0 = this.gkClip = this.party = this.sLast = this.cLast = this.base = this.stage = this.stageAt = this.relAt = undefined;
+  }
+}
+
+/** 새 동작이 쓰는 우리 칸 둘 (motion.js · posemix.js) */
+const born = (a) => { a._moF = -1; a.hkPlan = null; return a; };
+
 /** 14.1절의 섞는 시간 규칙 */
 function fadeFor(spec, prevSpec, prevName) {
   if (spec.fade >= 0) return spec.fade;
@@ -98,14 +111,6 @@ function fadeFor(spec, prevSpec, prevName) {
   if (IDLE_CLIPS.has(spec.clip)) return 0.2;
   if (spec.cat === 'loco' && prevSpec && prevSpec.cat === 'loco') return 0.15;
   return 0.12;
-}
-
-function copySpec(dst, src) {
-  for (const k of Object.keys(src)) {
-    if (k === 'marks' || k === 'seg') { for (let i = 0; i < src[k].length; i++) dst[k][i] = src[k][i]; }
-    else dst[k] = src[k];
-  }
-  return dst;
 }
 
 /**
@@ -125,8 +130,8 @@ export class Animator {
     this.spec = createSpec();
     this.lastSpec = createSpec();
     this.view = {
-      hero: actor.model, who: actor.heroId, lib: src.lib, ball: new THREE.Vector3(), prev: null, out: createSpec(), s: 0, memo: {}, landTicks: -1,
-      has: src.has, dur: src.dur, speed: src.speed, tOf: src.tOf, picked: src.pick, special: opts.special || (() => null), st: null,
+      hero: actor.model, who: actor.heroId, lib: src.lib, ball: new THREE.Vector3(), prev: null, out: createSpec(), s: 0, memo: new Memo(), landTicks: -1,
+      has: src.has, dur: src.dur, speed: src.speed, tOf: src.tOf, picked: src.pick, special: opts.special || (() => null), st: null, windClip: null, gkClip: '', tripped: false, cele: undefined,
     };
     this.stride = { a: 0, b: 0, tick: -1 };
     this.entry = { state: null, sub: null, tick: -1, lastStateTick: 0, stage: null };
@@ -137,6 +142,7 @@ export class Animator {
     this.clock = 0;
     this.tau = 0;
     this.hidden = false;
+    this.locoDomW = null; this.layerW = 1;   // motion.js 가 적는다
     this.lift = 0;
     this.yawOffset = 0;
     this.phaseV = 0;
@@ -161,7 +167,7 @@ export class Animator {
     }
     if (!clip) return null;
     if (slot === 1) clip = new THREE.AnimationClip(clip.name + '#b', clip.duration, clip.tracks);
-    a = this.mixer.clipAction(clip);
+    a = born(this.mixer.clipAction(clip));
     a.setLoop(THREE.LoopRepeat, Infinity);
     a.clampWhenFinished = false;
     a.paused = true;
@@ -182,7 +188,7 @@ export class Animator {
     const names = new Set(Object.entries(rig.bones).filter(([k]) => UPPER_KEYS.has(k)).map(([, b]) => b.bone.name));
     const src = base.getClip();
     const clip = new THREE.AnimationClip(src.name + '#upper', src.duration, src.tracks.filter((t) => names.has(t.name.split('.')[0])));
-    const a = this.mixer.clipAction(clip);
+    const a = born(this.mixer.clipAction(clip));
     a.setLoop(THREE.LoopRepeat, Infinity);
     a.paused = true;
     a.setEffectiveWeight(0);
@@ -198,7 +204,7 @@ export class Animator {
     const changed = p.state !== e.state || p.sub !== e.sub || p.stateTick < e.lastStateTick - 1e-6;
     if (changed) {
       const memo = this.view.memo;
-      for (const k of Object.keys(memo)) delete memo[k];
+      memo.wipe();
       memo.prevState = e.state;
       memo.prevSub = e.sub;
       e.state = p.state; e.sub = p.sub; e.tick++;
@@ -318,7 +324,7 @@ export class Animator {
     this.stride.tick = -1;
     this.entry.state = null; this.entry.sub = null; this.entry.tick = -1; this.entry.lastStateTick = 0; this.entry.stage = null;
     this.land.tick = -1; this.land.ticks = -1; this.land.grounded = true;
-    for (const k of Object.keys(this.view.memo)) delete this.view.memo[k];
+    this.view.memo.wipe();
     for (const n of OVERLAY_NAMES) this.ov[n] = 0;
     this.upper = null; this.cine = null; this.lift = 0; this.yawOffset = 0; this.hidden = false;
     if (this.actor.look) { this.actor.look.yaw = 0; this.actor.look.pitch = 0; }
@@ -510,7 +516,7 @@ export class Animator {
     const m = this.src.meta(actual), D = (m && m.dur) || 1;
     a.time = clamp(t < 0 ? D : t, 0, D);
     a.setEffectiveWeight(1);
-    this.mixer.update(0);
+    if (this.mo) this.mo.mix.update([a]); else this.mixer.update(0);
     this.tau = a.time;
     if (this.cine) this.cine = null;
     return actual;

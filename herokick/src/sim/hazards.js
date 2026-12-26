@@ -1,4 +1,5 @@
 // src/sim/hazards.js — 경기장 해저드 (GDD 15.2, ARCHITECTURE 4.6 · 9.8절, 7장 8단계).
+//# allFunctionsCalledOnLoad
 //
 // 늘 켜진 것(bumpy softSand lowGravity slide bumper)은 stage 'active' 로 고정이고 물리에서 읽힌다:
 //   surfaceAt(match, x, z)    그 자리의 바닥 값 { traction, moveScale, ballFriction, ballBounce, slideDecel, ballGrip } (젖은 물가 포함)
@@ -12,11 +13,15 @@ import { rand, randInt, randPick } from '../core/rng.js';
 import { emit } from './events.js';
 import { applyFeel } from './time.js';
 import { applyHit } from './combat.js';
+import { hyp2 } from '../core/math.js';
 
 const BASE = new Map();
 
+let lastId = null; let lastPitch = null;                 // 한 틱에 수십 번 묻는다: 마지막 경기장 하나를 기억한다
 export function pitchOf(match) {
-  return getPitch(match.cfg.pitch);
+  const id = match.cfg.pitch;
+  if (id !== lastId) { lastPitch = getPitch(id); lastId = id; }
+  return lastPitch;
 }
 
 function baseSurface(pitch) {
@@ -120,10 +125,10 @@ function enter(h, stage, next) {
 function blast(match, h, def, o, hitSet) {
   const victims = [];
   const jumpScale = pitchOf(match).jumpScale;
-  for (const p of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     if (hitSet && (hitSet.mask & (1 << p.id))) continue;
     const dx = p.x - h.x; const dz = p.z - h.z;
-    const d = Math.hypot(dx, dz);
+    const d = hyp2(dx, dz);
     if (d > h.r + BALANCE.player.radius) continue;
     if (hitSet) hitSet.mask |= 1 << p.id;
     const nx = d > 1e-6 ? dx / d : 1; const nz = d > 1e-6 ? dz / d : 0;
@@ -140,7 +145,7 @@ function blast(match, h, def, o, hitSet) {
   const b = match.ball;
   if (b.mode === 'free' && !(hitSet && hitSet.ball)) {
     const dx = b.x - h.x; const dz = b.z - h.z;
-    const d = Math.hypot(dx, dz);
+    const d = hyp2(dx, dz);
     if (d <= h.r) {
       const nx = d > 1e-6 ? dx / d : 1; const nz = d > 1e-6 ? dz / d : 0;
       b.vx = nx * o.ballSide; b.vz = nz * o.ballSide; b.vy = o.ballUp;

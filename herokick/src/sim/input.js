@@ -1,4 +1,5 @@
 // src/sim/input.js — 입력 명령 (ARCHITECTURE 6장, 7장 1단계).
+//# allFunctionsCalledOnLoad
 //
 //   neutralInput()                    중립 명령 (8장 공개 API)
 //   routeInputs(match, inputs)        7장 1단계: 사람의 명령을 6.3절의 "누가 받는가" 대로 나눠 주고 prev · hold · buf 를 갱신
@@ -30,7 +31,7 @@
 //     풀리는 첫 틱에 찬다. classic 의 A 는 뗀 길이를 rqA 에 맡긴다(actions.startFromFree 가 relA 처럼 쓴다). 나중에 누른 다른 단추가 앞의 요청을 지운다 — holdRequest().
 
 import { BALANCE } from '../data/index.js';
-import { clamp } from '../core/math.js';
+import { clamp, hyp2 } from '../core/math.js';
 import { emit, modsOf } from './events.js';
 import { slowScaleOf } from './time.js';
 import { pressSwitch } from './switching.js';
@@ -65,7 +66,7 @@ function sanitize(input) {
   if (!input || typeof input !== 'object') return c;
   let mx = Number.isFinite(input.mx) ? input.mx : 0;
   let mz = Number.isFinite(input.mz) ? input.mz : 0;
-  const m = Math.hypot(mx, mz);
+  const m = hyp2(mx, mz);
   if (m < IN.stickDeadzone) { mx = 0; mz = 0; } else if (m > 1) { mx /= m; mz /= m; }
   c.mx = mx; c.mz = mz;
   c.a = input.a === true; c.b = input.b === true; c.c = input.c === true; c.s = input.s === true;
@@ -146,7 +147,7 @@ export function latch(match, p, cmd, dt = 1, grow = true) {
   hold.c = cmd.c ? (grow || hold.c === 0 ? hold.c + 1 : hold.c) : 0;
   hold.s = cmd.s ? (grow || hold.s === 0 ? hold.s + 1 : hold.s) : 0;
   p.prev = bits;
-  const m = Math.hypot(cmd.mx, cmd.mz);
+  const m = hyp2(cmd.mx, cmd.mz);
   if (m >= IN.aimNeutral) { p.aimX = cmd.mx / m; p.aimZ = cmd.mz / m; pl.aimT = match.simTick; }
 }
 
@@ -172,7 +173,7 @@ const NEUTRAL = Object.freeze(neutralInput());
 
 /** play 밖에서는 모든 명령을 버린다 (6.3절 5번, 선입력도 쌓이지 않는다). */
 export function clearAllInputs(match) {
-  for (const p of match.players) clearPlayerInput(match, p);
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_]; clearPlayerInput(match, p); }
 }
 
 export function switchControl(match, team, id, auto, why) {
@@ -263,7 +264,7 @@ function expecting(match, p) {
   const v2 = b.vx * b.vx + b.vz * b.vz;
   if (v2 < 1) return false;
   const t = clamp(-(rx * b.vx + rz * b.vz) / v2, 0, OT_TICKS / 60);
-  return Math.hypot(rx + b.vx * t, rz + b.vz * t) <= TR.radius;
+  return hyp2(rx + b.vx * t, rz + b.vz * t) <= TR.radius;
 }
 
 function contextOf(match, p) {
@@ -406,7 +407,7 @@ export function routeInputs(match, inputs) {
     // 2. 연출 정지: 시전자의 스틱이 조준. 버튼은 선입력으로 쌓인다 (격돌의 연타는 specials 가 hold 를 본다)
     const c = match.cine;
     if (c && c.kind === 'cutin' && c.by >= 0 && match.players[c.by].team === team && match.players[c.by].ctrl === T.human) {
-      const m = Math.hypot(cmd.mx, cmd.mz);
+      const m = hyp2(cmd.mx, cmd.mz);
       if (m >= IN.aimNeutral) { c.aimX = cmd.mx / m; c.aimZ = cmd.mz / m; }
     }
     // 필살기의 결과를 보여 주는 중: 새로 누른 단추를 적어 둔다 (건너뛰기 — specials/common.js 의 tickShow). 단추는 그대로 제 일도 한다
@@ -501,7 +502,7 @@ export function routeInputs(match, inputs) {
 
 /** 7장 5단계 뒤: ctrl === −1 인 선수의 cmd 를 같은 규칙으로 잠근다. */
 export function latchAI(match) {
-  for (const p of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     if (p.ctrl >= 0) continue;
     // 이 자리는 시간 단계 뒤라 p.ts 가 이번 틱의 값이다 (F-37 4번: AI 도 같은 규칙)
     latch(match, p, p.cmd, p.ts, p.ts > 0 || clashCine(match));

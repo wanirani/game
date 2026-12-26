@@ -1,4 +1,5 @@
 // src/ui/screens/matchoptions.js — 경기 설정 (GDD 16.2). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 왼쪽에 일곱 줄: 경기 시간 · 난이도 · 경기 공 · 위험 요소 · 기력 속도 · 기력 가득 시작 · 관전. 오른쪽에 두 팀 · 경기장 · 고른 줄의 설명 한 마디.
 // 좌우로 값을 바꾸고, 정하기(Enter · J · A)는 어느 줄에서나 다음으로 간다: 거듭 눌러 넘어가는 사람이 값을 모르고 바꾸지 않는다.
 // params = { pick, dreams, n, total }. pick 을 그 자리에서 고친다. → 'next' | '' (뒤로)

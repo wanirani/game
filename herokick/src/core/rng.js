@@ -1,4 +1,5 @@
 // src/core/rng.js — 결정론 난수 (ARCHITECTURE 11.5절, 구현 고정).
+//# allFunctionsCalledOnLoad
 // FNV-1a 로 씨앗을 32비트로 만들고 mulberry32 로 뽑는다. 상태는 평범한 객체 { s } 라 match 에 그대로 담긴다.
 // 시뮬레이션은 Math.random 대신 이것만 쓴다: match.rng = { sim, ai, cos } (8.3절).
 

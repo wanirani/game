@@ -1,4 +1,5 @@
 // src/data/balance_hud.js — 느낌 표의 HUD 쪽 (알림 · 칭찬 · 해설 · 긴장 · 결과 화면: FEEL_SPEC F-16–F-19 · F-30 · F-37 · F-38). 담당 feel-build 소리 · HUD.
+//# allFunctionsCalledOnLoad
 // balance_feel.js 와 같은 성격의 조절 값이지만 경기 · 결과 화면에서만 읽으므로 타이틀 예산(1.2 MB) 밖에 둔다.
 // BALANCE 는 얼어 있어 붙이지 않는다: 읽는 쪽(src/ui/tiers.js · notices.js · resultfx.js · src/audio/matchfx.js)이 직접 import 한다.
 // 틱 = 실제 틱(match.tick). 뜻은 src/ui/tiers.js · notices.js 머리말.

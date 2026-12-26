@@ -1,6 +1,7 @@
 // src/gfx/goalview.js — 골 장면의 보기 전용 경기 (골 단계의 그물 · 넣은 선수 토막). gfx/replay.js 가 프레임마다 부른다.
+//# allFunctionsCalledOnLoad
 // sim 은 골 단계에 선수의 시계(stateTick)를 멈춰 둔다. 그대로 그리면 축하도 주저앉기도 첫 자세에서 움직이지 않는다.
-// 그래서 chars · fx · camera 에는 선수마다 껍데기(Object.create)를 씌운 경기를 준다:
+// 그래서 chars · fx · camera 에는 선수마다 껍데기(shell.js)를 씌운 경기를 준다:
 //   시계      축하 · 주저앉기가 처음부터 끝까지 흐른다. 넣은 선수는 공이 그물에 닿으면 팔을 들고, 카메라가 오는 박자에 제 축하를 시작한다
 //   깜빡임    무적 표시를 끈다 (골 뒤에는 뜻이 없다)
 //   비키기    상대는 축하 화면 밖으로 걸어 나가고 동료 둘은 달려와 선다 (자리는 goalplan.js 가 골의 순간에 한 번 정한다).
@@ -10,6 +11,7 @@
 
 import { BALANCE } from '../data/index.js';
 import { goalPlan, NET, CELEB } from './goalplan.js';
+import { Shell, ACTING, STAGED } from './shell.js';
 import { HUG, hugTurn, starKind, sceneOf, setRun, hugOf, hugWear, apart, joinAt } from './chars/party.js';
 
 const TICK = 1 / (BALANCE.tickRate || 60);
@@ -42,17 +44,19 @@ export class GoalView {
     this.plan = null;
     this.view = null;
     this.proxies = [];
+    this.shells = [];         // 경기와 선수의 껍데기 (그림마다 진짜 값을 다시 옮긴다)
     this.moves = [];
     this.hug = null;          // 안는 두 사람 { at 안기 시작하는 틱, ticks 안고 있는 틱 } | null (party.js 의 hugOf)
     this.out = { match: null, alpha: 1 };
   }
 
-  reset() { this.hug = null; this.goal = null; this.plan = null; this.view = null; this.proxies.length = 0; this.moves.length = 0; }
+  reset() { this.hug = null; this.goal = null; this.plan = null; this.view = null; this.proxies.length = 0; this.shells.length = 0; this.moves.length = 0; }
 
   /** 골 단계의 이번 프레임에 볼 경기 { match, alpha }. 자리를 정할 수 없으면 null */
   frame(match, frame) {
     if (this.goal !== match.goal || !this.view) this._cast(match);
     if (!this.plan) return null;
+    for (let i = 0; i < this.shells.length; i++) this.shells[i].renew();
     const alpha = frame && typeof frame.alpha === 'number' ? frame.alpha : 1;
     const pt = match.phaseTick, P = this.plan, ps = match.players;
     const clock = pt <= STOP ? pt * 0.1 : pt - STOP + 1;
@@ -187,9 +191,8 @@ export class GoalView {
     this.moves = match.players.map(() => null);
     for (const w of plan.walk.concat(plan.join)) if (w.d > 0.05 || w.join) this.moves[w.id] = { ...w, at: -1, end: -1, yaw: NaN, late: false };
     this._pair(match);
-    this.view = Object.create(match);
-    this.view.goalScene = true;
-    this.proxies = match.players.map((p) => (p.state === 'out' ? p : Object.create(p)));
-    this.view.players = this.proxies;
+    const put = (src, more, own) => { const h = new Shell(src, more); this.shells.push(h); return h.wear(own); };
+    this.proxies = match.players.map((p) => (p.state === 'out' ? p : put(p, ACTING, null)));
+    this.view = put(match, STAGED, { goalScene: true, players: this.proxies });
   }
 }

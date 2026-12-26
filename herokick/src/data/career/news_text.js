@@ -1,4 +1,5 @@
 // src/data/career/news_text.js — 기사 틀 (CAREER_SPEC 6.8). 담당 career. 첫 조각(CA1)은 N0 아파트 게시판 전단과 N1 지역 주간지다.
+//# allFunctionsCalledOnLoad
 // 자리: {name} {club} {city} {nick} {dong} {pos} {age} {nation} {league} {from} {stat} {no} {wage} {rank} {m}
 //   스페셜 미션(kind special)에만: {who} 부탁한 사람 {title} 그 미션의 제목 {win} 그 사람의 한마디
 // 조사는 {name|을} 처럼 적는다. news.js 가 받침을 보고 을/를 · 이/가 · 은/는 · 과/와 · 으로/로 를 고른다.

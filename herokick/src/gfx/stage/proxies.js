@@ -1,4 +1,5 @@
 // src/gfx/stage/proxies.js — ?dev=1 에서 Chars 가 빈 구현일 때만 쓰는 선수 · 공 대역 (검수용). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // 진짜 Chars 가 서면 만들지 않는다. 캡슐 열(팀 색) + 공 하나, 그리기 둘.
 
 import * as THREE from '../three.js';

@@ -1,4 +1,5 @@
 // src/scenes/menu.js — 메뉴 장면 (ARCHITECTURE 11.8 · 16.1절).
+//# allFunctionsCalledOnLoad
 // ui.flow() 가 준 Intent 가 경기면 scenes.go('match', intent) → 끝나면 ui.after(summary, intent) 로 다음 Intent
 // (summary 가 null 이면 일시정지의 "메뉴로" — 모드마다 돌아갈 곳은 ui 가 정한다: 대진표 · 수련 목록 · 메뉴).
 // ?demo=1 이면 흐름을 건너뛰고 AI 대 AI 관전 경기를 끝없이 잇는다. 아무 키나 화면을 누르면 ui.flow('title') 로.
@@ -10,6 +11,7 @@
 import { matchIntentFromParams, warnParam } from '../core/params.js';
 import { makeRng, randPick } from '../core/rng.js';
 import { loadSheets } from '../core/sheets.js';
+import { breathe } from '../core/slice.js';
 import { again } from '../core/retry.js';
 
 const NOT_STARTABLE = ['vs', 'loading', 'pause', 'halftime', 'result'];
@@ -121,6 +123,7 @@ async function runFlow(ctx, my, arg) {
       await prepareMatch(ctx);
       if (my !== token) return null;
       const summary = await ctx.scenes.go('match', intent);
+      await breathe(0);                                          // 경기를 치우는 일과 결과를 셈하는 일은 다른 토막에서
       if (my !== token) return null;
       intent = await ctx.ui.after(summary || null, intent);      // null = 일시정지 메뉴의 "메뉴로"
     } else if (intent.type === 'menu') {

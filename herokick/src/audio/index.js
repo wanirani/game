@@ -1,4 +1,5 @@
 // src/audio/index.js — AudioSys (ARCHITECTURE 12.7 · 13.6 · 20.8절, GDD 13.2 · 16.3). 담당 audio.
+//# allFunctionsCalledOnLoad
 //
 // 사용자 동작 안의 unlock() 이 AudioContext 를 만들고, 그 위에 네 층을 세운다:
 //   mixer.js  버스(music · sfx · crowd · voice) · 음량 · 덕킹 · 리미터

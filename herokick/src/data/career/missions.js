@@ -1,4 +1,5 @@
 // src/data/career/missions.js — 경기 미션의 표 (CAREER_SPEC 6.5). 담당 career.
+//# allFunctionsCalledOnLoad
 // 한 라운드에 셋이 나온다: 쉬움 · 보통 · 도전에서 하나씩 (고르는 법은 career/missions.js 의 offerMissions).
 //
 // 한 줄: { id, kind, need, at, … }

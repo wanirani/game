@@ -1,4 +1,5 @@
 // src/gfx/fx/haptics.js — 진동의 등급별 모습 (FEEL_SPEC F-28). 담당 audio (타격감의 소리 · 진동 줄기).
+//# allFunctionsCalledOnLoad
 //
 // feel.js 가 고른 진동(등급 표의 haptic: ms 또는 [켬, 끔, 켬…])을 기기에 맞게 낸다:
 //   패드   등급(C · B · A · S)마다 두 모터의 세기와 길이 범위 (BALANCE.feel.haptics.pad · padMs). 패턴은 켬 구간마다 따로 울린다

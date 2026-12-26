@@ -1,4 +1,5 @@
 // src/data/career/leagues_later.js — 아직 열지 않은 리그 14개와 그 구단: 이름은 wordplay.js, 모양은 leagues.js 의 LEAGUES · CLUBS 와 같다. 담당 career. 순수 자료.
+//# allFunctionsCalledOnLoad
 // 단계를 여는 사람은 openLeagues(단계) 가 준 줄을 leagues.js 의 LEAGUES · CLUBS 뒤에 붙이고 앞 리그의 up 을 잇는다. 그러면 일정 · 순위표 · 간이 결과가 그대로 돈다.
 // 지금의 게임은 이 파일을 들이지 않는다: 저장 검사(state.js)가 LEAGUES 의 리그를 모두 요구하므로, 미리 붙이면 옛 저장이 열리지 않는다.
 //   구단의 온 이름은 name 한 덩이다 (leagues.js 의 두 리그는 동네 + 별명). 화면과 기사는 언제나 leagues.js 의 clubName · clubLines · clubShort 로 읽는다.

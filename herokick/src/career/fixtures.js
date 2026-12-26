@@ -1,4 +1,5 @@
 // src/career/fixtures.js — 한 번씩 만나는 리그 일정 (CAREER_SPEC 5.2). 담당 career. 저장하지 않는다: 시드로 다시 만든다.
+//# allFunctionsCalledOnLoad
 
 import { hashRng, shuffled, chance } from './rng.js';
 

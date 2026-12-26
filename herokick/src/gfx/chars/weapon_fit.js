@@ -1,4 +1,5 @@
 // src/gfx/chars/weapon_fit.js — 무기를 영웅 뼈에 붙이는 순수 계산. 담당 gfx-chars. weapons.js 가 늦게 읽고, tools/pipeline 도 이 파일을 쓴다.
+//# allFunctionsCalledOnLoad
 // three 를 인자로 받는다 (브라우저 · node 어디서나). DOM · 전역 상태 없음.
 //
 // 데이터: weapons.json 의 heroes[id] = { kind, slot, bone, offset, snap, gap, pivot, rotation, scale, tint }

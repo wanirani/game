@@ -1,4 +1,5 @@
 // src/gfx/stage/stands.js — the arena round the pitch: stands, corners, upper tiers, roofs, banners, people at the boards.
+//# allFunctionsCalledOnLoad
 // Owner gfx-stage. Loaded with a literal dynamic import by arena.js (R11: match-only bytes).
 //
 // One kit (assets/props/stands_kit.glb, made by tools/stands/kit.py) is laid out by a plan (standplans.js) along a front line that
@@ -13,6 +14,7 @@
 
 import * as THREE from '../three.js';
 import { peekGLB } from '../gltf.js';
+import { Shown, stash } from './onedraw.js';
 import { textureBytes } from './util.js';
 import { seeded } from './util.js';
 
@@ -171,6 +173,7 @@ class Section {
     const I = this.I.concat(this.O);
     g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1));
     g.computeBoundingSphere();
+    for (const [a, b] of this.over) for (let i = a / 3; i < b / 3; i++) col[i * 4 + 3] = 1;      // corners of the roof
     this.P = this.N = this.T = this.C = this.I = this.O = null;
     return g;
   }
@@ -209,7 +212,8 @@ function standMaterial(tex, uniforms) {
   m.uniforms = { uTrim: { value: tex } };                 // three.js ignores it here; stage.js counts texture memory by it
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms, m.uniforms);
-    sh.vertexShader = 'attribute vec4 aShade;\nattribute vec3 aT;\nvarying vec3 vT, vSh;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = aT; vSh = aShade.rgb * 2.0;');
+    // aShade.a = which part this corner belongs to (section × 2, + 1 = its roof): a part that must not be seen folds into one point
+    sh.vertexShader = 'attribute vec4 aShade;\nattribute vec3 aT;\nuniform float uShow[64];\nvarying vec3 vT, vSh;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = uShow[int(aShade.a * 255.0 + 0.5)] > 0.5 ? position : vec3(0.0);\nvT = aT; vSh = aShade.rgb * 2.0;');
     sh.fragmentShader = 'precision highp sampler2DArray;\nuniform sampler2DArray uTrim;\nuniform vec3 uClub[4];\nuniform vec2 uGlow;\nvarying vec3 vT, vSh;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', /* glsl */`
         float tl = floor(vT.z + 0.5), ban = step(9.5, tl) * step(tl, 13.5), two = step(11.5, tl) * ban;
@@ -508,6 +512,8 @@ export async function buildStands({ pitch, plan, quality, night = false, assets 
   const mat = standMaterial(tex, uniforms);
   const group = new THREE.Group();
   group.name = 'stands';
+  const kept = stash('stands:parts');                       // the sections: seen by whoever asks (visible · geometry), drawn as one below
+  group.add(kept);
   let tris = 0;
   for (const s of sections) {
     tris += s.sec.tris;
@@ -516,13 +522,15 @@ export async function buildStands({ pitch, plan, quality, night = false, assets 
     mesh.name = s.sec.name;
     mesh.castShadow = false; mesh.receiveShadow = false;
     mesh.matrixAutoUpdate = false;
-    group.add(mesh);
+    kept.add(mesh);
     s.mesh = mesh; s.low = s.sec.low;
     const P = mesh.geometry.attributes.position.array;
     s.prof = outline(s, P);                                                   // the whole section
     s.rows = s.sec.over.length ? outline(s, P, s.sec.over) : s.prof;          // without its roof
     s.sec = null;
   }
+  const one = mergeSections(sections, mat, uniforms);
+  group.add(one);
 
   // ── nothing may hide the ball ──
   let crowdBy = null;
@@ -572,7 +580,7 @@ export async function buildStands({ pitch, plan, quality, night = false, assets 
       }
       for (const s of sections) {
         const bare = s.rows !== s.prof && camInside(s, p);                      // only the roof is in the way: the rows and the people under it stay
-        if (bare !== !!s.bare) { s.bare = bare; s.mesh.geometry.setDrawRange(0, bare ? s.low : Infinity); }
+        if (bare !== !!s.bare) { s.bare = bare; s.mesh.geometry.setDrawRange(s.from, bare ? s.low : s.full); }
         if (s.corner) s.mesh.visible = !camInside(s, p, s.rows) && !(s.side === 'cornerL' ? hidden.endL : hidden.endR) && !hidden.far;
         else s.mesh.visible = !hidden[s.side];
       }
@@ -588,9 +596,46 @@ export async function buildStands({ pitch, plan, quality, night = false, assets 
       c[0].copy(palette.main[a]); c[1].copy(palette.second[a]); c[2].copy(palette.main[1 - a]); c[3].copy(palette.second[1 - a]);
     },
     info() { return { ...api.stats, hidden: Object.keys(hidden).filter((k) => hidden[k]), bare: sections.filter((q) => q.bare).map((q) => q.mesh.name) }; },
-    dispose() { for (const s of sections) s.mesh.geometry.dispose(); mat.dispose(); tex.dispose(); },
+    dispose() { one.geometry.dispose(); mat.dispose(); tex.dispose(); },
   };
   return api;
+}
+
+/**
+ * every section in one mesh and one draw call (ARCHITECTURE 17.7). The section meshes keep their place in the tree and their slice of the
+ * shared buffers (for rays and for update()), a number per part switches them on and off in the shader
+ */
+function mergeSections(sections, mat, uniforms) {
+  let nv = 0, ni = 0;
+  for (const s of sections) { const g = s.mesh.geometry; nv += g.attributes.position.count; ni += g.index.count; }
+  const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), sh = new Uint8Array(nv * 4), aT = new Float32Array(nv * 3), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  const g = new THREE.BufferGeometry(), parts = [];
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
+  g.setAttribute('aShade', new THREE.BufferAttribute(sh, 4, true)); g.setAttribute('aT', new THREE.BufferAttribute(aT, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  let v = 0, i = 0;
+  sections.forEach((s, k) => {
+    const q = s.mesh.geometry, A = q.attributes, X = q.index.array, sphere = q.boundingSphere.clone();
+    pos.set(A.position.array, v * 3); nor.set(A.normal.array, v * 4); sh.set(A.aShade.array, v * 4); aT.set(A.aT.array, v * 3);
+    for (let j = 0; j < A.position.count; j++) sh[(v + j) * 4 + 3] += k * 2;
+    for (let j = 0; j < X.length; j++) idx[i + j] = X[j] + v;
+    s.from = i; s.full = X.length;
+    const own = s.mesh.geometry = new THREE.BufferGeometry();
+    for (const name in g.attributes) own.setAttribute(name, g.attributes[name]);
+    own.setIndex(g.index); own.setDrawRange(s.from, s.full);
+    own.boundingSphere = sphere; own.boundingBox = new THREE.Box3().setFromCenterAndSize(sphere.center, new THREE.Vector3().setScalar(sphere.radius * 2));
+    parts.push({ sphere, shown: () => s.mesh.visible }, { sphere, shown: () => s.mesh.visible && !s.bare });
+    v += A.position.count; i += X.length;
+  });
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60);
+  const shown = new Shown(parts, 64), mesh = new THREE.Mesh(g, mat);
+  uniforms.uShow = { value: shown.on };
+  mesh.name = 'stands:all';
+  mesh.renderOrder = 0.5;
+  mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
+  mesh.raycast = () => {};                                                    // rays meet the sections
+  mesh.onBeforeRender = (r, s, camera) => { shown.test(camera); };
+  return mesh;
 }
 
 /** plan.tone = { prop: factor }: a landmark that burns out white in this light, darker, most of all on its upward faces */

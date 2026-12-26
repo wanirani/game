@@ -1,4 +1,5 @@
 // src/ui/screens/help_body.js — 조작법 화면의 쪽 (FOOTBALL2 8.2 · 부록 B.5). 담당 ui (S5). screens/help.js 만 들여온다.
+//# allFunctionsCalledOnLoad
 // 한 쪽 = 이름 · 단추 · 한 줄 설명의 줄 일곱 · 여덟. 어느 크기에서나 굴리지 않고 한 화면에 든다 (자리는 css/modes.css 의 k2-help-).
 // 단추 이름은 core/input.js 의 배치에서 만든다 — 지금 방식은 쓰고 있는 배치(ctx.input.bindings), 다른 방식은 defaultBindings.
 // 그 방식 · 장치에 없는 단추를 쓰는 줄은 빠진다 (WASD 이동식 패드의 로빙 전용 단추).

@@ -1,4 +1,5 @@
 // src/data/career/styles.js — 스타일 상점의 물건 35개 (세리머니 17 · 슛 폼 9 · 드리블 9). 담당 career.
+//# allFunctionsCalledOnLoad
 //
 // 스타일은 보이는 동작만 바꾼다. 능력치 · 판정 · 골이 들어갈 확률은 하나도 바꾸지 않는다: src/sim 은 이 파일을 모른다.
 // 그림에 대한 것도 여기 적지 않는다. 동작은 src/gfx/chars/stylemove.js 가 같은 id 로 찾고, 그 파일은 이 파일을 들이지 않는다.

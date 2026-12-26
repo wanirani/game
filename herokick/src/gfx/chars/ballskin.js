@@ -1,4 +1,5 @@
 // src/gfx/chars/ballskin.js — 공 도감의 공 모습과 회전 꼬리. 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // ball.js 가 경기를 받을 때(load) import() 로 받는다 — 타이틀까지의 받기에 넣지 않는다.
 //
 // createDesignBall(id, r): assets/balls/<id>.webp (색) · <id>_h.webp (높이 → bumpMap) 를 등장방형으로 입힌 구. 파일이 없거나
@@ -18,6 +19,7 @@
 //   필살 슛(b.mode === 'special')과 숨은 공에는 그리지 않는다 — 원소 꼬리는 gfx-fx 의 ballfx.js 가 그린다.
 
 import * as THREE from '../three.js';
+import { flatMat, paint, alike } from '../flat.js';
 import { loadTexture, disposeObject } from '../gltf.js';
 import { OUTLINE_COLOR } from './outline.js';
 import { getBall, BALL_DEFAULT } from '../../data/balls.js';
@@ -153,15 +155,15 @@ export class SpinTrail {
     this.pos = new Float32Array(verts * 3);
     this.col = new Float32Array(verts * 4);
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
-    geo.setAttribute('color', new THREE.BufferAttribute(this.col, 4).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('hkCol', new THREE.BufferAttribute(this.col, 4).setUsage(THREE.DynamicDrawUsage));
     const idx = [];
     for (let s = 0; s < 3; s++) {
       const o = s * N * 2;
-      for (let i = 0; i < N - 1; i++) { const a = o + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      for (let i = 0; i < N - 1; i++) { const a = o + i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a, a + 1, a + 3, a + 2, a + 2, a + 3, a + 1); }      // 앞뒤 두 벌: 어느 쪽에서 보아도 한 벌만 그려진다 (재질은 앞면만이라야 표시들과 셰이더를 나눠 쓴다)
     }
     geo.setIndex(idx);
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-    this.mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true }));   // 두 면을 한 번에: 나눠 그리면 셰이더와 그리기 호출이 두 배
+    this.mesh = new THREE.Mesh(alike(geo), flatMat());
     this.mesh.name = 'ball_spin_trail';
     this.mesh.userData.prewarm = true;            // 첫 감아차기에 끊기지 않게 stage.js 가 미리 짠다
     this.mesh.frustumCulled = false;
@@ -280,13 +282,13 @@ export class SpinTrail {
         P[vi * 3 + 3] = this._p.x + this._s.x; P[vi * 3 + 4] = this._p.y + this._s.y; P[vi * 3 + 5] = this._p.z + this._s.z;
         for (let e = 0; e < 2; e++) {
           const ci = (vi + e) * 4;
-          C[ci] = rgb[0]; C[ci + 1] = rgb[1]; C[ci + 2] = rgb[2]; C[ci + 3] = alpha;
+          C[ci] = rgb[0]; C[ci + 1] = rgb[1]; C[ci + 2] = rgb[2]; C[ci + 3] = paint(alpha);
         }
       }
     }
     const g = this.mesh.geometry;
     g.attributes.position.needsUpdate = true;
-    g.attributes.color.needsUpdate = true;
+    g.attributes.hkCol.needsUpdate = true;
   }
 
   dispose() {

@@ -1,4 +1,5 @@
 // src/career/state.js — 커리어 문서 (CAREER_SPEC 13.6). 담당 career.
+//# allFunctionsCalledOnLoad
 // 문서는 평범한 JSON 객체다. 쓰고 읽는 일과 rev · updatedAt · sum 은 store.js 의 몫이다(여기는 0 · 0 · '' 로 둔다).
 //
 //   defaultDraft() · presetDraft(id) · randomDraft(seed)      만들기 화면의 초안

@@ -1,4 +1,5 @@
 // src/gfx/chars/actor.js — 영웅 모델 · 대역 인형으로 배우 하나를 세운다 (ARCHITECTURE 13.3절). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // 1) heroes/<id>.glb → 2) 스킨 메시와 필수 뼈 검사 (없으면 경고하고 대역 인형) → 3) 게임용 재질 · 외곽선 →
 // 4) root(Group) 아래에 넣고 root.scale = 키 / 1.8. GLB 안의 애니메이션은 쓰지 않는다.
 
@@ -109,6 +110,8 @@ export class Actor {
     this.root.scale.setScalar(this.height / HERO_HEIGHT);
     this.colors = built.colors || null;
     this.weapon = null;
+    this.batch = null;                   // 경기의 묶음 (batch.js). 있으면 몸은 그쪽이 그린다
+    this.late = [];                      // 뒤에서 오고 있는 것 (무기 · 줄인 몸): 막 뒤에서 기다린다 (settled)
     this.uniforms = createCharUniforms();
     this.materials = [];
     this._setupMaterials(opts.quality);
@@ -126,6 +129,7 @@ export class Actor {
     this.colorsKey = opts.colorsKey || '';
     this.teamColor = null;
     this.lighting = null;
+    this.st = null; this.ballView = null; this.topY = 0; this.offWay = false; this.veiled = false; this.cheering = false;      // chars.js 가 적는다
   }
 
   _setupMaterials(quality) {
@@ -170,9 +174,13 @@ export class Actor {
     if (q.outline && !this.outline && this.skinned) this._addOutline();
     if (this.outline) this.outline.visible = !!q.outline;
     this.weaponOff = q.name === 'low';
-    if (!this.placeholder && this.weaponOff !== !!this.thin) { this.thin = this.weaponOff; thinLate(this, q); }
-    if (!this.weaponOff && !this.armed) { this.armed = true; armLate(this); }
+    // 묶여 있는 동안(batch.js)은 몸을 바꾸지 않는다: 경기 한가운데에 도형과 질감을 다시 올리지 않게. 다음 경기의 begin 이 다시 묻는다
+    if (!this.placeholder && !this.batch && this.weaponOff !== !!this.thin) { this.thin = this.weaponOff; this.late.push(thinLate(this, q)); }
+    if (!this.weaponOff && !this.armed) { this.armed = true; this.late.push(armLate(this)); }
   }
+
+  /** 무기와 줄인 몸이 다 왔을 때 */
+  settled() { const l = this.late; this.late = []; return Promise.all(l); }
 
   setLighting(l) {
     if (!l) return;
@@ -251,7 +259,9 @@ export class Actor {
     g.name = 'ghost_' + this.heroId;
     const clone = SkeletonUtils.clone(this.model);
     const outline = [];
+    clone.visible = true;
     clone.traverse((o) => {
+      o.layers.mask = 1;
       if (o.isMesh && o.name.endsWith('_outline')) outline.push(o);
       else if (o.isMesh) {
         const u = createCharUniforms();

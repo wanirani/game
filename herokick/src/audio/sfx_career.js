@@ -1,4 +1,5 @@
 // src/audio/sfx_career.js — 메뉴의 칼날과 도전 모드 화면의 소리: 칼날 · 펜 획 · 도장 · 종이 · 레벨 · 등장. 담당 audio.
+//# allFunctionsCalledOnLoad
 // audio/index.js 가 처음 불릴 때 들인다. 타이틀까지의 길에는 없다 (17.4절).
 
 import { RECIPES, P } from './sfx.js';

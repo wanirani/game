@@ -1,9 +1,11 @@
 // src/gfx/fx/particles.js — 이펙트의 풀 셋 (ARCHITECTURE 12.4 · 17.2 · 17.3절).
+//# allFunctionsCalledOnLoad
 //   ParticlePool — 점 입자 (THREE.Points 하나 = 그리기 하나). 불꽃 · 먼지 · 불티 · 빛 덩이
 //   StreakPool   — 카메라를 보는 띠 (InstancedMesh 하나). 속도선 · 차기 줄기 · 공 꼬리
 //   RingPool     — 퍼지는 고리 (InstancedMesh 하나). 먼지 고리 · 충격파 · 예고 원
 // 모두 미리 잡은 배열을 고리처럼 돌려 쓴다 — 매 프레임 객체를 만들지 않는다(2.5절). 넘치면 가장 오래된 것부터 덮는다.
 // 한 입자는 'real'(frame.dt — 히트스톱 동안에도 터짐) 또는 'world'(frame.worldDt — 슬로 · 정지를 따름) 시간으로 흐른다 (10.4절).
+// 산 것만 차례대로 모아 그 몫만 올리고 그린다. 빈 풀은 보이지 않는 물체다 — three 가 들르지도 않는다 (17.7절). 셰이더와 버퍼는 막 뒤에서 만들어 둔다 (userData.prewarm · warmup.js 의 fill).
 // 플립북 칸(flipbook.js 가 setFlip 으로 건다): 칸이 있는 풀은 점마다 그 아틀라스의 칸을 수명으로 골라 그린다. 그리기는 늘지 않는다.
 
 import * as THREE from '../three.js';
@@ -109,6 +111,12 @@ function shorten(age, life, i, sec) {
   return k;
 }
 
+/** 비면 숨는 풀: 셰이더는 warmup.js 가, 버퍼는 경기의 첫 그림(막 뒤)이 만든다 */
+function sleeper(o) { o.visible = false; o.userData.prewarm = true; return o; }
+
+const STAND = THREE.Object3D.prototype.updateMatrixWorld;
+const PACK = 11;                        // 점 하나 = 자리 3 · 색 3 · 크기 · 알파 · 모양 · 플립북 2
+
 export class ParticlePool {
   /** capacity: 잡아 두는 최대 수. additive: 더하기 섞기(빛) / 아니면 보통 섞기(먼지 · 파편) */
   constructor(capacity, { additive = true } = {}) {
@@ -116,6 +124,7 @@ export class ParticlePool {
     this.cap = n;
     this.limit = n;
     this.head = 0;
+    this.top = 0;                         // 쓴 칸의 끝 (그 뒤는 비었다)
     this.alive = 0;
     this.brush = makeBrush();
     this.pos = new Float32Array(n * 3);
@@ -136,16 +145,9 @@ export class ParticlePool {
     this.starFlip = false;                // 별 모양이 붓 그림(hit_spark)으로 그려지는가 (elements.js star)
     this.flipLaneOf = null;               // (붓) → 칸 번호 | −1. flipbook.js 가 건다
     this.flipbooks = null;                // 이 풀의 update · clear · dispose 를 같이 타는 플립북 그림판 (빛 풀)
-    this.dirty = false;
 
-    const geo = new THREE.BufferGeometry();
-    const attr = (arr, k) => new THREE.BufferAttribute(arr, k).setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('position', attr(this.pos, 3));
-    geo.setAttribute('aColor', attr(this.col, 3));
-    geo.setAttribute('aSize', attr(this.size, 1));
-    geo.setAttribute('aAlpha', attr(this.alpha, 1));
-    geo.setAttribute('aShape', attr(this.shape, 1));
-    geo.setAttribute('aFlip', attr(this.flip, 2));
+    const geo = new THREE.BufferGeometry(), buf = this.buf = new THREE.InterleavedBuffer(new Float32Array(n * PACK), PACK).setUsage(THREE.DynamicDrawUsage);
+    [['position', 3, 0], ['aColor', 3, 3], ['aSize', 1, 6], ['aAlpha', 1, 7], ['aShape', 1, 8], ['aFlip', 2, 9]].forEach(([k, m, at]) => geo.setAttribute(k, new THREE.InterleavedBufferAttribute(buf, m, at)));
     this.material = new THREE.ShaderMaterial({
       uniforms: {
         uScale: { value: 600 },
@@ -167,7 +169,10 @@ export class ParticlePool {
     this.points = new THREE.Points(geo, this.material);
     this.points.frustumCulled = false;
     this.points.renderOrder = additive ? 12 : 10;
-    geo.setDrawRange(0, 0);               // 늘 보이게 두고(셰이더를 미리 만들게) 빈 동안은 그리는 수를 0 으로
+    geo.setDrawRange(0, 0);
+    this.fresh = false;                   // 이번 그림에서 흘렸고 아직 옮겨 적지 않았다
+    this.points.updateMatrixWorld = (force) => { STAND.call(this.points, force); if (this.fresh) this._pack(); };      // 그리기 직전: 흘린 뒤 같은 그림에서 난 점(공의 기운 …)까지 담는다
+    sleeper(this.points);
     adoptPool(this);
   }
 
@@ -189,13 +194,13 @@ export class ParticlePool {
     for (let i = lim; i < this.limit; i++) this._kill(i);
     this.limit = lim;
     if (this.head >= lim) this.head = 0;
-    this.dirty = true;
   }
 
   /** 점 하나. 나머지 값은 this.brush 에서 */
   emit(x, y, z, vx, vy, vz) {
     const i = this.head;
     this.head = i + 1 >= this.limit ? 0 : i + 1;
+    if (i >= this.top) this.top = i + 1;
     if (this.life[i] <= 0) this.alive++;
     const b = this.brush;
     const i3 = i * 3;
@@ -215,7 +220,6 @@ export class ParticlePool {
     this.flags[i] = (b.world ? 1 : 0) | (b.floor ? 2 : 0) | (b.hold ? 4 : 0);
     this.flip[i * 2] = 0;
     this.flip[i * 2 + 1] = this.flipLaneOf ? this.flipLaneOf(b) : -1;
-    this.dirty = true;
   }
 
   /** 방금 낸 점의 플립북 돌림(0…1)을 읽거나 정한다 — 겹친 두 점을 같은 각으로 */
@@ -236,14 +240,10 @@ export class ParticlePool {
   /** rdt: 연출 시간, wdt: 세계 시간 (초) */
   update(rdt, wdt) {
     if (this.flipbooks) this.flipbooks.update(rdt, wdt);
-    if (this.alive === 0) {
-      if (this.dirty) this._upload();
-      this.points.geometry.setDrawRange(0, 0);
-      return;
-    }
+    if (this.alive === 0) { this._rest(); return; }
     const { pos, vel, age, life, s0, s1, a0, size, alpha, drag, grav, flags } = this;
-    const fu = this.flipLaneOf ? this.flip : null;
-    for (let i = 0; i < this.limit; i++) {
+    const fu = this.flipLaneOf ? this.flip : null, top = Math.min(this.top, this.limit);
+    for (let i = 0; i < top; i++) {
       const L = life[i];
       if (L <= 0) continue;
       const f = flags[i];
@@ -262,9 +262,10 @@ export class ParticlePool {
       alpha[i] = a0[i] * (f & 4 ? Math.min(1, (1 - u) / 0.3) : u < 0.08 ? u / 0.08 : Math.pow(1 - (u - 0.08) / 0.92, 1.4));
       if (fu) fu[i * 2] = u;
     }
-    this._upload();
-    this.points.geometry.setDrawRange(0, this.alive > 0 ? this.limit : 0);
+    if (this.alive === 0) this._rest(); else this.points.visible = this.fresh = true;
   }
+
+  _rest() { this.points.visible = this.fresh = false; this.top = 0; }      // head 는 그대로: 겹치는 차례(칸의 차례)가 달라지지 않는다
 
   /** 세계 시간으로 흐르던 점을 제 시간으로 돌려 sec 초 안에 걷는다 (골의 느린 화면에서 앞의 불꽃이 늘어지지 않게) */
   hurry(sec) {
@@ -272,20 +273,25 @@ export class ParticlePool {
     for (let i = 0; i < this.limit; i++) if (this.life[i] > 0 && this.flags[i] & 1) { this.flags[i] &= ~1; shorten(this.age, this.life, i, sec); }
   }
 
-  _upload() {
-    const a = this.points.geometry.attributes;
-    a.position.needsUpdate = true;
-    a.aColor.needsUpdate = true;
-    a.aSize.needsUpdate = true;
-    a.aAlpha.needsUpdate = true;
-    a.aShape.needsUpdate = true;
-    if (this.flipLaneOf) a.aFlip.needsUpdate = true;
-    this.dirty = false;
+  /** 산 점만 칸의 차례대로 (겹치는 차례가 그대로다) */
+  _pack() {
+    const { pos, col, size, alpha, shape, flip, life } = this, a = this.buf.array, top = Math.min(this.top, this.limit);
+    this.fresh = false;
+    let o = 0;
+    for (let i = 0; i < top; i++) {
+      if (life[i] <= 0) continue;
+      const i3 = i * 3;
+      a[o] = pos[i3]; a[o + 1] = pos[i3 + 1]; a[o + 2] = pos[i3 + 2]; a[o + 3] = col[i3]; a[o + 4] = col[i3 + 1]; a[o + 5] = col[i3 + 2];
+      a[o + 6] = size[i]; a[o + 7] = alpha[i]; a[o + 8] = shape[i]; a[o + 9] = flip[i * 2]; a[o + 10] = flip[i * 2 + 1];
+      o += PACK;
+    }
+    this.points.geometry.setDrawRange(0, o / PACK);
+    if (o > 0) { this.buf.clearUpdateRanges(); this.buf.addUpdateRange(0, o); this.buf.needsUpdate = true; }
   }
 
   clear() {
     for (let i = 0; i < this.cap; i++) this._kill(i);
-    this.alive = 0; this.dirty = true;
+    this.alive = 0; this._rest();
     if (this.flipbooks) this.flipbooks.clear();
   }
 
@@ -323,6 +329,16 @@ function streakGeometry() {
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
+}
+
+/** 앞쪽 n 개만 올리고 그린다. 없으면 숨는다 */
+function showUsed(mesh, n) {
+  mesh.count = n;
+  mesh.visible = n > 0;
+  if (n === 0) return;
+  const M = mesh.instanceMatrix, C = mesh.instanceColor;
+  M.clearUpdateRanges(); M.addUpdateRange(0, n * 16); M.needsUpdate = true;
+  C.clearUpdateRanges(); C.addUpdateRange(0, n * 3); C.needsUpdate = true;
 }
 
 function additiveBasic() {
@@ -377,6 +393,7 @@ export class StreakPool {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 13;
     this.mesh.count = 0;
+    sleeper(this.mesh);
     this.used = 0;                        // 이번 프레임에 채운 칸 수 (움직이는 띠 + 바로 그리는 마디)
   }
 
@@ -431,13 +448,7 @@ export class StreakPool {
     this.used++;
   }
 
-  commit() {
-    this.mesh.count = this.used;
-    if (this.used > 0) {
-      this.mesh.instanceMatrix.needsUpdate = true;
-      this.mesh.instanceColor.needsUpdate = true;
-    }
-  }
+  commit() { showUsed(this.mesh, this.used); }
 
   clear() { this.life.fill(0); this.alive = 0; this.used = 0; this.commit(); }
   dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.dispose(); }
@@ -484,6 +495,8 @@ export class RingPool {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 11;
     this.mesh.count = 0;
+    this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    sleeper(this.mesh);
     this.used = 0;
   }
 
@@ -542,13 +555,7 @@ export class RingPool {
     this.used++;
   }
 
-  commit() {
-    this.mesh.count = this.used;
-    if (this.used > 0) {
-      this.mesh.instanceMatrix.needsUpdate = true;
-      this.mesh.instanceColor.needsUpdate = true;
-    }
-  }
+  commit() { showUsed(this.mesh, this.used); }
 
   clear() { this.life.fill(0); this.alive = 0; this.used = 0; this.commit(); }
   dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.dispose(); }

@@ -1,4 +1,5 @@
 // src/ui/screens/career_news.js — 기사 (docs/CAREER_SPEC.md 6.8). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 그 리그의 운동장 앞에 새 유니폼과 큰 제목. 동네 게시판(N0)은 게시판의 이름과 총무의 인사, 주간지(N1)는 호수와 선수 정보가 함께 있다.
 // 누를 때까지 그대로 있다. 처음 0.6초의 누름만 흘린다. 리그 탭에서 다시 볼 때(view)는 단추가 '뒤로' 다.
 // params = { article, me, view, next: 단추 글의 열쇠 } → 'ok'

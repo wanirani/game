@@ -1,4 +1,5 @@
 // src/career/season.js — 시즌: 시작, 라운드 진행, 순위, 득점 · 도움 순위, 승격과 강등 (CAREER_SPEC 5.1 – 5.4). 담당 career.
+//# allFunctionsCalledOnLoad
 // 이름이 _ 로 시작하는 함수는 주어진 state 를 고친다(career 안에서만 쓴다). 나머지는 읽기만 한다.
 //
 //   season.round   마친 라운드 수 (0 … n)          season.tables[리그] = [[승, 무, 패, 득, 실] …]  leagues[리그].clubs 의 차례

@@ -1,4 +1,5 @@
 // src/data/balance_feel.js — BALANCE 의 `feel` (타격감 표. feel-build 담당).
+//# allFunctionsCalledOnLoad
 //
 // FEEL_SPEC 3.2절: balance.js 에서 옮겼다(값과 주석은 그대로). 읽는 쪽은 지금처럼 BALANCE.feel 로 읽는다 —
 // balance.js 가 원래 자리(키 순서 그대로)에 끼워 넣고, BALANCE 객체는 옮기기 전과 깊은 비교로 같다.

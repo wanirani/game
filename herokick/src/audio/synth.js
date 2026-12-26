@@ -1,4 +1,5 @@
 // src/audio/synth.js — 합성음의 벽돌 (ARCHITECTURE 13.6절, GDD 13.2). 담당 audio.
+//# allFunctionsCalledOnLoad
 // 모두 BaseAudioContext(AudioContext · OfflineAudioContext) 하나와 출력 노드 out, 시작 시각 t 를 받아 노드를 만들고
 // 소리가 끝나는 시각을 돌려준다. 잡음은 고정 씨앗의 버퍼라 같은 조리법은 언제나 같은 소리다(오프라인 검사가 되풀이된다).
 

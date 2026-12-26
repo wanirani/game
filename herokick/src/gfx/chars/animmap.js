@@ -1,4 +1,5 @@
 // src/gfx/chars/animmap.js — 상태 → 클립 표 (ARCHITECTURE 14.3–14.5절). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // resolveAnim 은 시뮬레이션 상태만 읽고 AnimSpec 하나를 채운다. 이름은 언제나 14.3–14.5절의 이름이고,
 // 실제로 틀 것(대신 트는 클립 · 절차 자세)은 animator.js 의 pick() 이 정한다 — 시각 계산은 view 가 고른 클립으로 한다.
 
@@ -132,6 +133,19 @@ export function createSpec() {
     cut: null, cutT: 0,        // 급하게 꺾는 발: 걸음 위에 얹는 클립 'cut_l' | 'cut_r' 과 그 시각 (motion.js 의 _cut)
     style: null, part: null,   // 스타일 상점의 슛 폼 (motion.js 의 _style): 입은 스타일 { shot, drib, … } 과 부분 'shot.charge' | 'shot.firm' | …
   };
+}
+
+/** AnimSpec 을 베낀다. 칸을 이름으로 적는다: 배우마다 한 그림에 두 번 부르고, 이름을 돌며 베끼면 그 값의 대부분이 이름 찾기였다. 칸을 더하면 여기도 더한다 */
+export function copySpec(d, s) {
+  d.clip = s.clip; d.mode = s.mode; d.ev = s.ev; d.sEv = s.sEv; d.sEnd = s.sEnd; d.nSeg = s.nSeg; d.at = s.at; d.rate = s.rate; d.fade = s.fade;
+  d.overlay = s.overlay; d.ovW = s.ovW; d.ov2 = s.ov2; d.ov2W = s.ov2W; d.yawOffset = s.yawOffset; d.lift = s.lift; d.liftKind = s.liftKind;
+  d.liftV = s.liftV; d.cat = s.cat; d.s = s.s; d.tMax = s.tMax; d.phase0 = s.phase0; d.cycles = s.cycles; d.hidden = s.hidden; d.align = s.align;
+  d.root = s.root; d.key = s.key; d.loco = s.loco; d.idleClip = s.idleClip; d.upper = s.upper; d.upperMode = s.upperMode; d.upperAt = s.upperAt;
+  d.upperRate = s.upperRate; d.upperW = s.upperW; d.mod = s.mod; d.modFoot = s.modFoot; d.ride = s.ride; d.rideS = s.rideS; d.rideW = s.rideW;
+  d.rideId = s.rideId; d.kMax = s.kMax; d.hand = s.hand; d.cut = s.cut; d.cutT = s.cutT; d.style = s.style; d.part = s.part;
+  for (let i = 0; i < s.marks.length; i++) d.marks[i] = s.marks[i];
+  for (let i = 0; i < s.seg.length; i++) d.seg[i] = s.seg[i];
+  return d;
 }
 
 function reset(o) {
@@ -573,7 +587,7 @@ function onceThen(o, view, clip, next, nextMode, at = 0) {
  * 끝나면 끝 자세 그대로('hold') 있거나 다음 클립을 돌린다
  */
 /** 축하 묶음을 아직 못 받았을 때의 축하 번호(0–3). sim 이 고른 것을 따르되, 한 경기에서 바로 앞 골과 같으면 다음 것으로 넘긴다 (보기 전용 — sim 의 값은 그대로다).
- *  골 장면은 골마다 새 껍데기(Object.create(match), gfx/goalview.js)로 그리므로, 껍데기가 함께 물려받는 rng 를 그 경기의 이름으로 쓴다 */
+ *  골 장면은 골마다 새 껍데기(gfx/shell.js)로 그리므로, 껍데기가 함께 지니는 rng 를 그 경기의 이름으로 쓴다 */
 const shownIn = new WeakMap();
 function partyAt(match, i) {
   if (!match || !match.goal) return i;

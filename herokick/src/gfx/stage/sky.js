@@ -1,4 +1,5 @@
 // src/gfx/stage/sky.js — 하늘 돔과 바다 (ARCHITECTURE 12.2 · 13.5절, STADIUM_SPEC 5.3). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // Dome follows the camera, no fog. Every pitch gets the same uniforms (one program): dark, gold, lightning bolts,
 // shooting stars, eruption glow, aurora surge and the Fable sky band (tex/sky/<id>.webp; 1x1 dummy when absent).
 

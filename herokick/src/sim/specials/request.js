@@ -1,4 +1,5 @@
 // src/sim/specials/request.js — 필살기의 요청 · 받아들임 · 줄 (GDD 9.1, ARCHITECTURE 8.6 · 20.4절).
+//# allFunctionsCalledOnLoad
 //
 //   specialKindFor(match, p, wantUlt)    GDD 9.1 의 표 (공 · 진영 · 주장)
 //   canUseSpecial(match, p, kind)        { ok, id, reason, cost, dist } — 순서: none → ki → state → zone → range → busy → calm. 상태를 고치지 않는다.
@@ -12,7 +13,7 @@
 // 한 필살기의 흐름을 따로 떼어 검사하려는 시나리오에 AI 의 다른 필살기가 끼어들지 않게. 실제 경기에는 cfg.debug 가 없다.
 
 import { getSpecial } from '../../data/index.js';
-import { clamp } from '../../core/math.js';
+import { clamp, hyp2 } from '../../core/math.js';
 import { rand } from '../../core/rng.js';
 import { emit } from '../events.js';
 import { startCine } from '../time.js';
@@ -51,25 +52,25 @@ export function defenseDist(match, p, arch) {
   const b = match.ball;
   if (b.mode === 'special') {
     if (!b.sp || b.sp.team === p.team || b.sp.stage === 'clash' || (arch !== 'wall' && arch !== 'pull')) return -1;
-    return Math.hypot(b.x - p.x, b.z - p.z);
+    return hyp2(b.x - p.x, b.z - p.z);
   }
   if (b.mode !== 'owned' || b.owner < 0) return -1;
   const c = match.players[b.owner];
   if (c.team === p.team || c.isGK || c.state === 'out') return -1;
-  return Math.hypot(c.x - p.x, c.z - p.z);
+  return hyp2(c.x - p.x, c.z - p.z);
 }
 
 function shotBusy(match) {
-  for (const R of match.spx.live) if ((R.kind === 'shot' || R.kind === 'ultimate') && R.phase !== 'done') return true;
-  for (const q of match.spx.req) if (q.kind === 'shot' || q.kind === 'ultimate') return true;
+  for (let i_ = 0, l_ = match.spx.live; i_ < l_.length; i_++) { const R = l_[i_]; if ((R.kind === 'shot' || R.kind === 'ultimate') && R.phase !== 'done') return true; }
+  for (let i_ = 0, l_ = match.spx.req; i_ < l_.length; i_++) { const q = l_[i_]; if (q.kind === 'shot' || q.kind === 'ultimate') return true; }
   return match.ball.mode === 'special';
 }
 
 function hasQueued(match, id) {
-  for (const q of match.spx.req) if (q.by === id) return true;
+  for (let i_ = 0, l_ = match.spx.req; i_ < l_.length; i_++) { const q = l_[i_]; if (q.by === id) return true; }
   const c = match.cine;
   if (c && c.kind === 'cutin' && c.by === id) return true;
-  for (const k of match.cineQ) if (k.kind === 'cutin' && k.by === id) return true;
+  for (let i_ = 0, l_ = match.cineQ; i_ < l_.length; i_++) { const k = l_[i_]; if (k.kind === 'cutin' && k.by === id) return true; }
   return false;
 }
 
@@ -86,7 +87,7 @@ const answerable = (R) => R.kind === 'dribble' || (isShot(R) && (R.phase === 'wi
  */
 function calmLeft(match, p, kind) {
   const spx = match.spx; const C = SP.calm;
-  for (const R of spx.live) if (!(kind === 'defense' && R.team !== p.team && answerable(R))) return Infinity;
+  for (let i_ = 0, l_ = spx.live; i_ < l_.length; i_++) { const R = l_[i_]; if (!(kind === 'defense' && R.team !== p.team && answerable(R))) return Infinity; }
   if (kind === 'defense' && spx.live.some((R) => R.team !== p.team && answerable(R))) return 0;
   const until = p.ctrl >= 0 ? spx.calm.at + C.human : Math.max(spx.calm.at + C.ai, spx.calm.own[p.team] + C.aiOwn);
   return Math.max(0, until - match.simTick);
@@ -143,7 +144,7 @@ export function canUseSpecial(match, p, kind, internal = false) {
 
 function pushReq(match, p, kind, id, o) {
   const cmd = p.cmd;
-  const m = Math.hypot(cmd.mx || 0, cmd.mz || 0);
+  const m = hyp2(cmd.mx || 0, cmd.mz || 0);
   const human = p.ctrl >= 0;
   match.spx.req.push({
     by: p.id, kind, id, cost: o.cost, charge: clamp(o.charge || 0, 0, SP.power.chargeMaxTicks),
@@ -198,15 +199,15 @@ function startLock(match, p) {
 export function tickLock(match) {
   const lk = match.spx.lock;
   if (!lk || lk.until >= 0) return;
-  for (const R of match.spx.live) if (R.by === lk.player) return;
-  for (const q of match.spx.req) if (q.by === lk.player) return;
+  for (let i_ = 0, l_ = match.spx.live; i_ < l_.length; i_++) { const R = l_[i_]; if (R.by === lk.player) return; }
+  for (let i_ = 0, l_ = match.spx.req; i_ < l_.length; i_++) { const q = l_[i_]; if (q.by === lk.player) return; }
   lk.until = match.simTick + LOCK_AFTER;
 }
 
 function ballDist(match, id) {
   const p = match.players[id];
   const b = match.ball;
-  return Math.hypot(p.x - b.x, p.z - b.z);
+  return hyp2(p.x - b.x, p.z - b.z);
 }
 
 export function commitSpecialRequests(match) {
@@ -216,7 +217,7 @@ export function commitSpecialRequests(match) {
   spx.req = [];
   if (!match.cine && match.cineQ.length === 0) spx.order = 0;
   endShow(match);
-  for (const q of list) { q.pri = PRIORITY.indexOf(q.kind); q.dist = ballDist(match, q.by); }
+  for (let i_ = 0, l_ = list; i_ < l_.length; i_++) { const q = l_[i_]; q.pri = PRIORITY.indexOf(q.kind); q.dist = ballDist(match, q.by); }
   list.sort((a, b) => (a.pri - b.pri) || (a.dist - b.dist) || (a.by - b.by));
   // 같은 종류 · 같은 거리(1e-6 안)의 묶음은 rng.sim 으로 섞는다 (묶음마다 rand 를 크기 − 1 번)
   for (let i = 0; i < list.length;) {

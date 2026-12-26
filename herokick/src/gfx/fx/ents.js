@@ -1,4 +1,5 @@
 // src/gfx/fx/ents.js — 시뮬레이션 개체의 모습 (ARCHITECTURE 12.4 · 4.7절). 담당 gfx-fx.
+//# allFunctionsCalledOnLoad
 // sync 에서 match.ents 를 훑어 처음 보는 id 의 모습을 만들고, 없어진 id 의 모습을 치운다(소환물은 퇴장 곡선을 끝까지 보인 뒤).
 // 모습은 ENT_LOOK 표 하나로 정한다: 메시로 그리는 것(벽 · 분신 · 탈것 · 쓸개 · 소환물 · 가짜 공)과
 // 고리 · 줄기로 바로 그리는 것(충격파 · 얼음 덫 · 끌어당김 · 땅 가름). 모르는 종류는 원소 색의 빛나는 공.
@@ -20,6 +21,7 @@ import { STAGE, RUN_OUT, EYES, emitCue, emitPlough } from './summonstage.js';
 import { makeBlobShadow } from '../chars/outline.js';
 import { breathe } from '../../core/slice.js';
 import { ownDepth } from '../warmup.js';
+import { flatMat } from '../flat.js';
 
 const BALL_R = BALANCE.ball.radius;
 // 갈라지는 슛의 가짜 공: size 공의 몇 배, a 진하기, trail 꼬리, out 스러지기 시작해서 다 사라지는 비행의 몫. plain = 차는 사람 · 구경, fool = 막는 쪽이 사람
@@ -187,6 +189,9 @@ export class EntViews {
   constructor() {
     this.group = new THREE.Group();
     this.group.name = 'fx-ents';
+    this.shelf = new THREE.Group(); this.shelf.visible = false;      // 경기에 나올 도형 (index.js 가 장면에 넣는다): 숨겨 두면 warmup.js 의 fill 이 꼭짓점을 막 뒤에서 올린다
+    const stock = new THREE.MeshBasicMaterial();
+    for (const k of ['box', 'sphere', 'body', 'head', 'cone']) this.shelf.add(new THREE.Mesh(geo(k), stock));
     this.views = new Map();
     this.mark = 0;
     this.templates = null;            // 소환물 GLB 원본 (Fx.load 가 채운다)
@@ -234,6 +239,13 @@ export class EntViews {
   }
 
   * _warmAll(stage, max) {
+    for (const o of this.shelf.children.splice(5)) for (const m of o.userData.mats) m.dispose();
+    for (const R of Object.values(REAL_PART)) {
+      const tpl = this.templates.get(R[1]), part = tpl && realPart(tpl, R);
+      if (!part) continue;
+      part.obj.userData = { prewarm: true, mats: part.mats };      // 셰이더도 미리: 재질을 들고 있는 동안 산다
+      this.shelf.add(part.obj); stage.precompile(part.obj);
+    }
     for (const [id, tpl] of this.templates) {
       if (!tpl) continue;
       const o = buildSummon(id, '#FFFFFF', '#FFFFFF', this.templates);
@@ -259,7 +271,7 @@ export class EntViews {
     if (v.trail) v.trail.style(look.trail.len, look.trail.w, c.c1, c.c2, true, 0.2);
     // 늘 transparent: 비칠 때(_occlusion) 바꾸면 경기 도중에 셰이더를 새로 짠다
     const basic = (color, opacity, additive) => {
-      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: !additive && opacity >= 1, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: !additive });
+      const mat = flatMat({ color, opacity, depthWrite: !additive && opacity >= 1, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: !additive });      // 바닥 표시들과 같은 셰이더 (flat.js): 분신이 나올 때 새로 짜지 않는다
       v.mats.push(mat);
       return mat;
     };

@@ -1,4 +1,5 @@
 // src/sim/combat.js — 격투 (GDD 7장, ARCHITECTURE 8.4 applyHit, 7장 9단계).
+//# allFunctionsCalledOnLoad
 //
 //   applyHit(match, hit) → HitResult   무적 · 절묘한 회피 · 균형 · 넉백 · 공 튐 · 기력 · 기록 · hit 사건 · 타격감
 //   stepCombat(match)                  9단계: 이번 틱에 판정이 나와 있는 공격을 모두 모은 다음 한꺼번에 적용 (맞교환),
@@ -6,7 +7,7 @@
 //   strikeDef(id)                      BALANCE.combat.strikes 의 한 줄
 
 import { BALANCE } from '../data/index.js';
-import { clamp, wrapAngle } from '../core/math.js';
+import { clamp, wrapAngle, hyp2, hyp3 } from '../core/math.js';
 import { rand } from '../core/rng.js';
 import { emit, modsOf, emitBeat } from './events.js';
 import { applyFeel, requestSlow, requestHitStop } from './time.js';
@@ -74,7 +75,7 @@ function emitTackle(match, a, victim, result, how, ang, perfect) {
 
 /** [[θ 상한, 배율] …] 표에서 θ 의 배율. */
 function angleScaleOf(table, th) {
-  for (const row of table) if (th <= row[0] + 1e-9) return row[1];
+  for (let i_ = 0, l_ = table; i_ < l_.length; i_++) { const row = l_[i_]; if (th <= row[0] + 1e-9) return row[1]; }
   return table[table.length - 1][1];
 }
 
@@ -244,7 +245,7 @@ export function applyHit(match, hit) {
   } else {
     const running = v.speed > v.d.runSpeed * 0.8;
     // 세게 밀린 몸은 맞은 쪽으로 몸이 돌며 뒷걸음친다 (그림의 갈래 — 길이와 빠르기는 hit 이 정했다)
-    const hard = hit.source !== 'hazard' && Math.hypot(kx, kz) >= C.hardKnock;
+    const hard = hit.source !== 'hazard' && hyp2(kx, kz) >= C.hardKnock;
     const sub = back && running && !hard ? 'stumble' : hit.hitstun >= 20 || hard ? 'heavy' : 'light';
     const side = hit.dir.x * Math.cos(v.yaw) - hit.dir.z * Math.sin(v.yaw);      // + = 오른쪽에서 맞아 왼쪽으로 밀린다
     const from = hard && side > 0.4 ? 'right' : hard && side < -0.4 ? 'left' : back ? 'back' : 'front';
@@ -284,7 +285,7 @@ function windowOpen(act, from, len, t) {
 
 function facingDot(a, v) {
   const dx = v.x - a.x; const dz = v.z - a.z;
-  const d = Math.hypot(dx, dz) || 1e-6;
+  const d = hyp2(dx, dz) || 1e-6;
   return { d, nx: dx / d, nz: dz / d, ang: Math.abs(wrapAngle(Math.atan2(dx, dz) - a.yaw)) };
 }
 
@@ -333,7 +334,7 @@ function fallOf(F, nx, nz) { return { x: nx * F.speed, y: F.up, z: nz * F.speed 
 
 function slideHit(a, v, back) {
   const S = C.slide;
-  const sp = Math.hypot(a.vx, a.vz);
+  const sp = hyp2(a.vx, a.vz);
   const dx = a.act.dx; const dz = a.act.dz;
   return {
     attacker: a.id, victim: v.id, source: 'slide', kind: 'slide', cls: S.feel,
@@ -366,7 +367,7 @@ function collectFrom(match, a, out) {
   if (a.state === 'strike') {
     const def = strikeDef(a.sub);
     if (!windowOpen(act, act.startup, act.active, a.stateTick)) return;
-    for (const v of match.players) {
+    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const v = l_[i_];
       if (v.team === a.team || v.state === 'out' || act.hits.includes(v.id)) continue;
       const g = facingDot(a, v);
       if (g.d > def.range + R + (a.ctrl >= 0 && v.hasBall ? DL.strikeExtra : 0) || g.ang > def.arc || v.y > 2.2) continue;
@@ -380,7 +381,7 @@ function collectFrom(match, a, out) {
   } else if (a.state === 'barge') {
     const BG = C.barge;
     if (!windowOpen(act, act.startup, act.active, a.stateTick)) return;
-    for (const v of match.players) {
+    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const v = l_[i_];
       if (v.team === a.team || v.state === 'out' || act.hits.includes(v.id)) continue;
       const g = facingDot(a, v);
       const near = act.near || (act.near = {});
@@ -404,7 +405,7 @@ function collectFrom(match, a, out) {
     if (!windowOpen(act, act.startup, act.active, a.stateTick)) return;
     slideBall(match, a);
     if (!act.hits) act.hits = [];
-    for (const v of match.players) {
+    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const v = l_[i_];
       if (v.team === a.team || v.state === 'out' || act.hits.includes(v.id)) continue;
       const rx = v.x - a.x; const rz = v.z - a.z;
       const f = rx * act.dx + rz * act.dz;
@@ -447,7 +448,7 @@ function slideBall(match, a) {
   if (b.y > C.slide.maxHitY) return;
   const S = C.slide;
   const fx = a.x + act.dx * S.length * 0.6; const fz = a.z + act.dz * S.length * 0.6;
-  if (Math.hypot(b.x - fx, b.z - fz) > (a.ctrl >= 0 ? DL.ballReach : S.ballReach)) return;
+  if (hyp2(b.x - fx, b.z - fz) > (a.ctrl >= 0 ? DL.ballReach : S.ballReach)) return;
   const victim = b.mode === 'owned' ? b.owner : -1;
   // 각도 (2.5절): 공 가진 선수의 몸 방향 기준 태클이 들어온 쪽 θ — 깨끗한 탈취 확률 × angleScale(θ). 받기 보호 중에는 정면 ±frontArc 밖의
   // 슬라이딩이 공을 따내지 못한다(2.3절 — 몸에 맞으면 넘어지고 공은 흐른다). 노출된 공에 닿으면 바로 내 공(완벽 태클, 2.11절).
@@ -472,7 +473,7 @@ function slideBall(match, a) {
     act.got = 'ball';
     emitTackle(match, a, victim, 'ball', 'slide', th, false);
     applyFeel(match, 'tackle_clean', { attacker: a.id, victim, ball: true });
-    const sp = Math.hypot(a.vx, a.vz);
+    const sp = hyp2(a.vx, a.vz);
     const soft = outcome === 'loose';          // 사람이 뒤에서 건드린 공: 살짝 흐르고 바로 주울 수 있다
     const v = soft ? DL.softKick : S.ballKick + S.ballKickInherit * sp;
     if (victim >= 0) {
@@ -482,7 +483,7 @@ function slideBall(match, a) {
     }
     ballFree(match, { x: b.x, y: ballRadius(b), z: b.z, vx: act.dx * v, vy: S.ballUp, vz: act.dz * v }, a.id);
     a.reacq = soft ? 0 : Math.max(a.reacq, BALANCE.dribble.reacquire.kickerTicks);
-    emit(match, 'kick', { by: a.id, team: a.team, kind: 'slide', foot: 'R', x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, speed: Math.hypot(b.vx, b.vy, b.vz), cls: null, mag: null, band: null });
+    emit(match, 'kick', { by: a.id, team: a.team, kind: 'slide', foot: 'R', x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, speed: hyp3(b.vx, b.vy, b.vz), cls: null, mag: null, band: null });
   }
   addKi(match, a, KI.slideBall, 'slideBall');
 }
@@ -490,13 +491,13 @@ function slideBall(match, a) {
 /** 버티기 자세 (2.4절): 공 가진 선수가 서 있거나 천천히(≤ stanceMaxSpeed) 움직이고 스프린트가 아니며 상대가 radius 안 → p.shield = 1. */
 function shieldStance(match) {
   const b = match.ball;
-  for (const p of match.players) p.shield = 0;
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_]; p.shield = 0; }
   if (b.mode !== 'owned') return;
   const c = match.players[b.owner];
   if ((c.state !== 'idle' && c.state !== 'move') || c.sprinting || c.speed > SHD.stanceMaxSpeed) return;
-  for (const d of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const d = l_[i_];
     if (d.team === c.team || d.state === 'out') continue;
-    if (Math.hypot(d.x - c.x, d.z - c.z) <= SHD.radius) { c.shield = 1; return; }
+    if (hyp2(d.x - c.x, d.z - c.z) <= SHD.radius) { c.shield = 1; return; }
   }
 }
 
@@ -505,6 +506,8 @@ function pokeReady(match, d, exposedFor) {
   if (d.ctrl >= 0) return true;
   return exposedFor >= Math.ceil(diffOf(match, d.team).reactionTicks / 3);
 }
+
+function noContest(pls) { for (let i = 0; i < pls.length; i++) pls[i].contest = 0; }
 
 /**
  * 발 뻗기 (GDD 7.9, FOOTBALL2 2.3–2.5 · 2.9): 노출이면 바로, 아니면 10틱마다 확률. 가까운 쪽이 이기고, 같으면 rng.sim.
@@ -515,20 +518,20 @@ function pokeReady(match, d, exposedFor) {
 function pokes(match) {
   const b = match.ball;
   const core = match.core;
-  if (b.mode !== 'owned') { for (const pl of core.pl) pl.contest = 0; core.expT = 0; return; }
+  if (b.mode !== 'owned') { noContest(core.pl); core.expT = 0; return; }
   const carrier = match.players[b.owner];
   core.expT = b.exposed > 0 ? (core.expT || 0) + b.ts : 0;
   if (carrier.state === 'spin' || carrier.state === 'special') return;
   // 슛 준비 보호 (PLAY3 2.3): 사람이 게이지를 모으는 동안과 차기 직전에는 단추 없는 발 뻗기 · 다툼이 닿지 않는다
-  if (carrier.ctrl >= 0 && carrier.sub === 'shot' && (carrier.state === 'charge' || carrier.state === 'kick')) { for (const pl of core.pl) pl.contest = 0; return; }
+  if (carrier.ctrl >= 0 && carrier.sub === 'shot' && (carrier.state === 'charge' || carrier.state === 'kick')) { noContest(core.pl); return; }
   const stance = carrier.shield === 1;
   const blockFrom = Math.PI - (stance ? SHD.stanceArc : SHD.arc) / 2;   // θ 가 이보다 크면 막는 호 안
   const guarded = carrier.protect > 0;
   let best = null; let bestD = Infinity; let ties = 0;
-  for (const d of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const d = l_[i_];
     const pl = core.pl[d.id];
     if (d.team === carrier.team || (d.state !== 'idle' && d.state !== 'move') || d.reacq > 0 || d.ts <= 0 || pl.beatenT > 0) { pl.contest = 0; continue; }
-    const dist = Math.hypot(d.x - b.x, d.z - b.z);
+    const dist = hyp2(d.x - b.x, d.z - b.z);
     if (dist > ST.pokeRange + BALANCE.player.radius) { pl.contest = 0; continue; }
     if (guarded) { pl.contest = 0; continue; }
     const th = bodyAngle(carrier, d.x, d.z);
@@ -569,13 +572,13 @@ function beats(match) {
   const core = match.core;
   const BT = ST.beaten;
   const c = b.mode === 'owned' && b.owner >= 0 ? match.players[b.owner] : null;
-  const sp = c ? Math.hypot(c.vx, c.vz) : 0;
-  for (const d of match.players) {
+  const sp = c ? hyp2(c.vx, c.vz) : 0;
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const d = l_[i_];
     const pl = core.pl[d.id];
     if (pl.beatCd > 0) pl.beatCd = Math.max(0, pl.beatCd - d.ts);
     if (!c || d.team === c.team || d.isGK || d.state === 'out' || sp < 1) { pl.beatSide = 0; continue; }
     const rx = d.x - c.x; const rz = d.z - c.z;
-    const dist = Math.hypot(rx, rz);
+    const dist = hyp2(rx, rz);
     if (dist > BT.beatRadius) { pl.beatSide = 0; continue; }
     const along = (rx * c.vx + rz * c.vz) / sp;
     if (along > 0) pl.beatSide = 1;
@@ -623,9 +626,9 @@ function jostle(match) {
   const b = match.ball;
   if (b.mode !== 'owned') return;
   const c = match.players[b.owner];
-  for (const d of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const d = l_[i_];
     if (d.team === c.team || d.state === 'out' || !d.grounded) continue;
-    if (Math.hypot(d.x - c.x, d.z - c.z) < BALANCE.player.radius * 2 + 0.05) {
+    if (hyp2(d.x - c.x, d.z - c.z) < BALANCE.player.radius * 2 + 0.05) {
       emit(match, 'jostle', { a: c.id, b: d.id, x: (c.x + d.x) / 2, z: (c.z + d.z) / 2 });
       bodyContest(match, c, d);
       core.jostleCd = JOSTLE_GAP_TICKS;
@@ -637,13 +640,13 @@ function jostle(match) {
 /** 7장 9단계 (play 에서만). */
 export function stepCombat(match) {
   const hits = [];
-  for (const a of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const a = l_[i_];
     if (a.state === 'strike' || a.state === 'barge' || a.state === 'slide') collectFrom(match, a, hits);
   }
   const forced = match.core.dbgHits;
   if (forced && forced.length) { for (const h of forced) hits.push(h); match.core.dbgHits = []; }
-  for (const h of hits) applyHit(match, h);
-  for (const a of match.players) if (a.act && (a.state === 'strike' || a.state === 'barge' || a.state === 'slide')) a.act.pt = a.stateTick;
+  for (let i_ = 0, l_ = hits; i_ < l_.length; i_++) { const h = l_[i_]; applyHit(match, h); }
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const a = l_[i_]; if (a.act && (a.state === 'strike' || a.state === 'barge' || a.state === 'slide')) a.act.pt = a.stateTick; }
   shieldStance(match);
   pokes(match);
   beats(match);

@@ -1,4 +1,5 @@
 // src/ui/screens/halftime.js — 하프타임 판 (GDD 2.3 · BALANCE.match.halftime). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 경기의 phase 가 'halftime' 인 동안 HUD 위에 뜨는 판: 점수 · 두 팀의 전반 기록 · 넘기기 안내.
 // 판은 읽기만 한다 — 넘기기는 시뮬레이션이 사람의 버튼(skipAfter 틱 뒤)으로 한다. 누를 수 있는 칸이 없다.
 // mountHalftime 은 ui 의 MatchHud 가, default(ui.show('halftime')) 는 uilab 이 쓴다.
@@ -32,29 +33,42 @@ function build(ui, root, s, cfg) {
   lay();
   if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (root.isConnected) lay(); });
   // 휘슬에 맞춰: 낱말이 꽂히고 기록 줄이 14 ms 간격으로 들어온다
-  anim(word, [{ scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 170 });
-  anim(sc.el, [{ translate: '-60px 0', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 170, delay: 60 });
-  tb.rows.forEach((r, i) => {
-    anim(r.el, [{ translate: '-60px 0', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 170, delay: 100 + i * 14 });
-    for (const m of r.meters) anim(m, [{ transform: 'scaleX(0)' }, {}], { duration: 300, delay: 130 + i * 14 });
-  });
-  return { sc, tb, hint, lay };
+  const enter = () => {
+    anim(word, [{ scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 170 });
+    anim(sc.el, [{ translate: '-60px 0', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 170, delay: 60 });
+    tb.rows.forEach((r, i) => {
+      anim(r.el, [{ translate: '-60px 0', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 170, delay: 100 + i * 14 });
+      for (const m of r.meters) anim(m, [{ transform: 'scaleX(0)' }, {}], { duration: 300, delay: 130 + i * 14 });
+    });
+  };
+  return { sc, tb, hint, lay, enter };
 }
 
-/** 경기 위에 판을 붙인다 → { update(match), remove() } */
+/**
+ * 경기 위에 판을 붙인다 → { update(match), remove() }. 붙일 때는 보이지 않는다: 문장과 글자의 자리를 재는 일은 로딩 막 뒤에서 끝내고, 첫 update 가 숫자만 넣고 보여 준다 —
+ * 전반의 휘슬에 판을 처음부터 지으면 그 그림이 밀린다.
+ */
 export function mountHalftime(ui, host, match) {
   const root = el('div', 'k2-vars k2-half', host);
-  root.dataset.screen = 'halftime';
+  root.style.visibility = 'hidden';
+  root.setAttribute('aria-hidden', 'true');
   const F = ui.ctx.cueHud, plain = !!F && F.plainTeam(match, 0) && F.plainTeam(match, 1);
   const v = build(ui, root, halfSummary(match, plain), match.cfg);
   const skipAfter = BALANCE.match.halftime.skipAfter;
-  let last = '';
+  let last = '', on = false;
   window.addEventListener('resize', v.lay);
   // 판이 떠 있는 동안 HUD 와 터치 패드는 보이지 않게만 한다: 단추도 빈 자리도 그대로 눌려 후반으로 넘어간다
   const pad = ui.ctx.dom && ui.ctx.dom.touch, hide = [host, pad].filter(Boolean);
-  hide.forEach((n) => n.classList.add('k2-half-on'));
-  const stop = host.querySelector('.hud-pausebtn');
-  if (stop) stop.classList.add('k2-half-keep');
+  const show = () => {
+    on = true;
+    root.dataset.screen = 'halftime';
+    root.style.visibility = '';
+    root.removeAttribute('aria-hidden');
+    hide.forEach((n) => n.classList.add('k2-half-on'));
+    const stop = host.querySelector('.hud-pausebtn');
+    if (stop) stop.classList.add('k2-half-keep');
+    v.enter();
+  };
   const hint = () => (ui.ctx.input && ui.ctx.input.lastDevice === 'touch' ? 'half.hint.touch' : 'half.hint');
   return {
     update(m) {
@@ -62,6 +76,7 @@ export function mountHalftime(ui, host, match) {
       const key = `${m.score[0]}:${m.score[1]}|${can}`;
       if (key === last) return;
       last = key;
+      if (!on) show();
       const s = halfSummary(m, plain);
       s.score.forEach((n, i) => { v.sc.nums[i].textContent = String(n); });
       v.tb.set(statRows(s));
@@ -83,6 +98,7 @@ export default function halftime(ui, params = {}) {
     k2: 'dense', name: 'halftime', cls: 'k2-half', overlay: true, back: null,
     build: (root) => {
       const v = build(ui, root, s, params.match && params.match.cfg);
+      v.enter();
       v.hint.textContent = t('half.hint');
       v.hint.classList.add('k2-half-go');
     },

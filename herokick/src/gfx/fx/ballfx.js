@@ -1,4 +1,5 @@
 // src/gfx/fx/ballfx.js — 공 이펙트 (ARCHITECTURE 12.4절). 담당 gfx-fx.
+//# allFunctionsCalledOnLoad
 // 날아가는 공의 꼬리와 지나간 길은 flightpath.js 가 킥 종류마다 그린다 (PLAY3 2.6 — 빠르기로 켜고 끄던 옛 꼬리는 없앴다). 여기 남은 것:
 //   보통 공 — 슛 단계의 빛무리와 공 잔상, 감아차기의 나선 · 무회전의 떨리는 줄(슛 종류의 둘째 줄)
 //   필살 공 — 발동 동작(launch)의 떠오르는 기둥 빛, 비행(fly)의 빛무리와 원형의 무늬(archetypes.js), 격돌(clash)의 부푼 빛무리

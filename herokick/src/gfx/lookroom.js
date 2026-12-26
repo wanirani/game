@@ -1,4 +1,5 @@
 // src/gfx/lookroom.js — 외형을 고르는 화면에 서는 진짜 선수 (docs/CAREER_SPEC.md 8.1 · 14장). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 //   openLookRoom(ctx) → { el: <canvas>, show(def, o), play(고른 것 | null), turn(도), fling(도), close() }      화면(ui)은 chars.js 가 거는 ctx.portraits.lookRoom() 으로 부른다
 //   play({ shelf: 'cele' | 'shot' | 'drib', id, kick, onKick }) 스타일 상점의 미리 보기: 그 동작을 되풀이한다 (아래 createShow). play(null) = 다시 서 있는다
 //   warmLookRoom(ctx) 몸의 파일을 미리 받아 둔다 (앞 걸음을 고르는 동안)

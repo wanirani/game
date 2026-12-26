@@ -1,4 +1,5 @@
 // src/data/career/career_balance.js — 도전 모드의 모든 숫자 (docs/CAREER_SPEC.md 16.5). 담당 career.
+//# allFunctionsCalledOnLoad
 // src/career/** 에는 숫자를 적지 않는다. 고칠 일이 있으면 이 파일만 고치고 tools/career/econ_sim.mjs · career_bot.mjs 를 다시 돌린다.
 // 칸 이름은 16.5 의 이름 그대로다. 아직 만들지 않은 단계(CA2 뒤)의 표 shop.odds · fusion · grade · slots · special · callup 은 그 단계에서 더한다.
 

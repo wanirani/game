@@ -1,4 +1,5 @@
 // src/core/debug.js — window.__hk · 디버그 덮개 · 오류 모으기 (ARCHITECTURE 16.3절).
+//# allFunctionsCalledOnLoad
 // earlyDebug() 는 데이터보다 먼저 오류 듣기만 걸고, installDebug(ctx) 가 ctx.debug 와 __hk 의 나머지를 채운다.
 
 const MAX_WARN = 500;

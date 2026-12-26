@@ -1,4 +1,5 @@
 // src/scenes/uilab.js — UI 실험실 (ARCHITECTURE 16.2절). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 항목: 화면 15개(1.10절) + 화면의 갈래(컵 설정 · 우승, 드림팀 영웅 고르기, 수련 결과, 묻기 창, 수련 과제 판)
 //       + hud:<회전목마 장면> + cutin:<영웅 id> + cutin:<영웅 id>@<갈래> (컷인의 갈래 표본: 슛 · 돌파 · 수비 · 세이브 · 격돌 · 짧은 띠).
 // 화면은 가짜 자료(mockSummary · 가짜 경기 · 가짜 대진표 T.sampleCup)로 채워 띄운다. 화면을 닫는 누름(고르기 · 뒤로)이 와도

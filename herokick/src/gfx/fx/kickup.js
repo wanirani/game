@@ -1,4 +1,5 @@
 // src/gfx/fx/kickup.js — surface kick-up (STADIUM_SPEC 7.4). Owner gfx-fx (loaded lazily by decals.js, not title-path code).
+//# allFunctionsCalledOnLoad
 // Per look.kickUp.type: what flies up from the pitch on sprint steps, slides / tackles, kicks and landings.
 // Counts × look.kickUp.amount × quality particleScale (fx.n). Uses the existing fx pools (dust = normal blend, glow = additive),
 // so it adds no draw call and no program. The beach tide band (ctx.stage.surfaceAt = 1, WET) swaps the recipe for water droplets.

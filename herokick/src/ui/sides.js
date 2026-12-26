@@ -1,4 +1,5 @@
 // src/ui/sides.js — 경기 설정의 두 팀 → 화면에 쓸 이름 · 색 · 다섯 영웅. VS · 로딩 · 경기장 고르기가 같이 쓴다. 담당 ui.
+//# allFunctionsCalledOnLoad
 
 import { clean as cleanText } from './text.js';
 

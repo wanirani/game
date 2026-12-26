@@ -50,10 +50,13 @@ const save = (name, url) => fs.writeFileSync(path.join(OUT, name + '.png'), Buff
 const quiet = (name) => { ok(name + ': 콘솔 오류 · 예외 · 못 찾은 파일 0', !bad.length, [...new Set(bad)].slice(0, 6).join(' | ')); bad = []; };
 const shot = (name) => page.screenshot({ path: path.join(OUT, name + '.png'), timeout: 120000 });     // 다른 일로 바쁜 기계에서는 그림 한 장이 30초를 넘기도 한다
 const blankCount = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((c) => {
-  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let k = c;
+  if (c.tagName === 'IMG') { if (!c.complete || !c.naturalWidth) return true; k = document.createElement('canvas'); k.width = c.naturalWidth; k.height = c.naturalHeight; k.getContext('2d').drawImage(c, 0, 0); }      // HUD 의 얼굴은 그려서 굳힌 그림이다
+  const d = k.getContext('2d').getImageData(0, 0, k.width, k.height).data;
   for (let i = 3; i < d.length; i += 4) if (d[i]) return false;
   return true;
 }).length, sel);
+const hudFaces = () => page.evaluate(() => document.querySelectorAll('.hud-mini > img').length);
 
 async function open(query) {
   await page.goto(`${base}/?${query}`, { waitUntil: 'load' });
@@ -126,7 +129,7 @@ const SETS = {
     await shot('hud');
     const hud = await page.evaluate(() => ({ minis: document.querySelectorAll('.hud-mini').length, me: document.querySelectorAll('.hud-mini-me').length, name: document.querySelector('.hud-card-name').textContent }));
     ok('HUD: 초상 열, 별 하나, 카드에 번호와 이름', hud.minis === 10 && hud.me === 1 && /^\d+ \S+/.test(hud.name), JSON.stringify(hud));
-    ok('HUD 의 빈 초상 0', await blankCount('.hud-mini canvas, .hud-card-face canvas') === 0);
+    ok('HUD 의 빈 초상 0', await hudFaces() === 10 && await blankCount('.hud-mini > img, .hud-card-face img') === 0);
     ok('몸이 열이고 모두 제 선수의 것', await page.evaluate(() => window.__hk.chars.actors.every((a, i) => a && a.heroId === (i < 5 ? window.__it.config.home : window.__it.config.away).lineup[i % 5].id)));
     if (HOOKED) {
       const b = await page.evaluate(async () => {
@@ -353,7 +356,7 @@ const SETS = {
     await shot('missing');
     const a = await page.evaluate(() => window.__hk.chars.actors.map((x) => [x.generic, x.placeholder, x.reason].join()));
     ok('몸 파일이 없으면 인형 열로 돈다', a.length === 10 && a.every((x) => x === 'false,true,missing'), a[0]);
-    ok('HUD 의 빈 초상 0', await blankCount('.hud-mini canvas, .hud-card-face canvas') === 0);
+    ok('HUD 의 빈 초상 0', await hudFaces() === 10 && await blankCount('.hud-mini > img, .hud-card-face img') === 0);
     const rest = bad.filter((b) => !/generic\.glb|status of 404/.test(b));
     ok('예외 0 (못 찾은 파일은 그 하나)', !rest.length, [...new Set(rest)].slice(0, 4).join(' | '));
     bad = [];

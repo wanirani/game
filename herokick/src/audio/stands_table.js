@@ -1,4 +1,5 @@
 // src/audio/stands_table.js — 응원석의 표: 리그 단계마다의 소리 세계, 이웃 열 명과 그 말, 묶음, 파일의 크기 (ARCHITECTURE 13.7절). 담당 audio.
+//# allFunctionsCalledOnLoad
 // 순수한 자료와 작은 함수뿐이다. 지휘는 stands.js, 받기는 files.js 가 이 표를 읽는다. 타이틀까지의 길에는 없다 (17.4절).
 //
 // 크기는 모두 기본 음량 막대에서 버스에서 잰 LUFS 다 (stands.js 가 파일의 크기 LUFS 와 버스의 크기를 빼서 이득으로 바꾼다).

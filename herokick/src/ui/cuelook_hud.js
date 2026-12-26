@@ -1,4 +1,5 @@
 // src/ui/cuelook_hud.js — 경기 화면 안내(명세 PLAY3 2.9)에만 쓰는 값과, 화면 둘(3D 표시 gfx/chars/markers.js · DOM ui/hudhelp.js)이
+//# allFunctionsCalledOnLoad
 // 같은 답을 내도록 나눠 쓰는 셈. 경기 길에서만 받는다. hudhelp.js 가 이 모듈을 ctx.cueHud 에 넣고 markers.js 는 거기서 읽는다(gfx 는 ui 를 들여오지 않는다). BALANCE 는 규칙의 값이고 여기 값은 그림에만 쓴다.
 // px 은 720 기준이고 화면 높이에 비례한다. 틱은 match.tick(실제 틱)이다. 나중에 src/ui/cuelook.js 와 합친다.
 

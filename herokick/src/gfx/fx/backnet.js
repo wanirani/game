@@ -1,7 +1,8 @@
 // src/gfx/fx/backnet.js — 골대 뒤 높은 그물 (FEEL_SPEC F-09). 담당 feel-build 그림 줄기.
+//# allFunctionsCalledOnLoad
 // 골문 위 · 옆으로 벗어난 공은 끝줄 위의 보이지 않는 벽(sim 의 ballWall part 'upper')에 튕긴다 — 그 자리에 보이는 그물을 세워
 // 공이 닿으면 출렁이게 한다. 골문 입구(골대 안쪽)는 뚫어 둔다. 크기 · 색은 BALANCE.feel.backNet, 자리는 BALANCE.field (경기장 크기를 따라간다).
-// 선 한 묶음(LineSegments) 둘. 물결이 없을 때는 아무것도 고치지 않는다.
+// 두 끝의 그물이 선 한 묶음(LineSegments)이다: 드로 콜 하나. 출렁이는 쪽만 밝아지도록 진하기는 점마다 든다. 물결이 없을 때는 아무것도 고치지 않는다.
 
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
@@ -14,7 +15,7 @@ export class BackNet {
     this.group = new THREE.Group();
     this.group.name = 'backnet';
     this.nets = [];
-    this.material = new THREE.LineBasicMaterial({ color: new THREE.Color(CFG.color), transparent: true, opacity: CFG.alpha, depthWrite: false });
+    this.material = new THREE.LineBasicMaterial({ color: new THREE.Color(CFG.color), vertexColors: true, transparent: true, depthWrite: false });
     this._build(quality);
   }
 
@@ -39,22 +40,26 @@ export class BackNet {
       for (let c = 0; c <= cols; c++) { const z = -hw + (2 * hw * c) / cols; cut(Math.abs(z) < G.halfWidth ? 0 : y0, z, y1, z); }
       for (let r = 0; r <= rows; r++) { const y = y0 + ((y1 - y0) * r) / rows; cut(y, -hw, y, hw); }
       const n = pts.length / 2;
-      const pos = new Float32Array(n * 3);
       const base = new Float32Array(n * 2);
-      const x = side * (F.halfLength + CFG.back * 0.15);
-      for (let i = 0; i < n; i++) { pos[i * 3] = x; pos[i * 3 + 1] = pts[i * 2]; pos[i * 3 + 2] = pts[i * 2 + 1]; base[i * 2] = pts[i * 2]; base[i * 2 + 1] = pts[i * 2 + 1]; }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      const mat = this.material.clone();              // 쪽마다 따로: 출렁이는 쪽만 밝아진다
-      const lines = new THREE.LineSegments(geo, mat);
-      lines.frustumCulled = false;
-      lines.renderOrder = 2;
-      this.group.add(lines);
+      for (let i = 0; i < n; i++) { base[i * 2] = pts[i * 2]; base[i * 2 + 1] = pts[i * 2 + 1]; }
       const rip = [];
       for (let i = 0; i < RIPPLES; i++) rip.push({ on: false, y: 0, z: 0, t: 0, amp: 0 });
-      this.nets.push({ side, x, lines, mat, pos, base, n, rip, live: false });
+      this.nets.push({ side, x: side * (F.halfLength + CFG.back * 0.15), at: this.nets.reduce((k, q) => k + q.n, 0), base, n, rip, live: false });
     }
+    const all = this.nets.reduce((k, q) => k + q.n, 0), geo = new THREE.BufferGeometry();
+    this.pos = new THREE.BufferAttribute(new Float32Array(all * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    this.col = new THREE.BufferAttribute(new Float32Array(all * 4).fill(1), 4).setUsage(THREE.DynamicDrawUsage);
+    for (const net of this.nets) for (let i = 0; i < net.n; i++) this.pos.setXYZ(net.at + i, net.x, net.base[i * 2], net.base[i * 2 + 1]);
+    for (let i = 0; i < all; i++) this.col.setW(i, CFG.alpha);
+    geo.setAttribute('position', this.pos); geo.setAttribute('color', this.col);
+    this.lines = new THREE.LineSegments(geo, this.material);
+    this.lines.frustumCulled = false;
+    this.lines.renderOrder = 2;
+    this.group.add(this.lines);
   }
+
+  /** 한쪽 그물의 진하기 */
+  _glow(net, a) { const c = this.col.array; for (let i = net.at * 4 + 3, e = (net.at + net.n) * 4; i < e; i += 4) c[i] = a; this.col.needsUpdate = true; }
 
   reset() {
     for (const net of this.nets) { for (const r of net.rip) r.on = false; this._flat(net); }
@@ -63,9 +68,9 @@ export class BackNet {
   _flat(net) {
     if (!net.live) return;
     net.live = false;
-    net.mat.opacity = CFG.alpha;
-    for (let i = 0; i < net.n; i++) net.pos[i * 3] = net.x;
-    net.lines.geometry.attributes.position.needsUpdate = true;
+    this._glow(net, CFG.alpha);
+    for (let i = 0; i < net.n; i++) this.pos.array[(net.at + i) * 3] = net.x;
+    this.pos.needsUpdate = true;
   }
 
   /** 공이 끝줄 위의 벽에 닿았다 (ballWall part 'upper' · 아까운 슛): 그 자리에서 그물이 출렁인다 */
@@ -91,8 +96,8 @@ export class BackNet {
       for (const r of net.rip) { if (!r.on) continue; r.t += wdt; if (r.t > 1.6) r.on = false; else { any = true; glow = Math.max(glow, Math.exp(-CFG.damp * r.t) * Math.min(1, r.amp / (CFG.ripple || 0.5))); } }
       if (!any) { this._flat(net); continue; }
       net.live = true;
-      net.mat.opacity = Math.min(1, CFG.alpha + (CFG.flash ?? 0.5) * glow);   // 닿은 순간 그물이 밝게 드러났다가 잦아든다
-      const pos = net.pos, base = net.base, out = net.side;
+      this._glow(net, Math.min(1, CFG.alpha + (CFG.flash ?? 0.5) * glow));   // 닿은 순간 그물이 밝게 드러났다가 잦아든다
+      const pos = this.pos.array, base = net.base, out = net.side;
       for (let i = 0; i < net.n; i++) {
         const y = base[i * 2], z = base[i * 2 + 1];
         let d = 0;
@@ -103,14 +108,14 @@ export class BackNet {
           const env = Math.exp(-CFG.damp * r.t) * Math.exp(-(dist * dist) / 9);
           d += r.amp * env * Math.cos(dist * 2.4 - r.t * 16) * (dist < 5 ? 1 : 0.5);
         }
-        pos[i * 3] = net.x + out * Math.max(-0.2, d);
+        pos[(net.at + i) * 3] = net.x + out * Math.max(-0.2, d);
       }
-      net.lines.geometry.attributes.position.needsUpdate = true;
+      this.pos.needsUpdate = true;
     }
   }
 
   dispose() {
-    for (const net of this.nets) { net.lines.geometry.dispose(); net.mat.dispose(); }
+    this.lines.geometry.dispose();
     this.material.dispose();
     if (this.group.parent) this.group.parent.remove(this.group);
   }

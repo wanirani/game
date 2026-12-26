@@ -1,4 +1,5 @@
 // src/gfx/chars/dolls.js — 대역 인형의 생김새: 피부 · 머리 모양 · 수염 · 머리쓰개 · 어깨 장식 · 옷자락 (영웅마다). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // 영웅 GLB 가 생기기 전까지 38명이 실루엣으로 갈리게 한다. placeholder.js 가 몸을 짓는 동안 dress() 를 부르고, 받은 도형은
 // 모두 몸 메시 하나로 합쳐진다 (드로 콜 · 재질이 늘지 않는다). 근거는 roster.json 의 look 문장. 늦게 읽는다 (actor.js buildModel).
 // 팀 색은 옷(주색 · 보조색 · 강조색)이 맡고, 여기 색은 머리 둘레와 어깨에만 쓴다.

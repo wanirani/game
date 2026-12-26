@@ -1,4 +1,5 @@
 // src/core/textzoom.js — 기기의 글자 크기 설정이 화면 짜임을 깨지 않게 한다 (ARCHITECTURE 17.5절). 담당 core.
+//# allFunctionsCalledOnLoad
 // 안드로이드의 앱 안 브라우저(WebView)는 시스템의 글자 크기를 CSS 의 모든 글자에 곱한다: 설정이 1.3 이면 20px 이 26px 로 그려진다.
 // 단추 · 점수판 · 메뉴의 자리는 px 로 짜 둔 것이라 글자만 커지면 칸 밖으로 나온다. 게임의 글자 크기는 게임이 정한다(가장 작은 글자 13px).
 //   1. 글자 하나를 그려 곱해진 비율(k)을 잰다. 1 이면 아무 일도 하지 않는다.
@@ -6,8 +7,10 @@
 //   3. 스크립트가 글자 크기를 직접 적는 곳은 fz(px) 를 거친다.
 // text-size-adjust 는 크롬의 글자 늘리기만 막고 이 곱하기는 막지 못한다.
 
+import { breathe } from './slice.js';
+
 let K = 1;
-const done = new WeakSet();
+const done = new WeakMap();        // 시트 → 다 고친 때의 Promise
 
 /** 지금의 비율 (1 = 곱하지 않는 기기) */
 export const textZoom = () => K;
@@ -82,8 +85,26 @@ function walk(rules) {
 
 function sheet(s) {
   if (!s || done.has(s)) return;
-  try { const rules = s.cssRules; done.add(s); walk(rules); } catch { /* 읽을 수 없는 시트는 그대로 둔다 */ }
+  try { const rules = s.cssRules; done.set(s, Promise.resolve()); walk(rules); } catch { /* 읽을 수 없는 시트는 그대로 둔다 */ }
 }
+
+/** 달리는 중에 온 시트: 규칙 수백 줄을 토막 내어 고친다. 고치는 동안은 꺼 두어(그 시트를 쓰는 화면은 아직 없다) 규칙 하나마다 화면 전체의 스타일을 다시 셈하지 않는다 */
+function sheetSoon(s) {
+  if (!s) return Promise.resolve();
+  if (done.has(s)) return done.get(s);
+  const job = (async () => {
+    try {
+      const rules = s.cssRules;
+      s.disabled = true;
+      for (const r of rules) { walk([r]); await breathe(); }
+    } catch { /* 읽을 수 없는 시트는 그대로 둔다 */ } finally { s.disabled = false; }
+  })();
+  done.set(s, job);
+  return job;
+}
+
+/** 다 받은 link 의 시트를 고쳐 쓸 수 있게 된 때 → Promise (core/sheets.js 가 기다린다) */
+export const zoomLink = (link) => (K === 1 ? Promise.resolve() : sheetSoon(link.sheet));
 
 /** 만들어 붙이는 시트(adoptedStyleSheets)는 붙이기 전에 이것을 거친다 */
 export function zoomSheet(s) { if (K !== 1) sheet(s); return s; }
@@ -98,7 +119,7 @@ export function installTextZoom(force) {
   new MutationObserver((list) => {
     for (const m of list) for (const n of m.addedNodes) {
       if (n.nodeName === 'STYLE') sheet(n.sheet);
-      else if (n.nodeName === 'LINK' && n.rel === 'stylesheet') { if (n.sheet) sheet(n.sheet); else n.addEventListener('load', () => sheet(n.sheet), { once: true }); }
+      else if (n.nodeName === 'LINK' && n.rel === 'stylesheet') { if (n.sheet) sheet(n.sheet); else n.addEventListener('load', () => { sheetSoon(n.sheet); }, { once: true }); }
     }
   }).observe(document.head, { childList: true });
   return K;

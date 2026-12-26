@@ -1,4 +1,5 @@
 // src/sim/core.js — makeSim({ ai, specials }) (ARCHITECTURE 18.2절).
+//# allFunctionsCalledOnLoad
 //
 // AI 와 필살기 구현을 주입받아 8장의 공개 API 를 만든다. sim-core 의 다른 파일은 ./ai/ · ./specials/ 를 들여오지 않고
 // events.js 의 wire/modsOf 로 이 경기를 돌리는 주입 모듈을 찾는다. 같은 주입 객체가 여러 경기를 동시에 섬긴다 (8.3절 7번).

@@ -1,4 +1,5 @@
 // src/ui/career.js — 도전 모드의 흐름 (docs/CAREER_SPEC.md 2.4 · 2.6 · 13.4 · 13.5). 담당 ui.
+//# allFunctionsCalledOnLoad
 //   runCareer(ui)                     메뉴의 '도전 모드' → 저장 칸 → (만들기 | 허브) → 경기 Intent | null(메뉴로)
 //   afterCareer(ui, summary, intent)  경기 뒤 → 저장 → 경기 기록 → 다음 경기 Intent. summary 가 null 이면 기권
 // 규칙은 src/career/**, 화면은 screens/career_*.js, 저장은 core/store.js. 여기는 무엇 다음에 무엇이 오는지와 언제 저장하는지만 정한다.
@@ -10,6 +11,7 @@ import { TEXT_CAREER, TEXT_LOOK } from '../data/career/text_career.js';
 import { TEXT_SCREENS } from '../data/career/text_screens.js';
 import { TEXT_MISSIONS } from '../data/career/text_missions.js';
 import { loadSheets } from '../core/sheets.js';
+import { breathe } from '../core/slice.js';
 import { gameStore } from '../core/store_wire.js';
 import { slotSummary } from '../core/store_migrate.js';
 import { runFlow, freshSeed, humanDevice, matchPrefs } from './flow.js';
@@ -344,6 +346,7 @@ export async function afterCareer(ui, summary, intent, toMenu = () => runFlow(ui
       if (w !== 'moved') {
         for (const n of r.report.notes) if (n.vars && n.vars.attr) n.vars.attr = attrName(n.vars.attr);
         placeAt(ui, env, 'result', { W: 'win', D: 'draw' }[r.report.res] || 'loss');
+        await breathe(0);
         const v = await careerPost(ui, { state: env.state, report: r.report });
         if (env.store.backend === 'memory' && !env.told) await tellTemp(ui, env);
         const on = r.report.ended ? 'end' : 'pre';

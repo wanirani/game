@@ -1,10 +1,12 @@
 // src/ui/career_art.js — 도전 모드의 그려 낸 그림: 유니폼 등판 · 구단 문장 · 서명 (docs/CAREER_SPEC.md 8.1 · 10.3 · 14장). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 사람은 여기서 그리지 않는다: 외형을 고르는 화면에는 경기의 그 몸이 선다 (src/gfx/lookroom.js).
 // 색은 모두 데이터(src/data/career/look_paint.js · leagues.js)에서 오고 여기서는 섞기만 한다. 그림은 모두 SVG 라 어느 크기에서도 또렷하다.
 
 import { SKIN_DRAWN as SKIN, HAIR, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } from '../data/career/look_paint.js';
 import { getClub } from '../data/career/leagues.js';
 import { fz } from '../core/textzoom.js';
+import { breathe } from '../core/slice.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 let serial = 0;                                    // 오려 내기(clipPath) id — 한 문서 안에서 겹치지 않게
@@ -70,15 +72,18 @@ function weave(g, pattern, W, H) {
   else if (pattern === 2) for (const i of [0, 3, 4]) { const y = (0.075 + i * 0.193) * H, h = 0.094 * H, d = 0.018 * H; g.moveTo(0.1 * W, y); g.quadraticCurveTo(W / 2, y + d, 0.9 * W, y); g.lineTo(0.9 * W, y + h); g.quadraticCurveTo(W / 2, y + h + d, 0.1 * W, y + h); }
   else if (pattern === 3) poly(g, W, H, [[0.2, 0.03], [0.385, 0], [0.86, 0.83], [0.86, 1.06]]);
 }
-/** 구단의 등판을 칠한 캔버스 → { canvas, plain: 글자가 앉을 자리가 민무늬인가 }. kit = kitOf(구단), m = 회색 천 그림 */
-export function dressShirt(kit, m) {
+/** 구단의 등판을 칠한 캔버스. kit = kitOf(구단), m = 회색 천 그림. 큰 그림을 여러 번 겹쳐 칠하는 일이라 한 겹마다 자리를 내준다 */
+export async function dressShirt(kit, m) {
   const W = m.naturalWidth || m.width, H = m.naturalHeight || m.height;
   const [c1, c2] = kit.colors;
   const out = dye(m, c1, W, H), g = out.getContext('2d');
+  await breathe(0);
   const two = dye(m, c2, W, H);
+  await breathe(0);
   const lay = (paths) => { g.save(); for (const f of paths) { g.beginPath(); f(g); g.clip(); } g.globalCompositeOperation = 'source-over'; g.drawImage(two, 0, 0); g.restore(); };
   g.globalCompositeOperation = 'source-over';
   if (kit.pattern) lay([(p) => poly(p, W, H, BODY), (p) => weave(p, kit.pattern, W, H)]);
+  await breathe(0);
   // 목깃과 소매 끝은 둘째 색
   lay([(p) => { p.moveTo(W * 0.35, 0); p.quadraticCurveTo(W * 0.36, H * 0.028, W * 0.5, H * 0.034); p.quadraticCurveTo(W * 0.64, H * 0.028, W * 0.65, 0); p.closePath(); }]);
   for (const f of [(x) => x, (x) => 1 - x]) lay([(p) => poly(p, W, H, [[f(-0.02), 0.372], [f(0.212), 0.42], [f(0.212), 0.46], [f(-0.02), 0.41]])]);

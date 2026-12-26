@@ -1,4 +1,5 @@
 // src/gfx/stage/crowdfx.js — festive stand effects (STADIUM_SPEC 4.7, 4.8, 6.2/6.3 crowd parts). Owner gfx-stage.
+//# allFunctionsCalledOnLoad
 // One instanced quad pool, one program, premultiplied blending (paper/smoke normal + sparks/flashes additive in 1 dc):
 // confetti + streamers from cannons at the scoring stand front (fence behind the goal where there are no stands),
 // coloured smoke flares with hand-held light cores in the ultras block, camera-flash sparkles at fan heads.

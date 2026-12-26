@@ -1,4 +1,5 @@
 // src/scenes/camlab.js — 카메라 실험실 (ARCHITECTURE 16.2절). 담당 gfx-camera.
+//# allFunctionsCalledOnLoad
 // 샷 하나를 골라 회전목마(18.3절)의 해당 장면을 되풀이하며 그 샷을 camera.cut 으로 건다.
 // 필살기 샷(orbit · low · top · side · dolly)은 그 필살기의 windup 에, chase 는 release 에, clash · gkClash 는 clash{start} 에,
 // goalNet · goalOrbit 는 goal 에, perfectDodge 는 perfectDodge 사건에, intro · wide · broadcast 는 장면 첫 틱에 건다.

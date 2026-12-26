@@ -1,4 +1,5 @@
 // src/ui/screens/career_season_end.js — 시즌 끝 한 화면 (docs/CAREER_SPEC.md 14장 · 6.2). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 최종 순위가 세어 내려가고, 우승이면 한 방, 그다음 들어온 제안이 하나씩 드러난다. 추천 제안이 골라져 있어 결정 한 번이면 서명으로 간다.
 // 손가락은 다른 제안을 고르기만 하고, 고른 제안을 한 번 더 누르거나 결정 판을 누르면 간다. params = { state, fresh(방금 끝났는가) } → { act: 'sign', index } | 'hub'
 

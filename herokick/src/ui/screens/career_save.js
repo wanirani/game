@@ -1,4 +1,5 @@
 // src/ui/screens/career_save.js — 도전 모드의 저장 칸 돌보기 (docs/CAREER_SPEC.md 13.3 · 13.4 · 13.8, 14장 '저장 대화 상자'). 담당 ui.
+//# allFunctionsCalledOnLoad
 //   slotMenu(ui, box, n)     한 칸: 저장하기 · 불러오기 · 불러오기 전으로 되돌리기 · 칸 비우기 → 바뀌었으면 true
 //   saveTab(ui)              설정의 '저장' 탭이 쓰는 줄 { rows, keys, open(value) } | null (저장소가 아직 열리지 않았으면 null)
 //   loaded.slot              방금 불러온 선수의 칸: 도전 모드를 열면 그 칸에 선다 (../career.js 가 읽고 비운다)

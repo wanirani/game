@@ -1,4 +1,5 @@
 // src/data/career/specials.js — 스페셜 미션의 표 (CAREER_SPEC 6.5). 담당 career.
+//# allFunctionsCalledOnLoad
 // 네 라운드에 한 번쯤, 고른 미션에 더해서 걸린다. 누가 부탁하고 · 사연이 있고 · 상이 크다. 못 해도 잃는 것은 없다. 언제 나오는지는 career/quest.js.
 //
 // 한 줄: { id, tier: [낮은 단계, 높은 단계], need · most · win · even · gap(미션 표와 같은 뜻), n, by, when, len, sum, prize, hand }

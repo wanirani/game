@@ -1,4 +1,5 @@
 // src/gfx/chars/lite.js — 가장 낮은 화질의 영웅 (PLAY3 PRES-4). 담당 PRES.
+//# allFunctionsCalledOnLoad
 // 영웅 GLB 는 삼각형 13,800개에 1024 px 질감이라 열 명이면 13만 8천 개 · 56 MB 다. 낮은 화질의 몫(경기 한 화면 15만 개 · 54 MB)을 영웅만으로 다 쓴다.
 //   삼각형: 한 칸(CELL)에 모인 꼭짓점을 한 자리로 묶고 납작해진 삼각형을 뺀다. 얼굴은 칸을 반으로 줄여 덜 깎는다
 //   질감: GLB 안의 그림은 gltf.js 의 fitImage 를 지나지 않는다. 여기서 textureMaxSize 로 줄인다

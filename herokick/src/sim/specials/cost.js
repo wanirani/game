@@ -1,4 +1,5 @@
 // src/sim/specials/cost.js — 필살기의 기력 비용. 비용을 읽는 자리는 여기 하나다 (PLAY3 2.8).
+//# allFunctionsCalledOnLoad
 // request.js · rules.js(hint.dCost · dOk) · ai/field.js · ai/spuse.js 가 같이 읽으므로 BALANCE 말고는 아무것도 들여오지 않는다.
 
 import { BALANCE } from '../../data/index.js';

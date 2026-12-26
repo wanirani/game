@@ -1,4 +1,5 @@
 // src/gfx/stage/arena.js — 경기장 하나를 조립한다: 바닥 · 선 · 하늘 · 바다 · 골대 · 소품 · 관중 · 전광판 · 날씨 · 해저드. 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // 경기장마다 한 번 지어 Stage 가 캐시에 둔다(회전목마가 같은 경기장을 여러 번 다시 불러도 다시 짓지 않는다).
 
 import * as THREE from '../three.js';
@@ -81,6 +82,10 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   if (dir) root.add(dir.group);
   if (dress) { await dress.dress({ ground, goals, crowd }); root.add(dress.group); }
 
+  // 다 지었다: 서 있는 소품을 재질마다 한 묶음으로 (17.7절)
+  let one = null;
+  try { one = await (await again(() => import('./onedraw.js'))).oneDraw(root); } catch (e) { console.warn('[hk:stage] one draw failed', e); }
+
   const stats = {
     source: layout.source,
     placed: props.stats.placed,
@@ -149,6 +154,7 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
       if (show) show.update(dt, worldDt, camera, center);
       if (dir) dir.update(dt, worldDt);
       if (stands) stands.update(camera, crowd);   // after the crowd: whatever stands between the camera and the pitch goes
+      if (one) one.sync();
     },
     /** c0/c1 kept for the old signature; the crowd reads full colours, dir and ids from match (null = backdrop) */
     setTeams(c0, c1, match = null, keepMood = false) {

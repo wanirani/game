@@ -1,4 +1,5 @@
 // src/gfx/stage/standplans.js — which arena stands round which pitch. Data only; stands.js builds it. Owner gfx-stage (lazy).
+//# allFunctionsCalledOnLoad
 //
 // A plan
 //   style   { row, para, back, roof, foot, apron }   module ids of the kit (tools/stands/kit.py)

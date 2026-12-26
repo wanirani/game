@@ -1,4 +1,5 @@
 // src/gfx/gltf.js — three 가 필요한 받기 도우미 (ARCHITECTURE 13.2절). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // 없는 에셋은 오류가 아니다: 모든 받기는 던지지 않고 null 을 준다. 같은 경로는 한 번만 풀고 부를 때마다 복제를 준다.
 // 복제끼리 geometry · material · texture 를 나눠 쓴다 — 받은 쪽이 재질을 바꾸려면 먼저 material.clone() 한다.
 
@@ -33,7 +34,7 @@ export function initGltf(ctx) {
   return true;
 }
 
-function renderer() { return state.ctx && state.ctx.stage ? state.ctx.stage.renderer : null; }
+export function renderer() { return state.ctx && state.ctx.stage ? state.ctx.stage.renderer : null; }
 function quality() { return (state.ctx && state.ctx.quality) || null; }
 
 /** GLB 머리말에서 JSON 조각을 읽어 extensionsRequired 를 본다. → 막는 확장 이름 | null */

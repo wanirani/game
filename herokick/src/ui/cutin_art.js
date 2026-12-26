@@ -1,4 +1,5 @@
 // src/ui/cutin_art.js — 컷인의 그림: 찾는 차례 · 미리 받기 · 자리 표시 실루엣 · 붓 자국과 금박 무늬. 담당 ui.
+//# allFunctionsCalledOnLoad
 // cutin_frame.js 만 쓴다. 경기 길에서만 받는다(cutin.js 의 import() — 타이틀까지 받는 양에 들지 않는다, 17.4절).
 //
 // 그림을 찾는 차례 (앞의 것이 있으면 그것):

@@ -1,4 +1,5 @@
 // src/sim/match.js — 경기 만들기 · 직렬화 · 요약 (ARCHITECTURE 4장 · 8.1 · 8.3 · 8.7절).
+//# allFunctionsCalledOnLoad
 //
 //   buildMatch(config, mods)   8.1절의 createMatch. 설정을 정규화하고 4장의 상태를 모두 채운다
 //   normalizeConfig(config)    MatchConfig (모르는 칸 · 잘못된 값은 Error)
@@ -19,6 +20,7 @@ import { wire } from './events.js';
 import { emptyTimeRequests } from './time.js';
 import { setState, makePlayer, makePlayerCore, kickoffSpot } from './players.js';
 import { makeBall } from './physics.js';
+import { realAll } from '../core/math.js';
 import { initHazards } from './hazards.js';
 import { phaseLength, pickMvp, mvpScore, updateHints } from './rules.js';
 import { stateHash } from './debug.js';
@@ -205,6 +207,8 @@ function makeCore(cfg) {
     // 이 경기 공의 물리 성격 (FOOTBALL2 6.1 · 6.2): cfg.ball 의 phys 를 경기 시작 때 한 번 담는다. physics.js 가 읽는다 (envOf · massScale).
     // 상태라 얼리지 않은 복사본 (직렬화 · 되감기에 그대로 — 명세의 Object.freeze 대신 0단계 계약대로)
     ballPhys: { ...getBall(cfg.ball).phys },
+    // 처음 쓰일 때 붙던 칸 (미리 두어야 경기 중에 모양이 바뀌지 않는다): 슛 연출(keeper.shotFx) · 받기 앞 터치(physics.js) · 드러난 공의 틱(combat.js) · 단추 기록(input.js)
+    shotFx: null, recvFt: 0, expT: 0, hx: null,
   };
 }
 
@@ -245,6 +249,19 @@ function placeAtKickoff(match, p) {
   p.x = s.x; p.z = s.z; p.y = 0; p.yaw = s.yaw;
   p.px = p.x; p.py = 0; p.pz = p.z; p.pyaw = p.yaw;
 }
+
+// 소수가 될 칸 (core/math.js 의 real). 값은 그대로이고 엔진이 보는 모양만 굳는다: 첫 점프 · 첫 느린 화면에서 빠른 코드가 버려지지 않게
+const REAL = {
+  clock: 'ticks', time: 'scale vis heavySlowCd',
+  ball: 'x y z vx vy vz wx wy wz px py pz ts exposed noTouch wobT settle',
+  'players.*': 'x y z vx vy vz px py pz yaw pyaw speed moveX moveZ stride cutback stateTick ts invuln poise poiseDelay chainExpire comboExpire counter burst cdDodge cdSpin ki stamina staminaDelay reacq aimX aimZ',
+  'players.*.d': 'powerScale passMax throughLead build mass poiseMax shotMax trapMax catchSpeed',
+  'players.*.cmd': 'mx mz',
+  'players.*.ai': 'aimZ ptx ptz seen sz sy st jit',
+  core: 'touch gather lost recv recvDx recvDz jostleCd recvFt expT',
+  'core.pl.*': 'tvx tvz tyaw turn assist slowT outZ aerX aerZ otA otB beatenT slideLock slow2T slow2 beatCd protF lkX lkZ rvX rvZ rvTX rvTZ',
+  'teams.*.hint': 'rvX rvZ dDist', 'teams.*.ai': 'supX supZ s2X s2Z runZ jNx jNz jFx jFz jEx jEz',
+};
 
 /** 8.1절. mods = { ai, specials } (18.2절의 주입). */
 export function buildMatch(config, mods) {
@@ -288,7 +305,7 @@ export function buildMatch(config, mods) {
       match.players.push(p);
     }
   }
-  for (const p of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     placeAtKickoff(match, p);
     match.core.pl[p.id].tyaw = p.yaw;
     if (intro) setState(match, p, 'emote', { sub: 'intro', act: { lead: p.isCaptain } });
@@ -300,6 +317,7 @@ export function buildMatch(config, mods) {
   mods.specials.initSpecials(match);
   updateHints(match);
   match.events = [];
+  realAll(match, REAL);
   return match;
 }
 

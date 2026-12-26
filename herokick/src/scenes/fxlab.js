@@ -1,4 +1,5 @@
 // src/scenes/fxlab.js — 이펙트 실험실 (ARCHITECTURE 16.2절). 담당 gfx-fx.
+//# allFunctionsCalledOnLoad
 // special=<id> : 진짜 경기(시뮬레이션)로 그 필살기를 되풀이한다. special{end} 뒤 90틱이 지나면 같은 시드로 경기를 다시 만들고
 //                렌더 모듈의 end() → begin(새 match) 를 부른 뒤 다시 건다. 시뮬레이션이 아직 못 하면(debugScenario 가 false,
 //                또는 300틱 안에 cutin 이 없음) 경고 한 줄을 남기고 회전목마(18.3절)로 대신한다.

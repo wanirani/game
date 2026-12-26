@@ -1,4 +1,5 @@
 // src/ui/career_view.js — 도전 모드 화면들이 함께 쓰는 읽기 함수 (커리어 문서 → 보일 것). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 규칙은 src/career/** 에 있다. 여기는 그 값을 화면의 말로 옮길 뿐이고 문서를 바꾸지 않는다.
 
 import { t } from './text.js';

@@ -1,4 +1,5 @@
 // src/gfx/ride.js — 말 탄 필살기의 약속 (그림 전용). 말(fx/ents.js · fx/summonrig.js)과 탄 사람(chars/motion.js)이 같은 시계 · 같은 수를
+//# allFunctionsCalledOnLoad
 // 읽어, 어느 프레임에서도 엉덩이가 안장 위에 있다. 순수 계산만 (three 를 읽지 않는다). 담당 gfx-fx.
 //
 // 시계 s = 탄 선수의 상태 시계(틱, sim) → 준비 W 틱의 끝에 안장에 앉는다. 히트스톱 · 느린 선수 · 다시보기에서도 둘이 함께 멈추고 함께 간다.

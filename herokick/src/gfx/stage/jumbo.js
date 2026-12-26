@@ -1,4 +1,5 @@
 // src/gfx/stage/jumbo.js — jumbotron modes on the scoreboard screen (STADIUM_SPEC 6.5). Owner gfx-stage (stadium show, lazy).
+//# allFunctionsCalledOnLoad
 // Draws on scoreboard.js's 512×288 canvas through board.hook: goal · save · golden · half · full · clash · kickoff, and the
 // title backdrop (the pitch's Korean name instead of HOME/AWAY). Score mode stays scoreboard.js's own drawing.
 // Text: Korean only through the UI's text function (existing keys); font = the UI's computed family. Portraits portraits/<heroId>.webp
@@ -122,7 +123,7 @@ export function buildJumbo({ board, pitch, quality, text, assets }) {
       g.fillText(line2, tx, portraitMode ? 166 : 174);
     }
     scoreBar(g, 214);
-    board.tex.needsUpdate = true;
+    board.push();
   }
 
   function drawBackdrop() {
@@ -136,7 +137,7 @@ export function buildJumbo({ board, pitch, quality, text, assets }) {
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#FFFFFF';
     fitText(g, pitch.name || '', W - 80, 62);
     g.fillText(pitch.name || '', W / 2, 144);
-    board.tex.needsUpdate = true;
+    board.push();
   }
 
   const api = {

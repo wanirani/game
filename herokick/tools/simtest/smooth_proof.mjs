@@ -1,73 +1,71 @@
 #!/usr/bin/env node
 // tools/simtest/smooth_proof.mjs — 끊기지 않게 하는 약속들 (ARCHITECTURE 17.1 · 17.3절). ms 는 재지 않는다: 그것은 tools/hitch.mjs 의 일이다.
-//   node tools/simtest/smooth_proof.mjs [ladder] [warm] [curtain] [ease] [saved]      ladder · warm 은 브라우저 없이 몇 초, 나머지는 하나에 20초쯤
-// ladder   자동 화질: 버거우면 5초 안에 한 계단, 경기 중에는 단계(low · mid …)가 바뀌지 않는다, 경기와 경기 사이에도 두 단계를 오가지 않는다
+//   node tools/simtest/smooth_proof.mjs [auto] [warm] [curtain] [step] [saved]      auto · warm 은 브라우저 없이 몇 초, 나머지는 하나에 20초쯤
+// auto     자동 화질: 경기 중에는 그림이 한 점도 달라지지 않는다. 가장 느린 박자에서도 고르지 못했던 경기 뒤에만 한 걸음, 까닭에 맞는 것 하나, 그리고 다시 돌아온다
 // warm     로딩 중에 굴려 보는 몸풀기 경기(scenes/match.js)가 진짜 경기를 한 틱도 바꾸지 않는다
 // curtain  로딩 화면이 걷히기 전에는 경기가 흐르지 않고, 걷힌 뒤 6초 동안 셰이더를 하나도 짜지 않는다. 로딩의 그림은 주 스레드가 멈춰도 움직인다
-// ease     경기 도중 계단을 끝까지 내렸다 올려도 경기장 · 셰이더를 새로 만들지 않는다
-// saved    지난 실행이 남긴 단계 · 계단에서 시작한다. 뒤에 붙은 값이 없는 옛 저장도 그대로 열린다
+// step     내내 버거워도 경기 중에는 그림이 그대로이고, 마지막 한 걸음을 줄였다 되돌려도 경기장 · 셰이더 · 표적을 새로 만들지 않는다. 손으로 고른 화질에는 걸음이 없다
+// saved    지난 실행이 남긴 것에서 시작한다. 옛 판이 화질을 내려 둔 저장은 온전한 mid 에서 시작한다
 import { createRequire } from 'node:module';
 import { startServer } from '../serve.mjs';
 import * as sim from '../../src/sim/index.js';
 import { loadData } from '../../src/data/index.js';
-import { createAutoQuality, easeOf, resolveQuality, gpuHash, TIERS } from '../../src/gfx/quality.js';
+import { createAutoQuality, resolveQuality, detectTier, savedAuto, gpuHash, AUTO_RULE, STEPS, TIERS } from '../../src/gfx/quality.js';
 
-const ALL = ['ladder', 'warm', 'curtain', 'ease', 'saved'], want = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
+const ALL = ['auto', 'warm', 'curtain', 'step', 'saved'], want = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 for (const a of want) if (!ALL.includes(a)) { console.error('모르는 시험: ' + a); process.exit(2); }
 let pass = 0, fail = 0;
 const ok = (good, text, more = '') => { good ? pass++ : fail++; console.log(`${good ? 'PASS' : 'FAIL'}  ${text}${more === '' ? '' : '  ' + more}`); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** 경기 하나를 흉내 낸다: cost(단계, 계단) = 그 기기에서 프레임 하나의 ms. quiet 가 거짓이면 내내 필살기 중 */
-function playMatch(a, clock, cost, sec, quiet = () => true) {
-  const was = a.tier, seen = [];
-  a.reset();
-  let first = -1;
-  const t0 = clock.t;
-  while (clock.t - t0 < sec) {
-    const ms = cost(a.tier, a.ease);
-    clock.t += ms / 1000;
-    if (clock.t - t0 > 1) a.sample(ms);
-    const e = a.ease;
-    if (a.pending) a.flush(quiet(clock.t - t0), false);
-    if (a.ease !== e) { seen.push(a.ease); if (first < 0) first = clock.t - t0; }
-    if (a.tier !== was) return { moved: true };
-  }
-  return { first, seen, moved: false };
+/** 경기 하나를 흉내 낸다 (sec 초): gap(k) = 앞 그림과의 사이, f = 루프가 주는 것. → 경기 중에 바뀐 것이 있었나 */
+const V = 1000 / 60, SLOW = { period: 2 * V, screen: V, slowest: true, work: 9, lag: 0, chip: -1 };
+function play(a, gap, f = SLOW, sec = 120) {
+  const was = a.tier + a.step; a.reset();
+  let moved = false;
+  for (let t = 0, k = 0; t < sec * 1000; k++) { const g = gap(k); t += g; a.sample(g, f); if (a.tier + a.step !== was) moved = true; }
+  return moved;
 }
+const even = () => 2 * V, rough = (k) => (k % 3 === 0 ? 4 * V : 2 * V);      // 30 의 박자에서 고른 것 · 셋에 하나가 두 배 늦은 것
 
-function ladder() {
-  const make = (o = {}) => { const clock = { t: 0 }; return { clock, a: createAutoQuality({ initial: 'mid', touch: true, now: () => clock.t, ...o }) }; };
-  { const { a, clock } = make(), r = playMatch(a, clock, () => 40, 60);
-    ok(r.first > 0 && r.first <= 5.1, '느린 기기: 첫 계단이 5초 안에 온다', r.first.toFixed(1) + '초');
-    ok(!r.moved && a.tier === 'mid' && a.ease === easeOf('mid').length - 1, '느린 기기: 경기 중에는 계단만 끝까지 내려가고 단계는 그대로다', r.seen.join(' '));
-    ok(a.settle() && a.tier === 'low' && a.ease === 0, '느린 기기: 다음 경기는 한 단계 아래에서 시작한다'); }
-  { const { a, clock } = make(), r = playMatch(a, clock, () => 40, 30, () => false);
-    ok(r.first > 0 && r.first <= 5.1, '필살기가 이어져도 첫 계단을 미루지 않는다', r.first.toFixed(1) + '초'); }
-  { const { a, clock } = make(), r = playMatch(a, clock, (t, e) => 60 - 5 * e, 30);
-    ok(r.seen[0] === 2 && r.seen.every((x, i) => !i || x > r.seen[i - 1]), '아주 느린 기기: 두 계단을 한 번에 내린다', r.seen.join(' ')); }
-  { const { a, clock } = make(), r = playMatch(a, clock, () => 16.7, 120);
-    ok(r.seen.length === 0 && !a.settle() && a.tier === 'mid', '60 fps 가 나오는 태블릿: 아무것도 바꾸지 않는다'); }
-  { const { a, clock } = make({ initial: 'low' }), r = playMatch(a, clock, () => 33.3, 120);
-    ok(r.seen.length === 0, '30 fps 로 묶인 화면은 느린 것으로 치지 않는다'); }
-  { // 컷인처럼 잠깐만 느린 것(3초에 0.25초)에는 내리지 않는다
-    const { a, clock } = make(); let n = 0;
-    const r = playMatch(a, clock, () => (++n % 180 < 10 ? 50 : 16.7), 120);
-    ok(r.seen.length === 0, '잠깐의 멈칫에는 화질을 내리지 않는다', r.seen.join(' ')); }
-  { // 경계의 기기: mid 는 조금 버겁고(26 ms) low 는 가볍다(12 ms). 스무 경기를 이어도 단계가 오락가락하지 않는다
-    const { a, clock } = make(); let turns = 0; const way = [];
-    const cost = (tier, ease) => (tier === 'mid' ? 34 - 1.5 * ease : 12);
-    for (let i = 0; i < 20; i++) { const r = playMatch(a, clock, cost, 150); if (r.moved) { ok(false, '경기 중에 단계가 바뀌었다'); return; } if (a.settle()) turns++; way.push(a.tier); }
-    ok(turns <= 5, '경계의 기기: 스무 경기에 단계가 다섯 번 넘게 바뀌지 않고, 다시 해 보는 사이가 갈수록 길어진다', turns + '번 ' + way.map((x) => x[0]).join('')); }
-  { const { a, clock } = make(); playMatch(a, clock, (t, e) => (e < 2 ? 30 : 17), 60);
-    ok(a.ease === 2 && !a.settle() && a.tier === 'mid', '두 계단이면 되는 기기: 거기에 머문다', String(a.ease));
-    const m = a.memory, b = createAutoQuality({ initial: m.tier, ease: m.ease, fell: m.fell, good: m.good, touch: true, now: () => clock.t });
-    ok(b.ease === 2 && b.tier === 'mid', '그 계단을 다음 실행까지 기억한다', JSON.stringify(m)); }
-  for (const t of TIERS) {
-    const n = easeOf(t).length, q = easeOf(t).map((_, i) => resolveQuality('auto', null, { tier: t, ease: i, dpr: 2 }));
-    ok(q.every((x, i) => x.ease === i && (!i || (x.renderScale <= q[i - 1].renderScale && x.particleScale <= q[i - 1].particleScale))), `${t}: 계단 ${n}개가 차례로 가벼워진다`);
-    ok(['outline', 'shadows', 'shadowMapSize', 'textureMaxSize', 'crowdDensity', 'propDensity', 'anisotropy'].every((k) => q.every((x) => x[k] === q[0][k])), `${t}: 계단이 바뀌어도 새로 지어야 하는 값은 그대로다`);
+function auto() {
+  const make = (o = {}) => createAutoQuality({ initial: 'mid', touch: true, ...o });
+  const chip = { ...SLOW, chip: 1 }, cpu = { ...SLOW, work: 31 };
+  { const a = make(), moved = play(a, rough, chip, 300);
+    ok(!moved, '30 도 고르지 못한 기기: 경기 중에는 아무것도 바뀌지 않는다', JSON.stringify(a.seen));
+    ok(a.settle() === 'step' && a.step === 'chip' && a.tier === 'mid', '그 경기가 끝난 뒤에 한 걸음 (칩이 버거웠으면 해상도)', a.step);
+    play(a, rough, chip, 300); ok(a.settle() === '' && a.step === 'chip' && a.tier === 'mid', '손으로 만지는 기기는 그 한 걸음이 끝이다: 단계는 mid 그대로'); }
+  { const a = make(); play(a, rough, cpu); a.settle(); const q = resolveQuality('auto', null, { tier: 'mid', step: a.step, dpr: 2 });
+    ok(a.step === 'cpu' && q.renderScale === 1, '처리기가 버거운 기기: 해상도는 건드리지 않는다', `${a.step}, 해상도 ${q.renderScale}`); }
+  // 잰 값 그대로 (늦은 그림의 일 / 사이, 밀림): 처리기가 버거운 기기는 울타리가 무엇이라 하든 해상도를 건드리지 않는다. 칩이 버거운 기기는 많이 밀려 보여도 칩이다
+  for (const [name, share, lag, flag, want2] of [['처리기 x3', 0.44, 7.2, 1, 'cpu'], ['처리기 x3 의 가벼운 쪽', 0.32, 2, 1, 'cpu'], ['처리기 x5', 0.51, 20, 0, 'cpu'], ['칩', 0.04, 19, 0, 'chip'], ['칩, 울타리가 비었다고 할 때', 0.06, 27.8, -1, 'chip']]) {
+    const a = make(); play(a, rough, { ...SLOW, work: share * 4 * V, lag, chip: flag }); a.settle();
+    const q = resolveQuality('auto', null, { tier: a.tier, step: a.step, touch: true, dpr: 2.45 });
+    ok(a.step === want2 && (want2 === 'chip') === (q.renderScale < 1), `누구의 것인가: ${name}`, `${a.step} 해상도 ${q.renderScale}`);
   }
+  { const a = make(); play(a, rough, { ...chip, slowest: false }); ok(a.settle() === '' && !a.step, '박자가 더 내려갈 곳이 있는 동안의 늦음은 세지 않는다'); }
+  { const a = make(); play(a, even); ok(a.settle() === '' && !a.step, '30 이 고르게 나오는 기기: 그림은 온전하다'); }
+  { const a = make(); play(a, (k) => (k % 90 < 4 ? 5 * V : 2 * V), chip); ok(a.settle() === '' && !a.step, '잠깐씩의 멈칫에는 줄이지 않는다'); }
+  { const a = make(); play(a, (k) => (k < 200 ? rough(k) : even()), chip); ok(a.settle() === '' && !a.step, '처음 몇 초만 버거웠던 경기 뒤에는 줄이지 않는다'); }
+  { // 돌아오기: 걸음 뒤에 고르게 간 경기 셋이면 온전한 그림을 다시. 또 버거우면 여섯, 열둘 …
+    const a = make(), way = []; let turns = 0;
+    for (let i = 0; i < 30; i++) { play(a, a.step ? even : rough, chip, 60); if (a.settle()) turns++; way.push(a.step ? '.' : 'O'); }
+    ok(way.indexOf('O') === 3 && turns <= 7, '줄인 그림은 고른 경기 셋 뒤에 온전한 그림으로 돌아와 보고, 또 버거울 때마다 사이가 두 배로 길어진다', way.join('') + ` 바뀐 수 ${turns}`);
+    const b = make({ step: 'chip', falls: 1 }); for (let i = 0; i < 3; i++) { play(b, even, SLOW, 60); b.settle(); }
+    ok(!b.step, '가벼워진 기기는 온전한 그림으로 돌아온다'); }
+  { const q0 = resolveQuality('auto', null, { tier: 'mid', touch: true, dpr: 2.45 });
+    for (const step of Object.keys(STEPS)) {
+      const q = resolveQuality('auto', null, { tier: 'mid', touch: true, dpr: 2.45, step }), diff = Object.keys(q0).filter((k) => JSON.stringify(q[k]) !== JSON.stringify(q0[k]) && k !== 'step');
+      ok(diff.length === 1, `걸음 '${step}' 이 바꾸는 것은 하나다`, diff.join(' ')); }
+    ok(['low', 'mid', 'high'].every((n) => { const q = resolveQuality(n, null, { tier: 'mid', step: 'chip', touch: true, dpr: 2.45 }); return q.name === n && !q.step && q.renderScale === 1 && !q.bloomOff; }), '손으로 고른 낮음 · 중간 · 높음에는 걸음이 없다'); }
+  { const at = Date.now(), gpu = 'Tablet GPU 740', env = (saved, o = {}) => ({ touch: true, dpr: 2.45, cores: 8, memoryGB: 8, gpu, saved, ...o }), now = { rule: AUTO_RULE, gpu: gpuHash(gpu) };
+    ok(detectTier(null, env({ v: 1, tier: 'low', ease: 3, gpu: gpuHash(gpu) })) === 'mid' && !savedAuto({ v: 1, tier: 'low', ease: 3, gpu: gpuHash(gpu) }, gpu, true), '옛 판이 낮음까지 내려 둔 태블릿도 온전한 mid 에서 시작한다');
+    ok(detectTier(null, env(null, { cores: 4 })) === 'mid', '코어가 넷인 폰도 mid 에서 시작한다');
+    ok(savedAuto({ ...now, step: 'chip', at: at - 3600e3 }, gpu, true, at).step === 'chip' && savedAuto({ ...now, step: 'chip', at: at - 13 * 3600e3, beat: { fps: 30 } }, gpu, true, at).step === '' && !savedAuto({ ...now, step: 'chip', at: at - 13 * 3600e3, beat: { fps: 30 } }, gpu, true, at).beat, '줄인 걸음과 느린 박자는 반나절이 지나면 잊는다'); }
+  { // 데스크톱: 걸음 다음에 한 단계, 그리고 돌아온다
+    const a = createAutoQuality({ initial: 'high' }); play(a, rough, chip); a.settle(); const s1 = a.tier + a.step; play(a, rough, chip); a.settle(); const s2 = a.tier + a.step;
+    const quick = { period: V, screen: V, slowest: false, work: 3, lag: 0, chip: 0 }; let n = 0; while (a.tier === 'mid' && n < 20) { play(a, () => V, quick, 30); a.settle(); n += 1; }
+    ok(s1 === 'highchip' && s2 === 'mid' && a.tier === 'high', '데스크톱: 걸음 → 한 단계 아래 → 가벼운 경기 뒤에 돌아온다', `${s1} ${s2} ${n}경기 뒤 ${a.tier}`); }
 }
 
 // ── 브라우저 ──
@@ -99,7 +97,7 @@ async function open(query, { save = null, touch = true } = {}) {
   await p.waitForFunction(() => { const m = window.__hk && window.__hk.match, l = window.__hk && window.__hk.ctx && window.__hk.ctx.loop; return !!m && !!l && l.running && m.tick > 20 && !document.querySelector('.k2-load'); }, null, { timeout: 90000 });
   return { c, p, errs };
 }
-const state = (p) => p.evaluate(() => { const c = window.__hk.ctx; window.__arena ||= c.stage.active; return { tier: c.quality.name, ease: c.quality.ease, scale: c.quality.renderScale, flat: c.quality.flatShadows, bloomOff: c.quality.bloomOff, links: window.__links, same: window.__arena === c.stage.active, tick: window.__hk.match.tick, w: c.dom.canvas.width }; });
+const state = (p) => p.evaluate(() => { const c = window.__hk.ctx; window.__arena ||= c.stage.active; const po = c.stage.post; return { tier: c.quality.name, step: c.quality.step, scale: c.quality.renderScale, bloomOff: c.quality.bloomOff, links: window.__links, same: window.__arena === c.stage.active, tick: window.__hk.match.tick, w: c.dom.canvas.width, full: po.full && po.full.w, drawn: po.drawn && po.drawn.w, textures: c.stage.renderer.info.memory.textures }; });
 
 async function curtain() {
   const { c, p, errs } = await open('quality=mid');
@@ -123,45 +121,47 @@ async function curtain() {
   await c2.close();
 }
 
-async function ease() {
+async function step() {
   const { c, p, errs } = await open('quality=auto');
   const a = await state(p);
-  ok(a.tier === 'mid', '태블릿은 mid 에서 시작한다', a.tier);
-  // 컷인이 뜬 동안의 느린 그림은 3D 를 줄이는 까닭이 되지 않는다
-  const card = await p.evaluate(() => {
-    const st = window.__hk.ctx.stage, m = st.match, t = st._matchTime, f = { rawDt: 0.06 };
+  ok(a.tier === 'mid' && !a.step && a.scale === 1, '태블릿은 온전한 mid 에서 시작한다', a.tier);
+  // 내내 버거운 경기: 60초의 늦은 그림을 넣는다. 컷인이 뜬 동안의 것은 세지 않는다 (화면을 덮은 그림의 무게다)
+  const seen = await p.evaluate((V2) => {
+    const st = window.__hk.ctx.stage, m = st.match, t = st._matchTime, f = { rawDt: 0, period: 2 * V2, screen: V2, slowest: true, work: 8, lag: 0, chip: 1 }, q = window.__hk.ctx.quality;
+    const run = () => { for (let i = 0; i < 1500; i++) { f.rawDt = (i % 3 ? 2 : 4) * V2 / 1000; st._autoStep(f); } return { ...st.auto.seen }; };
     st._matchTime = 99; st.auto.reset(); st.match = Object.create(m, { cine: { value: { kind: 'cutin', len: 60 } } });
-    for (let i = 0; i < 300; i++) st._autoStep(f);
-    const r = !!st.auto.pending; st.match = m; st._matchTime = t; return r;
-  });
-  ok(!card, '컷인이 뜬 동안의 느린 그림은 세지 않는다');
-  const way = [];
-  const step = (ms, frames) => p.evaluate(([v, n]) => { const q = window.__hk.ctx.stage.auto; for (let i = 0; i < n && !q.pending; i++) q.sample(v); }, [ms, frames]);
-  // 느린 그림을 흉내 내어 계단을 하나씩: sample 은 쉬는 시간을 진짜 시계로 재므로 사이를 둔다
-  for (let k = 0; k < 14 && (await state(p)).ease < 5; k++) { await step(60, 200); await wait(1250); way.push((await state(p)).ease); }
+    const card = run(); st.match = m; const open = run(); st._matchTime = t;
+    return { card, open, same: q === window.__hk.ctx.quality };
+  }, 1000 / 60);
+  ok(seen.card.wins === 0, '컷인이 뜬 동안의 느린 그림은 세지 않는다');
+  ok(seen.open.bad > 5 && seen.same, '내내 버거워도 경기 중에는 화질이 그대로다', JSON.stringify(seen.open));
+  await wait(300);
+  const go = (v) => p.evaluate((s) => { const st = window.__hk.ctx.stage; if (s) st.auto.settle(); else Object.defineProperty(st.auto, 'step', { value: '', configurable: true }); st._applyStep(); }, v);
+  await go('settle'); await wait(500);      // 경기와 경기 사이에 불리는 문
   const b = await state(p);
-  ok(b.ease === 5 && b.tier === 'mid', '계단이 끝까지 내려가고 단계는 그대로다', way.join(' '));
-  ok(b.flat && b.bloomOff && Math.abs(b.scale - 0.6) < 1e-6 && b.w < a.w, '빛 번짐을 끄고 그림자를 발밑 그늘로 바꾸고 해상도를 줄였다', `${a.w} -> ${b.w} px`);
-  ok(b.same && b.links === a.links, '경기장도 셰이더도 새로 만들지 않았다', `셰이더 ${b.links - a.links}`);
+  ok(b.step === 'chip' && b.tier === 'mid' && Math.abs(b.scale - 0.85) < 1e-6 && !b.bloomOff, '한 걸음: 그리는 부분만 0.85 배', `${b.drawn} / ${b.full} px`);
+  ok(b.same && b.links === a.links && b.textures === a.textures && b.w === a.w && b.full === a.full && Math.abs(b.drawn - a.full * 0.85) <= 1, '경기장 · 셰이더 · 표적 · 화면의 크기를 새로 만들지 않았다', `셰이더 ${b.links - a.links}, 질감 ${b.textures - a.textures}`);
   if (process.env.SP_SHOT) await p.screenshot({ path: process.env.SP_SHOT });
-  // 올라가는 길은 다섯 창(10초)씩 걸리므로 계단 값만 0 으로 바꿔 같은 문을 지나게 한다
-  await p.evaluate(() => { const s = window.__hk.ctx.stage; Object.defineProperty(s.auto, 'ease', { value: 0, configurable: true }); s._applyEase(); });
-  await wait(600);
+  await go(''); await wait(500);
   const d = await state(p);
-  ok(d.ease === 0 && !d.flat && !d.bloomOff && d.w === a.w && d.same && d.links === a.links, '다시 올려도 새로 만드는 것이 없다', `셰이더 ${d.links - a.links}`);
+  ok(!d.step && d.scale === 1 && d.drawn === a.full && d.same && d.links === a.links, '되돌려도 새로 만드는 것이 없다', `셰이더 ${d.links - a.links}`);
   ok(!errs.length, '오류 0', errs.join(' | '));
   await c.close();
 }
 
 async function saved() {
-  for (const [name, s, want2] of [
-    ['계단 3 에 머문 기기', { v: 1, tier: 'mid', ease: 3, fell: '', good: 0, gpu: gpuHash(GPU) }, { tier: 'mid', ease: 3 }],
-    ['옛 저장 (단계만)', { v: 1, tier: 'low', gpu: gpuHash(GPU) }, { tier: 'low', ease: 0 }],
-    ['다른 기기의 저장', { v: 1, tier: 'low', ease: 2, gpu: 1 }, { tier: 'mid', ease: 0 }],
+  const now = { v: 1, rule: AUTO_RULE, at: Date.now(), gpu: gpuHash(GPU) };
+  for (const [name, s, want2, q = 'auto'] of [
+    ['옛 판이 낮음으로 내려 둔 기기', { v: 1, tier: 'low', ease: 3, fell: 'mid', falls: 2, good: 0, gpu: gpuHash(GPU) }, 'mid 1'],
+    ['옛 판이 해상도를 0.6 까지 줄여 둔 기기', { v: 1, tier: 'mid', ease: 5, gpu: gpuHash(GPU) }, 'mid 1'],
+    ['지난 경기 뒤에 한 걸음 줄인 기기', { ...now, tier: 'mid', step: 'chip', falls: 1 }, 'mid 0.85'],
+    ['다른 기기의 저장', { ...now, tier: 'mid', step: 'chip', gpu: 1 }, 'mid 1'],
+    ['손으로 고른 중간', { ...now, tier: 'mid', step: 'chip' }, 'mid 1', 'mid'],
+    ['손으로 고른 낮음', { ...now, tier: 'mid' }, 'low 1', 'low'],
   ]) {
-    const { c, p, errs } = await open('quality=auto', { save: s });
+    const { c, p, errs } = await open('quality=' + q, { save: s });
     const a = await state(p);
-    ok(a.tier === want2.tier && a.ease === want2.ease, name, `${a.tier} ${a.ease}`);
+    ok(`${a.tier} ${a.scale}` === want2, name, `${a.tier} ${a.scale}`);
     ok(!errs.length, name + ': 오류 0', errs.join(' | '));
     await c.close();
   }
@@ -183,7 +183,7 @@ async function warm() {
   }
 }
 
-const T = { ladder, warm, curtain, ease, saved };
+const T = { auto, warm, curtain, step, saved };
 for (const n of ALL) if (want.includes(n)) { console.log('── ' + n); try { await T[n](); } catch (e) { ok(false, n + ' 이 멈췄다', String(e && e.stack || e).split('\n').slice(0, 3).join(' ')); } }
 if (br) await br.close();
 if (srv && srv.close) await srv.close();

@@ -1,4 +1,5 @@
 // src/career/news.js — 기사 (CAREER_SPEC 6.8). 담당 career.
+//# allFunctionsCalledOnLoad
 // 기사는 값으로 저장한다: { fmt, kind, tpl, body, paper, side, s, slots }. 글자는 renderArticle 이 news_text.js 의 틀로 그때그때 만든다.
 // slots 에는 구단 id 를 넣는다 — 편집으로 구단 이름이 바뀌면 옛 기사에도 새 이름이 보인다(의도한 것).
 

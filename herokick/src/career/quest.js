@@ -1,4 +1,5 @@
 // src/career/quest.js — 라운드의 미션을 여닫는 일과 스페셜 미션 (CAREER_SPEC 6.5). 담당 career.
+//# allFunctionsCalledOnLoad
 //
 //   state.quest = { past, off, next, on, seen, coupons, tally }      시즌과 이적을 넘어 이어진다. 시험판 6 까지의 저장에는 없다: state.js 의 repair 가 채운다
 //     past     지난 라운드들의 미션 셋 [[쉬움, 보통, 도전] …] 뒤가 가장 가까운 것, 넷까지        off  바꿔서 버린 [id, 라운드]

@@ -1,4 +1,5 @@
 // src/sim/ai/index.js — sim-ai 의 창구 (ARCHITECTURE 8.5절, GDD 11장 · 9.7 · 9.9절).
+//# allFunctionsCalledOnLoad
 //
 //   initAI(match)                  createMatch 의 끝에 한 번. teams[t].ai · players[i].ai 를 채운다
 //   thinkAI(match)                 세계 틱마다 한 번 (7장 5단계, play 에서만). ctrl === −1 인 모든 선수의 cmd 를 매 틱 완전히 채운다
@@ -13,6 +14,7 @@ import { neutral, driveButtons, predictCheap, diffOf, dummyOf, hash01, ROLE } fr
 import { analyzeTeam, computeEtas, initTeamMemory, prepTeams, ROLE_OF, NOPP } from './team.js';
 import { thinkField } from './field.js';
 import { thinkGK, gkSpecialDecision } from './gk.js';
+import { hyp2 } from '../../core/math.js';
 
 /** players[i].ai 의 모양 (모두 수 · 문자열 — 직렬화에 그대로). */
 function playerMemory() {
@@ -23,13 +25,13 @@ function playerMemory() {
     thr: -1, thrAt: 0, thrDo: 0,     // 반사: 지금 보고 있는 공격자 · 처음 본 틱 · 굴린 결과
     lastChain: 0, tech: 0, aerDo: 0, otDo: 0, otWait: 0, mk: -1,
     holdT: 0, cornT: 0, armK: -1, barge: false, ptx: 0, ptz: 0, pRole: -1,   // 공을 가진 틱 · 구석 틱 · 준비한 크로스(pass.tick) · 어깨치기 누름 (GAMEPLAY_SPEC §5.3 · 5.6)
-    seen: -1, sz: 0, sy: 0, st: 0, rel: -1,   // 골키퍼
+    seen: -1, sz: 0, sy: 0, st: 0, rel: -1, shT: -999, jit: 0,   // 골키퍼
   };
 }
 
 export function initAI(match) {
-  for (const T of match.teams) initTeamMemory(T);
-  for (const p of match.players) p.ai = playerMemory();
+  for (let i_ = 0, l_ = match.teams; i_ < l_.length; i_++) { const T = l_[i_]; initTeamMemory(T); }
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_]; p.ai = playerMemory(); }
 }
 
 export function thinkAI(match) {
@@ -45,7 +47,7 @@ export function thinkAI(match) {
   updateCalls(match);
   // 킥오프 직후 첫 틱: 골 · 하프타임 전에 예약해 둔 누름(슛 충전 등)과 계획을 버린다 — 센터 서클에서 묵은 슛이 나가지 않게
   const fresh = match.phaseTick === 0;
-  for (const p of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     if (p.ctrl !== -1) continue;
     if (fresh) { p.ai.hold = 0; p.ai.btn = ''; p.ai.plan = 0; p.ai.otDo = 0; }
     neutral(p.cmd);
@@ -69,17 +71,17 @@ function updateCalls(match) {
   const human = c && c.ctrl >= 0 ? c : null;
   let ax = 0; let az = 0;
   if (human) {
-    const m = Math.hypot(human.cmd.mx, human.cmd.mz);
+    const m = hyp2(human.cmd.mx, human.cmd.mz);
     if (m > 0.2) { ax = human.cmd.mx / m; az = human.cmd.mz / m; } else { ax = Math.sin(human.yaw); az = Math.cos(human.yaw); }
   }
   const cosCone = Math.cos(CALL.cone);
-  for (const p of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     let call = 0;
     if (human && p.team === human.team && p !== human && !p.isGK && p.state !== 'out') {
       if (ROLE_OF[p.id] === ROLE.RUN) call = 2;
       else if (NOPP[p.id] > CALL.freeRadius) {
         const dx = p.x - human.x; const dz = p.z - human.z;
-        const d = Math.hypot(dx, dz);
+        const d = hyp2(dx, dz);
         if (d >= CALL.minDist && d <= CALL.maxDist && (dx * ax + dz * az) / d >= cosCone) call = 1;
       }
     }

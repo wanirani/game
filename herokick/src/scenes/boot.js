@@ -1,4 +1,5 @@
 // src/scenes/boot.js — 타이틀까지 쓰는 렌더 · UI · 소리 모듈 넷을 "그때 받아" 만든다 (ARCHITECTURE 12.8 · 18.3절).
+//# allFunctionsCalledOnLoad
 // 경기와 실험실에서만 쓰는 이펙트 · 카메라 · HUD 는 late.js 가 타이틀 뒤에 만든다 (17.4절의 타이틀 예산): ctx.loadLate().
 // 받지 못하면 ?dev=1 에서만 빈 구현(src/dev/nullmods.js)으로 대신하고 __hk.stubs 에 남긴다. 아니면 던져서 오류 화면.
 

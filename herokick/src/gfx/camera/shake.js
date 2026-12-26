@@ -1,4 +1,5 @@
 // src/gfx/camera/shake.js — 카메라 흔들림 (GDD 12.3 · FEEL_SPEC F-07 · BALANCE.camera.shake · BALANCE.feel). 담당 gfx-camera.
+//# allFunctionsCalledOnLoad
 // 진폭은 화면 px(720p 기준, 화면 높이에 비례)로 받는다. 카메라가 프레임마다 "지금 보는 점에서 1px 이 몇 m 인가"(mPerPx)를
 // 넘겨 주면 그만큼 자리를 흔든다 — 대각 · 중계 · 가까이 · 연출 샷 어디서나 같은 px 로 보인다(전에는 m 라서 가까운 연출 샷에서
 // 70–110 px 로 튀고 먼 타격은 0 이었다). 28 Hz 값 잡음, 진폭은 시간에 따라 곧게 줄고, 겹치면 더하지 않고 큰 쪽(max).

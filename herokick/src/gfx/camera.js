@@ -1,4 +1,5 @@
 // src/gfx/camera.js — 카메라 감독 (ARCHITECTURE 12.5 · 20.10절, GDD 12). 담당 gfx-camera.
+//# allFunctionsCalledOnLoad
 // 기본은 추적 시점(camera/follow.js): 설정 cameraView 의 diagonal(대각, 기본) · broadcast(중계) · close(가까이) — BALANCE.camera.views.
 // 경기 중에 시점을 바꾸면(bus 'settings' 의 cameraView) viewBlendSec 에 걸쳐 섞는다. ?camview= 는 개발 · 시험용 덮개.
 // 사건으로 연출 샷(camera/shots.js)으로 갈아타고, 끝나면 returnTicks 에 걸쳐 지금 고른 추적 시점으로 돌아온다.
@@ -82,8 +83,8 @@ export class CameraDirector {
     this._shakeOut = { x: 0, y: 0, roll: 0, amp: 0, px: 0 };
     this._pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: CAM.fovDeg, roll: 0 };
     this._want = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: CAM.fovDeg, roll: 0 };
-    this._from = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: CAM.fovDeg, roll: 0 };
-    this._blend = { t: 1, dur: 0 };
+    this._from = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: CAM.fovDeg, roll: 0, shot: '' };
+    this._blend = { t: 1, dur: 0, lead: LOOK_LEAD };
     this._cur = null;                         // { name, fn, s, t, dur, hold, roll, check, by }
     this._stickYaw = 0;                       // 카메라 기준 스틱의 요 — 마지막 따라가기 요 (FOOTBALL2 8.1, stickYaw)
     this._queue = [];

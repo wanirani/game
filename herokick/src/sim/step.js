@@ -1,4 +1,5 @@
 // src/sim/step.js — 한 틱 (ARCHITECTURE 7장의 순서를 정확히).
+//# allFunctionsCalledOnLoad
 //
 //   stepMatch(match, inputs, opts, mods)   core.js 의 step 이 부른다. 같은 match 를 고쳐서 돌려준다.
 //
@@ -19,12 +20,12 @@ import { applyDebug, checkInvariants } from './debug.js';
 
 /** 0단계의 직전 값: 렌더 보간용 px · py · pz (· pyaw), tp = false. */
 function snapshot(match) {
-  for (const p of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     p.px = p.x; p.py = p.y; p.pz = p.z; p.pyaw = p.yaw; p.tp = false;
   }
   const b = match.ball;
   b.px = b.x; b.py = b.y; b.pz = b.z; b.tp = false;
-  for (const e of match.ents) { e.px = e.x; e.py = e.y; e.pz = e.z; }
+  for (let i_ = 0, l_ = match.ents; i_ < l_.length; i_++) { const e = l_[i_]; e.px = e.x; e.py = e.y; e.pz = e.z; }
 }
 
 /** 12단계의 cfg.debug 불변식. 위반이면 던진다 (step 이 던지는 유일한 경우 — 8.2절). */

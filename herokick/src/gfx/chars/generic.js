@@ -1,4 +1,5 @@
 // src/gfx/chars/generic.js — 일반 선수의 몸 (docs/CAREER_SPEC.md 8.1 · 8.4, docs/career/HOOKUP.md G). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 //   loadGeneric(assets) → Promise<boolean>            assets/chars/generic.glb 와 generic_uv.json 을 한 번만 받는다. 없으면 false
 //   buildGeneric(look, kit, role, opts) → { scene, skinned, bones }    buildPlaceholder 와 같은 모양. 아직 못 받았거나 파일이 없으면 대역 인형
 //   genericModel(def, opts) → buildModel 의 결과와 같은 모양 | null      actor.js 의 buildModel 이 부르는 자리

@@ -21,6 +21,8 @@
 // --quality tablet = 태블릿이 스스로 고르는 단계: 그림 칩의 이름과 코어 수를 태블릿의 것으로 알려 주고 'auto' 로 둔다 (자동 내리기도 산다).
 //
 // --gate 의 한도: LIMIT (아래). 넘으면 끝 코드 1.
+// --cpu 3 --gate 는 둘째 한도 LIMIT_SLOW 로 잰다: 세 배 느린 기계에서, 벽시계가 아니라 주 스레드가 실제로 돈 시간(기록의 tdur)으로. 그림 하나에 든 일이 그 순간의 박자
+//   (loop.pace.period, 박자가 없는 판은 화면의 간격)를 넘으면 그 그림은 늦는다. 다른 일이 도는 기계에서도 값이 흔들리지 않는다.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +30,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const LIMIT_CPU = 3;             // 이만큼 느리게 하면 둘째 한도로 잰다
 const args = process.argv.slice(2);
 const flag = (k) => { const i = args.indexOf(k); if (i < 0) return false; args.splice(i, 1); return true; };
 const opt = (k, d) => { const i = args.indexOf(k); return i < 0 ? d : args.splice(i, 2)[1]; };
@@ -43,6 +46,7 @@ const PITCH = opt('--pitch', 'grass');
 const MATCHES = Number(opt('--matches', 6));
 const NET = Number(opt('--net', 0));
 const JSON_OUT = opt('--json', '');
+const SLOW = CPU >= LIMIT_CPU;
 const DRAW = flag('--draw'), TRACE = flag('--trace'), GATE = flag('--gate'), ALL = flag('--all'), VERBOSE = flag('--verbose');
 const WALKS = ['menu', 'quick', 'specials', 'career', 'drop', 'six', 'profile', 'load'];
 const want = args.length ? args : ['menu', 'quick', 'specials', 'career'];
@@ -55,12 +59,18 @@ for (const a of want) if (!WALKS.includes(a)) { console.error('모르는 길: ' 
  */
 export const LIMIT = Object.freeze({ programs: 0, textures: 0, boardMs: 8, longTasks: 0, longMs: 50, texturePx: 256 * 256 });
 const BOARD = '512x288';
+/**
+ * --cpu 3 의 한도 (LIMIT 의 수에 더한다). late = 일이 박자를 넘긴 그림의 % (마디마다) · longTasks = longMs 를 넘긴 일의 수 · steps = 경기 중에 화질이 바뀐 수.
+ * late 10: 루프는 늦은 그림이 12 % 를 넘으면 그 박자를 버티지 못한다고 본다 (core/loop.js MISS_SOME). longMs 60: 30 의 박자의 1.8배 = 끊김 기록이 '늦은 그림' 이라 부르는 길이.
+ * 넘긴 일의 길이는 처음 두 그림(마디를 바꾸며 재는 도구의 몫)을 빼고 센다
+ */
+export const LIMIT_SLOW = Object.freeze({ cpu: LIMIT_CPU, late: 10, longMs: 60, longTasks: 0, steps: 0 });
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── 페이지 안의 탐침 ─────────────────────────────────────────────────────────
 
-function probe({ draw, gpu, cores, texturePx, board }) {
+function probe({ draw, gpu, cores, texturePx, board, thread }) {
   const now = () => performance.now();
   const H = window.__hx = { sec: 'load', marks: [], ev: [], frames: [], tasks: [], loaf: [], sum: {}, bytes: 0 };
   H.section = (name, kind = 'wait') => { H.sec = name; H.marks.push({ name, kind, t: now() }); performance.mark('hx:' + name); };
@@ -153,9 +163,13 @@ function probe({ draw, gpu, cores, texturePx, board }) {
   for (const n of ['clientWidth', 'clientHeight', 'scrollWidth', 'scrollHeight']) { const d = Object.getOwnPropertyDescriptor(Element.prototype, n); Object.defineProperty(Element.prototype, n, { configurable: true, get() { const t = now(); const v = d.get.call(this); const ms = now() - t; add(n, ms); if (ms > 2) note('layout', ms, n, where()); return v; } }); }
 
   // ── 그림 사이의 시간 ──
-  let last = 0;
+  let last = 0, shown = -1;
   const tick = () => {
     const t = now();
+    if (thread) {      // 앞 rAF 뒤에 그림이 하나 나왔으면 기록에 금을 긋는다: 금과 금 사이의 일이 그 그림의 것이다
+      const l = window.__hk && window.__hk.ctx && window.__hk.ctx.loop;
+      if (l && l.running && !l.paused && l.frameNo !== shown) { shown = l.frameNo; console.timeStamp('hxp:' + (l.pace && l.pace.period ? l.pace.period : 1000 / 60).toFixed(2) + ':' + H.sec); }
+    }
     if (last) {
       const x = window.__hk && window.__hk.ctx, m = x && x.match, q = x && x.quality ? x.quality.name + (x.quality.renderScale && x.quality.renderScale !== 1 ? '@' + x.quality.renderScale : '') : '';
       if (q !== H.tier) { if (H.tier) note('tier', 0, H.tier + ' > ' + q, []); H.tier = q; }
@@ -182,7 +196,7 @@ const KIND = {
   'v8.compile': '코드 짜기', 'v8.compileModule': '코드 짜기', 'V8.CompileCode': '코드 짜기', 'v8.produceCache': '코드 짜기', EvaluateScript: '코드 짜기', 'v8.evaluateModule': '모듈 시작', 'Decode Image': '그림 풀기', 'Decode LazyPixelRef': '그림 풀기', ImageDecodeTask: '그림 풀기',
 };
 
-async function traceStart(cdp) { await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: CATS, excludedCategories: ['*'] } }); }
+async function traceStart(cdp, cats = CATS) { await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: cats, excludedCategories: ['*'] } }); }
 async function traceStop(cdp) {
   const ev = [];
   const on = (m) => { for (const e of m.value) ev.push(e); };
@@ -254,6 +268,29 @@ export function readTrace(ev, limit = 50) {
   return out;
 }
 
+/** 가벼운 기록 (--cpu 3): 일의 이름과 스레드 시간만 */
+const CATS_WORK = ['devtools.timeline', 'disabled-by-default-devtools.timeline'];
+/** 기록 → { 마디: [ { work, period, task } ] }: 보인 그림마다 주 스레드가 돈 ms · 그때의 박자 · 가장 긴 일. Commit(칩이 없는 이 기계가 캔버스를 읽는 값)은 뺀다 */
+export function readWork(ev) {
+  const marks = ev.filter((e) => e.name === 'TimeStamp' && e.args.data && /^hxp:/.test(e.args.data.message)).sort((a, b) => a.ts - b.ts), out = {};
+  if (marks.length < 2) return out;
+  const { pid, tid } = marks[0];
+  const mine = ev.filter((e) => e.pid === pid && e.tid === tid && e.ph === 'X' && (e.name === 'RunTask' || e.name === 'Commit')).sort((a, b) => a.ts - b.ts);
+  let i = 0;
+  for (let k = 0; k + 1 < marks.length; k++) {
+    const [, period, ...sec] = marks[k + 1].args.data.message.split(':'), o = { work: 0, period: Number(period), task: 0 };
+    while (i < mine.length && mine[i].ts < marks[k].ts) i++;
+    let task = 0;
+    for (; i < mine.length && mine[i].ts < marks[k + 1].ts; i++) {
+      const ms = (mine[i].tdur || 0) / 1000;
+      if (mine[i].name === 'Commit') { o.work -= ms; task -= ms; } else { o.task = Math.max(o.task, task); task = ms; o.work += ms; }
+    }
+    o.task = Math.max(o.task, task);
+    (out[sec.join(':')] ||= []).push(o);
+  }
+  return out;
+}
+
 // ── 몰이꾼 ───────────────────────────────────────────────────────────────────
 
 const TABLET = { gpu: 'Tablet GPU 740', cores: 8 };
@@ -263,7 +300,7 @@ let srv = null, browser = null;
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 class Walk {
-  constructor(name) { this.name = name; this.traces = []; this.bad = []; this.net = 0; }
+  constructor(name) { this.name = name; this.traces = []; this.bad = []; this.net = 0; this.work = {}; }
 
   async open(query = '') {
     const { startServer } = await import('./serve.mjs');
@@ -271,7 +308,7 @@ class Walk {
     browser ||= await chromium.launch({ args: GL });
     this.c = await browser.newContext({ viewport: { width: W, height: HT }, deviceScaleFactor: DPR, hasTouch: true, isMobile: true });
     const tablet = QUALITY === 'tablet' || QUALITY === 'auto';
-    await this.c.addInitScript(probe, { draw: DRAW, gpu: tablet ? TABLET.gpu : '', cores: tablet ? TABLET.cores : 0, texturePx: LIMIT.texturePx, board: BOARD });
+    await this.c.addInitScript(probe, { draw: DRAW, gpu: tablet ? TABLET.gpu : '', cores: tablet ? TABLET.cores : 0, texturePx: LIMIT.texturePx, board: BOARD, thread: SLOW });
     const p = this.p = await this.c.newPage();
     p.on('pageerror', (e) => this.bad.push(String(e).slice(0, 200)));
     p.on('console', (m) => { if (VERBOSE && m.type() !== 'debug') console.error('  [page]', m.text().slice(0, 200)); });
@@ -281,7 +318,7 @@ class Walk {
     if (NET) await this.cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 40, downloadThroughput: (NET * 1e6) / 8, uploadThroughput: (NET * 1e6) / 8 });
     if (CPU > 1) await this.cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
     this.bcdp = await browser.newBrowserCDPSession();
-    if (TRACE) await traceStart(this.bcdp);
+    if (TRACE) await traceStart(this.bcdp); else if (SLOW) await traceStart(this.bcdp, CATS_WORK);
     const q = new URLSearchParams('textzoom=1.3' + (query ? '&' + query : ''));
     if (!tablet) q.set('quality', QUALITY);
     this.t0 = Date.now();
@@ -291,10 +328,12 @@ class Walk {
   /** 마디를 연다. kind: load 처음 받기 · menu 메뉴 · wait 기다림(로딩) · play 경기 */
   async sec(name, kind) {
     if (TRACE && this.tracing) { this.traces.push(...readTrace(await traceStop(this.bcdp), LIMIT.longMs)); await traceStart(this.bcdp); }
+    if (SLOW && !TRACE && this.tracing) { this.eat(await traceStop(this.bcdp)); await traceStart(this.bcdp, CATS_WORK); }
     this.tracing = true;
     if (VERBOSE) console.error(`  ${((Date.now() - this.t0) / 1000).toFixed(1).padStart(6)}s ${name}`);
     await this.p.evaluate(([n, k]) => window.__hx.section(n, k), [name, kind]);
   }
+  eat(ev) { for (const [k, v] of Object.entries(readWork(ev))) (this.work[k] ||= []).push(...v); }
   cur() { return this.p.evaluate(() => { const u = window.__hk && window.__hk.ctx && window.__hk.ctx.ui; return u && u.cur ? u.cur.name : null; }); }
   async until(name, rest = 0, ms = 90000) {
     const list = Array.isArray(name) ? name : [name];
@@ -325,10 +364,10 @@ class Walk {
   _mem() { return this.p.evaluate(() => { if (window.gc) window.gc(); const s = window.__hk.ctx.stage.info(); return { heapMB: Math.round(performance.memory.usedJSHeapSize / 1e5) / 10, textures: s.textures, geometries: s.geometries, programs: s.programs, textureMB: s.textureMB, quality: window.__hk.ctx.quality.name }; }); }
 
   async close() {
-    if (TRACE) this.traces.push(...readTrace(await traceStop(this.bcdp), LIMIT.longMs));
+    if (TRACE) this.traces.push(...readTrace(await traceStop(this.bcdp), LIMIT.longMs)); else if (SLOW) this.eat(await traceStop(this.bcdp));
     const r = await this.p.evaluate(() => { const H = window.__hx; return { marks: H.marks, ev: H.ev, frames: H.frames, tasks: H.tasks, loaf: H.loaf, sum: H.sum, errors: window.__hk ? window.__hk.errors.map((e) => e.msg) : [] }; });
     await this.c.close();
-    return { ...r, walk: this.name, traces: this.traces, bad: [...this.bad, ...r.errors], net: this.net, mems: this.mems || [], times: this.times || {}, notes: this.notes || [] };
+    return { ...r, walk: this.name, work: this.work, traces: this.traces, bad: [...this.bad, ...r.errors], net: this.net, mems: this.mems || [], times: this.times || {}, notes: this.notes || [] };
   }
 }
 
@@ -470,14 +509,20 @@ RUN.specials = async (w) => {
 RUN.drop = async (w) => {
   await w.open(); await toMenu(w); await quickMatch(w);
   await w.sec('1:뛰기', 'play'); await hands(w, 4000); await inPlay(w);
-  // 느린 그림을 흉내 내어 계단을 끝까지: 다음 경기는 한 단계 아래에서 시작한다 (quality.js settle)
+  // 칩이 고른 30 도 버티지 못하는 기기를 흉내 낸다: 경기 중에는 아무것도 바뀌지 않고, 다음 경기가 한 걸음 줄인 그림으로 시작한다 (quality.js settle).
+  // pending 이 있는 자동 화질은 시험판 7 까지의 계단이다
   await w.sec('계단 내리기', 'wait');
-  for (let i = 0; i < 16; i++) { await w.p.evaluate(() => { const q = window.__hk.ctx.stage.auto; for (let k = 0; k < 200 && q && !q.pending; k++) q.sample(60); }); await wait(1300); }
+  await w.p.evaluate(async () => {
+    const q = window.__hk.ctx.stage.auto; if (!q) return;
+    if ('pending' in q) { for (let i = 0; i < 16; i++) { for (let k = 0; k < 200 && !q.pending; k++) q.sample(60); await new Promise((r) => setTimeout(r, 1300)); } return; }
+    const f = { period: 1000 / 30, screen: 1000 / 60, slowest: true, work: 12, lag: 1, chip: 1 };
+    for (let k = 0; k < 2400; k++) q.sample(60, f);
+  });
   await order(w, { type: 'phase', phase: 'fulltime' });
   await w.p.waitForFunction(() => !window.__hk.ctx.match, null, { timeout: 60000 });
   await w.sec('1:결과', 'menu'); await w.until('result', 1500); await w.tap('menu', 0); await w.until('menu', 1200);
   await quickMatch(w, { home: TEAMS[2] || 'jpn', away: TEAMS[3] || 'eng', pitch: process.env.HX_PITCH2 || 'beach', n: 2 });
-  w.notes = ['둘째 경기의 단계 ' + await w.p.evaluate(() => window.__hk.ctx.quality.name)];
+  w.notes = ['둘째 경기의 단계 ' + await w.p.evaluate(() => { const q = window.__hk.ctx.quality; return q.name + (q.step ? ' 걸음 ' + q.step : ''); })];
   await w.sec('2:뛰기', 'play'); await hands(w, 6000);
   await allSpecials(w, [2]);
   // 아직 한 번도 안 보인 물체 가운데, 보이는 순간 셰이더를 새로 짜야 하는 것
@@ -585,8 +630,24 @@ function tally(r) {
     const tk = r.tasks.filter((t) => t[0] >= s.t && t[0] < s.end);
     const d = fr.map((f) => f[1]);
     const c = (k) => ev.filter((e) => e.k === k).length;
-    return { name: s.name, kind: s.kind, sec: Math.round((d.reduce((a, b) => a + b, 0)) / 100) / 10, frames: d.length, max: Math.round(Math.max(0, ...d)), o33: d.filter((x) => x > 33.5).length, o50: d.filter((x) => x > 50).length, o100: d.filter((x) => x > 100).length, long: tk.length, longMax: Math.round(Math.max(0, ...tk.map((t) => t[1]))), programs: c('program'), textures: c('texture'), boards: c('board'), boardMs: Math.round(Math.max(0, ...ev.filter((e) => e.k === 'board').map((e) => e.ms)) * 10) / 10, decode: c('decode'), readback: c('readback'), t: s.t, end: s.end };
+    return { name: s.name, kind: s.kind, sec: Math.round((d.reduce((a, b) => a + b, 0)) / 100) / 10, frames: d.length, max: Math.round(Math.max(0, ...d)), o33: d.filter((x) => x > 33.5).length, o50: d.filter((x) => x > 50).length, o100: d.filter((x) => x > 100).length, long: tk.length, longMax: Math.round(Math.max(0, ...tk.map((t) => t[1]))), programs: c('program'), textures: c('texture'), boards: c('board'), boardMs: Math.round(Math.max(0, ...ev.filter((e) => e.k === 'board').map((e) => e.ms)) * 10) / 10, decode: c('decode'), readback: c('readback'), t: s.t, end: s.end, ...slowTally(s, r.work && r.work[s.name], r.ev) };
   });
+}
+
+/** 둘째 한도의 값: 마디 하나에서 보인 그림들 → 일의 가운데 · p95 · 박자를 넘긴 % · 긴 일 (마디를 바꾸며 기록을 켜고 끄는 처음 두 그림은 뺀다) */
+function slowTally(s, list = [], ev = []) {
+  const a = list.slice(2), w = a.map((x) => x.work).sort((x, y) => x - y), at = (q) => Math.round((w[Math.min(w.length - 1, Math.floor(q * w.length))] || 0) * 10) / 10;
+  return { wMed: at(0.5), w95: at(0.95), beat: a.length ? Math.round(1000 / a[a.length - 1].period) : 0, pics: a.length, late: a.length ? Math.round(1000 * a.filter((x) => x.work > x.period).length / a.length) / 10 : 0,
+    slowTasks: a.filter((x) => x.task > LIMIT_SLOW.longMs).length, slowMax: Math.round(Math.max(0, ...a.map((x) => x.task))), steps: ev.filter((e) => e.k === 'tier' && e.sec === s.name && e.t >= s.t && e.t <= s.end).length };
+}
+
+/** 한도를 넘긴 것의 이름: 짠 프로그램 · 올린 질감 · 긴 일과 그때 돌던 것 */
+function why(r, s, k) {
+  const at = (t) => `+${((t - s.t) / 1000).toFixed(2)}s`, inside = (t) => t >= s.t && t <= s.end, kind = { programs: 'program', textures: 'texture', boardMs: 'board', steps: 'tier' }[k];
+  if (kind) return r.ev.filter((e) => e.k === kind && e.sec === s.name && inside(e.t)).slice(0, 6).map((e) => `${at(e.t)} ${Math.round(e.ms || 0)} ms [${e.info ?? ''}] ${(e.at || []).slice(0, 4).join(' < ')}`.slice(0, 360));
+  if (k !== 'longTasks') return [];
+  return r.tasks.filter((t) => inside(t[0])).slice(0, 6).map(([t, ms]) => `${at(t)} ${Math.round(ms)} ms  ` + (r.ev.filter((e) => e.t >= t - 1 && e.t <= t + ms + 1 && e.ms > 1).sort((x, y) => y.ms - x.ms).slice(0, 3).map((e) => `${e.k} ${Math.round(e.ms)} ms [${e.info ?? ''}]`)
+    .concat(r.loaf.filter((x) => x.t < t + ms && x.t + x.d > t).flatMap((x) => x.x).sort((x, y) => y[4] - x[4]).slice(0, 3).map((x) => `script ${x[4]} ms ${x[0]} ${x[2]}`)).join(' | ') || '우리 코드가 아니다 (브라우저의 일)').slice(0, 360));
 }
 
 function table(rows, cols) {
@@ -600,6 +661,11 @@ function print(r) {
   const T = tally(r);
   console.log(`\n== ${r.walk} ==  ${W}x${HT} dpr ${DPR}, cpu x${CPU}, ${QUALITY}, ${DRAW ? '그리기 포함' : '그리기 뺌'}, 받은 ${(r.net / 1048576).toFixed(1)} MB`);
   console.log(table(T, [['name', '마디'], ['kind', '갈래'], ['sec', '초'], ['frames', '그림'], ['max', '가장 긴 ms'], ['o33', '>33'], ['o50', '>50'], ['o100', '>100'], ['long', '긴 일'], ['longMax', '긴 일 ms'], ['programs', '프로그램'], ['textures', '질감>256'], ['boards', '전광판'], ['readback', '되읽기'], ['decode', '소리 풀기']]));
+  if (SLOW && r.work && !TRACE) {
+    const P = T.filter((s) => s.kind === 'play');
+    console.log('\n  주 스레드가 돈 시간 (보인 그림마다)');
+    console.log(table(P, [['name', '마디'], ['pics', '그림'], ['beat', '박자'], ['wMed', '가운데 ms'], ['w95', 'p95'], ['late', '넘긴 %'], ['slowTasks', '>' + LIMIT_SLOW.longMs], ['slowMax', '가장 긴 일'], ['steps', '화질 바뀜']]));
+  }
   // 멈칫한 그림마다: 그동안 적힌 일
   const lim = (k) => (k === 'menu' ? 100 : 50);
   const hits = [];
@@ -644,12 +710,16 @@ async function main() {
     if (err) { r.bad.push(err); red += 1; }
     r.table = print(r);
     all.push(r);
-    if (GATE) for (const s of r.table.filter((x) => x.kind === 'play')) for (const [k, v] of [['programs', s.programs], ['textures', s.textures], ['boardMs', s.boardMs], ['longTasks', s.long]]) if (v > LIMIT[k]) { red += 1; console.log(`FAIL  ${name} ${s.name}: ${k} ${v} > ${LIMIT[k]}`); }
+    // 느리게 한 기계에서 벽시계의 긴 일과 전광판의 ms 는 뜻이 없다: 스레드 시간으로 잰 둘째 한도가 대신한다. 수(프로그램 · 큰 질감)의 한도는 어디서나 같다
+    const rules = SLOW
+      ? (s) => [['programs', s.programs, LIMIT.programs], ['textures', s.textures, LIMIT.textures], ['late', s.late, LIMIT_SLOW.late], ['slowTasks', s.slowTasks, LIMIT_SLOW.longTasks], ['steps', s.steps, LIMIT_SLOW.steps]]
+      : (s) => [['programs', s.programs, LIMIT.programs], ['textures', s.textures, LIMIT.textures], ['boardMs', s.boardMs, LIMIT.boardMs], ['longTasks', s.long, LIMIT.longTasks]];
+    if (GATE) for (const s of r.table.filter((x) => x.kind === 'play')) for (const [k, v, top] of rules(s)) if (v > top) { red += 1; console.log(`FAIL  ${name} ${s.name}: ${k} ${v} > ${top}`); for (const l of why(r, s, k)) console.log('        ' + l); }
   }
   if (JSON_OUT) fs.writeFileSync(JSON_OUT, JSON.stringify(all));
   if (browser) await browser.close();
   if (srv) await srv.close();
-  if (GATE) console.log(red ? `FAIL  ${red}` : 'PASS  경기 중의 프로그램 · 큰 질감 · 긴 일 0');
+  if (GATE) console.log(red ? `FAIL  ${red}` : SLOW ? 'PASS  세 배 느린 기계의 한도 (박자를 넘긴 그림 · 긴 일 · 경기 중 화질 바뀜)' : 'PASS  경기 중의 프로그램 · 큰 질감 · 긴 일 0');
   process.exit(red ? 1 : 0);
 }
 

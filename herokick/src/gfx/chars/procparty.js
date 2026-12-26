@@ -1,4 +1,5 @@
 // src/gfx/chars/procparty.js — 골 세리머니(st_)와 동료의 환호(mt_)의 절차 자세 (STYLE_SPEC 7장 · 부록 A). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // 경기 그림과 상점의 미리 보기에서만 쓴다: chars.js 가 motion.js 와 함께 늦게 읽고, 읽으면 procanim.js 의 표에 스스로 들어간다.
 
 import * as THREE from '../three.js';

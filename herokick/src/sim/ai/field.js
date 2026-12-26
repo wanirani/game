@@ -1,4 +1,5 @@
 // src/sim/ai/field.js — 필드 선수의 판단 (GDD 11.2 – 11.5, 6 · 7장의 조작을 AI 가 누른다).
+//# allFunctionsCalledOnLoad
 //
 // team.js 가 정한 역할 · 자리를 받아 이번 틱의 명령(p.cmd)을 만든다:
 //   공 가진 선수   결정 주기마다 슛 · 필살 슛 · 궁극기 · 패스(동료마다) · 드리블 · 필살 돌파 · 걷어내기의 값에 잡음을 더해
@@ -14,7 +15,7 @@
 
 import { BALANCE, getSpecial } from '../../data/index.js';
 import { fromLine, lineX, midX, wideZ } from '../../data/fieldmap.js';
-import { clamp, wrapAngle } from '../../core/math.js';
+import { clamp, wrapAngle, hyp2 } from '../../core/math.js';
 import { groundPassSpeed } from '../actions.js';
 import { pitchOf } from '../hazards.js';
 import {
@@ -122,7 +123,7 @@ const yawOf = (x, z) => Math.atan2(x, z);
 
 function nearestOpp(match, team, x, z) {
   let best = 1e9;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === team || o.state === 'out') continue;
     const dx = o.x - x; const dz = o.z - z;
     const d = dx * dx + dz * dz;
@@ -134,7 +135,7 @@ function nearestOpp(match, team, x, z) {
 /** (ux, uz) 쪽 앞 반평면에서 가장 가까운 상대까지. */
 function spaceAhead(match, p, ux, uz) {
   let best = 1e9;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === p.team || o.state === 'out') continue;
     const dx = o.x - p.x; const dz = o.z - p.z;
     if (dx * ux + dz * uz < 0) continue;
@@ -146,7 +147,7 @@ function spaceAhead(match, p, ux, uz) {
 
 function opponentsWithin(match, p, r, ux, uz) {
   let n = 0;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === p.team || o.state === 'out') continue;
     const dx = o.x - p.x; const dz = o.z - p.z;
     if (ux !== 0 || uz !== 0) { if (dx * ux + dz * uz < 0) continue; }
@@ -189,7 +190,7 @@ function followShot(match, p) {
 
 /** 예고 중인 운석 · 분출구 자리에서 비켜선다. 비켜섰으면 true. */
 function avoidHazards(match, p) {
-  for (const h of match.hazards) {
+  for (let i_ = 0, l_ = match.hazards; i_ < l_.length; i_++) { const h = l_[i_];
     if (h.stage !== 'warn' || (h.type !== 'meteor' && h.type !== 'vent')) continue;
     const dx = p.x - h.x; const dz = p.z - h.z;
     const d = Math.sqrt(dx * dx + dz * dz);
@@ -248,7 +249,7 @@ function dodgeAway(match, p, o) {
 function reflexes(match, p, D, n, dummy) {
   const ai = p.ai;
   let threat = null; let eta = 1e9;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === p.team) continue;
     const t = threatEta(o, p);
     if (t >= 0 && t < eta) { eta = t; threat = o; }
@@ -269,7 +270,7 @@ function reflexes(match, p, D, n, dummy) {
   if (p.counter > 0 && !p.hasBall && dummy !== 'attack' && !pressing(p) && dist(p.x, p.z, match.ball.x, match.ball.z) <= FIGHT_BALL && strikeOk(p)
     && !(match.ball.mode === 'free' && dist(p.x, p.z, match.ball.x, match.ball.z) < FREE_BALL_NO_STRIKE)) {
     let best = null; let bd = 1.8;
-    for (const o of match.players) {
+    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
       if (o.team === p.team || o.state === 'out' || o.state === 'down' || o.state === 'getup') continue;
       const d = dist(p.x, p.z, o.x, o.z);
       if (d < bd) { bd = d; best = o; }
@@ -332,7 +333,7 @@ function dribbleDir(match, p, out) {
   let ul = Math.sqrt(ux * ux + uz * uz) || 1e-6;
   ux /= ul; uz /= ul;
   let ax = 0; let az = 0;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === p.team || o.state === 'out' || o.state === 'down') continue;
     const rx = o.x - p.x; const rz = o.z - p.z;
     const d = Math.sqrt(rx * rx + rz * rz);
@@ -412,7 +413,7 @@ function keeperMargin(match, p, x, z, aimZ, hold) {
   if (Math.abs(run) < 0.3) return -1;
   const f = clamp((gk.x - x) / run, 0, 1);
   const zc = z + (aimZ - z) * f;
-  const pathLen = Math.hypot(run, aimZ - z) * f;
+  const pathLen = hyp2(run, aimZ - z) * f;
   const ticks = (pathLen / shotSpeedFor(p, hold)) * 60;
   const late = ticks - gkReaction(match, gk) - busy;
   let reach = GKB.armReach + BALL_R;
@@ -488,7 +489,7 @@ function passIntercepted(match, p, q, d) {
   const ux = (q.x - p.x) / d; const uz = (q.z - p.z) / d;
   const reach = TR.radius + 0.25;
   let worst = 0;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === p.team || o.state === 'out' || o.state === 'down' || o.state === 'getup' || o.state === 'launched') continue;
     // 누르고 차기까지(약 5틱) 상대가 움직인 자리로 본다
     const rx = o.x + o.vx * PASS_LOOKAHEAD - p.x; const rz = o.z + o.vz * PASS_LOOKAHEAD - p.z;
@@ -535,7 +536,7 @@ function becomesLob(match, p, q, d) {
   if (d < PS.lob.minDist) return false;
   if (d >= PS.auto.lobDistance) return true;
   const ux = (q.x - p.x) / d; const uz = (q.z - p.z) / d;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === p.team || o.state === 'out') continue;
     const rx = o.x - p.x; const rz = o.z - p.z;
     const along = rx * ux + rz * uz;
@@ -553,7 +554,7 @@ function linesBroken(match, p, q) {
   const dir = dirOf(p.team);
   const x0 = p.x * dir + 0.5; const x1 = q.x * dir - 0.5;
   if (x1 <= x0) return false;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === p.team || o.isGK || o.state === 'out') continue;
     const xr = o.x * dir;
     if (xr > x0 && xr < x1) return true;
@@ -629,7 +630,7 @@ function humanNear(match, p) {
 /** 가장 빨리 p 에 닿는 상대(골키퍼 제외, 서 있는 선수)의 시간 (초, 몸 1 m 앞까지). */
 function pressEta(match, p) {
   let best = 9;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === p.team || o.isGK || o.state === 'out' || o.state === 'down' || o.state === 'getup' || o.state === 'launched') continue;
     const t = Math.max(0, dist(p.x, p.z, o.x, o.z) - 1.0) / topSpeedOf(match, o);
     if (t < best) best = t;
@@ -640,7 +641,7 @@ function pressEta(match, p) {
 /** 공 가진 p 의 앞 ±45° · 1.5 m 안에 상대가 서 있는가 (크로스가 몸에 맞는다). */
 function frontBlocked(match, p) {
   const fx = Math.sin(p.yaw); const fz = Math.cos(p.yaw);
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === p.team || o.state === 'out') continue;
     const dx = o.x - p.x; const dz = o.z - p.z;
     const d = Math.sqrt(dx * dx + dz * dz);
@@ -655,7 +656,7 @@ function crossLaneBlocked(match, p, tx, tz) {
   const l = Math.sqrt(dx0 * dx0 + dz0 * dz0) || 1e-6;
   const ux = dx0 / l; const uz = dz0 / l;
   const cosA = Math.cos(XU.blockArc);
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === p.team || o.state === 'out' || o.state === 'down' || o.state === 'getup' || o.state === 'launched') continue;
     // 크로스는 길게 눌러 찬다: 누르는 동안(XU.blockLook 초) 다가온 자리로도 본다
     for (let k = 0; k < 2; k++) {
@@ -797,7 +798,7 @@ function decideCarrier(match, p, C, D, dummy) {
   // 패스 (동료마다)
   let bestPass = -9; let passQ = null; let passBlk = 2; let passProg = 0;
   if (attackAllowed) {
-    for (const q of match.players) {
+    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
       if (q.team !== p.team || q.id === p.id || q.isGK || q.state === 'out') continue;
       if (q.state !== 'idle' && q.state !== 'move') continue;
       const v = teammatePassValue(match, p, q, pressured, close) + (rnd(match) * 2 - 1) * noise;
@@ -881,7 +882,7 @@ function beatDefender(match, p, D, n) {
   if (p.cdSpin > 0 || p.stamina < SPIN_STAMINA || pressing(p) || n < ai.spT) return false;
   const fx = Math.sin(p.yaw); const fz = Math.cos(p.yaw);
   let o = null; let bd = BEAT_RANGE;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team === p.team || q.isGK || (q.state !== 'idle' && q.state !== 'move')) continue;
     const dx = q.x - p.x; const dz = q.z - p.z;
     const d = Math.sqrt(dx * dx + dz * dz);
@@ -902,7 +903,7 @@ function beatDefender(match, p, D, n) {
   const sx = px + ux * 0.5; const sz = pz + uz * 0.5;
   const sl = Math.sqrt(sx * sx + sz * sz) || 1e-6;
   const lx = p.x + (sx / sl) * CB.spin.distance; const lz = p.z + (sz / sl) * CB.spin.distance;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team === p.team || q === o || q.state === 'out') continue;
     if (dist(q.x, q.z, lx, lz) < SPIN_LAND_CLEAR) return false;
   }
@@ -1122,7 +1123,7 @@ function tryOneTouch(match, p, C, D, loose) {
     const rx = b.x - p.x; const rz = b.z - p.z;
     const v2 = b.vx * b.vx + b.vz * b.vz;
     const t = v2 >= LOOSE_OT_MIN_SPEED2 ? -(rx * b.vx + rz * b.vz) / v2 : -1;
-    if (t <= 0 || Math.hypot(rx + b.vx * t, rz + b.vz * t) > TR.radius * LOOSE_OT_RADIUS) { if (ai.otDo === 3) ai.otDo = 0; return false; }
+    if (t <= 0 || hyp2(rx + b.vx * t, rz + b.vz * t) > TR.radius * LOOSE_OT_RADIUS) { if (ai.otDo === 3) ai.otDo = 0; return false; }
     tArrive = t * 60;
     if (tArrive > 9) { if (ai.otDo === 3) ai.otDo = 0; return false; }
   } else {
@@ -1139,7 +1140,7 @@ function tryOneTouch(match, p, C, D, loose) {
     if (!loose && dGoal <= 17 && C.dir * p.x > midX(6) && facingGoal(p) < 1.2 && shotValue(match, p, p.x, p.z) >= UT.shoot.threshold && roll(match, ONE_TOUCH_SHOT_CHANCE)) ai.otDo = 2;
     else if (near < ONE_TOUCH_NEAR && roll(match, ONE_TOUCH_PASS_CHANCE)) {
       let best = -9; let bq = -1;
-      for (const q of match.players) {
+      for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
         if (q.team !== p.team || q.id === p.id || q.isGK || q.state === 'out') continue;
         const v = teammatePassValue(match, p, q, true);
         if (v > best) { best = v; bq = q.id; }
@@ -1398,7 +1399,7 @@ function brawl(match, p, D, dummy) {
   if (b.mode === 'free' && db < FREE_BALL_NO_STRIKE) return false;
   if (!strikeOk(p)) return false;
   // 이어 치기: 방금 내가 맞혀 휘청이는 상대가 아직 닿으면 다시 연타를 건다 (균형이 무너지면 넘어진다)
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === p.team || o.state !== 'stagger' || !o.act || o.act.by !== p.id || o.isGK || o.hasBall) continue;
     if (dist(p.x, p.z, o.x, o.z) > DEF.strikeRange + FOLLOW_UP_EXTRA) continue;
     if (overCombo(p, D) || !roll(match, D.tackleChance * FOLLOW_UP_PER_TICK)) return false;
@@ -1409,7 +1410,7 @@ function brawl(match, p, D, dummy) {
   const b2 = match.ball;
   if (b2.mode === 'owned' && match.players[b2.owner].team !== p.team && dist(p.x, p.z, b2.x, b2.z) <= CB.chain.lockOnRange) return false;
   let best = null; let bd = DEF.strikeRange;
-  for (const o of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
     if (o.team === p.team || o.state === 'out' || o.hasBall || o.isGK) continue;
     if (o.state === 'down' || o.state === 'getup' || o.invuln > 0) continue;
     const d = dist(p.x, p.z, o.x, o.z);
@@ -1436,7 +1437,7 @@ export function gkFeet(match, p, C, D, n) {
   }
   let best = -9; let bq = null;
   const pressured = nearestOpp(match, p.team, p.x, p.z) <= UT.dribble.pressureRadius;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team !== p.team || q.id === p.id || q.state === 'out') continue;
     const v = teammatePassValue(match, p, q, pressured);
     if (v > best) { best = v; bq = q; }

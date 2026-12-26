@@ -1,4 +1,5 @@
 // src/ui/career_keys.js — 화면 글자판 (docs/CAREER_SPEC.md 14장의 ui-keys). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 패드와 손가락으로 이름을 적는다. 한글 두벌식(낱자를 모아 음절로)과 영문. 키보드가 있으면 쓰지 않는다: 이름 칸에 바로 적는다.
 // compose 는 순수 함수라 노드에서 그대로 시험한다 (tools/career/flow_proof.mjs keys).
 

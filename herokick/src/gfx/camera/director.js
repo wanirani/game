@@ -1,4 +1,5 @@
 // src/gfx/camera/director.js — 필살기 · 격돌의 연출 감독 (ARCHITECTURE 12.5 · 20.10절, BRIEF 5.1). 담당 gfx-camera.
+//# allFunctionsCalledOnLoad
 // CameraDirector(camera.js)가 special · clash 사건을 여기로 넘긴다. 여기서는 "어느 샷을 언제 얼마 동안" 만 정하고,
 // 샷의 자세는 shots.js 의 표(SHOTS · EXTRA_SHOTS), 섞기 · 멈춤 · 추적은 CameraDirector 의 _start · _queueShot · _hold · _return 이 한다.
 //

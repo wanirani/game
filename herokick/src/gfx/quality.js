@@ -1,4 +1,5 @@
 // src/gfx/quality.js — 품질 단계 표와 자동 조절 (ARCHITECTURE 17.1절). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // 표는 데이터, 판단은 작은 순수 함수. three 객체는 detectTier 가 GPU 이름을 읽을 때만 만진다.
 
 import { BALANCE } from '../data/index.js';
@@ -80,176 +81,130 @@ export function readEnv(renderer, save) {
   };
 }
 
-/** 17.1절 "첫 단계". env = { touch, dpr, cores, memoryGB, gpu, saved? } → 'low'|'mid'|'high' */
+export const AUTO_RULE = 2;              // herokick.autoTier 의 rule. 없는 것(옛 저장)은 경기 중에 화질을 내리던 때의 것이라 읽지 않는다: 그때 내려간 기기도 온전한 그림에서 다시 시작한다
+const STEP_KEEP_MS = 12 * 3600 * 1000;   // 줄인 한 걸음은 이보다 오래 기억하지 않는다 (뜨거워진 기기는 식는다)
+
+/** 지난 실행이 남긴 것 가운데 지금도 맞는 것 → { tier, step, falls, good, fell, beat } | null */
+export function savedAuto(saved, gpu, touch = false, at = Date.now()) {
+  if (!saved || saved.rule !== AUTO_RULE || saved.gpu !== gpuHash(gpu)) return null;
+  const old = !(at - saved.at < STEP_KEEP_MS && at >= saved.at), step = !old && STEPS[saved.step] ? saved.step : '';
+  return { tier: !touch && TIERS.includes(saved.tier) ? saved.tier : '', step, falls: saved.falls | 0, good: saved.good | 0, fell: TIERS.includes(saved.fell) ? saved.fell : '', beat: old ? null : saved.beat || null };
+}
+
+/** 17.1절 "첫 단계". env = { touch, dpr, cores, memoryGB, gpu, saved? } → 'low'|'mid'|'high'. 손으로 만지는 기기는 언제나 mid 의 그림에서 시작한다 (메모리가 2 GB 이하인 기기만 빼고: 질감이 들어가지 않는다) */
 export function detectTier(renderer, env = {}) {
   const gpu = env.gpu !== undefined ? env.gpu : gpuName(renderer);
   if (SOFTWARE_GPU.test(gpu || '')) return 'low';
-  const saved = env.saved;
-  if (saved && TIERS.includes(saved.tier) && saved.gpu === gpuHash(gpu)) return saved.tier;
+  const was = savedAuto(env.saved, gpu, !!env.touch);
+  if (was && was.tier) return was.tier;
   if (env.memoryGB !== null && env.memoryGB !== undefined && env.memoryGB <= 2) return 'low';
-  if (env.touch) return (env.cores || 8) < 6 ? 'low' : 'mid';
-  return 'high';
+  return env.touch ? 'mid' : 'high';
 }
 
-/** name = 'low'|'mid'|'high'|'ultra'|'auto' → ctx.quality (17.1절의 모양). env.ease = 자동 조절의 계단 (easeOf, 기본 0) */
+/** name = 'low'|'mid'|'high'|'ultra'|'auto' → ctx.quality (17.1절의 모양). env.step = 자동 화질의 마지막 한 걸음 ('' | 'chip' | 'cpu', STEPS). 손으로 고른 화질에는 걸음이 없다 */
 export function resolveQuality(name, renderer, env = {}) {
   const auto = name === 'auto' || !TIERS.includes(name);
   const tier = auto ? (env.tier && TIERS.includes(env.tier) ? env.tier : detectTier(renderer, env)) : name;
-  const t = QUALITY[tier];
-  const dpr = env.dpr || 1, steps = easeOf(tier), E = steps[Math.max(0, Math.min(steps.length - 1, env.ease | 0))];
+  const t = QUALITY[tier], step = auto && STEPS[env.step] ? env.step : '', S = step ? STEPS[step] : FULL;
+  const dpr = env.dpr || 1;
   return {
-    name: tier, auto, ease: steps.indexOf(E),
+    name: tier, auto, step,
     pixelRatio: Math.min(dpr, t.pixelRatioCap),
-    renderScale: E.scale, bloomOff: !E.bloom, flatShadows: t.shadows && !E.shadows,
+    renderScale: S.scale, bloomOff: !S.bloom,
     shadows: t.shadows, shadowMapSize: t.shadowMapSize, shadowType: t.shadowType, shadowCasters: t.shadowCasters,
     outline: t.outline,
     post: { ...t.post },
-    particleScale: t.particleScale * E.particles, maxParticles: t.maxParticles, maxTrails: t.maxTrails, maxDecals: t.maxDecals,
+    particleScale: t.particleScale, maxParticles: t.maxParticles, maxTrails: t.maxTrails, maxDecals: t.maxDecals,
     crowdDensity: t.crowdDensity, propDensity: t.propDensity, propMaxTris: t.propMaxTris,
     textureMaxSize: t.textureMaxSize, anisotropy: t.anisotropy, netSegments: t.netSegments.slice(), weatherScale: t.weatherScale,
     frameTargetMs: tier === 'mid' && env.touch ? 33.3 : t.frameTargetMs,
   };
 }
 
-function p90(arr) {
-  const s = arr.slice().sort((a, b) => a - b);
-  return s.length ? s[Math.min(s.length - 1, Math.floor(0.9 * s.length))] : 0;
-}
+/**
+ * 자동 화질의 마지막 한 걸음 (17.1절). 경기 중에는 그림이 한 점도 달라지지 않는다: 늦으면 먼저 박자가 내려간다 (core/loop.js: 60 → 40 → 30).
+ * 가장 느린 박자에서도 고르지 못했던 경기가 끝난 뒤에만, 까닭에 맞는 것 하나를 다음 경기부터 줄인다. 아무것도 새로 만들지 않는 것만 있다.
+ *   chip 그림 칩이 버겁다: 해상도 0.85   ·   cpu 처리기(주 스레드)가 버겁다: 빛 번짐(그리기 12번). 해상도를 줄여도 가벼워지지 않으므로 건드리지 않는다
+ */
+const FULL = Object.freeze({ bloom: true, scale: 1 });
+export const STEPS = Object.freeze({ chip: Object.freeze({ bloom: true, scale: 0.85 }), cpu: Object.freeze({ bloom: false, scale: 1 }) });
 
-const WINDOW = 120;
-const REST_SEC = 5;
-const LOCK_SEC = 30;
-const APPLY_SEC = 10;
-// 내리기 (PLAY3 2.6): 지난 3초의 프레임 90% 자리가 24 ms 를 넘으면 5초 안에 한 계단, 다음 계단은 10초 안에.
-const DOWN = Object.freeze({
-  windowSec: 3, limitMs: 24, every: 6,   // 6프레임마다 한 번 줄 세워 본다
-  restSec: 1,              // 내린 뒤 이만큼 쉬고 다시 잰다 (바꾸는 순간의 멈칫을 세지 않게)
-  forceSec: 0.9,           // 조용한 때가 오지 않아도 이만큼 뒤에는 바꾼다 (컷인 · 필살기가 이어지는 경기에서 미뤄지지 않게)
-  floorMs: 38,             // 가장 낮은 단계에서 해상도를 더 줄이는 문턱: 30 fps 로 묶은 화면(33 ms)은 느린 것으로 치지 않는다
-});
+const WIN_MS = 3000;                     // 이만큼씩 묶어서 본다
+const LATE_SHARE = 0.2;                  // 한 묶음에서 이만큼이 늦었으면 고르지 못한 묶음이다
+const SUNK_WINS = 3, SUNK_SHARE = 0.4;   // 가장 느린 박자에서 고르지 못한 묶음이 셋(9초) 이상이고 그 박자의 묶음 열에 넷이 넘으면 버거운 경기다
+const CPU_SHARE = 0.25;                  // 그림 사이의 이만큼을 우리가 썼으면 그 늦음은 처리기의 것이다
+const CHIP_SURE = 3;                     // 처리기의 것이 늦은 그림의 셋에 하나도 안 될 때만 칩의 탓으로 본다. 모르겠으면 처리기: 해상도를 헛되이 내리지 않는 쪽으로 틀린다
+const TRY_AFTER = 3;                     // 늦지 않은 경기가 이만큼 이어지면 온전한 그림을 다시 해 본다. 다시 버거울 때마다 두 배로 (두 그림 사이를 오가지 않게)
+const FALLS_MAX = 4;
 
 /**
- * 경기 중에 오르내리는 계단 (17.1절). 경기장 · 재질 · 셰이더를 하나도 새로 만들지 않는 것만 있다: 한 그림 안에 끝난다.
- * 차례 = 눈에 덜 띄는 것부터: 입자와 빛 번짐 → 그림자를 발밑 그늘로 → 해상도. 단계(low · mid …)는 경기와 경기 사이에만 바꾼다 (settle).
+ * 17.1절 자동 조절. createAutoQuality({ initial, step, fell, falls, good, touch }) →
+ *   { sample(gapMs, f), settle(), tier, step, memory, history, reset() }
+ * sample 은 재기만 한다. f 는 루프가 준 이번 그림 (core/loop.js: work · lag · period · screen · slowest · chip).
+ * settle() 은 경기가 끝났을 때 한 번: 다음 경기의 그림을 정한다 → 'step' 걸음만 바뀌었다 | 'tier' 단계가 바뀌었다 | ''.
+ * 손으로 만지는 기기는 걸음 하나가 끝이다. 단계가 바뀌는 것은 데스크톱뿐이다 (high 에서 시작하므로).
  */
-const FULL = Object.freeze({ particles: 1, bloom: true, shadows: true, scale: 1 });
-const EASE = Object.freeze({
-  rich: Object.freeze([
-    FULL,
-    Object.freeze({ particles: 0.6, bloom: false, shadows: true, scale: 1 }),
-    Object.freeze({ particles: 0.5, bloom: false, shadows: false, scale: 1 }),
-    Object.freeze({ particles: 0.5, bloom: false, shadows: false, scale: 0.85 }),
-    Object.freeze({ particles: 0.4, bloom: false, shadows: false, scale: 0.72 }),
-    Object.freeze({ particles: 0.4, bloom: false, shadows: false, scale: 0.6 }),
-  ]),
-  low: Object.freeze([FULL, ...[0.85, 0.72, 0.6].map((scale) => Object.freeze({ particles: 1, bloom: false, shadows: false, scale }))]),
-});
-export function easeOf(tier) { return tier === 'low' ? EASE.low : EASE.rich; }
-const DROP_AT = 4;                       // 경기가 이 계단에서 끝났으면 다음 경기는 한 단계 아래에서
-const RETRY_AFTER = 6;                   // 한 번 버거웠던 단계는 가벼운 경기가 이만큼 이어진 뒤에야 다시 해 본다. 버거울 때마다 두 배로 (두 단계 사이를 오가지 않게)
-
-/**
- * 17.1절 자동 조절. createAutoQuality({ initial, ease, fell, falls, good, touch, apply, now }) →
- *   { sample(frameMs), tier, ease, renderScale, locked, history, pending, flush(quiet), settle(), reset() }
- * sample 은 결정만 한다(pending). 적용은 flush(quiet) — Stage 가 프레임마다 부른다. 올리기는 phase 사건 · 10초 뒤의 조용한 때(cine · sp 없음),
- * 내리기는 조용한 때 바로, 조용하지 않아도 DOWN.forceSec 뒤. 경기 중에는 계단(ease)만 바뀐다.
- * settle() 은 경기가 끝났을 때 한 번: 다음 경기의 단계를 정한다 → 단계가 바뀌었으면 true.
- * apply(ease, reason) 가 계단을 실제로 바꾼다. now() 는 초 (기본 performance.now()/1000).
- */
-export function createAutoQuality({ initial = 'high', ease = 0, fell = '', falls = 0, good = 0, touch = false, apply = () => {}, now = null } = {}) {
-  const clock = now || (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000);
+export function createAutoQuality({ initial = 'high', step = '', fell = '', falls = 0, good = 0, touch = false } = {}) {
   const top = touch ? 'mid' : 'ultra';
   const st = {
-    tier: TIERS.includes(initial) ? initial : 'high', ease: 0, fell: TIERS.includes(fell) ? fell : '', falls: falls | 0, good: good | 0, locked: false, history: [],
-    frames: [], under: 0, windows: 0, light: 0, restUntil: 0, lastUpAt: -1e9, pending: null, slowWhenFloor: 0,
-    recent: [], recentMs: 0, tick: 0,              // 지난 3초의 프레임 (ms)
+    tier: TIERS.includes(initial) ? initial : 'high', step: STEPS[step] ? step : '', fell: TIERS.includes(fell) ? fell : '', falls: Math.min(FALLS_MAX, falls | 0), good: good | 0, history: [],
+    ms: 0, n: 0, late: 0, own: 0, fast: 0,                 // 지금 묶음: 흐른 ms · 그림 · 늦은 그림 · 그 가운데 처리기의 것 · 한 박자의 6할 안에 끝난 그림
+    wins: 0, slow: 0, bad: 0, light: 0, lateAll: 0, ownAll: 0,      // 이 경기: 묶음 · 가장 느린 박자의 묶음 · 고르지 못한 묶음 · 넉넉한 묶음
   };
-  st.ease = Math.max(0, Math.min(easeOf(st.tier).length - 1, ease | 0));
+  function clear() { st.ms = 0; st.n = 0; st.late = 0; st.own = 0; st.fast = 0; }
+  function fresh() { clear(); st.wins = 0; st.slow = 0; st.bad = 0; st.light = 0; st.lateAll = 0; st.ownAll = 0; }
 
-  const steps = () => easeOf(st.tier).length - 1;
-  function target() { return resolveQuality(st.tier, null, { touch }).frameTargetMs; }
+  /**
+   * 늦음이 누구의 것인가: 그림 사이의 시간 가운데 우리가 일한 몫. 잰 값: 처리기가 버거울 때 0.32 / 0.44 / 0.66 (10 % · 가운데 · 90 %), 칩이 버거울 때 0.02 / 0.04 / 0.06.
+   * 신호에서 밀린 시간(lag)과 울타리(chip)는 두 경우를 가르지 못해 쓰지 않는다
+   */
+  function ours(gapMs, f) { return f.work > CPU_SHARE * gapMs ? 1 : 0; }
 
-  function decide(down, n = 1) {
-    const t = clock(), to = down ? Math.min(steps(), st.ease + n) : st.ease - 1;
-    if (to < 0 || to === st.ease) return;
-    let reason = down ? 'down' : 'up';
-    if (down) { if (t - st.lastUpAt < LOCK_SEC) { st.locked = true; reason = 'down+lock'; } } else st.lastUpAt = t;
-    st.pending = { ease: to, at: t, reason, down };
-    st.restUntil = t + (down ? DOWN.restSec : REST_SEC);
-    clear();
-  }
-
-  function clear() { st.frames.length = 0; st.recent.length = 0; st.recentMs = 0; st.under = 0; }
-
-  /** 지난 3초가 다 찼고 그 90% 자리가 문턱을 넘었는가 → 내릴 계단 수 (문턱의 두 배를 넘게 버거우면 두 계단을 한 번에) */
-  function slow(frameMs) {
-    st.recent.push(frameMs);
-    st.recentMs += frameMs;
-    const full = DOWN.windowSec * 1000;
-    while (st.recent.length > 1 && st.recentMs - st.recent[0] >= full) st.recentMs -= st.recent.shift();
-    if (st.recentMs < full || ++st.tick % DOWN.every) return 0;
-    if (st.ease >= steps()) return 0;          // 더 내릴 곳이 없다 → 아래의 규칙이 30 fps 로 묶을지 본다
-    const v = p90(st.recent), top = st.tier === 'low' ? DOWN.floorMs : DOWN.limitMs;
-    return v > top * 2 ? 2 : v > top ? 1 : 0;
-  }
+  function change(kind) { st.history.push({ tier: st.tier, step: st.step, reason: kind }); if (st.history.length > 20) st.history.shift(); return kind; }
 
   return {
     get tier() { return st.tier; },
-    get ease() { return st.ease; },
-    get renderScale() { return easeOf(st.tier)[st.ease].scale; },
-    get locked() { return st.locked; },
+    get step() { return st.step; },
     get history() { return st.history; },
-    get pending() { return st.pending; },
+    /** 이 경기에서 센 것 (시험과 기록에) */
+    get seen() { return { wins: st.wins, slow: st.slow, bad: st.bad, light: st.light }; },
     /** 다음 실행까지 기억할 것 (save 의 autoTier) */
-    get memory() { return { tier: st.tier, ease: st.ease, fell: st.fell, falls: st.falls, good: st.good }; },
-    /** 프레임 하나 (ms). 250 ms 넘는 프레임은 버린다. → 이 창에서 낸 p90 (창이 안 찼으면 null) */
-    sample(frameMs) {
-      if (st.pending || !(frameMs > 0) || frameMs > 250) return null;
-      if (clock() < st.restUntil) return null;
-      const n = slow(frameMs);
-      if (n) { decide(true, n); return null; }
-      st.frames.push(frameMs);
-      if (st.frames.length < WINDOW) return null;
-      const v = p90(st.frames);
-      st.frames.length = 0;
-      const light = v < 0.6 * target();
-      st.windows += 1; if (light) st.light += 1;
-      st.under = light ? st.under + 1 : 0;
-      if (st.tier === 'low' && st.ease >= steps() && v > 33.3) st.slowWhenFloor += 1;
-      if (st.under >= 5 && !st.locked) { st.under = 0; decide(false); }      // 잠금은 올리기만 막는다 (올렸다가 곧바로 내린 기기)
-      return v;
+    get memory() { return { tier: st.tier, step: st.step, fell: st.fell, falls: st.falls, good: st.good }; },
+    /** 그림 하나: 앞 그림과의 사이 (ms). 400 ms 를 넘는 것은 다른 앱에 다녀온 것이다 */
+    sample(gapMs, f) {
+      if (!f || !(f.period > 0) || !(gapMs > 0) || gapMs > 400) return;
+      st.ms += gapMs; st.n += 1;
+      if (gapMs > f.period + 0.6 * f.screen) { st.late += 1; st.own += ours(gapMs, f); }
+      if (f.work < 0.35 * f.period && f.chip !== 1) st.fast += 1;
+      if (st.ms < WIN_MS) return;
+      st.wins += 1;
+      if (f.slowest) {
+        st.slow += 1;
+        if (st.late > st.n * LATE_SHARE) { st.bad += 1; st.lateAll += st.late; st.ownAll += st.own; }
+      } else if (!st.late && st.fast > st.n * 0.9) st.light += 1;
+      clear();
     },
-    /** 렌더를 30 으로 내려야 하는가 (17.5절 "전력") */
-    get wants30() { return st.slowWhenFloor >= 2; },
-    /** quiet: 지금이 조용한 때인가. phase: phase 사건 직후인가 */
-    flush(quiet, phase = false) {
-      const p = st.pending;
-      if (!p) return false;
-      const age = clock() - p.at;
-      if (p.down) { if (!quiet && age < DOWN.forceSec) return false; }
-      else if (!quiet || (!phase && age < APPLY_SEC)) return false;
-      st.pending = null;
-      st.ease = p.ease;
-      st.history.push({ t: Math.round(clock() * 10) / 10, tier: st.tier, renderScale: easeOf(st.tier)[p.ease].scale, ease: p.ease, reason: p.reason });
-      st.restUntil = clock() + (p.down ? DOWN.restSec : REST_SEC);
-      apply(p.ease, p.reason);
-      return true;
-    },
-    /** 경기가 끝났다: 버거웠으면 한 단계 아래로, 내내 가벼웠으면 한 단계 위로. 한 번 버거웠던 단계는 가벼운 경기 RETRY_AFTER 번 뒤에 다시 */
     settle() {
-      const i = TIERS.indexOf(st.tier), was = st.tier;
-      const easy = st.windows >= 4 && st.light >= st.windows * 0.8 && st.ease === 0 && !st.locked;
-      st.windows = 0; st.light = 0; st.pending = null;
-      if (st.ease >= DROP_AT && i > 0) { st.falls = st.fell === was ? st.falls + 1 : 1; st.fell = was; st.good = 0; st.tier = TIERS[i - 1]; st.ease = 0; st.locked = false; }
-      else if (!easy) st.good = 0;
-      else if (i < TIERS.indexOf(top)) {
-        st.good += 1;
-        if (st.fell !== TIERS[i + 1] || st.good >= RETRY_AFTER * 2 ** Math.min(4, Math.max(0, st.falls - 1))) { st.tier = TIERS[i + 1]; st.good = 0; }
+      const sunk = st.bad >= SUNK_WINS && st.bad >= st.slow * SUNK_SHARE, calm = st.wins >= 4 && st.bad === 0, light = calm && st.light >= st.wins * 0.8;
+      const kind = st.ownAll * CHIP_SURE < st.lateAll ? 'chip' : 'cpu', i = TIERS.indexOf(st.tier);
+      fresh();
+      if (sunk) {
+        st.good = 0;
+        if (!st.step) { st.step = kind; st.falls = Math.min(FALLS_MAX, st.falls + 1); return change('step'); }
+        if (touch || i === 0) return '';
+        st.fell = st.tier; st.falls = Math.min(FALLS_MAX, st.falls + 1); st.tier = TIERS[i - 1]; st.step = '';
+        return change('tier');
       }
-      if (st.tier === was) return false;
-      st.history.push({ t: Math.round(clock() * 10) / 10, tier: st.tier, renderScale: 1, ease: st.ease, reason: 'match' });
-      return true;
+      if (!calm) return '';
+      st.good += 1;
+      const wait = TRY_AFTER * 2 ** Math.max(0, st.falls - 1);
+      if (st.step) { if (st.good < wait) return ''; st.step = ''; st.good = 0; return change('step'); }
+      if (!st.fell && st.good >= TRY_AFTER) st.falls = 0;      // 온전한 그림으로 잘 이어진다: 옛일은 잊는다
+      if (touch || !light || i >= TIERS.indexOf(top) || (st.fell === TIERS[i + 1] && st.good < wait)) return '';
+      if (st.fell === TIERS[i + 1]) st.fell = '';
+      st.tier = TIERS[i + 1]; st.good = 0;
+      return change('tier');
     },
-    reset() { clear(); st.pending = null; st.windows = 0; st.light = 0; st.restUntil = clock() + 1; },      // 시작 1 + 창 3 + 기다림 0.9 = 5초 안에 첫 계단 (PLAY3 2.6)
+    reset: fresh,
   };
 }

@@ -1,4 +1,5 @@
 // src/ui/touch.js — 터치 패드 (ARCHITECTURE 12.6 · 17.5 · 20.12절, GDD 17.2). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 왼쪽 45% 의 떠 있는 가상 스틱 + 오른쪽 엄지 호의 단추 일곱(A 패스 · B 슛 · C 회피 / S 필살기 / 궁극기 / 전환 / 달리기).
 // 단추에는 지금 하는 일의 이름만 적는다 (A · B 는 이 파일 안의 이름이고 화면에는 나오지 않는다).
 // 입력은 Pointer Events 로만 받고(17.5절), 바뀔 때마다 그리고 렌더 프레임마다 ctx.input.setTouch() 에 넣는다.
@@ -29,6 +30,7 @@
 import { BALANCE } from '../data/index.js';
 import { t } from './text.js';
 import { plateOf, emOf } from './hud.js';
+import { setText, setVar, toggle, mark, isOn, scaleTo } from './domset.js';
 
 const TOUCH = BALANCE.touch;
 const GKP = BALANCE.special.gkPrompt;
@@ -144,21 +146,6 @@ function el(tag, cls, parent, text) {
   return e;
 }
 
-function setText(e, v) {
-  const s = String(v);
-  if (e.__t !== s) { e.__t = s; e.textContent = s; }
-}
-
-function toggle(e, cls, on) {
-  const k = '__c_' + cls;
-  if (e[k] !== on) { e[k] = on; e.classList.toggle(cls, on); }
-}
-
-function setVar(e, name, v) {
-  const k = '__v_' + name;
-  if (e[k] !== v) { e[k] = v; e.style.setProperty(name, v); }
-}
-
 /** 터치 패드. UI 가 하나 만든다: ui.touch = { setVisible(bool), relayout() } (12.6절) + 시험용 상태 읽기 */
 /** 터치 기기(거친 포인터)이면서 세로인가 — main.js 의 가로 돌리기 덮개와 같은 규칙. portrait 가 null 이면 화면에서 잰다 */
 function portraitTouch(portrait) {
@@ -167,6 +154,12 @@ function portraitTouch(portrait) {
   const p = portrait == null ? window.matchMedia('(orientation: portrait)').matches : !!portrait;
   return coarse && p;
 }
+
+const NONE = Object.freeze([]);
+const SHOW_IDLE = 6;
+/** 이름 → 글자표의 열쇠 (틱마다 이어 붙이지 않게) */
+const HINT = Object.create(null);
+const hintKey = (name) => HINT[name] || (HINT[name] = 'hint.' + name);
 
 export class Touch {
   constructor(ctx, ui) {
@@ -187,8 +180,10 @@ export class Touch {
     this.rectsDirty = true;
     this.btn = {};
     this.raf = 0;
+    this.idle = 0;                   // HUD 가 마지막으로 그린 뒤로 지난 화면 수
     this.offs = [];
     this.lastHintTeam = -1;
+    this.counterKey = ''; this.capOf = null; this.capTeam = -2; this.capId = -1; this._corner = null; this._names = { a: '', b: '', c: '', s: '' };
     this._build();
     this._wire();
   }
@@ -222,7 +217,7 @@ export class Touch {
       setVar(e.el, '--tp-r', String(c.x - c.d / 2));
       setVar(e.el, '--tp-b', String(c.y - c.d / 2));
     }
-    this.rectsDirty = true;
+    this._dirty();
   }
 
   /** 시험 · 디버그용: 지금 보이는가, 지금 넣고 있는 상태, 단추의 화면 자리 (CSS px, 창 기준) */
@@ -320,7 +315,7 @@ export class Touch {
     this.lastHintTeam = -1;
     if (phase === 'begin') this._follow(this.ctx.input && this.ctx.input.lastDevice === 'touch' ? 'touch' : '', ev.match);
     this._updateVisible();
-    if (phase === 'begin' && this.visible) this._frame();      // 첫 장면부터 이름과 색이 맞게
+    if (phase === 'begin' && this.visible) { this._fingers(); this._show(); }      // 첫 장면부터 이름과 색이 맞게
   }
 
   /** 사람의 장치를 방금 만진 것으로: 손가락이면 'touch', 글자판이면 'kb' (패드는 두 쪽이 다 함께 읽는다). 주소가 장치를 정했거나 둘이 하는 경기는 그대로 둔다 */
@@ -339,9 +334,9 @@ export class Touch {
   }
 
   _humanTouchTeam(m) {
-    const humans = m && m.cfg && Array.isArray(m.cfg.humans) ? m.cfg.humans : [];
-    const h = humans.find((x) => x && x.device === 'touch');
-    return h ? h.team : -1;
+    const humans = (m && m.cfg && m.cfg.humans) || NONE;
+    for (let i = 0; i < humans.length; i++) if (humans[i] && humans[i].device === 'touch') return humans[i].team;
+    return -1;
   }
 
   _wanted() {
@@ -365,7 +360,8 @@ export class Touch {
     const step = () => {
       this.raf = 0;
       if (!this.visible) return;
-      this._frame();
+      this._fingers();
+      if (++this.idle > SHOW_IDLE) this._show();       // HUD 가 그리지 않는 동안(일시정지 · HUD 없는 장면)에만 스스로 고친다
       this.raf = requestAnimationFrame(step);
     };
     this.raf = requestAnimationFrame(step);
@@ -377,6 +373,9 @@ export class Touch {
   }
 
   // ── 자리 재기 ──
+
+  /** 단추의 자리가 바뀌었다: 여기와 HUD 의 비켜서기(hudhelp.js)가 다시 잰다 */
+  _dirty() { this.rectsDirty = true; const h = this.ui && this.ui.hud && this.ui.hud.help; if (h) h.moved(); }
 
   _measure() {
     if (!this.rectsDirty || !this.root) return;
@@ -606,8 +605,7 @@ export class Touch {
     toggle(this.stickEl, 'tp-sprint', false);
     this.stickEl.style.removeProperty('left');
     this.stickEl.style.removeProperty('top');
-    this.stickEl.__v_left = undefined;
-    this.stickEl.__v_top = undefined;
+    mark(this.stickEl, 'left', undefined); mark(this.stickEl, 'top', undefined);
     setVar(this.knob, 'transform', 'translate(-50%, -50%)');
   }
 
@@ -636,10 +634,13 @@ export class Touch {
     if (!(input && typeof input.setTouch === 'function' && (this.visible || force))) { P.a = false; P.lob = false; P.through = false; return; }
     // 한 번만 보낼 누름: 눌렀다 뗀 두 상태를 잇달아 넣으면 장치 입력의 걸쇠가 다음 sample 에 한 번 참으로 남긴다
     if (P.a || P.lob || P.through) {
-      input.setTouch({ ...s, a: s.a || P.a, lob: s.lob || P.lob, through: P.through });
+      const a = s.a, lob = s.lob;
+      s.a = a || P.a; s.lob = lob || P.lob; s.through = P.through;
+      input.setTouch(s);
+      s.a = a; s.lob = lob; s.through = false;
       P.a = false; P.lob = false; P.through = false;
     }
-    input.setTouch({ ...s });
+    input.setTouch(s);                  // 받은 쪽이 값만 옮겨 적는다 (이 물건을 붙들지 않는다)
   }
 
   // ── 프레임마다: 글자 · 빛 · 고리 ──
@@ -656,18 +657,29 @@ export class Touch {
 
   /** 주장의 기력 0–1 (궁극기 고리). 주장이 없으면 -1 */
   _captainKi(m, ti) {
-    const id = ti >= 0 ? m.players.findIndex((p) => p.team === ti && p.isCaptain) : -1;
+    if (this.capOf !== m || this.capTeam !== ti) { this.capOf = m; this.capTeam = ti; this.capId = ti >= 0 ? m.players.findIndex((p) => p.team === ti && p.isCaptain) : -1; }
+    const id = this.capId;
     return id < 0 || m.players[id].state === 'out' ? -1 : clamp((m.players[id].ki || 0) / 3, 0, 1);
   }
 
-  _frame() {
+  /** 화면마다: 누르고 있는 손가락의 때를 재고 입력을 넣는다. 닿은 손가락이 없어도 '없음' 을 넣는다 (놓친 떼기가 있어도 다음 화면에 스스로 풀린다) */
+  _fingers() {
+    if (!this.pointers.size) { this._push(); return; }
+    const m = this.ctx.match, ti = this._team(m), T = ti >= 0 ? m.teams[ti] : null;
+    this._deferTick(m, T && T.ctrl >= 0 ? m.players[T.ctrl] : null);
+    this._push();
+  }
+
+  /** 그림 한 장에 한 번, HUD 가 부른다 (ui/matchhud.js): 단추의 글자 · 빛 · 고리 */
+  picture() { if (this.visible) this._show(); }
+
+  _show() {
+    this.idle = 0;
     const m = this.ctx.match;
     const ti = this._team(m);
     const team = ti >= 0 ? m.teams[ti] : null;
     const hint = team && team.hint ? team.hint : null;
     const ctrl = team && team.ctrl >= 0 ? m.players[team.ctrl] : null;
-    this._deferTick(m, ctrl);
-    this._push();
     if (!m || !m.teams) return;
     if (ti !== this.lastHintTeam) {
       this.lastHintTeam = ti;
@@ -693,7 +705,7 @@ export class Touch {
         const full = !!(hint && hint.ult), ki = plain || !hint ? -1 : this._captainKi(m, ti);
         gone = !full && ki < 0;                         // 주장의 기력이 고리로 차오르고, 쓸 수 있을 때 금색이 된다
         label = t('hud.ult');
-        if (!gone) setVar(e.el, '--tp-ult', full ? '1' : ki.toFixed(2));
+        if (!gone) { const q = full ? 100 : Math.round(ki * 100); if (e.ult !== q) { e.ult = q; setVar(e.el, '--tp-ult', String(q / 100)); } }
         toggle(e.el, 'tp-full', full);
         toggle(e.el, 'tp-wait', !full && ki >= 0.999);      // 기력은 다 찼는데 지금 조종하는 선수로는 쓸 수 없다: 금빛 고리를 어둡게
       } else if (B.key === 's' && plain && !(hint && hint.s === 'gkSave')) {
@@ -705,15 +717,15 @@ export class Touch {
         const name = act[B.key] || 'none';
         const none = name === 'none';
         off = none && !wait;
-        label = t(!none ? 'hint.' + name : wait ? B.fallback : this._offName(B, at, m, ti));
+        label = t(!none ? hintKey(name) : wait ? B.fallback : this._offName(B, at, m, ti));
         toggle(e.el, 'tp-mash', name === 'mash');
       } else {
         label = t(B.fallback);
       }
-      this._label(e, label);
+      if (!(B.key === 'a' && this._sent())) this._label(e, label);      // 나간 로빙의 이름은 _passA 가 적는다
       toggle(e.el, 'tp-off', off || (!play && !wait && !mash && !!hint));
-      toggle(e.el, 'tp-dim', mash && !e.el.classList.contains('tp-mash'));
-      if (e.el.classList.contains('tp-gone') !== gone) { toggle(e.el, 'tp-gone', gone); this.rectsDirty = true; }
+      toggle(e.el, 'tp-dim', mash && !isOn(e.el, 'tp-mash'));
+      if (isOn(e.el, 'tp-gone') !== gone) { toggle(e.el, 'tp-gone', gone); this._dirty(); }
     }
     this._passA(m, at, ctrl);
     this._reach(m, hint);
@@ -723,7 +735,7 @@ export class Touch {
 
   /** 지금 상황에서 A · B · C · S 가 하는 일의 이름 ('hint.' 뒤). hint 의 a · b 는 WASD 이동식의 뜻이라 축구게임식 수비 때는 바꿔 적는다 */
   _acts(m, at, h, p) {
-    const o = this._names || (this._names = { a: '', b: '', c: '', s: '' });
+    const o = this._names;
     o.a = h.a; o.b = h.b; o.c = h.c; o.s = h.s;
     if (at === 'expect') { o.a = 'pass'; o.b = 'shoot'; }
     else if (at === 'ball' && charging(p)) { o.a = 'chip'; o.c = 'curl'; }      // 슛을 모으는 중: A 칩슛 · C 감아차기 (두 방식 공통)
@@ -744,6 +756,12 @@ export class Touch {
     return B.key === 'a' ? (fb ? 'hint.slide' : 'hint.strike') : (fb ? 'hint.strike' : 'hint.tackle');
   }
 
+  /** 누르고 있는 A 가 벌써 로빙 · 크로스를 보냈는가 */
+  _sent() {
+    if (this.pointers.size) for (const rec of this.pointers.values()) if (rec.key === 'a' && rec.lob) return true;
+    return false;
+  }
+
   /** 공을 가진 A: 작은 글자로 '길게 로빙' · '길게 크로스', 누르는 동안 차오르는 고리(로빙이 나가는 때), 나간 뒤 손을 떼기 전에는 그 이름 */
   _passA(m, at, p) {
     const e = this.btn.a;
@@ -755,7 +773,7 @@ export class Touch {
       if (rec.mode === 'defer') k = clamp((m.tick - rec.k0) / TIN.lobHoldTicks, 0, 1);
       if (rec.lob) sent = rec.lob;
     }
-    if (sent) this._label(e, t('hint.' + sent));
+    if (sent) this._label(e, t(hintKey(sent)));
     setText(e.sub, feet && !sent ? t(this._crossSpot(m, p) ? 'touch.holdCross' : 'touch.holdLob') : '');
     if (e.up.hidden === feet) e.up.hidden = !feet;                       // 위로 밀면 스루
     toggle(e.el, 'tp-two', feet && !sent);
@@ -789,7 +807,7 @@ export class Touch {
     const cost = hint && ready && hint.dOk ? hint.dCost : 1;
     for (let i = 0; i < 3; i++) {
       const f = clamp(ki - i, 0, 1);
-      setVar(e.dots[i].firstChild, 'transform', `scaleX(${f.toFixed(2)})`);
+      scaleTo(e.dots[i].firstChild, f, 40);
       toggle(e.dots[i], 'tp-on', f >= (i ? 1 : cost));
     }
     toggle(e.el, 'tp-ready', ready);

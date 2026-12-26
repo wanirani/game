@@ -1,4 +1,5 @@
 // src/ui/practice.js — 연습과 수련 과제 10개 (GDD 16.1, ARCHITECTURE 8.1 · 8.7 · 11.4 · 12.6절). 담당 ui (모드 로직).
+//# allFunctionsCalledOnLoad
 //
 // 화면이 없는 순수 로직이다. 경기 장면은 수련 경기(drillIntent)를 열고, 매 sim.step 바로 뒤에 drillTick(run, match, sim) 을 부른다.
 // drillTick 은 match 의 상태와 그 틱의 match.events 만 읽어 과제의 셈을 올리고, 과제 장면(선수 자리 · 공)을 놓을 때는

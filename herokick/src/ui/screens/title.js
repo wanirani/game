@@ -1,4 +1,5 @@
 // src/ui/screens/title.js — 첫 화면 (ARCHITECTURE 1.10). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 오락실처럼: 시작 문(아무 키 → 소리가 풀린다. 8초 두면 스스로) → 인트로 영상 → 로고 쾅 → 깜빡이는 안내 → 'menu' | 가만히 두면 'attract'.
 // 여기는 무엇을 보여 줄지 정하고 문만 바로 띄운다. 나머지(영상 · 등장 · 누름)는 ../intro.js 의 title() — import() 로 받는다(17.4절).
 // 못 받으면 글자뿐인 타이틀(plain). 주소에 시험 매개변수(auto · scene · demo · screen …)가 있으면 문 · 영상 · 등장 없이

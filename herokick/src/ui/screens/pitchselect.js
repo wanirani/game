@@ -1,4 +1,5 @@
 // src/ui/screens/pitchselect.js — 경기장 고르기 (ARCHITECTURE 1.10 · 3.2절, GDD 15 · 16.1). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 고른 경기장이 화면을 가득 채운다. 왼쪽 아래에 이름 · 설명 · 놀이 요령, 오른쪽 아래에 공과 발밑의 성질 네 가지, 맨 아래의 띠에서 여덟 경기장과 무작위를 고른다.
 // params = { pick, dreams, n, total }. pick.pitch 를 그 자리에서 고친다. → 'next' | '' (뒤로). 경기 시간 · 난이도 같은 설정은 다음 화면(matchoptions).
 

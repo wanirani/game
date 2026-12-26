@@ -1,4 +1,5 @@
 // src/ui/cutin_gauges.js — 격돌 막대 · 골키퍼 타이밍 고리 (ARCHITECTURE 12.6 · 20.8절). 담당 ui.
+//# allFunctionsCalledOnLoad
 // cutin.js 에서 그대로 옮겼다(동작 · 모양 값은 같다) — 컷인 틀(cutin_frame.js)이 만들고 매 프레임 sync 를 부른다.
 //   격돌 막대   — match.clash: 쏜 쪽(왼쪽) · 골키퍼(오른쪽) 초상과 기술 이름, 막대의 경계 = clash.bar, 연타 수, 사람 쪽 "연타!"
 //   타이밍 고리 — match.prompt (사람 팀만): 골키퍼 위에서 줄어드는 고리, 판정 창(gkPrompt.perfect/good/ok)에 들면 색이 바뀐다
@@ -9,6 +10,7 @@ import { t, keyDevice, keyNamesOf } from './text.js';
 import { cleanText, drawnKit, plateOf } from './hud.js';
 import { portraitCanvas } from './portrait.js';
 import { gradeKey } from './cuelook.js';
+import { setText, setStyle, setVar, toggle } from './domset.js';
 
 const GKP = BALANCE.special.gkPrompt;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -34,28 +36,8 @@ function mk(tag, cls, parent, text) {
   return e;
 }
 
-function setText(e, v) {
-  const s = String(v ?? '');
-  if (e.__t !== s) { e.__t = s; e.textContent = s; }
-}
-
-function setStyle(e, prop, v) {
-  const k = '__s_' + prop;
-  if (e[k] !== v) { e[k] = v; e.style[prop] = v; }
-}
-
-function setVar(e, name, v) {
-  const k = '__v_' + name;
-  if (e[k] !== v) { e[k] = v; e.style.setProperty(name, v); }
-}
-
 function setClass(e, v) {
   if (e.__cls !== v) { e.__cls = v; e.className = v; }
-}
-
-function toggle(e, cls, on) {
-  const k = '__c_' + cls;
-  if (e[k] !== on) { e[k] = on; e.classList.toggle(cls, on); }
 }
 
 export class Gauges {

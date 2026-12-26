@@ -1,4 +1,5 @@
 // src/gfx/chars/stylemove.js — 스타일 id 와 부분 → 동작 줄 (STYLE_SPEC 6.3). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // 자료는 두 표에 있다: stylecele.js 의 CELE (골 세리머니) · styleform.js 의 FORMS (슛 폼 · 드리블, { id: { 부분: 줄 } }).
 //
 //   styleMove(id, part, has) → 얼린 동작 줄 | null      null 이면 부른 쪽이 지금의 기본 동작을 쓴다

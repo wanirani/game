@@ -1,4 +1,5 @@
 // src/data/text_hud.js — 경기 HUD 의 단추 안내 · 패스 꼬리표 · 태클 · 필살기 안내 · 첫 경기 안내 글 (FOOTBALL2 부록 B.4, PLAY3 2.9). ui/hudhelp.js 만 들여온다.
+//# allFunctionsCalledOnLoad
 // 화면 글자는 보통 src/ui/text.js 에 두지만, 이 글자들은 타이틀에서 받지 않아도 되므로(17.4절 1.2 MB 예산) 쓰는 모듈이
 // 들여올 때 text.js 의 addText 로 더한다. 열쇠 · 쓰임은 text.js 와 같다 (t · tk 로 읽는다).
 // 첫 경기 안내의 차례는 ui/cuelook_hud.js 의 tips.order. 한 줄을 150틱(2.5초) 보이므로 짧게 쓴다.

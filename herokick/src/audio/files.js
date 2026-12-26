@@ -1,4 +1,5 @@
 // src/audio/files.js — 소리 파일의 반쪽 (ARCHITECTURE 13.6 · 17.4절). 담당 audio.
+//# allFunctionsCalledOnLoad
 //
 // 받기 · 풀기 · 놓아주기, 파일 효과음, 합성 곡에서 파일 곡으로 넘겨주기, 영웅의 녹음 대사.
 // 타이틀까지의 길에는 없다: 타이틀이 뜬 뒤(index.js loadFileAudio) 또는 경기를 읽어 들일 때(loadMatchAudio) 받아
@@ -8,6 +9,7 @@
 // 이미 다 온 것부터 그 순간의 다음 소리에서 파일로 바뀐다. 짧은 소리는 묶음(assets/audio/pack)으로 온다: 낱개 파일이 목록에 있으면 그것이 이긴다. 경기에는 노래가 없다: 끝난 뒤의 곡(승리 · 패배, 동네와 지역은 구단의 트로트)만 받아 두었다가 막판에 푼다 (메모리).
 
 import { BALANCE, getHero, getSpecial } from '../data/index.js';
+import { noteThat } from '../core/perfnote.js';      // [P]
 import { SFX_NAMES, renderSfx } from './sfx.js';
 import { clamp, dbToGain } from './mixer.js';
 import { DRUM, TRACK_LEVEL, stepSeconds } from './music.js';
@@ -224,6 +226,7 @@ class FileSys {
   _decode(path, raw) {
     const by = SONG.test(path) ? this._decoder(SONG_RATE) : null;
     return (by || this.ac).decodeAudioData(raw.slice(0)).then((buf) => {
+      noteThat('sound');      // [P]
       this._files.set(path, buf);
       if (path.startsWith('audio/music/')) this._sweepMusic();      // 푸는 동안 다른 곡으로 바뀌었으면 도로 놓는다
       return buf;

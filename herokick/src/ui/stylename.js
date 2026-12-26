@@ -1,4 +1,5 @@
 // src/ui/stylename.js — 산 슛 폼 · 드리블의 이름을 내 선수의 머리 위에 잠깐 보인다 (STYLE_SPEC 1.3 · 1.4). 담당 ui.
+//# allFunctionsCalledOnLoad
 //   createStyleName(ui) → { sync(match, hud), end() }        misline.js 가 도전 모드의 경기에서만 부른다. 읽기만 한다
 //   경기 카메라에서는 선수가 작아 폼만으로는 무엇을 샀는지 알기 어렵다. 그래서 두 때에만 이름을 붙인다:
 //     슛을 모으기 시작한 때(논스톱이면 찬 때), 그리고 우리 공이 된 뒤 처음으로 공을 몰고 달릴 때. 처음부터 가진 기본 폼에는 뜨지 않는다.

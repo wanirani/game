@@ -1,4 +1,5 @@
 // src/core/store_migrate.js — 문서 버전 올리기와 지금 저장(save.js)에서 옮기기 (docs/CAREER_SPEC.md 13.4 의 7 · 13.7). 담당 core.
+//# allFunctionsCalledOnLoad
 //
 // save.js 의 열쇠는 읽기만 한다. 지우지도 고치지도 않는다. 옮긴 뒤에도 타이틀은 save.js 를 동기로 읽는다.
 
@@ -12,6 +13,7 @@ export const SCHEMA = {
   cup: { v: 1, steps: {} },
   worldcup: { v: 1, steps: {} },
   edit: { v: 1, steps: {} },
+  perf: { v: 1, steps: {} },             // [P] 끊김의 기록 (core/perfnote.js). DOC_IDS 에 없다: 저장 파일에 담지 않는다. 옛 판은 모르는 문서가 든 파일을 통째로 돌려보낸다
 };
 
 /** 문서를 지금 버전까지 차례로 올린다 → { doc, from, err }. err: 'newer' 게임보다 새 문서(그대로 돌려준다) · 'migrate' 올릴 수 없음 */

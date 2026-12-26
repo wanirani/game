@@ -1,4 +1,5 @@
 // src/scenes/stagelab.js — 경기장 실험실 (ARCHITECTURE 16.2절). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // 경기 없이 stage.setBackdrop(pitch) 로 경기장 하나를 세우고 카메라를 천천히 돌린다. 해저드의 붙박이 모습과 예고를 차례로 켠다.
 // check() 는 경기장 8곳을 지금 품질 단계로 하나씩 세워 stage.info() 를 17.2절의 예산과 견준다.
 // 조작판 글자는 만드는 사람용이라 한국어로 직접 쓴다 (16.2절의 예외).

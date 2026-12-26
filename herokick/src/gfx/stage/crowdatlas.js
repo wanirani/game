@@ -1,4 +1,5 @@
 // src/gfx/stage/crowdatlas.js — written by tools/crowd/crowd_pack.py, do not edit. Places in assets/tex/crowd/fans.webp.
+//# allFunctionsCalledOnLoad
 // CELL = x, y, w, h (px, from the top left), then x0, x1, y0, y1 of the picture in metres (origin = floor under the seat; heads: the neck joint).
 // Order: bodies × frames, views × heads, lettered cloths. FRAME = head x, y, tilt (degrees), 1 = head behind the body picture, right hand x, y.
 export const ATLAS = Object.freeze({ w: 1536, h: 1024, lift: 0.4, gamma: 1.7, bodies: 7, frames: 21, heads: 26, views: 4, cloths: 4 });

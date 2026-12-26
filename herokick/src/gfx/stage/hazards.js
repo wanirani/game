@@ -1,8 +1,10 @@
 // src/gfx/stage/hazards.js — 해저드의 붙박이 모습 (ARCHITECTURE 12.2 · 13.5 · 20.11절). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // 석등(bumper) · 분출구(vent) · 밀물의 물결과 젖은 띠(tide) · 모래바람의 세기(gust). 운석 예고 원은 gfx-fx 의 몫이다.
 // 상태(match.hazards)만 보고 모습을 맞추므로 resync 뒤에도 같다. 사건은 순간 번쩍임(석등 맞음)에만 쓴다.
 
 import * as THREE from '../three.js';
+import { flatMat } from '../flat.js';
 import { BALANCE } from '../../data/index.js';
 import { loadGLB } from '../gltf.js';
 import { hdr, col } from './util.js';
@@ -178,7 +180,7 @@ async function buildVents(hz, pitch, catalog) {
   const group = new THREE.Group();
   group.name = 'vents';
   const glowColor = hdr('#FF5A1F', 1);
-  const columnMat = new THREE.MeshBasicMaterial({ color: hdr('#FF8A3C', 2.4), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const columnMat = flatMat({ color: hdr('#FF8A3C', 2.4), opacity: 0.85, blending: THREE.AdditiveBlending });      // 바닥 표시들과 같은 셰이더 (flat.js)
   const columnGeo = new THREE.CylinderGeometry(hz.radius * 0.55, hz.radius * 0.9, 1, 14, 1, true).translate(0, 0.5, 0);
   for (const it of items) {
     group.add(it.holder);

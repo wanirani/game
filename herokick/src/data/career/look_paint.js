@@ -1,4 +1,5 @@
 // src/data/career/look_paint.js — 외형 값(skin · hairCol · boots)의 색과 구단 문장의 무늬 (docs/CAREER_SPEC.md 8.1 · 10.3). 담당 career.
+//# allFunctionsCalledOnLoad
 // 그림 코드(src/ui/career_art.js)에는 색을 적지 않는다. 3D 의 일반 선수도 이 표를 읽으면 그림과 경기의 색이 같다.
 
 /** 피부 톤 1 … 5 (0 은 비움) */

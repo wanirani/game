@@ -1,4 +1,5 @@
 // src/sim/keeper.js — 골키퍼의 실행 (GDD 10장, ARCHITECTURE 6.4 · 8.4 · 20.7절).
+//# allFunctionsCalledOnLoad
 //
 // 판단(언제 다이빙하고 어디로 던지는가)은 sim-ai 의 몫이고, 여기는 받은 명령을 실행한다:
 //   gkCatch(match, gk, from)          공을 손에. catch · save 사건, 타격감 gk_catch           (8.4절)
@@ -20,7 +21,7 @@
 //   shotFx(match)    슛 연출의 경기 상태 match.core.shotFx (예고 슬로의 쉬는 틱 · 지금 지켜보는 슛) — shoot.js 와 같이 쓴다
 
 import { BALANCE } from '../data/index.js';
-import { clamp, clamp01, lerp, wrapAngle } from '../core/math.js';
+import { clamp, clamp01, lerp, wrapAngle, hyp2, hyp3 } from '../core/math.js';
 import { rand, randRange } from '../core/rng.js';
 import { emit } from './events.js';
 import { applyFeel, requestHitStop, requestSlow, SLOW_TAG } from './time.js';
@@ -51,7 +52,7 @@ export function gkArcPoint(match, gk, out) {
   const gx = -L * d;
   const b = match.ball;
   const dx = b.x - gx; const dz = b.z;
-  const dist = Math.hypot(dx, dz) || 1e-6;
+  const dist = hyp2(dx, dz) || 1e-6;
   const r = clamp(GK.arc.rMin + GK.arc.rPerDist * dist, GK.arc.rMin, GK.arc.rMax);
   out.x = gx + (dx / dist) * r;
   out.z = clamp((dz / dist) * r, -GK.arc.zMax, GK.arc.zMax);
@@ -138,7 +139,7 @@ export function gkBlock(match, gk, fx) {
 /** 8.4절. from: 'shot'|'pass'|'loose'|'special'. 공 주인 · 상태(gkHold)까지 바꾼다. */
 export function gkCatch(match, gk, from) {
   const b = match.ball;
-  const speed = Math.hypot(b.vx, b.vy, b.vz);
+  const speed = hyp3(b.vx, b.vy, b.vz);
   const shot = shotAgainst(match, gk);
   const sup = strongShot(shot);
   const backPass = !!(b.pass && b.pass.from >= 0 && match.players[b.pass.from].team === gk.team && b.pass.from !== gk.id);
@@ -160,13 +161,13 @@ export function gkCatch(match, gk, from) {
 /** 8.4절. vel = {x,y,z}. kind: 'parry' | 'fingertip' (save 사건의 kind). */
 export function gkParry(match, gk, vel, kind = 'parry') {
   const b = match.ball;
-  const speedIn = Math.hypot(b.vx, b.vy, b.vz);
+  const speedIn = hyp3(b.vx, b.vy, b.vz);
   const shot = shotAgainst(match, gk);
   const sup = !!shot && (kind === 'fingertip' || strongShot(shot));   // 손끝 세이브 · A 슛을 쳐냄 = 슈퍼세이브 (FEEL F-08)
   ballFree(match, { x: b.x, y: b.y, z: b.z, vx: vel.x, vy: vel.y, vz: vel.z, wx: 0, wy: 0, wz: 0 }, gk.id);
   b.shot = null; b.pass = null;
   gk.reacq = Math.max(gk.reacq, 12);
-  const speed = Math.hypot(b.vx, b.vy, b.vz);
+  const speed = hyp3(b.vx, b.vy, b.vz);
   emit(match, 'parry', { gk: gk.id, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, speed, cls: 'gk_parry', strong: sup, super: sup });
   applyFeel(match, 'gk_parry', { victim: gk.id, ball: true });
   if (sup) {
@@ -203,13 +204,13 @@ export function keeperCapture(match) {
   if (b.mode !== 'free') return false;
   const r = ballRadius(b);
   if (b.y > GK.reachY + r) return false;
-  const speed = Math.hypot(b.vx, b.vy, b.vz);
-  for (const gk of match.players) {
+  const speed = hyp3(b.vx, b.vy, b.vz);
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const gk = l_[i_];
     if (!gk.isGK || gk.reacq > 0 || gk.ts <= 0) continue;
     if (gk.state !== 'idle' && gk.state !== 'move' && gk.state !== 'gkDive') continue;
     if (!gkInOwnArea(gk)) continue;
     const dx = b.x - gk.x; const dz = b.z - gk.z;
-    const dist = Math.hypot(dx, dz);
+    const dist = hyp2(dx, dz);
     const diving = gk.state === 'gkDive';
     const shot = shotAgainst(match, gk);
     let reach = GK.armReach + (diving ? PL.radius : 0) + r;
@@ -223,7 +224,7 @@ export function keeperCapture(match) {
     if (speed > 3 && dx * b.vx + dz * b.vz > 0 && dist > PL.radius) continue;    // 멀어지는 빠른 공
     const from = shot ? 'shot' : b.pass ? 'pass' : 'loose';
     let frac = 0;
-    if (diving && gk.act) frac = Math.hypot(gk.x - gk.act.sx, gk.z - gk.act.sz) / maxReach(gk);
+    if (diving && gk.act) frac = hyp2(gk.x - gk.act.sx, gk.z - gk.act.sz) / maxReach(gk);
     // 강슛 쳐내기 (FEEL F-04, FOOTBALL2 4.3): 퍼펙트 · 무회전 · 세게 찬 슛은 잡을 수 있는 빠르기가 catchCut 만큼 낮다 → 쳐내기 · 리바운드
     const hard = !!shot && !shot.posted && (shot.perfect || shot.knuckle || shot.speed >= GK.hardShot.speed);
     const catchSpeed = gk.d.catchSpeed - (hard ? GK.hardShot.catchCut : 0);
@@ -305,7 +306,7 @@ export function gkReach(match, gk, z, y, ticks) {
 function smother(match, p) {
   const b = match.ball;
   const reach = GK.rush.smotherRange + PL.radius;
-  if (Math.hypot(b.x - p.x, b.z - p.z) > reach) return;
+  if (hyp2(b.x - p.x, b.z - p.z) > reach) return;
   if (b.mode === 'owned') {
     const c = match.players[b.owner];
     if (c.team === p.team || c.state === 'charge' || c.state === 'kick' || c.state === 'spin') return;
@@ -322,7 +323,7 @@ function tickDive(match, p) {
   const a = p.act;
   if (p.stateTick <= GK.diveMaxTicks) {
     const dx = 0; const dz = a.tz - p.z;
-    const dist = Math.hypot(dx, dz);
+    const dist = hyp2(dx, dz);
     const sp = p.d.diveSpeed;
     if (dist > 0.05) { p.vx = 0; p.vz = (dz / dist) * Math.min(sp, dist * 60); } else { p.vx = 0; p.vz = 0; }
   } else { p.vx *= 0.7; p.vz *= 0.7; }
@@ -334,12 +335,12 @@ function tickDive(match, p) {
 
 function openMate(match, gk, maxDist) {
   let best = null; let bestD = Infinity;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team !== gk.team || q.id === gk.id || q.state === 'out') continue;
-    const d = Math.hypot(q.x - gk.x, q.z - gk.z);
+    const d = hyp2(q.x - gk.x, q.z - gk.z);
     if (d > maxDist) continue;
     let open = true;
-    for (const o of match.players) if (o.team !== gk.team && Math.hypot(o.x - q.x, o.z - q.z) < GK.openRadius) { open = false; break; }
+    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_]; if (o.team !== gk.team && hyp2(o.x - q.x, o.z - q.z) < GK.openRadius) { open = false; break; } }
     if (open && d < bestD) { best = q; bestD = d; }
   }
   return best;
@@ -348,7 +349,7 @@ function openMate(match, gk, maxDist) {
 function forwardMate(match, gk) {
   const d = dirOf(gk.team);
   let best = null; let bestX = -Infinity;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team !== gk.team || q.id === gk.id || q.state === 'out') continue;
     const x = q.x * d;
     if (x > bestX) { best = q; bestX = x; }
@@ -409,7 +410,7 @@ export function releaseKeeperKick(match, p) {
   let tx = a.tx; let tz = a.tz;
   if (a.to >= 0) { const q = match.players[a.to]; tx = q.x + q.vx * 0.4; tz = q.z + q.vz * 0.4; }
   const dx = tx - b.x; const dz = tz - b.z;
-  const dist = Math.hypot(dx, dz) || 1;
+  const dist = hyp2(dx, dz) || 1;
   const ux = dx / dist; const uz = dz / dist;
   if (p.sub === 'gkThrow') {
     const v = GK.throwBall.speed;
@@ -447,7 +448,7 @@ export function goalLineCrossing(match, team, out) {
   // 반응이 늦지 않게. 저항만 받는 직선 길 d 를 가는 시간 T, 그 사이의 평균 마그누스 가속 aM.
   const pitch = pitchOf(match);
   const k = ballDrag(match);
-  const vh = Math.hypot(b.vx, b.vz);
+  const vh = hyp2(b.vx, b.vz);
   const d = vh * t;
   const T = k * d < 1e-4 ? t : (Math.exp(k * d) - 1) / (k * vh);
   const top = (b.wx * b.vz - b.wz * b.vx) / vh;                 // 앞구름 (+ = 떨어진다)
@@ -493,7 +494,7 @@ export function shotOnGoal(match, team, out, seen = false) {
     const gx = -L * dirOf(team);
     if (Math.abs(gx - b.x) > (1 - rf) * Math.abs(gx - s.kx)) return false;
   }
-  out.by = s.by; out.t = CROSS.t; out.z = CROSS.z; out.y = CROSS.y; out.speed = Math.hypot(b.vx, b.vy, b.vz);
+  out.by = s.by; out.t = CROSS.t; out.z = CROSS.z; out.y = CROSS.y; out.speed = hyp3(b.vx, b.vy, b.vz);
   return true;
 }
 

@@ -1,4 +1,5 @@
 // src/gfx/stage/props.js — 소품 목록 · 배치 · 인스턴스 (ARCHITECTURE 13.5 · 20.1 · 20.11절). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // 배치의 정본은 assets/props/layouts.json. 없으면(에셋 0개 포함) 공통 시설의 기본 배치 + 시드로 뽑은 테마 소품.
 // 같은 GLB 는 InstancedMesh 하나로 묶고, GLB 가 없으면 항목의 size 를 그대로 쓴 도형 대역으로 놓는다.
 

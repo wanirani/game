@@ -1,4 +1,5 @@
 // src/sim/specials/save.js — 필살 세이브의 준비 동작 (GDD 9.8 · 9.9, ARCHITECTURE 14.5 (라) · 20.6 · 20.7절).
+//# allFunctionsCalledOnLoad
 //
 //   startSaveWindup(match, R)    onCineEnd: 골키퍼 special(windup) — 길이 = 필살 슛이 판정면에 닿을 때까지의 세계 틱
 //                                (방어 동작의 이벤트가 공이 닿는 순간에 온다). 성벽 · 피라미드의 소환물 등장.
@@ -7,7 +8,7 @@
 // 격돌과 결과는 clash.js 가 맡는다. 세이브 기록의 shotRid 가 맞설 필살 슛의 기록이다 (−1 이면 일반 슛).
 
 import { BALANCE } from '../../data/index.js';
-import { clamp } from '../../core/math.js';
+import { clamp, hyp2, hyp3 } from '../../core/math.js';
 import { rand } from '../../core/rng.js';
 import { emit } from '../events.js';
 import { setState, refreshInv } from '../players.js';
@@ -150,7 +151,7 @@ function tickNormalSave(match, R, gk) {
     return;
   }
   const d = dirOf(gk.team);
-  const near = Math.hypot(b.x - gk.x, b.z - gk.z) <= 1.8;
+  const near = hyp2(b.x - gk.x, b.z - gk.z) <= 1.8;
   const atPlane = b.x * -d >= PLANE;
   const lim = G.halfWidth - 0.2;
   const want = clamp(b.z, -lim, lim);
@@ -166,7 +167,7 @@ function tickNormalSave(match, R, gk) {
   emitSpecial(match, R, 'release', { x: gk.x, y: 1, z: gk.z, dx: d, dz: 0, power: R.power, cls: 'special_release' });
   const shot = b.shot;
   R.data.shooter = shot.by;
-  const speed = Math.hypot(b.vx, b.vy, b.vz);
+  const speed = hyp3(b.vx, b.vy, b.vz);
   b.shot = null;
   gkCatch(match, gk, 'special');
   emit(match, 'save', { gk: gk.id, kind: 'special', by: shot.by, special: null, x: b.x, y: b.y, z: b.z, speed, super: false });

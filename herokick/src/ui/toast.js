@@ -1,4 +1,5 @@
 // src/ui/toast.js — 도전 모드에서 화면이 바뀌어도 남는 것: 위 띠의 빈 곳에 내려오는 알림과 저장 표시. 담당 ui. 모양은 css/career.css 의 .cr-layer.
+//# allFunctionsCalledOnLoad
 
 import { el } from './hud.js';
 import { t } from './text.js';

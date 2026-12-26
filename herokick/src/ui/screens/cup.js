@@ -1,4 +1,5 @@
 // src/ui/screens/cup.js — 컵 대회 화면들 (GDD 16.1 토너먼트, ARCHITECTURE 12.6). 담당 ui. 부품은 stagekit.js, 자리는 css/modes.css.
+//# allFunctionsCalledOnLoad
 // 처음 열 때 flow.js 가 import() 로 받는다. 로직은 tournament.js (대진 · 결과 · 저장 herokick.cup), 이 파일은 화면과 흐름:
 //   runCup(ui)            : 이어 할 컵이 있으면 대진표, 없으면 팀 고르기 → 대회 설정 → 새 컵 → 대진표 → Intent | null
 //   afterCup(ui, s, it)   : 사람의 경기 결과를 넣고 → 결과 화면 → 같은 라운드의 다른 경기를 화면 없이 돌림 → 대진표

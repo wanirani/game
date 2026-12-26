@@ -51,10 +51,12 @@
 | `src/core/bootguard.js` | 첫 화면이 뜨기 전의 고장을 한국어로 알린다. 모듈이 아니고 다른 파일을 하나도 부르지 않는다 (17.4절) |
 | `src/core/retry.js` | `again(run, waits)`: 뒤에 받는 모듈 · 스타일시트를 끊기면 다시 받는다 (13.1절) |
 | `src/core/slice.js` | `breathe(budget)`: 긴 일을 몇 ms 짜리 토막으로 나누어 그 사이에 그림과 누름이 지나가게 한다 (17.3절) |
+| `src/core/perfnote.js` | 끊김 기록: 늦은 그림마다 때와 까닭을 적는다 (17.6절). 보는 화면은 `src/ui/screens/perf.js` |
 | `src/core/calm.js` | `calmMode(ctx)` · `stillMode()`: 번쩍임과 움직임을 줄이는가 (17.4절) |
 | `src/core/store.js` · `store_wire.js` · `store_migrate.js` · `store_code.js` · `store_file.js` · `store_carry.js` | 저장소와 뒷단 셋, 게임에 잇는 줄, 옛 문서 고치기, 글자 코드, 저장 파일(CAREER_SPEC 13장 · 13.8), 한 파일 게임에 담아 온 저장. 타이틀 뒤에 받는다 |
 | `src/scenes/boot.js` `menu.js` `match.js` | 부팅 장면, 메뉴 장면(ui 의 흐름을 부른다), 경기 장면(12.8절의 배선) |
 | `src/scenes/late.js` · `warm.js` | 이펙트 · 카메라 · HUD 를 타이틀 뒤에 만든다 · 메뉴에서 쉬는 동안 다음 경기의 것을 받아 둔다 (20.21절). ui 는 장면을 들여오지 않으므로 `ctx.loadLate` · `ctx.warmMatch` 로만 부른다 |
+| `src/scenes/shapes.js` | `settleShapes(ctx, match)`: 경기가 시작되기 앞에 물건의 모양을 굳힌다 (17.8절) |
 | `src/dev/mockmatch.js` | **계약 견본**: 이 문서의 상태 모양을 지키는 가짜 경기와 모든 사건을 차례로 내는 회전목마 (18.3절) |
 | `src/dev/nullmods.js` | 렌더 모듈의 빈 구현 여섯 개 (18.3절) |
 
@@ -129,7 +131,11 @@
 | `src/gfx/chars/procanim.js` | 절차 자세 — 클립이 없거나 대체 클립이 어색할 때 (14.7절, 15.5절) |
 | `src/gfx/chars/placeholder.js` | 대역 인형(기준 뼈대 + 도형 몸) (13.3절) |
 | `src/gfx/chars/outline.js` | 외곽선·림라이트·번쩍임·색조 |
-| `src/gfx/chars/markers.js` | 발밑 고리, 머리 위 화살표·갈매기 표시, 이름표, 충전 막대 |
+| `src/gfx/chars/markers.js` `markbatch.js` | 발밑 고리, 머리 위 화살표·갈매기 표시, 이름표, 충전 막대. 고리와 화살표는 묶음 둘로 그린다 (17.7절) |
+| `src/gfx/chars/batch.js` `rigfast.js` `posemix.js` | 배우 열 명을 한 번에 그리기, 뼈 행렬의 빠른 셈, 클립의 자세를 뼈에 쓰기 (17.7절) |
+| `src/gfx/matrix.js` `src/gfx/stage/onedraw.js` `src/gfx/dissolve.js` | 그리기 직전의 행렬 셈, 서 있는 것들을 한 번에 그리기, 장면이 바뀔 때의 겹침 (17.7절) |
+| `src/gfx/shell.js` | `Shell`: 골 장면 · 다시 보기 · 경기의 끝이 그리는 '보기 전용 경기' 의 껍데기 (17.8절) |
+| `src/gfx/flat.js` `src/gfx/skindepth.js` | 표시들이 나눠 쓰는 재질, 몸의 그림자가 나눠 쓰는 재질 (17.7절) |
 | `src/gfx/chars/ball.js` | 공 모델·회전·찌그러짐, 그림자 점 |
 | `src/gfx/chars/motion.js` · `football.js` · `procparty.js` | 몸에 얹는 동작, 축구 동작의 표(공 보기 · 뛰어넘기 · 꺾는 발 · 공 달라는 손), 절차 축하 |
 | `src/gfx/chars/party.js` | 누가 어떻게 기뻐하고 아쉬워하는가 (`PARTY` · `POOL` · `MATE` · `SAD`) |
@@ -1427,16 +1433,20 @@ frame {
 ### 11.1 루프 (`src/core/loop.js`)
 
 ```js
-export function createLoop({ tick, frame, hz = 60, maxSteps = 5, fps = 60, pace = false, onError })
+export function createLoop({ tick, frame, hz = 60, maxSteps = 5, fps = 60, pace = false, from = 0, fromWork = 0, screen = 0, note = null, onError })
 // tick()   : step 한 번에 해당하는 일 (경기 장면이 sim.step 과 사건 배달을 넣는다)
 // frame(f) : 렌더 프레임마다 한 번. f 는 10.4절의 frame (worldDt 는 장면이 채운다)
-// → { start(), stop(), running, paused, setPaused(bool), speed, setSpeed(k), calm, setCalm(bool), stepOnce(n), renderOnce(), frameNo }
+// → { start(), stop(), running, paused, setPaused(bool), speed, setSpeed(k), calm, setCalm(bool), setQuiet(bool), lock(n), pace, stepOnce(n), renderOnce(), frameNo }
+export function createPace({ touch, from, fromWork, screen })   // 박자 고르기 (셈만. 시험: tools/simtest/pace_proof.mjs)
+export function createClock()                                   // 보여 줄 시간
 ```
 
-- `requestAnimationFrame` 으로 돈다. 누적기에 `rawDt × speed` 를 더하고 `1/hz` 마다 `tick()`. 한 프레임에 `maxSteps` 까지. `alpha = 누적기 × hz`.
+- `requestAnimationFrame` 으로 돈다. 누적기에 `보여 줄 시간 × speed` 를 더하고 `1/hz` 마다 `tick()`. 한 프레임에 `maxSteps` 까지. `alpha = 누적기 × hz`.
 - `setCalm(true)` 인 동안(필살기가 날아가고 만나고 결과가 나는 동안, `data/cutin_rule.js` 의 `onStage`)에는 한 프레임에 2틱까지만 돌고 밀린 시간은 버린다: 기기가 느리면 공이 뛰는 대신 그만큼 천천히 흐른다. sim 의 틱은 그대로다.
 - 탭이 가려졌다 돌아온 첫 프레임은 `rawDt = 0` 으로 친다(밀린 시간을 따라잡지 않는다).
-- `pace: true`(손으로 만지는 기기)면 화면이 초에 몇 번 새로 그려지는지 재서, 90 · 120 · 144 Hz 화면에서 60 아래로 내려가지 않는 가장 느린 박자로 그린다(120 Hz 는 두 번에 한 번). 화면마다 그리면 기기가 따라가지 못해 8 ms 와 25 ms 가 섞이고, 그것이 떨림으로 보인다.
+- **박자** (`createPace`): 높은 숫자보다 고른 박자가 중요하다. 화면 간격(V)의 배수로만 그린다: 120 Hz 화면은 60 · 40 · 30, 60 Hz 화면은 60 · 30. 손으로 만지는 기기(`pace: true`)는 60 에 가장 가까운 박자에서 시작한다. 1.5초 묶음마다 늦은 그림의 몫을 세어 34 % 를 넘으면 2점, 12 % 를 넘으면 1점, 3점이 되면 한 단계 느린 박자로 간다. 바꾸기는 조용한 때(`setQuiet`: 컷인도 필살기 공도 없을 때)를 기다리되, 내리기는 1.5초까지만 기다린다. 다시 올리기는 늦은 그림이 거의 없고 일이 분명히 가벼워진 묶음이 여덟 번(12초) 이어질 때만 하고, 올린 지 30초 안에 또 내리면 그 경기에서는 더 올리지 않는다.
+- 박자가 둘에 한 번 이상 건너 그릴 때는 일을 rAF 안이 아니라 바로 뒤(`MessageChannel`)에 한다. 일의 길이가 화면 간격의 경계를 넘나들어도 늘 같은 신호에 나타난다.
+- **보여 줄 시간** (`createClock`): 한 장이 늦으면 그 밀린 시간을 다음 장 하나에 몰지 않고 여러 장에 나눠 갚는다(한 장에 절반까지). 두 틱 넘게 밀린 시간은 버린다. 그래서 공과 카메라가 늦은 그림 뒤에 튀지 않는다. 경기의 빠르기와 규칙은 그대로다.
 - `stepOnce(n = 1)` 은 일시정지 중에 `tick()` n 번 + `frame()` 한 번. `renderOnce()` 는 `frame()` 만. 자동화가 쓴다(16.3절의 `__hk.step`).
 - `tick` 이나 `frame` 이 던지면 루프를 세우고 `ctx.ui.error()` 와 `__hk.errors` 로 보낸다.
 
@@ -1500,7 +1510,7 @@ export function createSave()   // → { get(key, fallback), set(key, value), upd
 | `herokick.dream.0` `.1` `.2` | `CustomLineup` | ui |
 | `herokick.records` | 팀별 승·패·우승 수 | ui |
 | `herokick.practice` | 수련 과제 완료 표시 | ui |
-| `herokick.autoTier` | `{ v, tier, gpu, ease?, fell?, falls?, good? }` — 품질 `auto` 가 마지막으로 머문 단계와 계단, 그때의 GPU 이름의 해시. 뒤의 넷은 없어도 된다(옛 저장). 다음 실행의 첫 단계 (17.1절) | gfx-stage |
+| `herokick.autoTier` | `{ v: 1, rule: 2, at, tier, step, fell, falls, good, beat, gpu }` — 품질 `auto` 의 기억: 마지막 한 걸음과 지난 경기가 머문 박자, 그때의 GPU 이름의 해시. `rule` 이 2 가 아닌 것(시험판 7 까지의 저장)은 읽지 않는다: 그때 화질이 내려간 기기도 온전한 그림에서 다시 시작한다. 걸음과 박자는 12시간 뒤에 잊는다 (17.1절) | gfx-stage |
 
 `save.settings` 는 살아 있는 객체다(읽기 전용으로 쓴다). `setSetting` 이 값을 바꾸고 저장하고 bus `'settings'` 를 낸다.
 
@@ -1547,6 +1557,7 @@ Assets {
   async json(path)           // → 값 | null
   async buffer(path)         // → ArrayBuffer | null
   async image(path)          // → HTMLImageElement | null  (decode 까지 끝난 것)
+  async locate(path)         // → 바로 쓸 수 있는 주소.  CSS · FontFace · <video> 처럼 주소를 스스로 여는 곳은 url() 대신 이것을 쓴다 (한 파일 판에서는 풀릴 때까지 기다린다)
   missing                    // Set<string> — 찾았지만 없던 것
   progress                   // { total, done } — 로딩 화면이 읽는다
 }
@@ -2251,6 +2262,7 @@ AnimSpec {
 }
 ```
 
+- 경기에서는 `chars/posemix.js` 가 아래와 같은 섞기를 뼈에 바로 쓴다(17.7절). `AnimationMixer` 는 클립과 몫을 정하는 곳으로만 남고, 묶음을 쓰지 않는 곳(뷰어 · 메뉴)에서는 예전처럼 자세까지 쓴다.
 - 배우마다 `AnimationMixer` 하나. 클립은 `lib.clip(이름, 배우의 모델)` 로 얻고(뼈대별로 캐시된다) `mixer.clipAction` 으로 튼다. **믹서의 시간을 dt 로 흘리지 않는다**: 프레임마다 `action.time = τ` 를 넣고 `mixer.update(0)` 을 부른다(`free` 모드만 예외).
 - 층은 둘이다. ① 바탕 — 지금 클립과 직전 클립 둘의 가중치를 `fade` 동안 섞는다(가중치는 실제 시간 `frame.dt` 로 움직인다. 히트스톱 중에도 섞임은 끝난다). ② 덧입힘 — 믹서가 뼈를 움직인 **뒤에** 절차 동작이 몇 개 뼈에 회전을 곱한다(머리가 공을 본다, 헤더의 윗몸, 골키퍼의 뻗는 팔).
 - 섞는 시간: 기본 0.12초. 타격 · 킥으로 들어갈 때 0.04, 피격으로 들어갈 때 0.03, 서 있기 · 준비 자세로 돌아올 때 0.2. 끝 자세가 서 있지 않은 클립(`power_up` `defeat_tantrum` `blown_away` `dash_strike` `slide_tackle`)에서 나올 때는 0.2.
@@ -3408,15 +3420,15 @@ export const TIERS = ['low', 'mid', 'high', 'ultra'];
 export const QUALITY                                   // { low: {…}, mid: {…}, high: {…}, ultra: {…} } — 아래 표
 export function detectTier(renderer, env)              // → 첫 단계.  env = { touch, dpr, cores, memoryGB, gpu }
 export function resolveQuality(name, renderer, env)    // name = 'low'|'mid'|'high'|'ultra'|'auto' → ctx.quality
-export function easeOf(tier)                           // 경기 중에 오르내리는 계단 (아래)
-export function createAutoQuality({ initial, ease, fell, falls, good, touch, apply })   // → { sample(frameMs), flush(quiet), settle(), tier, ease, locked, history, memory, reset() }
+export function savedAuto(saved, gpu, touch, at)       // 저장된 herokick.autoTier 가운데 지금도 맞는 것 (11.4절)
+export function createAutoQuality({ initial, step, fell, falls, good, touch })   // → { sample(gapMs, f), settle(), tier, step, memory, history, seen, reset() }
 ```
 
 ```
 ctx.quality = {
   name: 'low'|'mid'|'high'|'ultra', auto: bool,
-  ease, bloomOff, flatShadows,                 자동 조절의 계단이 정하는 것 (아래). 손으로 고른 화질에서는 0 · 거짓
-  pixelRatio, renderScale,                     renderScale 는 계단의 뒤쪽에서만 1 보다 작다
+  step, bloomOff,                              자동 화질의 마지막 한 걸음이 정하는 것 (아래). 손으로 고른 화질에서는 '' · 거짓
+  pixelRatio, renderScale,                     renderScale 는 그 걸음에서만 1 보다 작다 (0.85)
   shadows: bool, shadowMapSize, shadowCasters: 'none'|'players'|'near'|'all',
   outline: bool,
   post: { bloom: 0|0.5|1, grade: bool, fxaa: bool, msaa: 0|4 },
@@ -3448,29 +3460,28 @@ ctx.quality = {
 | `frameTargetMs` | 33.3 | 터치 33.3 · 그 밖 16.7 | 16.7 | 16.7 | 자동 조절 |
 
 - **판정을 알리는 그림**(해저드 예고 원, 조준 고리, 타이밍 고리, 낙하지점 고리, 발밑 고리)은 단계와 상관없이 언제나 그린다(GDD 14.4).
-- 단계가 바뀌면 Stage 가 `ctx.quality` 를 새 객체로 갈아 끼우고 bus `'quality'` 를 낸 뒤 여섯 모듈의 `setQuality(q)` 를 부른다. 단계가 바뀌면 경기장 · 재질 · 셰이더를 새로 만들어 수백 ms 가 멈춘다. 그래서 자동 조절은 **경기 중에 단계를 바꾸지 않는다**: 경기 중에는 한 그림 안에 끝나는 계단만 오르내리고, 단계는 경기와 경기 사이에 바꾼다.
+- 단계가 바뀌면 Stage 가 `ctx.quality` 를 새 객체로 갈아 끼우고 bus `'quality'` 를 낸 뒤 여섯 모듈의 `setQuality(q)` 를 부른다. 단계가 바뀌면 경기장 · 재질 · 셰이더를 새로 만들어 수백 ms 가 멈춘다. 그래서 자동 조절은 **경기 중에 그림을 바꾸지 않는다**: 경기 중에 늦으면 박자(11.1절)만 내려가고, 단계와 마지막 한 걸음은 경기와 경기 사이에 바꾼다.
 
 **첫 단계** (`detectTier`, 설정이 `auto` 일 때):
 
 1. WebGL2 가 없으면 단계를 고르지 않고 오류 화면(2.1절).
 2. `WEBGL_debug_renderer_info` 의 GPU 이름에 `SwiftShader` · `llvmpipe` · `Software` · `Basic Render` 가 들어 있으면 `low`.
-3. `herokick.autoTier` 가 있고 그 `gpu` 해시가 지금 GPU 이름과 같으면 그 단계(11.4절).
-4. 주 포인터가 거친(`matchMedia('(pointer: coarse)')`) 기기는 `mid` — 단 `navigator.deviceMemory ≤ 2` 이거나 `hardwareConcurrency < 6` 이면 `low`.
-5. 그 밖(데스크톱)은 `high`. `ultra` 는 처음부터 고르지 않고 자동 조절이 올라가서만 닿는다.
+3. 데스크톱: `herokick.autoTier` 가 맞으면(`savedAuto`) 그 단계(11.4절).
+4. `navigator.deviceMemory ≤ 2` 이면 `low` (질감이 들어가지 않는다).
+5. 주 포인터가 거친(`matchMedia('(pointer: coarse)')`) 기기는 **언제나 `mid`**. 코어 수와 지난 기록으로 내리지 않는다.
+6. 그 밖(데스크톱)은 `high`. `ultra` 는 처음부터 고르지 않고 자동 조절이 올라가서만 닿는다.
 
-**자동 조절** (`createAutoQuality`, 설정 또는 `?quality=` 가 `auto` 일 때만):
+**자동 조절** (`createAutoQuality`, 설정 또는 `?quality=` 가 `auto` 일 때만). 소유자의 조건은 '화질을 낮추지 말고 최적화만' 이다. 그래서 순서는 언제나 이렇다: 보이지 않는 절약 → 고른 느린 박자(60 → 40 → 30) → 그래도 안 되는 기기에서만, 경기와 경기 사이에, 작은 한 걸음.
 
 | 항목 | 규칙 |
 |---|---|
-| 재는 것 | 경기 장면이 돌고, 멈추지 않았고, 장면에 들어온 지 2초가 지난 프레임의 `rawDt × 1000`. 250 ms 넘는 한 프레임(탭 전환 · 셰이더 컴파일)은 버린다 |
-| 계단 (`ease`) | `mid` 위: 그대로 → 입자 0.6 배 · 빛 번짐 끔 → 입자 0.5 배 · 그림자를 발밑 그늘로 → 해상도 0.85 → 0.72 → 0.6. `low`: 그대로 → 해상도 0.85 → 0.72 → 0.6. 셰이더와 질감을 하나도 새로 만들지 않는 것만 있다 |
-| 내리기 | 지난 3초의 p90 이 24 ms(`low` 는 38 ms)를 넘으면 한 계단, 그 두 배를 넘으면 두 계단을 한 번에. 시작한 지 5초 안에 첫 계단이 가능하다 (PLAY3 2.6). 컷인이 떠서 세계가 선 동안의 프레임은 세지 않는다: 그 무게는 화면을 덮은 그림의 것이라 3D 를 줄여도 가벼워지지 않는다 |
-| 올리기 | 120 프레임 창 다섯이 잇달아 `p90 < 0.6 T` → 한 계단 위로. `T` 는 `frameTargetMs`(데스크톱 16.7, 터치 기기 33.3) |
-| 쉬기 | 내린 뒤 1초, 올린 뒤 5초는 재지 않는다 |
-| 굳히기 | 올린 뒤 30초 안에 다시 내렸으면 이번 경기에서는 더 올리지 않는다(`locked`) |
-| 조용한 때 | 내리기는 `match.cine` 과 `ball.sp` 가 없을 때 바로, 그런 때가 오지 않으면 0.9초 뒤. 올리기는 다음 `phase` 사건이나 10초 뒤의 조용한 때 |
-| 단계 | 경기가 끝날 때 `settle()` 이 한 번 정한다. 넷째 계단(해상도 0.72)까지 내려간 채 끝났으면 다음 경기는 한 단계 아래에서 시작한다. 내내 가벼웠으면 한 단계 위로 올리되, 한 번 버거웠던 단계는 가벼운 경기가 여섯 번 이어진 뒤에야 다시 해 보고, 또 버거우면 그 수를 두 배로 늘린다. 두 단계 사이를 오가지 않게 하는 규칙이다. 위 끝은 데스크톱 `ultra`, 터치 기기 `mid` |
-| 기억 | `herokick.autoTier` 에 단계 · 계단 · 버거웠던 단계와 그 횟수 · 가벼웠던 경기 수를 쓴다. 다음 실행은 그 계단에서 시작한다 |
+| 재는 것 | 경기 장면이 돌고 장면에 들어온 지 2초가 지난 그림의 사이. 400 ms 를 넘는 한 장(탭 전환)과 컷인이 떠서 세계가 선 동안은 세지 않는다. 재기만 하고 경기 중에는 아무것도 바꾸지 않는다 |
+| 버거운 경기 | 가장 느린 박자에서, 그림의 20 % 넘게 늦은 3초 묶음이 셋(9초) 이상이고 그 박자의 묶음 열에 넷을 넘을 때 |
+| 누구의 것인가 | 늦은 그림마다 우리가 일한 ms 를 그림 사이의 시간으로 나눈다. 25 % 를 넘으면 처리기의 것이다. 잰 값은 처리기가 버거울 때 0.32 · 0.44 · 0.66(10 % · 가운데 · 90 %), 칩이 버거울 때 0.02 · 0.04 · 0.06 이다. 처리기의 것이 셋에 하나도 안 될 때만 칩의 탓으로 본다: 모르겠으면 해상도를 건드리지 않는 쪽으로 틀린다. 신호에서 밀린 시간과 울타리는 두 경우를 가르지 못해 쓰지 않는다 |
+| 한 걸음 (`STEPS`) | 칩: 해상도 0.85. 처리기: 빛 번짐 끔(그리기 12번). **처리기가 버거울 때 해상도를 내리지 않는다**: 가벼워지지 않고 흐려지기만 한다. 손으로 만지는 기기는 이 걸음 하나가 끝이고 단계(`mid`)는 바뀌지 않는다. 해상도는 캔버스와 표적을 그대로 두고 한 부분에만 그려서 바꾸므로 새 메모리도 셰이더도 없다 (`post.setScale`) |
+| 언제 | 경기가 끝날 때 `settle()` 이 한 번 정하고, 다음 경기의 로딩 화면 뒤에서 바뀐다 |
+| 돌아오기 | 늦지 않은 경기가 셋 이어지면 온전한 그림을 다시 해 본다. 또 버거우면 그 수를 두 배로(6 · 12 · 24). 실행을 새로 해도 12시간이 지나면 걸음을 잊는다 |
+| 데스크톱 | `high` 에서 시작하므로 걸음 다음에 한 단계 아래로도 간다. 가벼운 경기가 이어지면 되돌아온다 |
 
 ### 17.2 그리기 예산 (GPU)
 
@@ -3537,6 +3548,12 @@ ctx.quality = {
 - 나머지는 브라우저 · GPU 몫이다.
 - **할당**: 매 프레임 함수에서 새 객체를 만들지 않는다(2.5절). 몸풀기(첫 30초) 뒤 경기 중의 힙 증가는 분당 1 MB 이하(`__hk.perf` 의 `heapMB`, Chromium 만).
 - **긴 일**: 첫 킥오프 휘슬 뒤로는 50 ms 넘는 일(`PerformanceObserver('longtask')`)이 없어야 한다. 막이 걷힌 뒤에는 셰이더 0 개, 256×256 보다 넓은 그림 0 장(전광판의 다시 그리기만 빼고)이 목표다. 재는 도구는 `node tools/hitch.mjs --gate` 이고, 처음 쓰는 필살기에서 끊기면 이 규칙을 어긴 것이다.
+- **느린 기계의 한도** (`node tools/hitch.mjs quick --cpu 3 --gate`): 위의 한도는 이 서버의 빠르기로 재서 태블릿의 끊김을 놓쳤다(시험판 7). 둘째 한도 `LIMIT_SLOW` 는 세 배 느리게 하고, 벽시계 대신 **주 스레드가 실제로 돈 시간**으로 잰다. 다른 일이 도는 기계에서도 값이 덜 흔들린다.
+  - `late` 10 %: 일이 그 순간의 박자를 넘긴 그림의 몫(마디마다). 루프가 '이 박자는 버티지 못한다' 고 보는 12 % 바로 아래다.
+  - `longMs` 60 ms 를 넘는 일 0: 30 의 박자의 1.8배, 곧 끊김 기록(17.6절)이 늦은 그림이라 부르는 길이다.
+  - `steps` 0: 경기 중에 화질이 바뀌지 않는다. 셰이더와 큰 그림의 수는 빠른 기계와 같은 한도다.
+  - 시험판 7 은 경기의 마디 열셋에서 모두 넘었다(14 - 72 %, 경기 중 화질이 다섯 번 바뀜). 시험판 7.1 은 모두 지킨다(1.7 - 8.3 %, 가장 긴 일 59 ms, 바뀐 화질 없음).
+- **늘 드는 일** (`node tools/steady.mjs --gate`): 그림 하나에 주 스레드가 일한 ms 를 갈래로 나눈다. 태블릿과 폰은 이 서버보다 2 - 4배 느리다. 두 배의 60, 세 배의 40, 네 배의 30 이 모두 8.33 ms 를 준다. 거기서 다섯에 하나를 브라우저와 칩에 남겨 p95 ≤ 6.7 ms, 다시 넷에 하나를 뜨거워진 기기에 남겨 가운데 ≤ 5.3 ms. `--cpu 3` 이면 p99 ≤ 33.3 ms. 그리기 · 유니폼 · DOM 쓰기 · 버린 메모리의 수는 시험판 7.1 의 값에 열에 하나쯤 얹은 것을 넘지 않아야 한다. `--root` 를 둘 주면 A B A B 로 견준다. `--detail` 은 느린 5 % 가 어디에 더 썼는지 적고, 재는 도구가 스스로 쓴 시간은 빼 준다. 장면 `again` 은 같은 자리에서 이어 하는 둘째 경기다. 막 뒤의 준비를 건너뛴 판은 실패로 친다.
 - **막 뒤의 준비** (`scenes/match.js` `lift()` · `gfx/warmup.js`): 셰이더를 물체마다 모두 걸어 둔다(드라이버가 따로 짠다) → 다 짜진 것부터 이름표를 읽는다(기다리지 않고 물어본다) → 그림을 하나씩 올린다 → 안 보이는 그림을 그린다. 이것을 두 번 하고 칩이 다 그렸는지 울타리(`fenceSync`)로 확인한 뒤 로딩 화면을 걷는다. 처음부터 장면에 있지만 나중에야 보이는 물체는 `userData.prewarm = true` 를 단다. 늦게 만드는 물체는 이 표시가 있는 견본을 장면에 넣어 두어야 한다.
   - '한 번 방문에 한 번만' 짜 둔 셰이더도 이 표시가 있어야 한다. 화질 단계가 경기 사이에서 바뀌면(그림자 지도 · 거친 결이 꺼지거나 켜지면) 셰이더의 열쇠가 모두 달라져서, 표시가 없는 것은 다음 경기 중에 다시 짜인다. `node tools/hitch.mjs drop` 이 이 경우를 걷는다.
   - 붓으로 그린 그림은 `fx/walls.js` `uploadPaint(renderer)` 가 막 뒤에서 하나씩 올린다. 새 그림을 `paintTexture()` 로 만들면 저절로 들어간다.
@@ -3545,6 +3562,11 @@ ctx.quality = {
 - **토막 내기** (`core/slice.js` `breathe()`): 막 뒤와 메뉴에서 긴 일은 6 ms 마다 자리를 내준다. 경기 중에 꼭 해야 하는 만들기(늦게 받은 환호 클립)는 조용한 때에 한 번에 하나씩 하고, 컷인 · 필살기 · 골 장면에서는 하지 않는다.
 - **글자와 그림의 층**: 컷인 · 메뉴의 움직임은 `transform` 과 `opacity` 만 쓴다. 화면보다 훨씬 큰 층(무늬를 흘리는 띠)에 `mask` · `filter` 를 걸지 않는다. 층 하나가 수십 MB 가 되어 뜨는 순간마다 새로 칠한다. 무늬는 작은 캔버스에 한 번 그려 늘인다(`ui/cutin_art.js` `streaks`).
 - **DOM**: HUD 는 값이 바뀐 요소만 쓴다. 매 프레임 레이아웃을 읽지 않는다(`getBoundingClientRect` 는 `resize` 때 한 번 재어 둔다).
+  - 쓰는 도우미는 `src/ui/domset.js` 하나다(`setText` · `setStyle` · `setVar` · `toggle` · `moveTo`): 앞서 쓴 값을 요소에 적어 두고 같으면 쓰지 않는다. 움직이는 이름표는 `moveTo` 로 옮긴다. `transform` 만 쓰고 기기의 점에 맞춘다.
+  - **2D 캔버스는 하나가 층 하나다.** 굳은 얼굴은 한 번 그려 `<img>` 로 바꿔 놓는다(`hud.js` `_face`). 화면을 덮는 층은 쓰지 않을 때 `visibility: hidden` 으로 끈다: `opacity: 0` 은 층이 남아 칩이 매 그림 섞는다. 떠 있는 작은 것(이름표 · 단추 · 막대)은 저마다 작은 층(`will-change: transform`)을 가져, 하나가 바뀌어도 큰 층을 다시 칠하지 않는다.
+- **처음 도는 함수** (`//# allFunctionsCalledOnLoad`): V8 은 함수를 처음 부를 때 그 함수를 번역한다. 첫 경기 35초 동안 938번, 느린 기기(×3)에서 194 ms 가 경기 중에 흩어져 나왔다. 파일 둘째 줄의 이 주석이 있으면 파일을 읽을 때 뒤에서 모두 번역해 둔다(크롬 136 부터, 다른 브라우저에는 그냥 주석). 경기에서 도는 파일에는 이 줄을 둔다. 한 파일 판은 `tools/onefile.mjs` 가 만들 때 모든 모듈에 넣는다.
+- **물건의 모양**: 틱마다 만지는 물건(`core.pl[i]` · `cmd` · `ai`)은 칸을 처음부터 모두 가진다. 나중에 하나씩 붙이면 열 명의 모양이 여섯 가지로 갈라져, 읽을 때마다 길을 찾고 소수를 상자에 담는다. 오래 사는 `Set` · `Map` 을 화면마다 비우지 않는다(비었으면 그대로 둔다): 비울 때마다 표를 새로 만들고, 헌 표가 새 표를 붙들어 큰 쓰레기 치우기까지 줄줄이 남는다.
+- **막 뒤에서 미리 만드는 판**: 하프타임 판은 로딩 화면 뒤에서 숨긴 채 만들어 두고(`ui/index.js` `_overlayReady`), 휘슬에는 켜기만 한다. 그림이 없는 선수의 컷인 실루엣도 그때 그린다(`cutin_frame.js` `ready`). 경기가 끝난 뒤의 셈과 결과 화면은 `breathe(0)` 로 그림마다 나누어 한다.
 
 ```
 PerfReport {
@@ -3585,6 +3607,7 @@ PerfReport {
 - 타이틀은 경기용 에셋을 기다리지 않는다. 메뉴는 글꼴과 UI 그림만 받는다. 경기용 에셋은 경기 장면의 `load` 가 로딩 화면(`ui.loading`)과 함께 받는다.
 - 경기 중에는 아무것도 새로 받지 않는다: 그 경기의 소환물(`info.summons`), 원소 공, 셰이더를 모두 `load` 에서 끝낸다(17.3절). **소리 파일만 다르다**(13.6절): 경기는 소리를 기다리지 않는다. 파일은 뒤에서 네 줄로 받고, 온 것부터 파일로 난다.
 - 타이틀은 `document.fonts.ready` 를 1.5초까지만 기다린다(그 뒤는 시스템 글꼴로 먼저 그린다).
+- **한 파일 판** (`tools/onefile.mjs`): 에셋은 글자(base64, 글 파일은 gzip 까지)로 `<script type="text/plain">` 안에 있다. 푸는 일은 blob 으로 만든 일꾼(worker)이 한다. 본 스레드는 글자를 건네고 Blob 의 주소를 받기만 한다. 넘긴 글자는 그 자리에서 버린다(표도 문서에서 뗀다). 화면이 부른 것부터 풀고, 나머지는 열린 지 1.5초 뒤부터 한가한 때에 하나씩 푼다. 열린 지 12초쯤이면 모두 끝나 경기 중에는 풀 것이 없다. 일꾼을 만들 수 없거나 3초 동안 답이 없으면 전처럼 본 스레드에서 푼다. 이 판의 목록(manifest)에는 `ready(path)` 가 있고 `core/assets.js` 의 `buffer` · `image` · `json` · `locate` 가 그것을 기다린다.
 - 게임의 첫 화면이 뜨기 전에 파일을 잃어도 검은 화면으로 남지 않는다: `index.html` 의 `#hk-boot` 가 '불러오는 중이에요' 를 보이고, `src/core/bootguard.js`(모듈이 아닌 작은 스크립트, 가장 먼저)가 모듈 · 스타일시트의 실패와 3D 를 못 여는 기기를 한국어 창과 '다시 불러오기' 로 알린다. 25초 동안 새 파일이 오지 않으면 '오래 걸리고 있어요' 를 띄우고, 다시 오기 시작하면 걷는다. 다른 파일이 하나도 없어도 떠야 하므로 글을 스스로 가진다(`check` 의 `text` 규칙에서 이 파일만 뺀다). 증명: `release_proof.mjs boot`.
 - '번쩍임 줄이기'(설정)와 기기의 '동작 줄이기' 는 `src/core/calm.js` 한 곳이 답한다. 화면의 번쩍임 · 골의 조명 깜빡임 · 광고판의 깜빡임이 모두 이 답을 따른다.
 
@@ -3603,11 +3626,97 @@ PerfReport {
 | 크기 | `--hk-scale = innerHeight / 720` (GDD 17장 — 720 기준 CSS 픽셀). `resize` · `orientationchange` · `visualViewport` 의 `resize` 를 100 ms 로 모아 bus `'resize' {w, h, dpr, portrait}` → 여섯 모듈 `resize(w, h, dpr)` | core |
 | 손가락 | `#hk-root` 는 `touch-action: none` (2.6절), `-webkit-touch-callout: none`. iOS 의 `gesturestart` 와 `#hk-touch` 의 `contextmenu` 를 `preventDefault`. 입력은 Pointer Events 로만 받는다 | core · ui |
 | 진동 | `input.rumble` 은 `navigator.vibrate` 가 있을 때만(안드로이드). iOS 에서는 아무 일도 하지 않는다. 설정에서 끌 수 있다(GDD 16.3) | core |
-| 전력 | `?fps=30` 이면 렌더를 30 으로. 품질 `auto` 가 `low` 이고 `renderScale` 이 바닥(0.6)인데도 `p90 > 33.3` 이면 렌더를 30 으로 내린다. 시뮬레이션은 언제나 60Hz (누적기가 한 프레임에 `step` 둘을 돈다) | core (loop) · gfx-stage |
+| 전력 | `?fps=30` 이면 렌더를 30 으로. 그 밖에는 루프가 스스로 고른 박자로 그린다 (11.1절). 시뮬레이션은 언제나 60Hz (누적기가 한 프레임에 `step` 둘을 돈다) | core (loop) · gfx-stage |
 | 메모리 | `navigator.deviceMemory ≤ 2` 면 `low` 로 시작한다(17.1절) — 질감이 512² 로 줄어든다 | gfx-stage |
 
 - 화면 글자 열쇠 `system.rotate` · `system.contextLost` · `system.reload` · `system.error` 는 ui 의 `text.js` 에 둔다. core 는 `ctx.ui.t()` 로 받고, ui 가 빈 구현이면 열쇠를 그대로 찍는다(18.3절의 `NullUI.t`).
 - 지원 브라우저(2.1절)의 iOS Safari 16.4+ 는 이 기기에서 시험할 수 없다(Playwright 의 Chromium 만 있다). M4 에서 진짜 기기로 본다(18.4절, 19장).
+
+### 17.6 끊김 기록 (`src/core/perfnote.js`)
+
+우리는 소유자의 태블릿에서 잴 수 없다. 그래서 게임이 스스로 적는다.
+
+- 박자의 1.8배보다 늦은 그림마다: 경기의 몇 초 · 사이 ms · 우리가 일한 ms(tick · chars · render · HUD · 나머지) · 밀린 ms · 칩이 바빴나 · 그 앞 0.2초의 일 셋(사건의 종류, 처음 쓰는 필살기, 소리, 질감, 셰이더, 화질 걸음).
+- 경기마다: 사이의 분포, 일한 ms 의 가운데 · p95 · 최대, 박자와 바뀐 수, 화면 Hz, 단계와 걸음, 칩 이름, 코어, 메모리, dpr, 크기, 한 파일인가, 길이.
+- 마지막 여섯 경기, 8 KB 까지. **경기가 끝난 뒤에만** 저장소의 따로 된 문서 `perf` 에 쓴다. 이름 · 팀 · 점수 · 날짜는 적지 않고 어디로도 보내지 않는다.
+- `perf` 는 `DOC_IDS` 에 **없다**: 저장 파일에 담지 않는다. 옛 판은 모르는 문서가 든 저장 파일을 통째로 돌려보낸다.
+- 설정 → 화면 → '끊김 기록' (`ui/screens/perf.js`): 쉬운 말 요약과 글로 복사하는 단추. 경기 중의 설정에는 나오지 않는다.
+- 증명: `node tools/simtest/perf_proof.mjs` (그림마다의 값 · 크기 · 다른 문서가 그대로인가 · 화면 둘).
+
+### 17.7 같은 그림을 적은 일로 (`src/gfx/**`)
+
+소유자의 조건은 '퀄리티를 낮추지 말고 최적화만' 이다(2026-12-26). 이 절의 것은 모두 그림이 그대로인 절약이다. 고칠 때도 그림을 먼저 견준다: 같은 틱의 그림을 앞뒤로 뽑아 차이가 256 가운데 평균 0.1 아래여야 한다.
+
+| 일 | 파일 | 하는 것 |
+|---|---|---|
+| 배우 열 명 | `chars/batch.js` `CharBatch` | 몸 · 외곽선 · 무기를 한 번에, 그 그림자를 한 번에 그린다. 꼭짓점마다 몇째 배우인지 적어 두고 뼈 행렬은 그림 한 장(질감)에 모두 담는다 |
+| 뼈 행렬 | `chars/rigfast.js` `FastRig` | 뼈마다 `Object3D` 를 돌지 않고 배열로 셈한다. 자리와 크기가 늘 같은 뼈는 한 번만 읽는다. three 의 값과 끝자리까지 같다 |
+| 자세 | `chars/posemix.js` | 클립의 열쇠를 자세마다 이어 담고, 몫이 0 인 클립은 셈하지 않는다. `AnimationMixer` 와 차이가 1e-6 아래다 |
+| 바닥 고리 · 화살표 | `chars/markbatch.js` | 스물일곱 번이던 그리기를 둘로. 호는 셰이더가 그린다 |
+| 표시들의 셰이더 | `flat.js` `flatMat` | 호 · 화살표 · 공의 꼬리 · 발밑 그늘 · 공의 표시 · 분신의 빛 · 용암 기둥이 프로그램 하나를 나눠 쓴다. 무엇인지는 도형에 든 꼭짓점 값이 정한다 |
+| 몸의 그림자 | `skindepth.js` | 배우 묶음과 소환물이 그림자 프로그램 하나를 나눠 쓴다 |
+| 소품 | `stage/onedraw.js` | 서 있는 소품은 경기장마다 그리기 하나. 움직이는 것은 `userData.live = true` 로 빠진다. 원래의 메시는 보이지 않는 `stash` 에 남는다(`sight.js` 와 검사가 읽는다). 그릴 일이 없으므로 막 뒤의 몸풀기도 건너뛴다 |
+| 관중석 · 관중 | `stage/stands.js` · `crowd.js` | 저마다 그리기 하나. 보이지 않는 구역은 셰이더에서 끈다 |
+| 자리 셈 | `matrix.js` `placeAll` | three 는 그림마다 600개 남짓의 행렬을 새로 짓는다. `placeAll` 은 보이는 것 가운데 달라진 것과 그 아래만 셈한다. `scene.matrixWorldAutoUpdate` 는 꺼 둔다 |
+| 그릴 것의 목록 | `matrix.js` `placeAll` · `stage.js` `render` | 같은 순회가 그릴 것만 한 줄로 적어 돌려준다. 그리는 동안만 `scene.children` 을 그 목록으로 바꿔 three 가 빈 묶음을 다시 돌지 않게 한다. 차례(`renderOrder` 가 있는 묶음)는 그대로다 |
+| 화면 밖의 배우 | `chars/batch.js` `Runs` | 뼈마다 그 뼈가 끄는 가장 먼 꼭짓점까지를 외워 두고 배우의 상자를 짓는다. 상자가 화면에 닿는 배우의 색인 구간만 그린다. 그림자는 해의 상자로 따로 고른다. 영웅 경기의 삼각형이 넷에 하나쯤 준다. 모두 그린 그림과 한 점도 다르지 않다(60번 견줌) |
+| 입자 | `fx/particles.js` | 산 점만 앞으로 모아 그 몫만 올린다. 빈 풀은 보이지 않는 물체다. 모으기는 **그리기 직전**(`points.updateMatrixWorld`)이다: `update()` 뒤에 난 점(공의 기운)도 그 그림에 나와야 한다 |
+| 다시보기 | `replay.js` | 장면을 미리 잡아 둔 배열에 적는다. 카메라 자리를 고를 때 이미 진 자리는 끝까지 세지 않는다. 고르는 자리는 같다 |
+| 장면의 겹침 | `dissolve.js` | 떠나는 그림을 칩 안에서 베껴(`copyFramebufferToTexture`) 네모 하나로 덮는다. 캔버스로 읽어 오던 때는 한 번에 9~12 ms 가 걸렸다. `stage.over` 에 걸리고 `stage.render` 의 끝에서 그린다 |
+| 전광판 | `stage/scoreboard.js` | 큰 그림을 세 조각으로 나눠 뒤쪽 질감에 올리고 다 되면 바꾼다. 판에는 0.03초 늦게 나타난다 |
+
+지킬 것:
+
+- **막 뒤에서 모두 올린다** (`warmup.js` `fill`): 숨어 있는 물체의 버퍼까지 막 뒤에서 칩에 올린다. 경기 중에 만드는 모양은 그 경기의 것을 미리 만들어 숨은 선반에 둔다(`fx/ents.js` `defensefx.js`). 킥오프 뒤에 새 버퍼 · 셰이더 · 큰 그림이 하나도 생기지 않아야 한다. 드물게 나오는 필살기에서 새기 쉽다: 분신을 부르는 드리블 둘의 셰이더와 군마의 고삐가 그랬다. 필살기를 모두 한 번씩 쏘아 확인한다.
+- **`Object3D.updateMatrixWorld` 를 덮어쓴 물체**는 `placeAll` 이 그 함수를 부른다. 그리기 직전에 할 일은 거기에 둔다. three 는 `onBeforeRender` 보다 먼저 버퍼를 올리므로 `onBeforeRender` 에서 고친 버퍼는 한 그림 늦는다.
+- **새로 놓는 소품이 경기 중에 움직이면** `userData.live = true` 를 단다. 빠뜨리면 선 채로 굳는다.
+- **셰이더 프로그램의 수**를 늘리지 않는다: 하나마다 로딩이 길어진다. `tools/stadium_check.mjs --match` 가 낮은 화질 34개, 높은 화질 60개에서 막는다. 묶음을 새로 만들면 있는 프로그램을 나눠 쓸 길(`flat.js`)부터 찾는다.
+- **화면 밖의 배우도 제 박자로 움직인다**. 다시보기가 그 자세를 적고 다른 자리의 카메라로 보여 주기 때문이다. 절반의 박자로 줄이면 다시보기에서 뚝뚝 끊긴다.
+
+**잰 값** (2026-12-26, 화질 mid, 1000x609 dpr 2.45, `tools/steady.mjs` 로 시험판 7 과 번갈아 세 번씩. 그림 하나에 주 스레드가 일한 시간의 가운데 값):
+
+| 장면 | 가운데 ms (시험판 7 → 7.1) | p95 | p99 | 그리기 | 유니폼 | 삼각형 | 버린 KB |
+|---|---|---|---|---|---|---|---|
+| 영웅 경기 | 5.96 → 3.97 (67 %) | 10.6 → 6.3 | 14.3 → 8.7 | 99 → 41 | 346 → 154 | 458천 → 378천 | 193 → 115 |
+| 소환물이 나오는 필살기 | 6.36 → 4.59 (72 %) | 9.5 → 6.3 | 12.7 → 8.8 | 100 → 51 | 353 → 180 | 458천 → 295천 | 183 → 132 |
+| 골 장면 | 5.06 → 3.07 (61 %) | 7.8 → 5.0 | 10.6 → 7.6 | 92 → 39 | 320 → 132 | 460천 → 351천 | 91 → 59 |
+| 같은 자리의 둘째 경기 | 5.57 → 3.72 (67 %) | 9.6 → 5.5 | 13.9 → 7.6 | 98 → 41 | 342 → 148 | 462천 → 359천 | 128 → 82 |
+| 동네 리그 | 5.62 → 3.81 (68 %) | 8.1 → 5.9 | 9.9 → 8.7 | 110 → 42 | 352 → 149 | 125천 → 115천 | 147 → 69 |
+| 지역 리그 | 5.45 → 3.79 (70 %) | 8.2 → 5.6 | 10.5 → 7.1 | 101 → 41 | 311 → 139 | 112천 → 97천 | 164 → 98 |
+
+세 배 느린 기계(`--cpu 3`)에서는 이렇다. '넘긴' 은 60 의 한 박자(16.7 ms)를 넘긴 그림의 몫이다.
+
+| 장면 | 가운데 ms | p99 | 넘긴 % |
+|---|---|---|---|
+| 영웅 경기, 태블릿 1000x609 | 21.6 → 13.3 | 43.7 → 31.3 | 87 → 21 |
+| 영웅 경기, 전화 844x390 dpr 3 | 21.1 → 13.0 | 39.4 → 28.9 | 85 → 10 |
+| 골 장면 | 17.9 → 10.5 | 32.6 → 20.7 | 63 → 5 |
+| 동네 리그, 태블릿 | 19.2 → 13.1 | 30.9 → 23.3 | 86 → 9 |
+| 동네 리그, 전화 844x390 dpr 3 | 20.8 → 13.0 | 33.2 → 24.0 | 94 → 9 |
+| 소환물이 나오는 필살기 | 23.2 → 15.7 | 51.8 → 27.1 | 99 → 34 |
+
+- 목표는 가운데 값을 절반으로 줄이는 것이었고 **61 ~ 72 % 에서 멈췄다**. 그리기 · 배우 · 유니폼은 절반 아래지만, 남은 일은 고르게 퍼져 있다. 가장 큰 함수도 그림 한 장의 2 % 남짓이라 한 곳을 고쳐 크게 줄일 곳이 없다. 가운데 값의 다섯에 하나 남짓은 브라우저의 몫(모양 셈 · 층 나누기 · 일의 시작과 끝)이고, HUD 를 통째로 꺼도 0.6 ms 만 준다.
+- 튀는 그림(p95 · p99)은 더 많이 줄었다. 느껴지는 끊김은 이쪽이다.
+- 한 번에 가장 긴 그림(이 서버에서 15 ~ 30 ms)은 거의 언제나 큰 쓰레기 치우기의 끝이다. 시험판 7 에도 똑같이 있다. V8 밖의 기억(HUD 의 모양 셈)이 20 MB 남짓 늘 때마다, 곧 15초쯤에 한 번 온다. `node tools/hitch.mjs quick --cpu 3 --gate` 에서는 60 ms 를 넘는 일이 하나도 없다.
+
+장면을 잴 때는 재는 동안의 `match.phase` 를 함께 적는다. 씨앗 5 의 영웅 경기는 740틱 무렵 저절로 골이 나서, 경기를 잰다고 하고 골 장면을 잰 적이 있다.
+
+칩에 올리는 꼭짓점은 늘었다: 영웅 경기 7.1 → 12.5 MB, 동네 리그 2.0 → 4.8 MB. 킥오프 뒤에 새로 올리는 것은 소환물의 뼈 행렬을 담는 16x16 이하의 그림뿐이다. 열 팀의 필살기를 모두 쏘아 확인했다(mid 와 low).
+
+### 17.8 모양을 경기 앞에 굳힌다 (`src/scenes/shapes.js` · `src/gfx/shell.js` · `core/math.js` `real`)
+
+V8 은 물건의 **모양**(칸의 이름과 차례, 칸에 든 것이 정수인가 소수인가, 한 번도 안 바뀐 칸인가)을 믿고 빠른 코드를 짠다. 그 믿음이 경기 중에 깨지면 그 모양을 쓰던 함수가 한꺼번에 버려지고, 느린 길로 돌다가 다시 짜인다. 시험판 7 에서는 골이나 첫 필살기처럼 **가장 볼 만한 순간**에 그 일이 몰렸다. 묶음 셋을 합친 판에서 세어 보니 보통으로 뛰는 25초에 버려진 함수가 1,047번이었고, 고친 뒤 58번이다.
+
+| 규칙 | 까닭 | 어디 |
+|---|---|---|
+| 칸은 만들 때 모두 적는다 | 나중에 붙인 칸 하나가 새 모양을 만든다 | 생성자, `sim/players.js` · `sim/match.js` |
+| 소수가 될 칸은 막 뒤에서 한 번 소수로 만든다 | `0` 으로 시작한 칸은 정수 칸이다. 첫 `0.37` 이 들어오는 순간 모양이 바뀐다. `real(o, 'a b')` 은 0.5 를 적었다가 본래 값을 되돌려 놓는다 | 표는 `scenes/shapes.js`, 규칙의 물건은 `sim/match.js` `REAL` |
+| 진짜 위에 `Object.create(진짜)` 를 씌우지 않는다 | 원형이 된 물건은 저마다 모양이 갈라진다. 첫 골 뒤로 경기가 끝날 때까지 모든 함수가 느린 길로 돌았다 | `gfx/shell.js` `Shell`: 베낀 껍데기를 그림마다 `renew()` |
+| 껍데기는 막 뒤에서 한 번 만들고 모든 칸을 고쳐 본다 | 처음 고치는 칸도 믿음을 깬다 | `primeShells(match)` |
+
+- `lift()`(`scenes/match.js`)가 몸풀기 앞에서 `settleShapes(ctx, match)` 를 부른다. 표에 없는 칸이 경기 중에 바뀌어도 그림과 규칙은 틀리지 않는다. 그때 한 번 느릴 뿐이다.
+- 표에 읽기만 되는 칸(getter)을 적으면 `real` 은 건너뛴다. 처음에는 던졌고, 막 뒤의 준비가 통째로 건너뛰어진 채 조용히 지나갔다. 이제 `tools/steady.mjs` 는 콘솔의 '막 뒤의 준비를 건너뜀' 을 실패로 친다.
+- 값은 어느 것도 바뀌지 않는다. `simtest determinism` 의 네 값이 증명이다.
 
 ---
 
@@ -3861,7 +3970,7 @@ export function isStub(mod)             // → bool.  mod instanceof NullModule 
 | 파일 | 내보낼 이름 |
 |---|---|
 | `src/gfx/gltf.js` · `quality.js` · `stage.js` · `post.js` · `stage/*` | `initGltf` `loadGLB` `loadTexture` `canvasTexture` `disposeObject` · `TIERS` `QUALITY` `detectTier` `resolveQuality` `createAutoQuality` · `Stage` |
-| `src/gfx/chars.js` · `chars/actor.js` `animator.js` `animmap.js` `procanim.js` `placeholder.js` `outline.js` `markers.js` `ball.js` | `Chars` · (`animmap.js` 는 `LAUNCH_ANIM` `GUARD_ANIM` `DRIBBLE_ANIM` `DEFENSE_ANIM` — 14.5절) |
+| `src/gfx/chars.js` · `chars/actor.js` `animator.js` `animmap.js` `procanim.js` `placeholder.js` `outline.js` `markers.js` `markbatch.js` `batch.js` `rigfast.js` `posemix.js` `ball.js` | `Chars` · (`animmap.js` 는 `LAUNCH_ANIM` `GUARD_ANIM` `DRIBBLE_ANIM` `DEFENSE_ANIM` — 14.5절) |
 | `src/gfx/camera.js` · `camera/follow.js` `shake.js` | `CameraDirector` |
 | `src/gfx/fx/index.js` · `fx/feel.js` `particles.js` | `Fx` |
 | `src/ui/index.js` · `hud.js` · `text.js` | `UI` |
@@ -4450,7 +4559,7 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 이긴 경기의 끝 | `gfx/endview.js` · `camera/goalseq.js` `onWin()` · `fx/index.js` `endHold` `endTick` · `scenes/match.js` `skipEnd()` | 우리 편이 이기면 휘슬 56 틱 뒤에 한 번 겹쳐 넘어가 160 틱(2.7초) 동안 우리 선수와 동료의 환호를 본다. 도전 모드는 내 선수(산 세리머니), 영웅들의 경기는 골 · 도움이 가장 많은 사람. 진짜 경기 위에 골 단계인 척하는 껍데기를 씌운 것이라 sim 의 값과 틱은 그대로다. 넘어간 뒤 40 틱부터 단추나 화면을 새로 누르면 넘긴다. 진 경기 · 비긴 경기 · 관전 · 수련에는 없다 |
 | 미션 줄 | `ui/misline.js` · `career/counter.js` | 매 틱의 사건을 읽어 세기만 한다. 같은 경기면 화면이 있든 없든 같은 수다. 해낸 순간의 소리는 `mission.done` · `mission.special` |
 | 슛 막대 | `ui/cuelook_hud.js` `releaseHold` 8 · `releaseFade` 4 | 뗀 자리를 8 틱 보이고 4 틱에 걷는다(예전 18 + 8). 가까워진 카메라에서는 막대가 날아가는 공의 길에 남아 있었다 |
-| 끊김 | `tools/hitch.mjs` · `tools/simtest/smooth_proof.mjs` · `gfx/quality.js` · `core/loop.js` `createPace` | 막이 걷힌 뒤에는 셰이더도 큰 그림도 새로 올리지 않는다. 경기 중의 자동 화질은 가벼워지는 계단만 쓰고 단계는 경기 사이에서 바꾼다. 17.1 · 17.3절 |
+| 끊김 | `tools/hitch.mjs` · `tools/simtest/smooth_proof.mjs` · `gfx/quality.js` · `core/loop.js` `createPace` | 막이 걷힌 뒤에는 셰이더도 큰 그림도 새로 올리지 않는다. 경기 중에는 화질이 바뀌지 않고 박자만 내려간다. 늘 드는 일은 `tools/steady.mjs`, 박자는 `pace_proof` · `pace_view`, 기기의 기록은 `perf_proof`. 11.1 · 17.1 · 17.3 · 17.6절 |
 | 검사 | `tools/simtest/win_scene_proof.mjs` · `touch_start_proof.mjs` · `tools/career/style_proof.mjs` · `compat_proof.mjs` · `hooked_proof.mjs shop` · `tools/career/mission_sim.mjs` | 이긴 경기의 끝(여덟 구장 · 넘기기 · 이른 누름 · 진 경기 · 비긴 경기 · 관전), 첫 손가락의 소리와 멈춤, 상점의 규칙, 옛 저장, 상점 무대의 크기와 사기, 미션이 바뀌는 빈도 |
 | 저장하기 · 불러오기 | `core/store_file.js` · `ui/screens/career_file.js` · `store.replace` `oldOf` | 저장이 파일로 옮겨 다닌다: 새 버전이나 다른 기기에서도 열린다. 말없이 덮지 않고, 바뀐 칸은 한 번 되돌린다 (CAREER_SPEC 13.8). 검사 `tools/career/file_proof.mjs` · `flow_proof.mjs save` |
 

@@ -1,4 +1,5 @@
 // src/gfx/chars/stylecele.js — 스타일 상점의 골 세리머니 17개: id → 동작 줄 (그림 전용 자료). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // 이름 · 값 · 조건은 data/career/styles.js 에 있고 여기서는 모른다. stylemove.js 가 읽어 styleMove(id, 'cele', has) 로 내준다.
 //
 // 줄 = { clip, then, n, fade, yaw, travel, slide, drift, back, look, mates, alt }

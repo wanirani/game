@@ -1,4 +1,5 @@
 // src/scenes/match.js — 경기 장면의 배선 (ARCHITECTURE 12.8 · 18.3 · 16.3절).
+//# allFunctionsCalledOnLoad
 // 시뮬레이션(또는 ?mock=1 의 회전목마)이 상태와 사건을 만들고, 렌더 모듈 여섯이 12.1절의 차례로 받는다.
 // 경기 장면은 match 를 고치지 않는다 — 고치는 것은 sim.step · sim.debugScenario (또는 회전목마) 뿐이다.
 
@@ -13,6 +14,8 @@ import { Subtitle } from '../ui/subtitle.js';
 import { again } from '../core/retry.js';
 import { breathe } from '../core/slice.js';
 import { warmUp, drawn } from '../gfx/warmup.js';
+import { settleShapes } from './shapes.js';
+import { createPerfNote, savePerf, LAP } from '../core/perfnote.js';      // [P] 끊김의 기록
 
 const EVENT_RING = 600;
 const WARM_TICKS = 600;              // 몸풀기 경기의 길이 (10초: 입장 장면 뒤의 첫 공방까지)
@@ -182,6 +185,7 @@ function createSession(ctx, driver) {
 
   function deliver(evs, match) {
     remember(evs);
+    if (s.note) for (let i = 0; i < evs.length; i++) { const e = evs[i]; s.note.saw(e.type); if (e.type === 'special') s.note.sawSpecial(e.id); }      // [P]
     for (let i = 0; i < evs.length; i++) for (const m of eventOrder) m.onEvent(evs[i], match);
   }
 
@@ -225,6 +229,7 @@ function createSession(ctx, driver) {
     if (hold) hold.classList.add('hk-hold');              // HUD 의 등장 동작은 막이 걷힌 뒤에 흐른다
     try {
       for (let i = 0; i < 2 && !s.done; i++) {
+        settleShapes(ctx, driver.match);
         await warmUp(ctx.stage, over);                     // 둘째 번: 첫 그림이 새로 세운 것(소환물 …)까지
         await breathe(0);
         if (s.done) break;
@@ -317,6 +322,7 @@ function createSession(ctx, driver) {
     } else {
       deliver(match.events, match);
     }
+    if (s.loop) s.loop.setQuiet(!match.cine && !(match.ball && match.ball.sp));      // [P] 박자는 조용한 때에만 바꾼다
     if (s.loop) s.loop.setCalm(onStage(match));        // 필살기가 날고 만나는 동안 그림이 밀리면 공이 뛰는 대신 천천히 흐른다 (core/loop.js)
     if (ctx.fx.replayTick) ctx.fx.replayTick(match);   // 다시 보기 버퍼 (FEEL F-12 — gfx/replay.js: 읽기만 한다)
     ctx.debug.sampleTick((perfNow() - t0) * 1000, 1);
@@ -336,18 +342,24 @@ function createSession(ctx, driver) {
     for (const m of frameOrder) m.update(quiet.dt, quiet);
   }
 
+  const lapOf = (m) => (m === ctx.chars ? LAP.chars : m === ctx.stage ? LAP.render : m === (ctx.ui && ctx.ui.hud) ? LAP.hud : LAP.rest);      // [P]
+
   function frame(f) {
     if (s.done || s.reloading) return;
     const match = driver.match;
     f.worldDt = f.dt * match.time.vis;
+    const note = s.note;      // [P] 갈래마다 쓴 시간을 적는다 (core/perfnote.js)
+    if (note) { note.lap(LAP.tick); note.quality(ctx.quality); }
     // 다시 보기 · 골 축하: chars · fx · camera 만 '보기 전용 경기'를 본다 (FEEL F-12 — sim 은 그대로, HUD · 소리 · 경기장은 진짜 경기)
     const rv = ctx.fx.replayView ? ctx.fx.replayView(match, f) : null;
     for (const m of frameOrder) {
       if (rv && (m === ctx.chars || m === ctx.fx || m === ctx.camera)) m.sync(rv.match, rv.alpha, f);
       else m.sync(match, f.alpha, f);
+      if (note) note.lap(lapOf(m));
     }
-    for (const m of frameOrder) m.update(f.dt, f);
+    for (const m of frameOrder) { m.update(f.dt, f); if (note) note.lap(lapOf(m)); }
     ctx.stage.render(f);
+    if (note) note.lap(LAP.render);
     if (f.rawDt > 0 && !f.paused) ctx.debug.sampleFrame(f.rawDt * 1000);
     if (!s.firstFrame) {
       s.firstFrame = true;
@@ -373,6 +385,7 @@ function createSession(ctx, driver) {
     s.offs = [];
     const match = driver.match;
     endAll();
+    if (s.note) { savePerf(ctx, s.note.close({ mode: match.cfg && match.cfg.mode, gpu: ctx.stage && ctx.stage.env ? ctx.stage.env.gpu : '' })); s.note = null; }      // [P] 저장은 결과 화면이 자리를 잡은 뒤에
     if (driver.dispose) driver.dispose();
     ctx.match = null;
     const summary = result && typeof result === 'object' && typeof result.then !== 'function' ? result : null;
@@ -508,8 +521,9 @@ function createSession(ctx, driver) {
     s.offs.push(ctx.bus.on('input:view', () => cycleView()));
     // 설정(일시정지 → 설정)에서 조작 방식을 바꾸면 이 경기의 단추 뜻도 바로 바꾼다 (장치 배치는 core/input.js 가 바꾼다)
     s.offs.push(ctx.bus.on('input:scheme', () => { if (driver.kind === 'sim') driver.match.cfg.controlScheme = ctx.input.scheme; }));
+    if (driver.kind === 'sim') s.note = createPerfNote({ renderer: ctx.stage && ctx.stage.renderer });      // [P]
     s.loop = createLoop({
-      tick, frame, fps: p.fps ?? 60, pace: !!(ctx.stage && ctx.stage.env && ctx.stage.env.touch),
+      tick, frame, fps: p.fps ?? 60, pace: !!(ctx.stage && ctx.stage.env && ctx.stage.env.touch), note: s.note, ...(ctx.stage && ctx.stage.beat),      // [P] 지난 경기가 머문 박자에서
       onError(err) { ctx.debug.fatal('core', err); },
     });
     ctx.loop = s.loop;

@@ -1,4 +1,5 @@
 // src/audio/stands.js — 응원석의 지휘 (ARCHITECTURE 13.7절). 담당 audio.
+//# allFunctionsCalledOnLoad
 //
 // 누가 언제 소리 내는가: 동네(0 · 1단계)는 이웃 열 명의 말과 떼 소리 · 물병과 장구 · 아침 운동장의 바닥 소리, 그 위 단계와 영웅 경기는 관중석의 깔개 셋 · 함성 · 서포터스의 북과 구호.
 // 경기의 사건과 상태는 읽기만 한다. 난수는 제 것이다(sim 의 난수를 쓰지 않는다): 같은 경기라도 소리는 달라도 된다.
@@ -65,7 +66,7 @@ export class Stands {
     this.plan = plan;
     this.T = TIERS[plan.key];
     this.town = plan.career && plan.key <= 1;
-    this.live = false;
+    this.live = false; this.tight = false; this.joAt = 0; this.gloom = 0;
     this.main = plan.home ? 0 : 1;             // 관중석의 큰 쪽이 응원하는 팀 (우리 = 0)
     this.rng = rngOf(((match && match.cfg && match.cfg.seed) | 0) + plan.n * 7919);
     this.who = peopleOf(plan);

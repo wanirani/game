@@ -1,4 +1,5 @@
 // src/core/bootguard.js — 첫 화면이 뜨기 전의 안내 (ARCHITECTURE 17.5절). 담당 core.
+//# allFunctionsCalledOnLoad
 // 모듈이 아니다: index.html 이 main.js 보다 먼저 <script defer> 로 건다. 다른 파일이 하나도 오지 않아도 혼자 돌아야 하므로 아무것도 들여오지 않고, 글자도 여기 둔다.
 //   #hk-boot 의 '불러오는 중이에요' 는 index.html 에 있다 (css/base.css 가 data-hk="loading" 동안만 보인다). 여기서는
 //   1. 모듈을 받지 못하면(script 의 error)            '불러오지 못했어요' 와 다시 불러오기

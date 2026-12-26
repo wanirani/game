@@ -1,4 +1,5 @@
 // src/gfx/stage/crowdmood.js — crowd mood model (STADIUM_SPEC 4.5). Pure: numbers only, no three/DOM, no per-frame allocation.
+//# allFunctionsCalledOnLoad
 // Fed by events + state; read by crowd.js / crowdfx.js and (later) audio through ctx.stage.crowdMood. Side 0 = team 0's fans.
 
 import { BALANCE } from '../../data/index.js';

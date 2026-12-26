@@ -1,4 +1,5 @@
 // src/sim/time.js — 시간 제어 (ARCHITECTURE 10장, 7장 2 · 3 · 12단계).
+//# allFunctionsCalledOnLoad
 //
 // 8.4절의 창구:
 //   requestHitStop(match, ticks, scope, ids)   scope 'global' | 'local'. local 이면 ids 에 선수 id, 공은 −1
@@ -164,7 +165,7 @@ export function startCine(match, cine) {
 
 function freezeWorld(match) {
   match.time.vis = 0;
-  for (const p of match.players) p.ts = 0;
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_]; p.ts = 0; }
   match.ball.ts = 0;
 }
 
@@ -201,19 +202,20 @@ export function stepTime(match) {
   }
   // 슬로모션: 남은 것 가운데 가장 느린 값. 요청한 길이만큼 정확히 걸리도록 고른 뒤에 줄인다.
   let scale = 1;
-  for (const s of time.slows) if (s.ticks > 0) { const k = slowScaleOf(s); if (k < scale) scale = k; }
+  const slows = time.slows;
+  for (let i = 0; i < slows.length; i++) { const s = slows[i]; if (s.ticks > 0) { const k = slowScaleOf(s); if (k < scale) scale = k; } }
   time.scale = scale;
-  for (const p of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     if (p.hitStop > 0) { p.hitStop -= 1; p.ts = 0; continue; }
     let ts = 1;
-    for (const s of time.slows) if (s.ticks > 0 && s.except !== p.id) { const k = slowScaleOf(s); if (k < ts) ts = k; }
+    for (let i = 0; i < slows.length; i++) { const s = slows[i]; if (s.ticks > 0 && s.except !== p.id) { const k = slowScaleOf(s); if (k < ts) ts = k; } }
     p.ts = ts;
   }
   const b = match.ball;
   if (b.hitStop > 0) { b.hitStop -= 1; b.ts = 0; } else b.ts = scale;
   let n = 0;
-  for (const s of time.slows) { s.ticks -= 1; if (s.ticks > 0) time.slows[n++] = s; }
-  time.slows.length = n;
+  for (let i = 0; i < slows.length; i++) { const s = slows[i]; s.ticks -= 1; if (s.ticks > 0) slows[n++] = s; }
+  slows.length = n;
   if (time.heavySlowCd > 0) time.heavySlowCd -= 1;
   match.simTick += 1;
   match.phaseTick += 1;
@@ -232,13 +234,13 @@ export function finalizeTime(match) {
     if (req.local[i] > 0) { const p = match.players[i]; p.hitStop = Math.max(p.hitStop, req.local[i]); req.local[i] = 0; }
   }
   if (req.ball > 0) match.ball.hitStop = Math.max(match.ball.hitStop, req.ball);
-  for (const s of req.slows) {
+  for (let i_ = 0, l_ = req.slows; i_ < l_.length; i_++) { const s = l_[i_];
     const i = time.slows.findIndex((o) => o.tag === s.tag);
     if (s.len > 0 && time.hitStop > 0) s.from = 0;       // 정지에 이어지는 슬로: 멈춘 세계가 0 에서부터 스르르 움직이기 시작한다
     else if (s.len > 0 && i >= 0 && time.slows[i].soon) s.from = time.slows[i].scale;      // slowSoon 에 이어지는 슬로: 벌써 느리므로 1 로 되돌아가 다시 꺾이지 않는다
     if (i >= 0) time.slows[i] = s; else time.slows.push(s);
   }
-  req.hs = 0; req.hold = 0; req.ball = 0; req.slows = [];
+  req.hs = 0; req.hold = 0; req.ball = 0; if (req.slows.length) req.slows = [];
 }
 
 /** 킥오프 정렬이 끝나는 틱 (4.1절): 시간을 맞춰 놓는다. */
@@ -246,6 +248,6 @@ export function resetTime(match) {
   const t = match.time;
   t.hitStop = 0; t.slows = []; t.heavySlowCd = 0; t.scale = 1; t.vis = 1;
   match.core.req = emptyTimeRequests();
-  for (const p of match.players) { p.hitStop = 0; p.ts = 1; }
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_]; p.hitStop = 0; p.ts = 1; }
   match.ball.hitStop = 0; match.ball.ts = 1;
 }

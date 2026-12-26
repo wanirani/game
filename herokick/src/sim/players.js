@@ -1,4 +1,5 @@
 // src/sim/players.js — 선수: 상태 기계 (5장), 8.4절의 선수 창구, 7장 7단계(선수 운동).
+//# allFunctionsCalledOnLoad
 //
 // 8.4절: setState canAct isHittable teamX addKi spendKi stagger launch knockdown stun playersInRadius
 // 안쪽: makePlayer, kickoffSpot, outSpot, stepMotion, refreshInv, MOVE (운동 방식), makePlayerCore
@@ -7,7 +8,7 @@
 
 import { BALANCE, statLerp } from '../data/index.js';
 import { defOfSlot } from '../data/playerdef.js';
-import { clamp, approachAngle, wrapAngle } from '../core/math.js';
+import { clamp, approachAngle, wrapAngle, hyp2 } from '../core/math.js';
 import { STATE_SUBS } from '../data/enums.js';
 import { emit } from './events.js';
 import { applyFeel } from './time.js';
@@ -190,7 +191,7 @@ export function stun(match, p, o) {
 export function playersInRadius(match, x, z, r, team, out) {
   out.length = 0;
   const r2 = r * r;
-  for (const p of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     if (team !== -1 && p.team !== team) continue;
     if (p.state === 'out') continue;
     const dx = p.x - x;
@@ -268,6 +269,11 @@ export function makePlayerCore() {
     beatenT: 0, slideLock: 0, slow2T: 0, slow2: 1, beatSide: 0, beatCd: 0, protF: 0,
     // 공을 딴 직후처럼 몸이 묶인 동안의 단추 (input.holdRequest, N1): fbN 새 요청이 들어온 틱 · rqA classic 의 맡아 둔 패스(누른 길이) · lkA · lkB 묶인 동안 누른 A · B 를 아직 누르고 있음
     fbN: 0, rqA: 0, lkA: false, lkB: false,
+    // 아래는 처음 쓰일 때 붙던 칸들. 미리 두어야 열 명의 모양이 같다: 모양이 여럿이면(다섯부터) 엔진이 pl 을 읽고 쓸 때마다 길을 찾고 수를 상자에 담는다
+    lkK: '', lkTo: -1, lkX: 0, lkZ: 0,                                              // 잠근 동료 (actions.lockReceiver)
+    rvC: -1, rvX: 0, rvZ: 0, rvNew: 0, rvRel: 0, rvT: -999, rvTX: 0, rvTZ: 0,       // 받는 사람 도움 (actions.receiverAssist)
+    ptAt: -999, ptId: -1,                                                           // 패스 안내 (rules.hintFor)
+    fbP: '', fbK: '', fbH: 0, fbT: 0,                                               // 전용 패스 단추 (input.js 가 두고 shoot.buttonPass 가 찬다)
   };
 }
 
@@ -289,7 +295,7 @@ export function makePlayer(match, team, slotIndex, slot, heroId, isCaptain, ulti
     ki: 0, stamina: P.stamina.max, staminaDelay: 0, exhausted: false,
     hasBall: false, reacq: 0,
     ctrl: -1,
-    cmd: { mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: false, sprint: false, switch: false },
+    cmd: { mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: false, sprint: false, switch: false, shotMod: null, passTo: -1, gk: null },   // passTo · gk 는 AI 의 것 (ai/util.clearCmd): 처음부터 두어 열 명의 모양을 같게
     prev: 0, hold: { a: 0, b: 0, c: 0, s: 0 }, buf: { a: 0, b: 0, c: 0, s: 0, ult: 0 }, aimX: team === 0 ? 1 : -1, aimZ: 0,
     rec: { goals: 0, assists: 0, shots: 0, passes: 0, steals: 0, hits: 0, knockdowns: 0, saves: 0, perfectDodges: 0, clashWins: 0 },
     // football-2 0단계 C 상태 칸 (기본값은 동작을 바꾸지 않는다):
@@ -312,7 +318,7 @@ export function kickoffSpot(match, p) {
     else if (p.slot === 'MF') { const s = spawn[match.players[k].slot]; x = s.x; z = s.z; }      // 차는 선수가 미드필더가 아니면 자리를 맞바꾼다
   } else {
     const R = BALANCE.match.kickoff.protectRadius + P.radius;
-    const d = Math.hypot(x, z);
+    const d = hyp2(x, z);
     if (d < R) {
       if (d < 1e-6) { x = -R; z = 0; } else { x = (x / d) * R; z = (z / d) * R; }
     }
@@ -360,7 +366,7 @@ function landPlayer(match, p) {
     la.bounced = true;
     la.ticks = Math.max(K.getupTicks + 14, (la.ticks || K.launcherTicks) - B.cut);
     p.y = 0.01; p.vy = B.up; p.vx *= B.keep; p.vz *= B.keep;
-    emit(match, 'land', { by: p.id, x: p.x, z: p.z, speed: Math.hypot(p.vx, p.vz), hard: true });
+    emit(match, 'land', { by: p.id, x: p.x, z: p.z, speed: hyp2(p.vx, p.vz), hard: true });
     return;
   }
   p.y = 0; p.vy = 0; p.grounded = true;
@@ -372,7 +378,7 @@ function landPlayer(match, p) {
     const slide = pitchHazard(match, 'slide');
     if (!(slide && slide.downSlide)) { p.vx *= K.landKeep; p.vz *= K.landKeep; }
   } else if (pl.airborneSelf) {
-    emit(match, 'land', { by: p.id, x: p.x, z: p.z, speed: Math.hypot(p.vx, p.vz), hard: false });
+    emit(match, 'land', { by: p.id, x: p.x, z: p.z, speed: hyp2(p.vx, p.vz), hard: false });
   }
   pl.airborneSelf = false;
 }
@@ -382,11 +388,11 @@ function locomote(match, p, pl, dt, surf) {
   let tvx = pl.tvx;
   let tvz = pl.tvz;
   if (pl.alongYaw) {
-    const s = Math.hypot(tvx, tvz);
+    const s = hyp2(tvx, tvz);
     tvx = Math.sin(p.yaw) * s; tvz = Math.cos(p.yaw) * s;
   }
-  const tsp = Math.hypot(tvx, tvz);
-  const sp = Math.hypot(p.vx, p.vz);
+  const tsp = hyp2(tvx, tvz);
+  const sp = hyp2(p.vx, p.vz);
   if (pl.slide && (sp <= Math.max(tsp, 0.5) + 1e-6)) pl.slide = false;
   let maxDv;
   if (pl.slide) maxDv = knockbackDecel(surf) * dt; // 미끄러지는 동안 발은 넉백 마찰만큼만 잡힌다
@@ -400,7 +406,7 @@ function locomote(match, p, pl, dt, surf) {
   }
   const dvx = tvx - p.vx;
   const dvz = tvz - p.vz;
-  const dv = Math.hypot(dvx, dvz);
+  const dv = hyp2(dvx, dvz);
   if (dv <= maxDv || dv < 1e-9) { p.vx = tvx; p.vz = tvz; } else { p.vx += (dvx / dv) * maxDv; p.vz += (dvz / dv) * maxDv; }
 }
 
@@ -409,7 +415,7 @@ function knockbackDecel(surf) {
 }
 
 function friction(p, dt, surf) {
-  const sp = Math.hypot(p.vx, p.vz);
+  const sp = hyp2(p.vx, p.vz);
   if (sp < 1e-6) { p.vx = 0; p.vz = 0; return; }
   const dec = knockbackDecel(surf) * dt;
   const ns = Math.max(0, sp - dec);
@@ -498,7 +504,7 @@ function protectPush(match, p) {
   const pr = match.protect;
   if (!pr || p.team !== pr.team) return;
   const R = BALANCE.match.kickoff.protectRadius + P.radius;
-  const d = Math.hypot(p.x, p.z);
+  const d = hyp2(p.x, p.z);
   if (d >= R) return;
   const nx = d > 1e-6 ? p.x / d : (p.team === 0 ? -1 : 1);
   const nz = d > 1e-6 ? p.z / d : 0;
@@ -511,10 +517,10 @@ function bumperPush(match, p) {
   const h = pitchHazard(match, 'bumper');
   if (!h || !h.blocksPlayers || !bumperOn(match)) return;
   const R = h.radius + P.radius;
-  for (const it of h.items) {
+  for (let i_ = 0, l_ = h.items; i_ < l_.length; i_++) { const it = l_[i_];
     const dx = p.x - it.x;
     const dz = p.z - it.z;
-    const d = Math.hypot(dx, dz);
+    const d = hyp2(dx, dz);
     if (d >= R) continue;
     const nx = d > 1e-6 ? dx / d : 1;
     const nz = d > 1e-6 ? dz / d : 0;
@@ -534,7 +540,7 @@ function airSteer(match, p, dt) {
   const h = pitchHazard(match, 'lowGravity');
   if (!h || !(h.airSteer > 0)) return;
   const mx = p.cmd.mx; const mz = p.cmd.mz;
-  const m = Math.hypot(mx, mz);
+  const m = hyp2(mx, mz);
   if (!(m >= BALANCE.input.stickDeadzone)) return;
   const k = (Math.min(1, m) / m) * h.airSteer * dt;
   p.vx += mx * k; p.vz += mz * k;
@@ -545,7 +551,7 @@ export function stepMotion(match) {
   const pitch = pitchOf(match);
   const g = pitch.gravity;
   const sound = pitch.look.surfaceSound;
-  for (const p of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     const pl = match.core.pl[p.id];
     if (p.state === 'out') {
       const o = outSpot(match, p);
@@ -567,17 +573,17 @@ export function stepMotion(match) {
       if (gust && (gust.x !== 0 || gust.z !== 0)) { p.vx += gust.x * gust.player * dt; p.vz += gust.z * gust.player * dt; }
       p.x += p.vx * dt; p.z += p.vz * dt;
     }
-    p.speed = Math.hypot(p.vx, p.vz);
+    p.speed = hyp2(p.vx, p.vz);
     stamina(match, p, dt);
     strideStep(match, p, dt, sound);
   }
   separate(match);
-  for (const p of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     if (p.state === 'out') continue;
     protectPush(match, p);
     bumperPush(match, p);
     clampToField(p);
-    p.speed = Math.hypot(p.vx, p.vz);
+    p.speed = hyp2(p.vx, p.vz);
     p.yaw = wrapAngle(p.yaw);
     if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - p.ts);
     refreshInv(p);

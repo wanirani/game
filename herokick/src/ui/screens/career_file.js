@@ -1,4 +1,5 @@
 // src/ui/screens/career_file.js — 저장하기와 불러오기의 화면 (docs/CAREER_SPEC.md 13.8). 담당 ui. 파일의 모양과 놓는 규칙은 core/store_file.js, 쓰기는 core/store_wire.js 다.
+//# allFunctionsCalledOnLoad
 //   keepFile(ui, box, { slot, doc, err })     저장하기: 지금 쓰고(쓰인 것을 보고서야 '저장했습니다'), 저장 파일을 내준다. 파일을 만들 수 없으면 코드를 복사하는 화면이 저절로 뜬다
 //   loadFile(ui, box, { slot })               불러오기: 파일 고르기 · 코드 붙여 넣기 → 무엇이 들어 있고 어떻게 되는지 → 넣기 → { n } | null(아무것도 바뀌지 않았다)
 //   ask · desk · parts · briefLine · whenText   저장 칸 돌보기(career_save.js)와 막혔을 때의 창(../career.js)도 같은 것을 쓴다

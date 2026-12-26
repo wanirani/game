@@ -1,4 +1,5 @@
 // src/data/career/leagues.js — 리그와 구단 (CAREER_SPEC 10장). 담당 career. 첫 조각(CA1)은 동네 · 권역 리그의 16구단이다.
+//# allFunctionsCalledOnLoad
 // 구단 = 연고 도시(또는 동네) + 지어낸 별명. 실제 구단의 이름 · 별명 · 문장 · 모기업과 겹치지 않는다(10.2).
 // 숫자(수당 · 반 길이 · 상대 AI · OVR 범위)는 career_balance.js 의 tiers[tier] 가 정본이다.
 //   base  리그 안의 기본 세기 0 … 1    pattern 0 민무늬 · 1 세로 줄 · 2 가로 줄 · 3 어깨띠    crest.shape 0 … 5

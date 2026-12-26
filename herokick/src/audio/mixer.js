@@ -1,4 +1,5 @@
 // src/audio/mixer.js — 버스 · 음량 · 덕킹 · 리미터 (ARCHITECTURE 12.7 · 13.6 · 20.8절, GDD 13.2 · 16.3). 담당 audio.
+//# allFunctionsCalledOnLoad
 //
 //   음악 입력 → [슬로모션 저역 통과] → [덕킹] → music ┐
 //   세계 효과음 → [슬로모션 저역 통과] ─────→ sfx   ┤

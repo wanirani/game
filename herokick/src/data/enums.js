@@ -1,4 +1,5 @@
 // src/data/enums.js — 이름 상수 (ARCHITECTURE 3.4절). 모두 얼려 둔다.
+//# allFunctionsCalledOnLoad
 // 3.4절의 상수에 더해, 4장 · 5.2절 · 9장에 흩어진 이름 목록을 같이 둔다(검사 도구와 렌더가 같은 목록을 쓰게).
 
 const freezeList = (arr) => Object.freeze(arr.slice());

@@ -1,4 +1,5 @@
 // src/core/store.js — 저장 인터페이스 하나와 뒷단 셋 (docs/CAREER_SPEC.md 13장). 담당 core. 타이틀이 뜬 뒤에 받는다.
+//# allFunctionsCalledOnLoad
 //
 //   const store = await openStore();            뒷단을 한 번 고른다: 'db' 호스트 개인 저장 → 'local' localStorage → 'memory'
 //   await store.read(id)                        → { ok, doc|null, rev, err, … }
@@ -196,7 +197,7 @@ export async function openStore(opts = {}) {
     return r;
   };
   const backOf = (r) => (r.local ? local : main);
-  const emit = (status, info) => { for (const fn of [...listeners]) { try { fn(status, info); } catch (e) { warn('status listener: ' + e.message); } } };
+  const emit = (status, info) => { if (info && info.docId === 'perf') return; for (const fn of [...listeners]) { try { fn(status, info); } catch (e) { warn('status listener: ' + e.message); } } };
   const fetchDoc = async (back, id) => interpret(id, await timed(() => back.get(id)));
   const peek = async (back, id) => { try { return back ? await fetchDoc(back, id) : NONE; } catch { return NONE; } };
   const codeOf = (e, def) => (e && (e.code === 'timeout' || e.code === 'space') ? e.code : def);

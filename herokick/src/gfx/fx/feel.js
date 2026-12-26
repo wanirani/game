@@ -1,4 +1,5 @@
 // src/gfx/fx/feel.js — 타격감 다리 (ARCHITECTURE 12.4 · 9.9절, GDD 13장, FEEL_SPEC 1.3 · F-01 · F-03 · F-07 · F-15 · F-25 · F-27).
+//# allFunctionsCalledOnLoad
 // cls 가 붙은 사건마다 BALANCE.feel.classes[cls] 의 조리표 한 줄을 읽어 흔들림 · 줌 펀치 · 카메라 킥 · 번쩍임 · 진동 · 불꽃 · 의성어를 낸다.
 // 히트스톱 · 슬로모션은 시뮬레이션이 이미 걸었고(아무것도 하지 않는다), 소리는 audio 가 같은 사건에서 스스로 낸다.
 //

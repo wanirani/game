@@ -1,4 +1,5 @@
 // src/sim/ai/gk.js — 골키퍼의 판단 (GDD 10장, 9.9절, ARCHITECTURE 6.4 · 8.5절).
+//# allFunctionsCalledOnLoad
 //
 // 실행은 keeper.js 가 한다. 여기는 언제 · 어디로를 정해 p.cmd 의 스틱과 cmd.gk 를 채운다:
 //   자리 잡기    GDD 10.1 의 호 위 (keeper.gkArcPoint)
@@ -102,7 +103,7 @@ function rush(match, p) {
   if (dist(p.x, p.z, b.x, b.z) > GK.rush.gkBallDist) return false;
   // 사이에 우리 수비가 있으면 나오지 않는다
   const ux = (gx - c.x) / (cd || 1e-6); const uz = -c.z / (cd || 1e-6);
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team !== p.team || q.isGK || q.state === 'out' || q.state === 'down') continue;
     const rx = q.x - c.x; const rz = q.z - c.z;
     const along = rx * ux + rz * uz;
@@ -162,13 +163,13 @@ function claimCross(match, p) {
  */
 function openMate(match, gk, maxDist) {
   let best = null; let bestS = -Infinity;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team !== gk.team || q.id === gk.id || q.state === 'out') continue;
     if (q.state !== 'idle' && q.state !== 'move') continue;
     const d = dist(q.x, q.z, gk.x, gk.z);
     if (d > maxDist) continue;
     let near = Infinity;
-    for (const o of match.players) {
+    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
       if (o.team === gk.team || o.state === 'out') continue;
       near = Math.min(near, dist(o.x, o.z, q.x, q.z));
     }
@@ -184,12 +185,12 @@ function openMate(match, gk, maxDist) {
 function forwardMate(match, gk) {
   const dir = dirOf(gk.team);
   let best = null; let bestX = -Infinity; let open = null; let openX = -Infinity;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team !== gk.team || q.id === gk.id || q.state === 'out') continue;
     const x = q.x * dir;
     if (x > bestX) { best = q; bestX = x; }
     let free = true;
-    for (const o of match.players) {
+    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
       if (o.team !== gk.team && o.state !== 'out' && dist(o.x, o.z, q.x, q.z) < GK.openRadius) { free = false; break; }
     }
     if (free && x > openX) { open = q; openX = x; }

@@ -1,4 +1,5 @@
 // src/data/balance_shot.js — BALANCE 의 `input` · `shot` · `aerial` · `gk` (S 흐름 담당. A 는 gk.normalSave · shot.error 만).
+//# allFunctionsCalledOnLoad
 //
 // FOOTBALL2_SPEC 9.2절 0단계에서 balance.js 에서 옮겼다(값과 주석은 그대로). 읽는 쪽은 지금처럼 BALANCE.<키> 로 읽는다 —
 // balance.js 가 원래 자리(키 순서 그대로)에 끼워 넣고, BALANCE 객체는 옮기기 전과 깊은 비교로 같다.

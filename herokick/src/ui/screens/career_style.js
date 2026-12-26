@@ -1,4 +1,5 @@
 // src/ui/screens/career_style.js — 스타일 상점의 진열대: 세리머니 · 슛 폼 · 드리블을 보고, 사고, 쓴다 (docs/CAREER_SPEC.md 22장). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 왼쪽 목록에서 고르면 오른쪽에 내 선수가 서고, 아래의 결정 판 하나가 사기 · 쓰기 · 목표로 삼기가 된다. 규칙은 career/style.js, 물건은 data/career/styles.js.
 // 화면은 닫히지 않는다: 사고 쓸 때마다 새 문서를 save(state) 로 넘기고 그 자리에서 다시 그린다. params = { state, save(state) } → 'back'
 

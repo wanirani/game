@@ -1,4 +1,5 @@
 // src/gfx/stage/director.js — event spectacle cue sheets (STADIUM_SPEC 6). Owner gfx-stage (stadium show, lazy: arena.js imports it
+//# allFunctionsCalledOnLoad
 // with one literal dynamic import, so it is not title-path code).
 // Owns what the ambience (ambient.js: lights, sky, theme extras) and the crowd (crowdfx.js: confetti, flares, flashes) do not:
 //   fireworks shells in two height layers (peony · ring · willow, with a launch trail), gerb fountains on stand fronts,

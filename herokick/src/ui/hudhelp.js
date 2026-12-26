@@ -1,4 +1,5 @@
 // src/ui/hudhelp.js — 조작을 보이게 하는 HUD 조각 (FOOTBALL2_SPEC 4.5 · 부록 B.4 · FEEL F-04 UI · PLAY3_SPEC 2.9). 담당 S 흐름(S5) · PRES-3.
+//# allFunctionsCalledOnLoad
 // Hud.load 가 동적 import 로 부른다 — 타이틀까지의 길에는 없다. 모양은 css/hudhelp.css (머리말 hud-, 경기 장면에서 붙인다).
 // 그림에만 쓰는 값과 3D 표시(gfx/chars/markers.js)와 나눠 쓰는 셈은 ui/cuelook_hud.js.
 //
@@ -27,6 +28,7 @@ import { keyCapName, PAD_GLYPHS } from './keycaps.js';
 import { HUD_TEXT } from '../data/text_hud.js';
 import './text_hud.js';
 import { emOf } from './hud.js';
+import { setText, setStyle, setVar, toggle, mark, isOn, moveTo, scaleTo } from './domset.js';
 import * as CUES from './cuelook_hud.js';
 import { CUE_HUD, Glide, humanPlayer, notePassAim, noteTouchPass, passCue, plainTeam, pressedPass, tackleCue, humanRec } from './cuelook_hud.js';
 
@@ -53,7 +55,7 @@ const HL = BALANCE.field.halfLength;
 const GOAL = BALANCE.field.goal;
 /** 화면 밖 동료의 작은 화살표: 이보다 먼 동료(m)는 가리키지 않는다 · 이만큼의 프레임을 밖에 있어야 뜬다 · 다른 화살표와 이보다 가까우면 하나로(720 기준 px) */
 const MATE = Object.freeze({ far: 24, wait: 10, apart: 46 });
-const ZONE_EVERY = 20;                 // 이만큼의 프레임마다 HUD 판 · 터치 단추의 자리를 다시 잰다
+const ZONE_EVERY = 60;                 // HUD 판 · 터치 단추의 자리는 바뀌었다고 들은 다음 그림(moved)에, 아니면 이만큼의 그림마다 다시 잰다
 const ZONE_SEL = '.hud-card, .hud-radar, .hud-score, .hud-panel, .hud-pausebtn, .hud-hints, .k2-drill-box, .nt-sp.nt-on, .nt-alert.nt-on, .nt-chain.nt-on';
 const DENY = ['ki', 'range', 'zone', 'state', 'busy', 'calm', 'kickoff', 'none'];
 const CAPS_TICKS = 480;                // 단추 안내를 다 보이는 때: 킥오프 · 장치 바꿈 뒤 8초
@@ -73,10 +75,6 @@ function el(tag, cls, parent, text) {
   if (parent) parent.appendChild(e);
   return e;
 }
-function setText(e, v) { const s = String(v); if (e.__t !== s) { e.__t = s; e.textContent = s; } }
-function setStyle(e, prop, v) { const k = '__s_' + prop; if (e[k] !== v) { e[k] = v; e.style[prop] = v; } }
-function setVar(e, name, v) { const k = '__v_' + name; if (e[k] !== v) { e[k] = v; e.style.setProperty(name, v); } }
-function toggle(e, cls, on) { const k = '__c_' + cls; if (e[k] !== on) { e[k] = on; e.classList.toggle(cls, on); } }
 const px = (v) => (Math.round(v * 2) / 2) + 'px';
 
 /** 두 네모 { x0, y0, x1, y1 } 가 겹친 넓이 */
@@ -122,6 +120,8 @@ export function capsOf(bindings, device, action) {
   return name ? [name] : [];
 }
 
+const spot = () => ({ x: 0, y: 0, on: false }), rect = () => ({ x0: 0, y0: 0, x1: 0, y1: 0 });
+
 export class HudHelp {
   constructor(hud) {
     this.hud = hud;
@@ -132,10 +132,10 @@ export class HudHelp {
     this.gauge = { lift: -1, wordY: Infinity, on: false, by: -1, t: 0, pf: 0, pt: 0, max: SH.autoReleaseTicks, enterTick: -1, overTick: -1, relTick: -1, relT: 0, grade: '' };
     this.pass = { by: -1, to: -1, kind: '', tick: -1 };
     this.sta = { lastBusy: -1e9 };
-    this.tips = { on: false, last: -1, now: '', age: 0, rest: TP.startTicks, waited: 0, left: [], done: false };
+    this.tips = { on: false, last: -1, now: '', age: 0, rest: TP.startTicks, waited: 0, left: [], done: false, w: 0, x1: undefined, wide: undefined, up: undefined, h: 0, y: 0, held: undefined, team: undefined };
     this.gaugeTip = { tick: -1 };
     this.deny = { reason: '', tick: -1e9 };
-    this.sp = { ready: false, t0: -1e9, far: 0, tick: -1 };
+    this.sp = { ready: false, t0: -1e9, far: 0, tick: -1, dist: 0 };
     this.cue = { pass: { to: -1, strong: false }, tackle: { to: -1, level: 0, by: '' }, glide: new Glide(C.pass.moveTicks) };
     this.zones = []; this.zoneAge = 1e9; this.zoneW = 0; this.zoneH = 0;
     this.ballBox = { x0: 0, y0: 0, x1: 0, y1: 0, on: false };
@@ -143,6 +143,11 @@ export class HudHelp {
     this.room = 0;                                   // 이번 프레임에 더 낼 수 있는 글자 수
     this.capKey = '';
     this.slots = {};
+    // 화면 자리를 적는 그릇. 처음부터 다 둔다: 경기 중에 칸이 붙으면 물체의 모양이 바뀌어 엔진이 만들어 둔 빠른 코드를 버린다
+    this._nt = spot(); this._mc = spot(); this._mu = spot(); this._bs = spot(); this._gs = spot(); this._f = spot(); this._b = spot(); this._h = spot(); this._p = spot(); this._pf = spot(); this._r = spot();
+    this._e = spot(); this._es = spot(); this._e2 = spot(); this._es2 = spot(); this._hd = spot(); this._tk = spot(); this._tf = spot(); this._dn = spot(); this._s = spot(); this._t0 = spot(); this._t1 = spot();
+    this._pr = rect(); this._tb = rect(); this._mb = rect();
+    this.tagName = undefined; this.tagEm = 0; this.tagNear = false; this.passKind = undefined; this.tackBy = undefined; this.tackDev = undefined; this.tackWord = undefined; this.farN = undefined; this.caps = null;
     this.capsUntil = -1; this.capsPeriod = -1; this.capsDev = '';      // 단추 안내를 다 보이는 끝 틱 · 이미 보인 전후반 · 그때의 장치
   }
 
@@ -276,7 +281,7 @@ export class HudHelp {
     this.room = Math.max(0, C.texts.max - this._others(m));
     this._specialState(m, p);
     const tp = this._touchOn() ? this.hud.ui.touch : null;
-    noteTouchPass(m, !!(tp && tp.btn && tp.btn.a && tp.btn.a.el && tp.btn.a.el.classList.contains('tp-held')));
+    noteTouchPass(m, !!(tp && tp.btn && tp.btn.a && tp.btn.a.el && isOn(tp.btn.a.el, 'tp-held')));
     this._hints(m, p, play);
     const head = this._header(m, p, alpha);
     this._denied(m, p, alpha, play);
@@ -296,9 +301,9 @@ export class HudHelp {
   _nameTag(m, p) {
     const M = this.ctx.chars && this.ctx.chars.markers, k = M && p && M.list ? M.list[p.id] : null, A = k && k.arrow, H = this.hud;
     let show = !!A && A.visible && !k.me && !m.clash && !m.cine && M.root.visible && !!H.nameNow && H.lastCard === p.id;
-    const at = show ? this._scr(k.group.position.x, A.position.y + A.scale.y * 1.12, k.group.position.z, this._nt || (this._nt = {})) : null;
+    const at = show ? this._scr(k.group.position.x, A.position.y + A.scale.y * 1.12, k.group.position.z, this._nt) : null;
     if (at && at.on) {
-      const fs = Math.max(13, 14 * H.u), h = fs * 1.3 + 2 * H.u, R = this._pr || (this._pr = {});
+      const fs = Math.max(13, 14 * H.u), h = fs * 1.3 + 2 * H.u, R = this._pr;
       if (this.tagName !== H.nameNow) { this.tagName = H.nameNow; this.tagEm = emOf(H.nameNow); setText(this.tagEl, H.nameNow); }
       const w = this.tagEm * fs + 14 * H.u;
       at.x = clamp(at.x, w / 2 + 6, Math.max(w / 2 + 6, this.W - w / 2 - 6));      // 화면 옆 끝에 서도 이름이 잘리지 않는다
@@ -311,18 +316,18 @@ export class HudHelp {
       if (show) { this.tagNear = this._meBox(M, H, (this.tagNear ? 10 : 2) * H.u) && overlap(R, this._mb) > 0; if (this.tagNear) show = false; }      // 도전 모드: 내 선수의 이름표가 늘 앞선다
     } else show = false;
     this.tagOn = show; this.meOn = !!M && !!M.root.visible && !m.cine && this._meBox(M, H, 0);
-    if (show) { const R = this._pr, B = this._tb || (this._tb = {}); B.x0 = R.x0; B.x1 = R.x1; B.y0 = R.y0; B.y1 = R.y1; }
+    if (show) { const R = this._pr, B = this._tb; B.x0 = R.x0; B.x1 = R.x1; B.y0 = R.y0; B.y1 = R.y1; }
     toggle(this.tagEl, 'hud-hidden', !show);
-    if (show) setStyle(this.tagEl, 'transform', `translate(${px(at.x)}, ${px(at.y)}) translate(-50%, -100%)`);
+    if (show) moveTo(this.tagEl, at.x, at.y, ' translate(-50%, -100%)');
   }
   /** 도전 모드의 내 선수에게 늘 떠 있는 이름표(gfx/chars/markers.js 의 ME)의 화면 자리 → this._mb. 떠 있지 않으면 false */
   _meBox(M, H, pad) {
     const k = H.meId >= 0 && M.list ? M.list[H.meId] : null;
     if (!k || !k.me || !k.tag.visible) return false;
-    const c = this._scr(k.group.position.x, k.tag.position.y, k.group.position.z, this._mc || (this._mc = {}));
+    const c = this._scr(k.group.position.x, k.tag.position.y, k.group.position.z, this._mc);
     if (!c.on) return false;
-    const u = this._scr(k.group.position.x, k.tag.position.y + k.tag.scale.y, k.group.position.z, this._mu || (this._mu = {}));
-    const h = Math.abs(c.y - u.y) / 2 + pad, w = h * 3.2, dx = k.tagX || 0, B = this._mb || (this._mb = {});       // 그림의 폭은 높이의 네 배, 글자는 그 가운데에 선다
+    const u = this._scr(k.group.position.x, k.tag.position.y + k.tag.scale.y, k.group.position.z, this._mu);
+    const h = Math.abs(c.y - u.y) / 2 + pad, w = h * 3.2, dx = k.tagX || 0, B = this._mb;       // 그림의 폭은 높이의 네 배, 글자는 그 가운데에 선다
     B.x0 = c.x + dx - w; B.x1 = c.x + dx + w; B.y0 = c.y - h; B.y1 = c.y + h;
     return true;
   }
@@ -352,9 +357,12 @@ export class HudHelp {
       if (fx && fx.words) n += fx.words();                        // 붓글씨 의성어도 글자다 (PLAY3 4.4: 한 화면에 둘까지)
       this.lowText = N.chainShown > 0 || N.life[4] > tick;       // 레이더 위의 두 줄 (첫 안내가 비켜선다)
     }
-    if (n !== this.othersN) { this.othersN = n; this.zoneAge = 1e9; }   // 알림이 뜨거나 사라지면 비켜설 자리를 다시 잰다
+    if (n !== this.othersN) { this.othersN = n; this.moved(); }   // 알림이 뜨거나 사라지면 비켜설 자리를 다시 잰다: 다음 그림의 첫머리(early)에서, 아무것도 쓰기 전에
     return n;
   }
+
+  /** 판 · 단추 · 알림의 자리가 바뀌었다: 다음 그림의 첫머리에 다시 잰다 */
+  moved() { if (this.zoneAge < ZONE_EVERY) this.zoneAge = ZONE_EVERY; }
 
   /** 글자 하나를 내도 되는가 — 되면 자리를 하나 쓴다 */
   _grant() { if (this.room <= 0) return false; this.room--; return true; }
@@ -378,7 +386,7 @@ export class HudHelp {
     const b = m.ball, B = this.ballBox;
     B.on = !!b && !b.hidden;
     if (B.on) {
-      const s = this._scr(lerp(b.px ?? b.x, b.x, alpha), lerp(b.py ?? b.y, b.y, alpha), lerp(b.pz ?? b.z, b.z, alpha), this._bs || (this._bs = {}));
+      const s = this._scr(lerp(b.px ?? b.x, b.x, alpha), lerp(b.py ?? b.y, b.y, alpha), lerp(b.pz ?? b.z, b.z, alpha), this._bs);
       const r = Math.max(10, 13 * this.scale);
       B.on = s.on; B.x0 = s.x - r; B.x1 = s.x + r; B.y0 = s.y - r; B.y1 = s.y + r;
     }
@@ -391,7 +399,7 @@ export class HudHelp {
       const G = this.goals[g], x = g ? HL : -HL;
       let any = false;
       for (let i = 0; i < 4; i++) {
-        const s = this._scr(x, i === 0 || i === 3 ? 0 : GOAL.height, i < 2 ? -GOAL.halfWidth : GOAL.halfWidth, this._gs || (this._gs = {}));
+        const s = this._scr(x, i === 0 || i === 3 ? 0 : GOAL.height, i < 2 ? -GOAL.halfWidth : GOAL.halfWidth, this._gs);
         G.q[i * 2] = s.x; G.q[i * 2 + 1] = s.y;
         if (s.on) any = true;
       }
@@ -435,9 +443,9 @@ export class HudHelp {
 
   /** 옮길 수 있는 글자의 자리: 후보 [cx, cy, …] 가운데 공 · 골문 · 판을 가장 덜 가리는 곳. 비슷하면 앞의 것, 있던 자리를 되도록 지킨다 */
   _place(e, cands) {
-    const key = e.textContent + '|' + this.H + '|' + (e.__k || '');
-    if (e.__mk !== key || !e.__w) { e.__mk = key; e.__w = e.offsetWidth; e.__h = e.offsetHeight; }
-    const w = e.__w, h = e.__h, W = this.W, H = this.H, R = this._pr || (this._pr = {});
+    const key = e.__key === undefined ? e.textContent : e.__key;       // 부르는 쪽이 글자를 대신할 열쇠를 적어 둔다 (글자를 이어 붙이지 않게)
+    if (e.__mk !== key || e.__mh !== this.H || !e.__w) { e.__mk = key; e.__mh = this.H; e.__w = e.offsetWidth; e.__h = e.offsetHeight; }
+    const w = e.__w, h = e.__h, W = this.W, H = this.H, R = this._pr;
     let best = 0, bestC = Infinity, bx = 0, by = 0, over = 0;
     for (let i = 0; i < cands.length; i += 2) {
       const cx = clamp(cands[i], w / 2 + 6, W - w / 2 - 6), cy = clamp(cands[i + 1], h / 2 + 6, H - h / 2 - 6);
@@ -453,7 +461,7 @@ export class HudHelp {
       if (c < bestC) { bestC = c; best = i; bx = cx; by = cy; over = o; }
     }
     e.__pick = best;
-    setStyle(e, 'transform', `translate(${px(bx - w / 2)}, ${px(by - h / 2)})`);
+    moveTo(e, bx - w / 2, by - h / 2);
     setStyle(e, 'visibility', over > 0 ? 'hidden' : '');            // 갈 자리가 모두 공 위면 공이 지나가는 동안만 비운다
   }
 
@@ -479,7 +487,7 @@ export class HudHelp {
       toggle(c, 'hud-hidden', !name);
       const face = pad ? PAD_FACE[name] || (name ? 'sh' : '') : '';
       const cls = 'hud-key' + (pad ? ' hud-pad' + (face ? ' hud-pad-' + face : '') : '');
-      if (c.__cls !== cls) { c.__cls = cls; c.className = cls + (name ? '' : ' hud-hidden'); c['__c_hud-hidden'] = !name; }
+      if (c.__cls !== cls) { c.__cls = cls; c.className = cls + (name ? '' : ' hud-hidden'); mark(c, 'hud-hidden', !name); }
     }
   }
 
@@ -573,6 +581,7 @@ export class HudHelp {
     slot('s', K.s, plain && h.s !== 'gkSave' ? '' : lab(h.s) || t('hint.special'), pad, all || this.sp.ready || h.s === 'mash', h.s === 'none' && !wait, this.sp.ready, h.s === 'mash');
     toggle(this.slots.s.box, 'hud-pop', this.sp.ready && m.tick - this.sp.t0 < C.special.popTicks);
     slot('ult', K.ult, plain ? '' : t('hint.ultReady'), pad, !!h.ult, false, true, false);
+    if (isOn(this.hintsEl, 'hud-hidden') === any) this.moved();
     toggle(this.hintsEl, 'hud-hidden', !any);
   }
 
@@ -619,10 +628,10 @@ export class HudHelp {
     if (charging) { g.by = p.id; g.t = p.stateTick; g.pf = p.act.perfectFrom; g.pt = p.act.perfectTo; g.max = p.act.max; }
     if (!q) { g.side = ''; toggle(this.chargeEl, 'hud-hidden', true); return; }
     const x = q.px + (q.x - q.px) * alpha, z = q.pz + (q.z - q.pz) * alpha;
-    const foot = this._scr(x, 0, z, this._f || (this._f = {}));
+    const foot = this._scr(x, 0, z, this._f);
     const fy = foot.y, fx = foot.x;
-    const body = this._scr(x, GA.bodyHeight, z, this._b || (this._b = {}));
-    const head = this._scr(x, GA.headY, z, this._h || (this._h = {}));
+    const body = this._scr(x, GA.bodyHeight, z, this._b);
+    const head = this._scr(x, GA.headY, z, this._h);
     if (!head.on && !foot.on) { toggle(this.chargeEl, 'hud-hidden', true); return; }
     toggle(this.chargeEl, 'hud-hidden', false);
     const W = this.W, H = this.H;
@@ -660,10 +669,10 @@ export class HudHelp {
     if (hit && charging) cy = clamp(g.side === 'down' ? B.y1 + 5 * unit + hh / 2 : B.y0 - 5 * unit - hh / 2, GA.edgePx + hh / 2, H - GA.edgePx - hh / 2);
     setStyle(this.chargeEl, 'width', px(w));
     setStyle(this.chargeEl, 'height', px(hh));
-    setStyle(this.chargeEl, 'transform', `translate(${px(cx - w / 2)}, ${px(cy - hh / 2)})`);
+    moveTo(this.chargeEl, cx - w / 2, cy - hh / 2);
     const tt = charging ? g.t : g.relT;
     const u = clamp(tt / max, 0, 1);
-    setStyle(this.chargeFill, 'transform', `scaleX(${u.toFixed(3)})`);
+    scaleTo(this.chargeFill, u, 500);
     setStyle(this.chargeNeedle, 'transform', `translateX(${px(u * w)})`);
     toggle(this.chargeNeedle, 'hud-hidden', !charging);
     const pf = g.pf, pt = g.pt;
@@ -712,13 +721,13 @@ export class HudHelp {
     if (!live && recent) kind = P.kind;
     const by = live ? p.id : P.by;
     const q = (live || recent) && kind ? m.players[by] : null;
-    const s = q ? this._at(q, PH.labelY, alpha, this._p || (this._p = {})) : null;
+    const s = q ? this._at(q, PH.labelY, alpha, this._p) : null;
     const on = !!s && s.on && this._grant();
     toggle(this.passEl, 'hud-hidden', !on);
     if (!on) return;
     setText(this.passEl, t(PASS_KEYS[kind] || 'hint.pass'));
-    this.passEl.dataset.kind = kind;
-    const f = this._at(q, 0, alpha, this._pf || (this._pf = {})), dx = 46 * this.scale;
+    if (this.passKind !== kind) this.passEl.dataset.kind = this.passKind = kind;
+    const f = this._at(q, 0, alpha, this._pf), dx = 46 * this.scale;
     const y = (s.y + f.y) / 2;
     const k = this.ctx.chars && this.ctx.chars.markers && this.ctx.chars.markers.list, low = !!(k && k[by] && k[by].me);      // 도전 모드의 내 선수는 머리 위에 늘 이름표가 있다: 몸 옆이 먼저
     const a = low ? y : s.y, b = low ? s.y : y;
@@ -732,19 +741,19 @@ export class HudHelp {
     passCue(m, U.pass);
     const r = U.pass.to >= 0 ? m.players[U.pass.to] : null;
     U.glide.step(m.tick | 0, r ? r.id : -1, r ? r.px + (r.x - r.px) * alpha : 0, r ? r.pz + (r.z - r.pz) * alpha : 0);
-    const s = r ? this._scr(U.glide.x, K.markY, U.glide.z, this._r || (this._r = {})) : null;
+    const s = r ? this._scr(U.glide.x, K.markY, U.glide.z, this._r) : null;
     const strong = U.pass.strong;
     const mk = strong ? K.markStrong : K.markFaint, k = Math.max(strong ? 0.92 : 0.85, this.scale);
     const w = mk[0] * k, h = mk[1] * k;
     let show = !!s && s.on && !(head && p && r.id === p.id);
     if (show && this.ballBox.on) {                   // 표시의 꼭짓점이 선수를 가리키므로 옮기지 못한다: 공이 지나는 동안만 비운다
-      const R = this._pr || (this._pr = {});
+      const R = this._pr;
       R.x0 = s.x - w / 2; R.x1 = s.x + w / 2; R.y0 = s.y - h; R.y1 = s.y;
       if (overlap(R, this.ballBox) > 0) show = false;
     }
     toggle(this.recvEl, 'hud-hidden', !show);
     if (show) {
-      setStyle(this.recvEl, 'transform', `translate(${px(s.x)}, ${px(s.y)})`);
+      moveTo(this.recvEl, s.x, s.y);
       setStyle(this.recvTri, 'width', px(w)); setStyle(this.recvTri, 'height', px(h));
       toggle(this.recvEl, 'hud-strong', strong);
     }
@@ -753,14 +762,14 @@ export class HudHelp {
   }
 
   _edge(m, p, r, alpha, strong) {
-    const s = r ? this._at(r, 1, alpha, this._e || (this._e = {})) : null;
+    const s = r ? this._at(r, 1, alpha, this._e) : null;
     const off = !!s && !s.on && !staged(m);      // 받을 사람이 나일 때도: 공이 갈 곳이 화면 밖이면 가리킨다
     this.edgeOn = off;
     toggle(this.edgeEl, 'hud-hidden', !off);
     if (!off) return;
-    const at = this._edgeSpot(s, 20, this._es || (this._es = {})), bx = at.x, by = at.y;
+    const at = this._edgeSpot(s, 20, this._es), bx = at.x, by = at.y;
     const a = Math.atan2(s.y - by, s.x - bx);
-    setStyle(this.edgeEl, 'transform', `translate(${px(bx)}, ${px(by)})`);
+    moveTo(this.edgeEl, bx, by);
     setStyle(this.edgeTri, 'transform', `translate(-50%, -50%) rotate(${Math.round((a * 180) / Math.PI)}deg)`);
     toggle(this.edgeEl, 'hud-strong', strong);
     const num = !!p && p.id !== r.id && this._grant();
@@ -781,13 +790,13 @@ export class HudHelp {
     if (on) for (const q of m.players) {
       if (q.team !== p.team || q.isGK || q.id === p.id || q.id === to || q.state === 'out') { this.mateAge[q.id] = 0; continue; }
       const g = Math.hypot(q.x - p.x, q.z - p.z);
-      const s = g < K.far ? this._at(q, 1, alpha, this._e2 || (this._e2 = {})) : null;
+      const s = g < K.far ? this._at(q, 1, alpha, this._e2) : null;
       this.mateAge[q.id] = s && !s.on ? (this.mateAge[q.id] || 0) + 1 : 0;
       if (this.mateAge[q.id] < K.wait) continue;
       if (g < ga) { b = a; gb = ga; a = q; ga = g; } else if (g < gb) { b = q; gb = g; }
     }
     if (p && !p.hasBall && p.id !== to && m.phase === 'play' && !staged(m) && !m.goalScene) {      // 공 없는 내 선수가 화면 밖이면 어디 있는지 가리킨다
-      this.mateAge[p.id] = this._at(p, 1, alpha, this._e2 || (this._e2 = {})).on ? 0 : (this.mateAge[p.id] || 0) + 1;
+      this.mateAge[p.id] = this._at(p, 1, alpha, this._e2).on ? 0 : (this.mateAge[p.id] || 0) + 1;
       if (this.mateAge[p.id] >= K.wait) a = p;
     }
     const U = this.hud.u || 1, near = K.apart * U;
@@ -796,7 +805,7 @@ export class HudHelp {
       const e = this.mateEls[i], q = i ? b : a;
       let show = !!q;
       if (show) {
-        const s = this._at(q, 1, alpha, this._e2), at = this._edgeSpot(s, 12, this._es2 || (this._es2 = {}));
+        const s = this._at(q, 1, alpha, this._e2), at = this._edgeSpot(s, 12, this._es2);
         const E = this._es;
         if ((this.edgeOn && E && Math.hypot(E.x - at.x, E.y - at.y) < near) || Math.hypot(lx - at.x, ly - at.y) < near) show = false;      // 같은 쪽이면 하나로
         else { lx = at.x; ly = at.y; setStyle(e, 'transform', `translate(${px(at.x)}, ${px(at.y)}) rotate(${Math.round((Math.atan2(s.y - at.y, s.x - at.x) * 180) / Math.PI)}deg)`); }
@@ -817,7 +826,7 @@ export class HudHelp {
     // 판 · 터치 단추 무리 · 공 · 골문에 걸리면 화면 둘레를 따라 비켜선다 (o = 왼쪽 위 모서리부터 시계 방향으로 잰 둘레)
     const w = x1 - x0, h = y1 - y0, L = 2 * (w + h);
     const o = ey <= y0 + 0.5 ? ex - x0 : ex >= x1 - 0.5 ? w + ey - y0 : ey >= y1 - 0.5 ? w + h + x1 - ex : 2 * w + h + y1 - ey;
-    const half = radius * k, step = 16 * k, g = E.gap * k, R = this._pr || (this._pr = {});
+    const half = radius * k, step = 16 * k, g = E.gap * k, R = this._pr;
     let bx = ex, by = ey, bestC = Infinity;
     for (let i = 0; i <= 60; i++) {
       const d = ((i + 1) >> 1) * step * (i & 1 ? -1 : 1);
@@ -846,7 +855,7 @@ export class HudHelp {
     const T = p ? m.teams[p.team] : null, h = T && T.hint;
     const D = C.header;
     const on = !!h && h.hd >= 0 && h.hd <= D.showFrom && m.phase === 'play' && !m.cine;
-    const s = on ? this._at(p, ((p.d && p.d.height) || 1.8) + D.headLift, alpha, this._hd || (this._hd = {})) : null;
+    const s = on ? this._at(p, ((p.d && p.d.height) || 1.8) + D.headLift, alpha, this._hd) : null;
     const show = !!s && s.on;
     toggle(this.headEl, 'hud-hidden', !show);
     toggle(this.headCap.box, 'hud-hidden', !show);
@@ -856,7 +865,7 @@ export class HudHelp {
     const rad = (n) => (D.base + D.perTick * n) * k;
     const now = h.hd >= h.hdLo && h.hd <= h.hdHi;
     const r1 = rad(h.hdHi), r0 = rad(h.hdLo), r = rad(h.hd);
-    setStyle(this.headEl, 'transform', `translate(${px(s.x)}, ${px(s.y)})`);
+    moveTo(this.headEl, s.x, s.y);
     setStyle(this.headEl, 'opacity', now ? '1' : h.hd < D.press ? '0.35' : String(D.faint));
     setStyle(this.headBand, 'width', px(r1 * 2)); setStyle(this.headBand, 'height', px(r1 * 2));
     setStyle(this.headBand, 'borderWidth', px(r1 - r0));
@@ -876,7 +885,7 @@ export class HudHelp {
   _tackle(m, alpha) {
     const Q = tackleCue(m, this.cue.tackle), K = C.tackle;
     const q = Q.to >= 0 ? m.players[Q.to] : null;
-    const s = q ? this._at(q, K.labelY, alpha, this._tk || (this._tk = {})) : null;
+    const s = q ? this._at(q, K.labelY, alpha, this._tk) : null;
     const hot = Q.level === 2, dev = this._device();
     const word = !!s && s.on && hot && this._grant();      // 터치는 단추에 글자가 없으니 닿을 때 이름만 (다가가는 동안은 단추의 금빛 테가 말한다)
     const show = !!s && s.on && (word || dev !== 'touch');
@@ -885,8 +894,8 @@ export class HudHelp {
     this._chipCaps(this.tackEl, dev, this._actCaps(Q.by, dev));
     setText(this.tackEl.label, word ? t('hint.' + Q.by) : '');
     toggle(this.tackEl.box, 'hud-now', hot);
-    this.tackEl.box.__k = Q.by + dev;
-    const f = this._at(q, 0, alpha, this._tf || (this._tf = {})), k = this.scale;
+    if (this.tackBy !== Q.by || this.tackDev !== dev || this.tackWord !== word) { this.tackBy = Q.by; this.tackDev = dev; this.tackWord = word; this.tackEl.box.__key = Q.by + dev + word; }
+    const f = this._at(q, 0, alpha, this._tf), k = this.scale;
     const mid = (s.y + f.y) / 2, dx = 56 * k;
     this._place(this.tackEl.box, [f.x, s.y, f.x + dx, mid, f.x - dx, mid, f.x, f.y + 34 * k]);
   }
@@ -907,7 +916,7 @@ export class HudHelp {
 
   _denied(m, p, alpha, play) {
     const age = m.tick - this.deny.tick;
-    const s = play && p && !staged(m) && age >= 0 && age < C.special.deniedTicks ? this._at(p, 0, alpha, this._dn || (this._dn = {})) : null;
+    const s = play && p && !staged(m) && age >= 0 && age < C.special.deniedTicks ? this._at(p, 0, alpha, this._dn) : null;
     const on = !!s && s.on && this._grant();
     toggle(this.denyEl, 'hud-hidden', !on);
     if (!on) return;
@@ -923,8 +932,8 @@ export class HudHelp {
     const on = play && !staged(m) && this.sp.far >= C.special.farDelay && !!B && m.tick - this.deny.tick >= C.special.deniedTicks && this._grant();
     toggle(this.farEl, 'hud-hidden', !on);
     if (!on) return;
-    setText(this.farEl, t('cue.far', { n: Math.round(this.sp.dist) }));
-    this.farEl.__k = 'f';
+    if (this.farN !== Math.round(this.sp.dist)) { this.farN = Math.round(this.sp.dist); setText(this.farEl, t('cue.far', { n: this.farN })); }
+    this.farEl.__key = Math.round(this.sp.dist);
     const w = this.farEl.__w || 150, k = this.scale;           // 폭은 _place 가 글자가 바뀔 때만 잰다
     this._place(this.farEl, [B.x1 - w / 2, B.y0 - 18 * k, B.x0 - w / 2 - 8 * k, B.y0 + 12 * k, B.x1 - w / 2, B.y0 - 90 * k]);
   }
@@ -937,15 +946,15 @@ export class HudHelp {
     const show = !!p && play && !this.gauge.side && m.tick - this.sta.lastBusy <= ST.hideTicks;      // 게이지가 발밑에 서 있는 동안은 비킨다
     toggle(this.staEl, 'hud-hidden', !show);
     if (!show) return;
-    const f = this._scr(p.px + (p.x - p.px) * alpha, 0, p.pz + (p.z - p.pz) * alpha, this._s || (this._s = {}));
+    const f = this._scr(p.px + (p.x - p.px) * alpha, 0, p.pz + (p.z - p.pz) * alpha, this._s);
     toggle(this.staEl, 'hud-hidden', !f.on);
     if (!f.on) return;
     const scale = this.scale;
     const w = Math.max(ST.widthMin, ST.width720 * scale), h = Math.max(ST.heightMin, ST.height720 * scale);
     setStyle(this.staEl, 'width', px(w));
     setStyle(this.staEl, 'height', px(h));
-    setStyle(this.staEl, 'transform', `translate(${px(f.x - w / 2)}, ${px(f.y + ST.offsetPx)})`);
-    setStyle(this.staFill, 'transform', `scaleX(${clamp((p.stamina ?? STA_MAX) / STA_MAX, 0, 1).toFixed(3)})`);
+    moveTo(this.staEl, f.x - w / 2, f.y + ST.offsetPx);
+    scaleTo(this.staFill, clamp((p.stamina ?? STA_MAX) / STA_MAX, 0, 1), 40);
     toggle(this.staEl, 'hud-run', !!p.sprinting);
     toggle(this.staEl, 'hud-tired', !!p.exhausted);
   }
@@ -982,12 +991,12 @@ export class HudHelp {
     const x1 = B ? Math.min(W * 0.8, B.x0 - 12) : W * 0.77, x0 = B ? W * 0.19 : W * 0.23;
     if (T.x1 !== x1 || T.wide !== W) { T.x1 = x1; T.wide = W; T.w = 0; setStyle(e, 'left', px((x0 + x1) / 2)); setStyle(e, 'maxWidth', px(x1 - x0)); }
     if (!T.w || T.up !== this.lowText) { T.up = this.lowText; T.w = e.offsetWidth; T.h = e.offsetHeight; T.y = e.offsetTop; }
-    const R = this._pr || (this._pr = {}), pad = 6 * this.scale;
+    const R = this._pr, pad = 6 * this.scale;
     R.x0 = (x0 + x1 - T.w) / 2 - pad; R.x1 = R.x0 + T.w + pad * 2; R.y0 = T.y - pad; R.y1 = T.y + T.h + pad;
     let see = this.ballBox.on && overlap(R, this.ballBox) > 0;
     const p = humanPlayer(m);
     if (!see && p) {
-      const f = this._at(p, 0, 1, this._t0 || (this._t0 = {})), h = this._at(p, 1.8, 1, this._t1 || (this._t1 = {})), w = Math.abs(f.y - h.y) * 0.25;
+      const f = this._at(p, 0, 1, this._t0), h = this._at(p, 1.8, 1, this._t1), w = Math.abs(f.y - h.y) * 0.25;
       see = f.x + w > R.x0 && f.x - w < R.x1 && f.y > R.y0 && h.y < R.y1;
     }
     toggle(e, 'hud-see', see);

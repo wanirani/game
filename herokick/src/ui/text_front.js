@@ -1,4 +1,5 @@
 // src/ui/text_front.js — 팀 고르기 · 경기장 · 경기 설정 · VS · 로딩 · 일시정지 · 하프타임 · 결과에서 새로 쓰는 글. 담당 ui. 화면 모듈이 맨 위에서 import '../text_front.js' 하면 들어간다 (docs/UI_KIT.md 7장).
+//# allFunctionsCalledOnLoad
 // 이미 있는 열쇠의 글을 바꾸려면 그 열쇠가 있는 표를 고친다 (같은 열쇠를 두 곳에 두지 않는다).
 
 import { addText } from './text.js';

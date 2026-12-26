@@ -1,4 +1,5 @@
 // src/career/missions.js — 경기 미션 뽑기와 판정 (CAREER_SPEC 6.5). 담당 career.
+//# allFunctionsCalledOnLoad
 //
 //   offerMissions({ seed, season, round, role, past, off, on })  이번 라운드의 셋 [쉬움, 보통, 도전]. 난수 흐름을 쓰지 않는다: 같은 값이면 늘 같은 셋. on = 이어지고 있는 스페셜의 줄: 같은 일을 시키지 않는다
 //   swapFor(ids, i, { seed, season, round, role, past, off })  i 번째 칸을 바꿀 미션 하나 | null

@@ -1,4 +1,5 @@
 // src/sim/specials/prompt.js — 골키퍼가 필살 세이브를 거는 길 (GDD 9.9, ARCHITECTURE 4.7 Prompt · 8.5 · 10.2 prompt 슬로).
+//# allFunctionsCalledOnLoad
 //
 //   gkOnShotWindup(match, SR)   필살 슛의 준비 동작이 시작되는 틱: 사람 팀이면 타이밍 버튼("S 막아라!"), AI 팀이면
 //                               ai.aiGkSpecial 에 한 번 묻는다 (쓸지 · 타이밍 등급 — 난수 줄기를 쓰지 않는다).
@@ -30,8 +31,8 @@ export function gkCanSave(match, gk) {
   if (match.golden.stage >= 2) return false;
   if (gk.ki + 1e-9 < KI.cost.saveSpecial && !(match.cfg.practice && match.cfg.practice.infiniteKi)) return false;
   if (gkBlocked(gk)) return false;
-  for (const R of match.spx.live) if (R.by === gk.id) return false;
-  for (const q of match.spx.req) if (q.by === gk.id) return false;
+  for (let i_ = 0, l_ = match.spx.live; i_ < l_.length; i_++) { const R = l_[i_]; if (R.by === gk.id) return false; }
+  for (let i_ = 0, l_ = match.spx.req; i_ < l_.length; i_++) { const q = l_[i_]; if (q.by === gk.id) return false; }
   return true;
 }
 
@@ -96,7 +97,7 @@ export function pressPrompt(match, team) {
 }
 
 function findShot(match, pr) {
-  for (const R of match.spx.live) {
+  for (let i_ = 0, l_ = match.spx.live; i_ < l_.length; i_++) { const R = l_[i_];
     if ((R.kind === 'shot' || R.kind === 'ultimate') && R.id === pr.shotId && R.by === pr.by && (R.phase === 'windup' || R.phase === 'fly')) return R;
   }
   return null;
@@ -106,7 +107,7 @@ export function tickPrompts(match) {
   if (match.phase !== 'play') return;
   const spx = match.spx;
   let flying = null;
-  for (const R of spx.live) {
+  for (let i_ = 0, l_ = spx.live; i_ < l_.length; i_++) { const R = l_[i_];
     if ((R.kind === 'shot' || R.kind === 'ultimate') && (R.phase === 'windup' || R.phase === 'fly')) { flying = R; break; }
   }
   const pr = match.prompt;

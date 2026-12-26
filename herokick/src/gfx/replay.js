@@ -1,4 +1,5 @@
 // src/gfx/replay.js — 골 장면의 토막 나누기(그물 → 넣은 선수 → 다시 보기) + 다시 보기 (FEEL_SPEC F-12) + 점수 꼬리표. 담당 feel-build 그림 줄기.
+//# allFunctionsCalledOnLoad
 //
 // 읽기 전용이다: 경기(sim)의 값을 하나도 고치지 않는다. 틱마다 그림에 쓰는 상태(선수 · 공 · 개체)를 고리 버퍼에 베껴 두고,
 // 골 단계의 다시 보기 창(phaseTick ≥ netCam + celebrate, 길이 match.goal.replayTicks) 동안 그 버퍼로 만든 '보기 전용 경기'를
@@ -18,6 +19,7 @@ import { GoalView } from './goalview.js';
 import { EndView } from './endview.js';
 import { Dissolve } from './dissolve.js';
 import { zoomSheet } from '../core/textzoom.js';
+import { Shell, STAGED } from './shell.js';
 
 const TICK = 1 / (BALANCE.tickRate || 60);
 const MG = (BALANCE.match && BALANCE.match.goal) || {};
@@ -41,7 +43,7 @@ const OUT_TICKS = RP.outTicks ?? 8;
 
 // 선수 · 공에서 깊이 베끼는 칸 (틱마다 모양이 바뀌는 작은 객체). 그 밖의 객체 칸(d · stats · rec · ai …)은 참조만 든다 — 그림은 읽기만 한다
 const DEEP = Object.freeze({ act: 2, shot: 1, sp: 2, pass: 1, wob: 1 });
-const POOL = Symbol('rp');
+const NUM = Symbol('num'), ONE = [null];
 // 다시 보기에서 다시 내는 사건 (불꽃 · 먼지 · 공 찌그러짐 · 그물). 화면 전체 반응 · 소리 · HUD 는 내지 않는다
 const FX_EVENTS = Object.freeze({ kick: 1, ballBounce: 1, ballPost: 1, net: 1, goal: 1, catch: 1, parry: 1, save: 1, hit: 1, step: 1, land: 1, jump: 1, swing: 1, tackle: 1, touch: 1, trap: 1, steal: 1, cutback: 1 });
 const CHAR_EVENTS = Object.freeze({ kick: 1, ballBounce: 1, touch: 1, trap: 1 });
@@ -52,26 +54,92 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = (k) => { const t = clamp(k, 0, 1); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 
-/** src 의 칸을 dst 에 베낀다. 객체 칸은 top 이면 DEEP 의 것만, 아니면 depth 가 남은 만큼 — 풀에 둔 객체를 돌려 쓴다 */
-function mirror(dst, src, depth, top) {
-  for (const k in src) {
-    const v = src[k];
-    const dk = top ? DEEP[k] || 0 : depth;
-    if (v === null || typeof v !== 'object' || dk <= 0) { dst[k] = v; continue; }
-    const pool = dst[POOL] || (dst[POOL] = {});
-    let d = pool[k];
-    if (Array.isArray(v)) {
-      if (!Array.isArray(d)) d = pool[k] = [];
-      d.length = v.length;
-      for (let i = 0; i < v.length; i++) d[i] = v[i];
-    } else {
-      if (!d || Array.isArray(d)) d = pool[k] = {};
-      mirror(d, v, dk - 1, false);
-    }
-    dst[k] = d;
+/**
+ * v 를 베낀 것. 객체 칸은 depth 가 남은 만큼 깊이 (0 이면 참조만). 지난 바퀴에 베껴 둔 것 d 가 같은 이름의 칸을 가졌으면 그것을 고쳐 쓰고, 아니면 통째로 베낀다:
+ * 빈 객체에 칸을 하나씩 달면 엔진이 느린 사전으로 바꾸고, 틱마다 새로 만들면 다섯 초를 산 쓰레기가 쌓인다
+ */
+function copy(d, v, depth) {
+  let same = !!d, n = 0;
+  if (same) {
+    for (const k in v) { if (!(k in d)) { same = false; break; } n++; }
+    if (same) { for (const k in d) n--; same = n === 0; }                                  // eslint-disable-line no-unused-vars
   }
-  for (const k in dst) if (!(k in src)) dst[k] = undefined;   // 사라진 칸
-  return dst;
+  if (!same) {
+    d = { ...v };
+    if (depth > 0) for (const k in d) { const x = d[k]; if (typeof x === 'object' && x !== null) d[k] = Array.isArray(x) ? x.slice() : copy(null, x, depth - 1); }
+    return d;
+  }
+  for (const k in v) {
+    const x = v[k];
+    if (typeof x !== 'object' || x === null || depth <= 0) { d[k] = x; continue; }
+    const old = d[k];
+    if (!Array.isArray(x)) { d[k] = copy(old && !Array.isArray(old) ? old : null, x, depth - 1); continue; }
+    if (!Array.isArray(old)) { d[k] = x.slice(); continue; }
+    old.length = x.length;
+    for (let i = 0; i < x.length; i++) old[i] = x[i];
+  }
+  return d;
+}
+
+// 모양이 같은 것들(선수 열 명 · 공 하나)을 틱마다 베껴 두는 자리. 이름표(Shape)는 온 고리가 하나를 같이 쓰고, 칸(Shelf)마다 수는 이어진 배열에
+// 그 밖의 값은 참조로 담는다. 틱마다 이름 일흔 개짜리 객체 열하나를 새 객체에 베끼던 것이 이 일의 거의 전부였다. 객체로 되돌리는 것은 볼 때뿐이다.
+class Shape {
+  constructor() { this.keys = []; this.deep = []; this.seen = []; }
+  /** src 에 새 칸이 생겼는가 본다 (칸 수가 달라진 때에만 이름을 훑는다) */
+  look(i, src) {
+    let n = 0;
+    for (const k in src) n++;                                                             // eslint-disable-line no-unused-vars
+    if (n === this.seen[i]) return;
+    this.seen[i] = n;
+    for (const k in src) if (!this.keys.includes(k)) { this.keys.push(k); this.deep.push(DEEP[k] || 0); }
+  }
+}
+
+/** 소수 배열에서 읽은 정수를 정수로: 그대로 적으면 산 선수의 번호 칸까지 소수 칸이 된다 (모양이 하나이므로) */
+const whole = (v) => { const i = v | 0; return i === v && (i !== 0 || 1 / v > 0) ? i : v; };
+
+class Shelf {
+  constructor(shape, n) { this.shape = shape; this.n = n; this.cap = 0; this.K = 0; this.objs = null; this.fresh = false; this.like = null; }
+
+  /** 같은 모양의 것들을 담는다 (list 의 앞 n 개) */
+  put(list) {
+    const { shape, n } = this;
+    for (let i = 0; i < n; i++) shape.look(i, list[i]);
+    const { keys, deep } = shape, K = this.K = keys.length;
+    if (K > this.cap) { this.cap = K + 8; this.num = new Float64Array(this.cap * n); this.ref = new Array(this.cap * n).fill(NUM); this.pool = []; }
+    const { num, ref, cap } = this;
+    for (let i = 0; i < n; i++) {
+      const src = list[i];
+      for (let j = 0, o = i * cap; j < K; j++, o++) {
+        const v = src[keys[j]];
+        if (typeof v === 'number') { num[o] = v; if (ref[o] !== NUM) ref[o] = NUM; continue; }
+        const to = deep[j] > 0 && v !== null && typeof v === 'object' ? (Array.isArray(v) ? v.slice() : (this.pool[o] = copy(this.pool[o], v, deep[j] - 1))) : v;
+        if (ref[o] !== to) ref[o] = to;
+      }
+    }
+    this.fresh = false; this.like = list;
+  }
+
+  /** 이름 → 칸 번호. 다시 보기의 각도를 고를 때는 프레임 백 장을 객체로 되돌리지 않고 이 자리만 읽는다 */
+  col(name) { return this.shape.keys.indexOf(name); }
+
+  /** 담은 것을 객체로 (한 번 만든 객체를 다음 바퀴에 돌려 쓴다) */
+  get list() {
+    if (this.fresh) return this.objs;
+    this.fresh = true;
+    if (!this.objs) this.objs = Array.from({ length: this.n }, (_, i) => ({ ...this.like[i] }));       // 산 선수와 같은 모양으로 (그림의 코드가 둘을 같은 길로 읽는다)
+    const keys = this.shape.keys, { num, ref, cap, K } = this;
+    for (let i = 0; i < this.n; i++) { const d = this.objs[i]; for (let j = 0, o = i * cap; j < K; j++, o++) d[keys[j]] = ref[o] === NUM ? whole(num[o]) : ref[o]; }
+    return this.objs;
+  }
+}
+
+/** 고리의 한 칸 */
+class Frame {
+  constructor(men, ball, n) { this.tick = 0; this.sim = 0; this.wt = 0; this.evs = []; this.ents = []; this.nEnts = 0; this.men = new Shelf(men, n); this.one = new Shelf(ball, 1); }
+  put(match) { this.men.put(match.players); ONE[0] = match.ball; this.one.put(ONE); }
+  get players() { return this.men.list; }
+  get ball() { return this.one.list[0]; }
 }
 
 // 큰 순간의 겉모양 (클래스 머리말 rp- 다시 보기 · mm- 박자). 이 모듈과 함께 경기 장면에서 처음 받는다 — 타이틀의 받기에 들지 않게.
@@ -137,15 +205,17 @@ export class Replay {
     this.ghost = null;
     this.ghostTime = { hitStop: 0, scale: 1, vis: 1, slows: EMPTY, heavySlowCd: 0 };
     this.ghostTeams = null;
+    this.shells = [];
     this.out = { match: null, alpha: 1 };
     this.cam = { pos: { x: 0, y: 5, z: 10 }, look: { x: 0, y: 1, z: 0 }, fov: 40 };
-    this.plan = { a0: -1, a1: -1, aLen: 0, b0: -1, bLen: 0, netW: 0, total: 0, hit: -1, gk: -1, seg: '', cursor: -1, idx: -1 };
+    this.plan = { a0: -1, a1: -1, aLen: 0, b0: -1, bLen: 0, netW: 0, total: 0, hit: -1, gk: -1, seg: '', cursor: -1, idx: -1, one: undefined, netAbs: undefined, wGoal: undefined, last: undefined, kick: undefined, cost: undefined };
     this.sa = { sx: 0, sz: 0, fx: 1, fz: 0, lx: 0, lz: 1, wKick: 0 };     // 각도 A 의 장면 값
     this.sb = { side: 1, bz: 0, cz: 0 };                                   // 각도 B
     this.path = new Trail(128);
     this.pathOn = false;
     this.pathNow = 0;
-    this.so = { sx: 0, sz: 0, ex: 0, ez: 0, fx: 1, fz: 0, lx: 0, lz: 1, D: 1, wKick: 0, side: 2.4, h: 2.7, end: NaN, h2: NaN, back: O.back, endBack: O.endBack };   // 골의 각도 하나
+    this.so = { sx: 0, sz: 0, ex: 0, ez: 0, fx: 1, fz: 0, lx: 0, lz: 1, D: 1, wKick: 0, side: 2.4, h: 2.7, end: NaN, h2: NaN, back: O.back, endBack: O.endBack, keep: undefined, fly: undefined };   // 골의 각도 하나
+    this.cols = null;
     this.warp = new Float64Array(400);                                     // 재생 틱 → 세계 시간 (골의 다시 보기)
     this.goalView = new GoalView(ctx);
     this.endView = new EndView(ctx, fx);                                   // 이긴 경기의 끝
@@ -229,13 +299,14 @@ export class Replay {
     if (!this.frames && match && match.players) {
       // 고리 버퍼를 미리 채워 둔다 (경기 중에 객체를 만들지 않게)
       this.frames = [];
+      const men = new Shape(), ball = new Shape();
       for (let i = 0; i < RING; i++) {
-        const f = { tick: 0, sim: 0, wt: 0, evs: [], ball: {}, players: [], ents: [], nEnts: 0 };
-        for (let j = 0; j < match.players.length; j++) f.players.push(mirror({}, match.players[j], 0, true));
-        mirror(f.ball, match.ball, 0, true);
+        const f = new Frame(men, ball, match.players.length);
+        f.put(match);
         this.frames.push(f);
       }
     }
+    this.fade.ready();                                                    // 겹쳐 넘길 질감과 셰이더를 막 뒤에서
   }
 
   end() {
@@ -274,12 +345,10 @@ export class Replay {
       this.wt += match.time ? match.time.vis || 0 : 1;
       f.tick = match.tick; f.sim = match.simTick; f.wt = this.wt;
       f.evs.length = 0;
-      const ps = match.players;
-      for (let i = 0; i < ps.length; i++) mirror(f.players[i] || (f.players[i] = {}), ps[i], 0, true);
-      mirror(f.ball, match.ball, 0, true);
+      f.put(match);
       const es = match.ents || EMPTY;
       f.nEnts = es.length;
-      for (let i = 0; i < es.length; i++) mirror(f.ents[i] || (f.ents[i] = {}), es[i], 2, false);
+      for (let i = 0; i < es.length; i++) f.ents[i] = copy(f.ents[i], es[i], 2);
       if (f.ents.length > es.length && f.ents.length > 12) f.ents.length = es.length;
     } else f = this.frames[(this.abs - 1) % RING];        // 멈춘 틱의 사건은 마지막 프레임에 붙인다
     const at = this.abs - 1;
@@ -563,7 +632,8 @@ export class Replay {
     s.wKick = fk.wt; s.keep = O.keep || 0; s.fly = this._frame(P.netAbs).wt - fk.wt;
     // 공을 키우는 필살 슛(거인 슛, 지름 2.2 m): 더 뒤에서, 더 높이 본다. 그대로면 공이 화면의 셋째를 덮어 골문도 골키퍼도 보이지 않는다
     let size = 1;
-    for (let i = P.kick; i <= P.hit; i += 2) size = Math.max(size, this._frame(i).ball.scale || 1);
+    const big = fk.one.col('scale');
+    if (big >= 0) for (let i = P.kick; i <= P.hit; i += 2) size = Math.max(size, this._frame(i).one.num[big] || 1);
     s.back = size > 3 ? BIG.back : O.back; s.endBack = size > 3 ? BIG.endBack : O.endBack;
     const high = size > 3 ? BIG.heights : O.heights;
     // 떠나는 자리(킥이 잘 보이는 쪽) → 서는 자리(그물 속 공이 골키퍼 · 기둥에 가리지 않는 쪽)를 차례로 고른다. 사이는 끊지 않고 한 번에 옮겨 간다
@@ -578,23 +648,26 @@ export class Replay {
   _pick(sides, heights, from, to, by, end) {
     const P = this.plan, s = this.so, n = 16, side0 = s.side, h0 = s.h;
     let best = Infinity, bs = sides[0], bh = heights[0];
+    const M0 = this._frame(from).men;
+    this.cols = { id: M0.col('id'), x: M0.col('x'), y: M0.col('y'), z: M0.col('z'), state: M0.col('state') };
+    const B0 = this._frame(from).one, X = B0.col('x'), Y = B0.col('y'), Z = B0.col('z');
     for (let hi = 0; hi < heights.length; hi++) {
       for (let si = 0; si < sides.length; si++) {
         let cost;
         if (end) { s.end = sides[si]; s.h2 = heights[hi]; cost = Math.abs(s.end - side0) * 0.16 + Math.abs(s.h2 - h0) * 0.3; }
         else { s.side = sides[si]; s.h = heights[hi]; cost = si * 0.12 + hi * 0.35 + (Number.isFinite(s.end) ? Math.abs(s.side - s.end) * 0.16 + Math.abs(s.h - s.h2) * 0.3 : 0); }
-        for (let i = 0; i <= n; i++) {
-          const f = this._frame(Math.round(from + ((to - from) * i) / n)), b = f.ball;
-          this._camOne(f.wt, b.x, b.y, b.z);
-          cost += this._hidden(f, b.x, b.y, b.z, f.wt < s.wKick ? by : -1);
-          const me = f.wt <= s.wKick + 2 && by >= 0 ? f.players[by] : null;       // 차는 순간의 슈터도 보여야 한다
-          if (me) cost += this._hidden(f, me.x, 1.1, me.z, by) * 0.8;
+        // 값은 더해지기만 한다: 지금까지의 가장 나은 자리보다 커지면 거기서 그만 센다 (고르는 자리는 끝까지 센 것과 같다)
+        for (let i = 0; i <= n && cost < best; i++) {
+          const f = this._frame(Math.round(from + ((to - from) * i) / n)), b = f.one.num;
+          this._camOne(f.wt, b[X], b[Y], b[Z]);
+          cost += this._hidden(f, b[X], b[Y], b[Z], f.wt < s.wKick ? by : -1);
+          if (f.wt <= s.wKick + 2 && by >= 0 && by < f.men.n) cost += this._hidden(f, f.men.num[by * f.men.cap + this.cols.x], 1.1, f.men.num[by * f.men.cap + this.cols.z], by) * 0.8;       // 차는 순간의 슈터도 보여야 한다
         }
-        if (end) {                                                          // 공이 그물에 닿는 때와 멎는 때는 따로 무겁게: 마지막 그림에서 골키퍼 · 기둥이 공을 덮지 않게
+        if (end && cost < best) {                                           // 공이 그물에 닿는 때와 멎는 때는 따로 무겁게: 마지막 그림에서 골키퍼 · 기둥이 공을 덮지 않게
           for (let i = 0; i <= 2; i++) {
-            const f = this._frame(Math.round(lerp(Math.min(P.netAbs, P.last), P.last, i / 2))), b = f.ball;
-            this._camOne(f.wt, b.x, b.y, b.z);
-            cost += this._hidden(f, b.x, b.y, b.z, -1) * (O.restWeight ?? 4);
+            const f = this._frame(Math.round(lerp(Math.min(P.netAbs, P.last), P.last, i / 2))), b = f.one.num;
+            this._camOne(f.wt, b[X], b[Y], b[Z]);
+            cost += this._hidden(f, b[X], b[Y], b[Z], -1) * (O.restWeight ?? 4);
           }
         }
         if (Math.abs(this.cam.pos.z) > BALANCE.field.halfWidth + 1.5) cost += 3;
@@ -613,14 +686,15 @@ export class Replay {
       const k = (Math.sign(x) * F.halfLength - c.x) / dx, zc = c.z + dz * k, yc = c.y + ((h || 0) - c.y) * k;
       if (Math.abs(zc) > F.goal.halfWidth - 0.12 && (Math.abs(zc) < F.goal.halfWidth + 0.2 || yc < 1.15)) return 1;
     }
-    for (const p of f.players) {
-      if (p.id === own || p.state === 'out') continue;
-      const t = ((p.x - c.x) * dx + (p.z - c.z) * dz) / L2;
+    const { num, ref, cap, n: men } = f.men, K = this.cols;
+    for (let i = 0, o = 0; i < men; i++, o += cap) {
+      if (num[o + K.id] === own || ref[o + K.state] === 'out') continue;
+      const px = num[o + K.x] - c.x, pz = num[o + K.z] - c.z, t = (px * dx + pz * dz) / L2;
       if (t < 0.02 || t > 1 - 0.2 / L) continue;
-      const off = Math.abs((p.x - c.x) * dz - (p.z - c.z) * dx) / L;
+      const off = Math.abs(px * dz - pz * dx) / L;
       if (off > 0.5) continue;
       const y = c.y + ((h || 0) - c.y) * t;                             // 그 사람 자리에서 시선의 높이
-      if (y < (p.y || 0) + 1.8) return 1;
+      if (y < (num[o + K.y] || 0) + 1.8) return 1;
       if (t * L < 1.2) n = 0.5;
     }
     return n;
@@ -682,11 +756,10 @@ export class Replay {
   _enter(match) {
     const ctx = this.ctx, fx = this.fx;
     this.mode = 'replay';
-    const g = this.ghost = Object.create(match);
-    this.ghostTeams = match.teams.map((t) => { const o = Object.create(t); o.ctrl = -1; return o; });
-    g.teams = this.ghostTeams;
-    g.time = this.ghostTime;
-    g.cine = null; g.clash = null; g.prompt = null; g.events = EMPTY; g.phase = 'play';
+    const put = (src, more, own) => { const h = new Shell(src, more); this.shells.push(h); return h.wear(own); };
+    this.shells = [];                                                     // 진짜 경기를 원형으로 쓰지 않는다 (shell.js)
+    this.ghostTeams = match.teams.map((t) => put(t, null, { ctrl: -1 }));
+    const g = this.ghost = put(match, STAGED, { teams: this.ghostTeams, time: this.ghostTime, cine: null, clash: null, prompt: null, events: EMPTY, phase: 'play' });
     g.goalTick = this.mark.goalTick;                                      // sim 은 골 뒤에 stateTick 을 멈춰 둔다: 동료의 환호는 이 시계로 돈다 (chars/animmap.js mateRow)
     g.goalScene = !!this.plan.one;                                        // 발밑의 고리 · 이름표를 걷는다 (chars/markers.js)
     if (fx.feel && fx.feel.setQuiet) fx.feel.setQuiet(true);
@@ -752,6 +825,7 @@ export class Replay {
 
   _replay(match, frame, u, rt) {
     const P = this.plan, g = this.ghost;
+    for (let i = 0; i < this.shells.length; i++) this.shells[i].renew();
     const dt = frame && frame.dt > 0 ? frame.dt : 0;
     // 띠: 들어오고 (barsInSec) 끝에서 걷힌다
     const kin = clamp((u * TICK) / (RP.barsInSec || 0.15), 0, 1);

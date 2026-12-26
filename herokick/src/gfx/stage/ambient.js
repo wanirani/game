@@ -1,4 +1,5 @@
 // src/gfx/stage/ambient.js — stadium show: theme life for all 8 pitches, light/sky cues, beams, pitch pools (STADIUM_SPEC 5). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // Pure view: reads events and match state only. Clocks: realT (Σ dt: lights, sky dark, lightning, beams) and
 // worldT (Σ worldDt: particles, birds, devils, waves, eruptions — freezes in hit-stop and time-stop). No per-frame allocation.
 // Idle objects stay visible with 0 instances for the first frames so every program compiles up front (R6), then hide.
@@ -96,12 +97,13 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
   const lanterns = [];
   for (const pid of th.flicker || []) for (const m of emissiveOf(pid)) { patchFlicker(m, flkU); lanterns.push([m, m.emissiveIntensity]); }
   const lavaMats = emissiveOf(th.lava).map((m) => { patchFlicker(m, lavaU); return [m, m.emissiveIntensity]; });
-  const swayU = { value: new THREE.Vector2(0, 1) };
+  const swayU = { value: new THREE.Vector2(0, 1) }, still = { value: new THREE.Vector2(0, 0) };
   for (const pid of th.sway || []) for (const ms of meshesOf(pid)) { ms.material = ms.material.clone(); patchSway(ms.material, swayU); }   // GLB materials are shared
   const blink = (th.blink || []).flatMap((pid, j) => emissiveOf(pid).map((m) => [m, m.emissiveIntensity, m.emissive.clone(), j]));
   // matrix-animated props: [mesh, entryMatrix, nodeMatrix] per instance
   const movers = (pid) => meshesOf(pid).flatMap((ms) => matsOf(pid).map((em, i) => {
-    const cur = new THREE.Matrix4(); ms.getMatrixAt(i, cur);
+    const cur = new THREE.Matrix4(); ms.getMatrixAt(i, cur); 
+    if (!ms.userData.live) { ms.userData.live = true; if (th.sway && !ms.material.map) { ms.material = ms.material.clone(); patchSway(ms.material, still); } }      // moves every picture: not for the one draw (onedraw.js). Shares the palms' program, without wind
     return { ms, i, em, node: new THREE.Matrix4().copy(em).invert().multiply(cur) };
   }));
   const boats = th.bob ? movers(th.bob) : [];

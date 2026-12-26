@@ -1,4 +1,5 @@
 // src/gfx/stage/shapes.js — GLB 가 없을 때의 도형 대역 (ARCHITECTURE 13.5절의 "없을 때"). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // 도형은 모두 단위 상자(x · z −0.5…0.5, y 0…1, 원점 = 바닥 가운데, 앞 = +Z) 안에 만들고, 놓을 때 항목의 size 로 늘린다.
 // 한 도형은 꼭짓점 색을 가진 몸통 한 덩어리 + (있으면) 빛나는 부분 한 덩어리 — InstancedMesh 둘이면 그린다.
 

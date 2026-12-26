@@ -1,4 +1,5 @@
 // src/core/store_wire.js — 저장소(store.js)를 게임에 잇는 줄 (docs/CAREER_SPEC.md 13.4 · 13.5 · 13.7). 담당 core. 타이틀이 뜬 뒤에 받는다.
+//# allFunctionsCalledOnLoad
 //
 //   const box = await gameStore(ctx);           실행마다 하나. 두 번 불러도 같은 것이다. ctx = { bus, save }
 //   box.store                                    저장소

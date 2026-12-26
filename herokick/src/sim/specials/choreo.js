@@ -1,4 +1,5 @@
 // src/sim/specials/choreo.js — 발동 동작 표와 준비 동작 동안의 몸 · 공의 자리 (ARCHITECTURE 14.5절 (가), 10.2절 launch).
+//# allFunctionsCalledOnLoad
 //
 // 정본은 BALANCE.special.choreo 다 (20.14절). 여기서는 그 표를 CHOREO 로 내보내고, 14.5절의 식을 그대로 옮긴
 // 두 함수를 둔다 — launchSetup (준비 동작의 길이 · 슬로 배율) 과 launchPose (준비 동작의 진행 v 에서 선수 · 공의 자리).

@@ -1,4 +1,5 @@
 // src/data/index.js — 데이터 창구 (ARCHITECTURE 3장).
+//# allFunctionsCalledOnLoad
 // roster.json · balance.js · pitches.js 는 누구도 직접 읽지 않고 여기를 거친다.
 // loadData() 를 한 번 기다린 뒤로는 모든 조회가 동기 함수다. 돌려주는 객체는 깊게 얼려 둔다.
 

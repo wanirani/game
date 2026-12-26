@@ -1,4 +1,5 @@
 // src/gfx/fx/defensefx.js — 수비 필살기 32종과 특수 세이브 8종의 세 박자 (PLAY3_SPEC 2.8). 담당 gfx-fx. 경기에 들어갈 때 따로 받는다 (Fx.load).
+//# allFunctionsCalledOnLoad
 //
 //   1 예고   special{windup}         닿을 범위의 진짜 모양이 바닥에 그 영웅의 색으로 자란다 (원 · 화살 띠 · 부채 · 벽 자리 · 속박 원)
 //   2 효과   special{impact} · stun  맞은 상대에게 그린다 — 그 필살기만의 모습(비석 · 석상의 발 · 통나무 울타리 …)이 상대의 자리에 선다
@@ -462,19 +463,22 @@ export class DefenseFx {
 
   *_jobs(match) {
     if (!match || !match.players) return;
-    yield () => this._warm();
+    yield () => { this._warm(); if (this.shelf) this.shelf.clear(); };
     for (const p of match.players) for (const k of ['defense', 'save']) {
       const id = p.d && p.d.sp && p.d.sp[k];                // d.sp 의 칸은 필살기의 id 다
       if (!id) continue;
       const sp = getSpecial(id), sig = SIGS[id];
       if (WALLS[id]) {
         const c = specialColors(sp.id, sp.element), G = BALANCE.field.goal;
-        yield () => (k === 'defense' ? buildWall(sp.id, DF.wall.width, DF.wall.height, c.c1, c.c2) : buildWall(sp.id, 2 * G.halfWidth + 0.7, G.height + 0.6, c.c1, c.c2)).dispose();
+        yield () => (k === 'defense' ? buildWall(sp.id, DF.wall.width, DF.wall.height, c.c1, c.c2) : buildWall(sp.id, 2 * G.halfWidth + 0.7, G.height + 0.6, c.c1, c.c2)).obj.children.slice().forEach((m) => this._stock(m.geometry, m.material));
       }
       if (!sig) continue;
       if (sig.tellMap) yield () => MAPS[sig.tellMap]();
       const c = specialColors(sp.id, sp.element);
-      for (const s of sig.props) yield () => { bakedOf('sig:' + sp.id + ':' + s.k, () => bake(s.parts(), c.c1, c.c2)); if (s.map) MAPS[s.map](); };
+      for (const s of [...sig.props, ...(sig.gates ? [{ k: 'gate', parts: GATE }] : []), ...(sig.rail ? [{ k: 'rail', parts: RAIL }] : [])]) yield () => {
+        for (const g of Object.values(bakedOf('sig:' + sp.id + ':' + s.k, () => bake(s.parts(), c.c1, c.c2)))) if (g) this._stock(g);
+        if (s.map) MAPS[s.map]();
+      };
     }
   }
 
@@ -489,11 +493,16 @@ export class DefenseFx {
     this.warm = new THREE.Group();
     t.mesh.visible = true;
     this.warm.add(t.mesh, p.obj);
+    this.shelf = new THREE.Group(); this.shelf.visible = false; this.shelfMat = p.mats[0];
+    this.group.add(this.shelf);
     this.warm.visible = false;
     this.warm.userData.prewarm = true;
     this.group.add(this.warm);
     st.precompile(this.warm);
   }
+
+  /** 이 경기에 나올 도형을 숨은 선반에 둔다: 막 뒤에서 warmup.js 의 fill 이 꼭짓점을 칩에 올린다 (첫 발동의 그림이 올리지 않게). mat 을 주면 도형만 두고 재질은 치운다 */
+  _stock(geo, mat = null) { if (mat) mat.dispose(); if (this.shelf) this.shelf.add(new THREE.Mesh(geo, this.shelfMat)); }
 
   _free(a) {
     if (a.tell) a.tell.dispose();

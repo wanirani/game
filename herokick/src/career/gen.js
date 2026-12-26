@@ -1,4 +1,5 @@
 // src/career/gen.js — 일반 선수와 선수단 (CAREER_SPEC 8.3 · 15.1). 담당 career.
+//# allFunctionsCalledOnLoad
 // 선수단은 저장하지 않는다: hash(커리어 시드, 구단 id, 시즌, 칸) 으로 언제나 똑같이 다시 만든다.
 
 import { CB } from '../data/career/career_balance.js';

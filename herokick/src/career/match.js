@@ -1,4 +1,5 @@
 // src/career/match.js — 커리어 → 경기 의도, 경기 요약 → 커리어 (CAREER_SPEC 6 · 13.4 · 15.1). 담당 career.
+//# allFunctionsCalledOnLoad
 //
 //   preview(state)                 경기 전 화면에 쓸 것 (상대 · 다섯 칸 · 막대 · 미션 셋 · 스페셜 · 구장 이름 · 구경꾼)
 //   setMission(state, i)           미션 고르기 (바꾸기는 quest.js 의 swapMission)

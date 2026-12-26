@@ -1,4 +1,5 @@
 // src/gfx/chars.js — 배우 열 명과 공 (ARCHITECTURE 12.3 · 13.3 · 14 · 15절). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // load: 클립 묶음(animlib) · 영웅 GLB(없으면 대역 인형) · 공 모델. 배우는 (영웅 · 유니폼 색 · 칸) 열쇠로 모아 두었다가
 // 다음 경기에 다시 쓴다 (캐러셀이 경기를 자주 바꿔도 load 가 가볍다).
 // sync: 상태만 읽어 자리 · 방향 · 자세(14장) · 공 · 표시를 맞춘다. 발동 동작의 높이 띄우기와 공에 발을 맞추는 미세 이동은 그림에서만.
@@ -56,6 +57,8 @@ const PREBAKE = ['idle', 'ready', 'gk_ready', 'run', 'sprint', 'walk', 'dribble'
 const PARTY_LATE = Object.freeze({ ms: 1500, gap: 60 });
 /** 막(로딩 화면)을 걷기 전에 축하 묶음을 기다리는 시간 (ms). 이 안에 오면 막 뒤에서 모두 굽고, 아니면 경기 중 조용한 때에 하나씩 */
 const PARTY_WAIT = 500;
+/** 묶기 전에 무기 · 줄인 몸을 기다리는 시간 (ms). 넘기면 그것만 따로 그린다 */
+const LATE_WAIT = 4000;
 /** 스타일 상점의 동작 표 (chars/stylemove.js). 경기와 상점에서만 쓰므로 늦게 읽는다 (_loadMotion) */
 let STYLE = null;
 /** 산 세리머니가 시작하는 골 장면의 틱. 이 뒤에 고른 것은 받지 않는다 */
@@ -120,6 +123,7 @@ export class Chars {
     if (!this.forcePlaceholder()) ctx.portraits = portraitDoor(ctx);
     this.actors = [];
     this.ballView = new BallView(ctx);
+    this._stop = 0;
     this.ball = this.ballView.object;
     this.markers = new Markers(ctx);
     this.proc = createProcAnim(THREE);
@@ -138,6 +142,7 @@ export class Chars {
     this.info = null;
     this.time = 0;
     this.resyncNext = false;
+    this.batch = null;                 // 경기의 배우 묶음 (chars/batch.js)
     this.cines = new Map();            // id → { kind: 'api'|'cutin'|'clash'|'timestop', sim, moveTo, x, z, dist }
     this.ballPos = new THREE.Vector3();
     this.gravity = BALANCE.ball.gravityStd || 20;
@@ -219,14 +224,31 @@ export class Chars {
     try { for (const job of this._partyJobs(match, this.prepared)) { void job; await breathe(); } this.partyFor = match; } catch (e) { this.warn('party clips not baked early (' + (e && e.message ? e.message : e) + ')'); }
   }
 
-  /** 막 뒤에서, begin 뒤에 (scenes/match.js): 열 사람의 걸음을 걸어 둔다 */
+  /** 막 뒤에서, begin 뒤에 (scenes/match.js): 열 사람을 한 번에 그리게 잇고, 걸음을 걸어 둔다 */
   async ready() {
     const list = this.actors || [];
+    await this._weave(list);
+    if (this.actors !== list) return;
     for (const a of list) {
       const mo = a && a.animator && a.animator.mo;
       if (!mo || !mo.warm) continue;
       for (const job of mo.warm()) { void job; await breathe(); if (this.actors !== list) return; }
     }
+  }
+
+  /** 배우 묶음 (chars/batch.js, 17.7절): 몸 · 외곽선 · 무기 · 그림자를 저마다 그리지 않는다. 받지 못하면 예전처럼 한 사람씩 */
+  async _weave(list) {
+    const g = this.ctx.stage && this.ctx.stage.groups, p = this.ctx.params;
+    if (!g || !list.length || (p && p.batch === 'off')) return;
+    try {
+      const late = Promise.all(list.map((a) => (a && a.settled ? a.settled() : null)));
+      await Promise.race([late, new Promise((r) => { setTimeout(r, LATE_WAIT); })]);
+      if (!this.batch) { const m = await again(() => import('./chars/batch.js')); this.batch = this.batch || new m.CharBatch(); }
+      if (this.actors !== list) return;
+      g.chars.add(this.batch);                                  // 배우들 다음에: 그리기 직전의 순회가 이 차례로 부른다
+      await this.batch.build(list, !!(this.ctx.quality && this.ctx.quality.shadows), breathe);
+      if (this.actors !== list) this.batch.release();
+    } catch (e) { if (this.batch) this.batch.release(); this.warn('actors drawn one by one (' + (e && e.message ? e.message : e) + ')'); }
   }
 
   /** 늦게 온 축하 묶음: 필살기 · 골 장면이 아닌 때에 하나씩 */
@@ -621,7 +643,7 @@ export class Chars {
     root.position.set(x, y + anim.lift, z);
     this._setRootTurn(root, yaw + anim.yawOffset, anim.align);
     if (mo) mo.lean(root);
-    root.updateMatrixWorld(true);
+    if (root.hkRig) root.hkRig.one(0); else root.updateMatrixWorld(true);      // 뿌리만: 뼈는 곧 새 자세를 받고, 자리를 묻는 곳은 그때 사슬을 셈한다
     this._local.copy(B);
     root.worldToLocal(this._local);
     // 2) 자세
@@ -671,8 +693,10 @@ export class Chars {
   _warmVeil(stage) {
     this._veilCold = false;
     if (!stage.precompile || this._plain() || this.match.cfg.options.mySlot !== undefined) return;
+    if (this.batch) this.batch.warmVeil(stage);
     const seen = new Set();
     for (const a of this.actors) {
+      if (a.batch) continue;
       const kind = a.generic ? 1 : a.placeholder ? 2 : 0;
       if (seen.has(kind)) continue;
       seen.add(kind);
@@ -777,8 +801,7 @@ export class Chars {
   _headTop(a) {
     const head = a.rig && a.rig.bones.head;
     if (!head) return a.root.position.y + a.height + 0.1;
-    head.bone.getWorldPosition(this._v);
-    return this._v.y + 0.25 * (a.height / HERO_H);
+    return head.bone.matrixWorld.elements[13] + 0.25 * (a.height / HERO_H);      // 부르는 곳이 방금 모든 마디를 셈했다
   }
 
   /**
@@ -913,6 +936,7 @@ export class Chars {
     this.celeOn = this.celeSel = this.celeNow.goal = this.celeNow.row = null;
     this.markers.end();
     if (this.path) this.path.reset();
+    if (this.batch) { this.batch.release(); this.batch.removeFromParent(); }
     for (const a of this.actors) {
       a.animator.clearCine();
       if (a.root.parent) a.root.parent.remove(a.root);
@@ -929,6 +953,7 @@ export class Chars {
 
   dispose() {
     this.end();
+    if (this.batch) { this.batch.dispose(); this.batch = null; }
     for (const e of this.pool) e.actor.dispose();
     this.pool = [];
     this.prepared = [];
@@ -943,6 +968,7 @@ export class Chars {
     this._veilCold = true;
     for (const e of this.pool) { e.actor.setQuality(q); if (e.actor.animator.mo) e.actor.animator.mo.setQuality(q); }
     for (const a of this.free) { a.setQuality(q); if (a.animator.mo) a.animator.mo.setQuality(q); }
+    if (this.batch) this.batch.setShadows(!!q.shadows);
     this.ballView.setQuality(q);
     if (this.path) this.path.setQuality(q);
   }

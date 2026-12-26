@@ -1,4 +1,5 @@
 // src/career/rng.js — 도전 모드의 메타 난수 (docs/CAREER_SPEC.md 15.3). 담당 career.
+//# allFunctionsCalledOnLoad
 //
 // 흐름 다섯(gen · sim · shop · offer · news)의 상태는 정수 하나씩이고 저장의 state.rng 에 들어 있다. 뽑으면 state 의 정수가 바뀐다.
 // "다시 만들 수 있어야 하는 것"(선수단, 일정, 관중 수 …)은 흐름을 쓰지 않고 hash(...) 로 그때그때 만든다.

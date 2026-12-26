@@ -110,6 +110,9 @@
 .hud-head-ring { border: max(2.5px, calc(2.6 * var(--u))) solid #fff; box-shadow: 0 0 0 1px rgba(11, 12, 16, .75), inset 0 0 0 1px rgba(11, 12, 16, .5); }
 .hud-head.hud-now .hud-head-band { border-color: var(--gold); box-shadow: 0 0 0 max(2px, calc(2 * var(--u))) #fff; }
 
+/* ── 그림마다 선수 · 공을 따라다니는 것들: 저마다 작은 층을 주어, 옮길 때 HUD 를 다시 칠하지 않고 자리만 바꾼다. 숨으면(hud-hidden) 층도 없다 ── */
+.hud-sta, .hud-nametag, .hud-recv, .hud-passhint, .hud-deny, .hud-far, .hud-chip2, .hud-edge, .hud-edge-mate, .hud-edge-num, .hud-head, .hud-ace, .hud-move, .hud-arrow { will-change: transform; }
+
 /* ── 체력 막대 (조종 선수 발밑) ── */
 .hud-sta { position: absolute; left: 0; top: 0; background: rgba(11, 12, 16, .72); overflow: hidden; box-shadow: 0 0 0 1px rgba(11, 12, 16, .72); pointer-events: none; }
 .hud-sta-fill { position: absolute; inset: 0; background: var(--good); transform-origin: 0 50%; }

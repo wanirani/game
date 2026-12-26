@@ -1,4 +1,5 @@
 // src/core/store_file.js — 저장 파일 하나에 모든 것을 담고, 읽어서 어디에 놓을지 정한다 (docs/CAREER_SPEC.md 13.8). 담당 core. 모두 순수 함수다: 저장소도 화면도 모른다.
+//# allFunctionsCalledOnLoad
 //
 //   packSave(lines, codes) → 글             위에는 사람이 읽는 말, 그 아래에 글자 코드(store_code.js)가 한 줄에 하나(profile 이 맨 앞), 끝에 끝표
 //   readSave(글, { schema, career })        → { ok, err, careers: [{ slot, doc }], docs: { profile, … }, lost, more, slots, torn }

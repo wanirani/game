@@ -1,4 +1,5 @@
 // src/gfx/stage/lights.js — 경기장의 빛 · 안개 (ARCHITECTURE 12.2절의 lighting). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // 빛의 짜임(반구광 + 해 + 역광)은 경기장이 바뀌어도 같다 — 셰이더 프로그램을 다시 만들지 않게 값만 바꾼다.
 // LIGHT_TUNE: 경기장 분위기 색(pitches.js 의 look)이 유니폼을 삼키는 곳만 빛을 손본다 (낮 경기 기준, 밤은 아래 night 규칙).
 

@@ -1,4 +1,5 @@
 // src/sim/specials/duel.js — 필살 돌파 대 필살 수비의 힘겨루기 (GDD 9.6, ARCHITECTURE 9.6 duel · 20.3 duel/blocked).
+//# allFunctionsCalledOnLoad
 //
 // 돌진(dash) · 회오리(whirl) · 탈것(ride) 이 충격파(shock) · 돌진 태클(rush) · 방벽(wall) · 끌어당김(pull) 과 닿으면
 // 두 기술의 power ± duel.random (rng.sim) 을 견준다. 동점은 수비 승. 한 쌍은 한 번만 겨룬다.
@@ -14,6 +15,7 @@ import { startCine, requestSlow, slowSoon, SLOW_TAG } from '../time.js';
 import { stagger, setState, refreshInv } from '../players.js';
 import { ballGive, ballFree } from '../physics.js';
 import { SP, finish, specialHit, endEnt, impact, dutyOf, decide, recById, entById, splitTicks } from './common.js';
+import { hyp2 } from '../../core/math.js';
 
 const DU = SP.duel;
 const DR = SP.dribble;
@@ -29,7 +31,7 @@ export function dueled(R, key) { return R.data.duels && R.data.duels.includes(ke
 
 /** 돌파의 판정 (진 수비 시전자를 튕긴다). */
 export function dribbleHitOf(R, dx, dz) {
-  const n = Math.hypot(dx, dz) || 1;
+  const n = hyp2(dx, dz) || 1;
   const ux = dx / n; const uz = dz / n;
   switch (R.arch) {
     case 'whirl': return { poise: DR.whirl.poise, launch: { x: ux * DR.whirl.launchOut, y: DR.whirl.launchUp, z: uz * DR.whirl.launchOut } };
@@ -98,7 +100,7 @@ function resolveDuel(match, A, D, wall, c) {
     if (atk.hasBall) {
       if (defArch === 'shock' || defArch === 'rush') ballGive(match, def, 'steal', 'special');
       else if (defArch === 'pull') {
-        const dx = def.x - b.x; const dz = def.z - b.z; const n = Math.hypot(dx, dz) || 1;
+        const dx = def.x - b.x; const dz = def.z - b.z; const n = hyp2(dx, dz) || 1;
         const v = SP.defense.pull.ballMaxSpeed;
         ballFree(match, { x: b.x, y: Math.max(b.y, 0.3), z: b.z, vx: (dx / n) * v, vy: 1, vz: (dz / n) * v }, -1);
         emit(match, 'loose', { by: atk.id, cause: 'special', x: b.x, y: b.y, z: b.z });

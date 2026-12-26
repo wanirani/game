@@ -1,4 +1,5 @@
 // src/gfx/fx/flipbook.js — 플립북 아틀라스 (FABLE_PLAN 3.3 · 5.1 의 5번, ARCHITECTURE 13.1 "이펙트 플립북"). 담당 gfx-fx.
+//# allFunctionsCalledOnLoad
 // tex/fx/flipbooks.json 과 아틀라스를 에셋 받기(ctx.assets · gltf.loadTexture)로 그때그때 받아 두 가지로 쓴다.
 //   그림판: 이름 하나 = 아틀라스 하나 = 재질 하나 = 그리기 하나. 인스턴스마다 자리 · 크기 · 돌림 · 칸. impacts.js 가 flipImpact 로
 //          원소 폭발(<원소>_burst → burst)과 imp_<임팩트> 를 지금의 입자 위에 덧얹는다.

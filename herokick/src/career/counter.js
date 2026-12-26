@@ -1,4 +1,5 @@
 // src/career/counter.js — 경기 미션을 세는 곳 (CAREER_SPEC 6.5). 담당 career.
+//# allFunctionsCalledOnLoad
 // sim 은 손대지 않는다: sim.step 뒤마다 그 틱의 사건(match.events)을 읽기만 한다. 난수 · 시계 · 화면을 쓰지 않으므로 같은 경기면 같은 수가 나온다.
 //
 //   newCounter({ slot, half, star })   slot 내 선수의 칸(= 번호 0 … 4), half 반 길이(초), star 상대 에이스의 번호 또는 -1. 경기를 다시 시작하면 새로 만든다

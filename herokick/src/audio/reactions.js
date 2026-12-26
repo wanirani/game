@@ -1,4 +1,5 @@
 // src/audio/reactions.js — 관중의 두 단계 반응 (FEEL_SPEC F-10). 담당 audio.
+//# allFunctionsCalledOnLoad
 //
 // 1단계 기대: 슛(또는 슛 사건 없이 골문으로 날아가는 공) → "오…".
 // 2단계 결과: crowdFx.resultTicks 안에 반드시 하나 — 골 = 폭발, 선방 = "오/와" → 박수, 골대 = "헉" → "아~",

@@ -1,4 +1,5 @@
 // src/gfx/fx/shotfx.js — 접촉의 그림: 슛 5단계 · 퍼펙트 · 공중 슛 · 탈취 3등급 · 클리어 · 몸막기 · 아까운 슛 · 기상
+//# allFunctionsCalledOnLoad
 // (FEEL_SPEC F-03 · F-15 · F-25 · F-27). 담당 gfx-fx. feel.js 가 등급(cls) · 슛 단계(kick.band)로 골라 Fx 의 프리셋 표로 부른다.
 //
 // 다섯 단계는 "같은 그림의 크고 작음"이 아니라 서로 다른 그림이다 — 한 프레임만 봐도 어느 단계인지 읽히게:

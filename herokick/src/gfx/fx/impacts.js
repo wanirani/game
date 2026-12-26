@@ -1,4 +1,5 @@
 // src/gfx/fx/impacts.js — BRIEF 5.1 의 임팩트 다섯 (ARCHITECTURE 20.9절, 3박자). 담당 gfx-fx.
+//# allFunctionsCalledOnLoad
 // special{release} (세이브는 clash{result}) 에 타격감 다리의 공통 몫 위에 ev.impact 의 연출 하나를 덧얹는다.
 // 숫자는 모두 IMPACT_SPEC 표에 있다(20.9절의 첫 값 — 눈 검토로 고친다). 다섯 모두 원소 열 가지와 곱해진다:
 // 색 c1 · c2 = special.fx.color · color2 (없으면 원소 색), 입자 모양 = fx.motif 의 낱말(elements.js 의 motifOf).

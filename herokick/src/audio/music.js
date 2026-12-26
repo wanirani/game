@@ -1,4 +1,5 @@
 // src/audio/music.js — 음악: 파일이 있으면 파일, 없으면 합성 순서기 (ARCHITECTURE 13.1 · 13.6절). 담당 audio.
+//# allFunctionsCalledOnLoad
 //
 // 순서기: 다섯 음 음계의 16마디 순환. 곡은 모두 아래 TRACKS 의 데이터다(빠르기 · 음계 · 화음 진행 · 북 · 선율의 리듬).
 //   menu 느리게 · match_a…d 는 빠르기와 음색만 다르게 · golden 긴장(골든골) · victory · defeat 는 4마디 한 번 뒤 next 로.

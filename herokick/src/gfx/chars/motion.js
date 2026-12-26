@@ -1,4 +1,5 @@
 // src/gfx/chars/motion.js — 동작 층 (ARCHITECTURE 14.8절 · ANIM 13장). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // 경기 그림에서만 쓰므로 chars.js 의 ensureLib 이 늦게 읽는다 (첫 화면 크기에 들지 않는다).
 //
 // 옛 애니메이터의 두 층 섞기(지금 · 직전 클립의 무게)를 갈아 끼운다:
@@ -15,7 +16,8 @@
 
 import * as THREE from '../three.js';
 import { CANON_KEYS } from './procanim.js';
-import { resolveAnim, liftOf } from './animmap.js';
+import { PoseMixer } from './posemix.js';
+import { resolveAnim, liftOf, copySpec } from './animmap.js';
 import { FOOT, Football, faceYaw, keeperYaw } from './football.js';
 import { styleMove } from './stylemove.js';
 import { POSE_BONES } from './styleform.js';
@@ -141,7 +143,7 @@ const OV_D = { d: 0 }, OV_T = { target: null }, OV_C = { t: 0 };   // 덧입힘 
 const _m4 = new THREE.Matrix4();
 const _rb = { y: 0, p: 0 }, _rp = { y: 0, z: 0 }, _rw = { lift: 1, w: 1, hop: 0 };   // 말 타기
 /** 걸음 클립의 잰 위상 · 보폭 (클립 이름 → { t0, k }) · 재는 동안 쓰는 칸 */
-const CALIB = new Map(), CAL_P = new Float64Array(48), CAL_R = new Float64Array(48), CAL_Y = new Float64Array(48), CAL_W = [];
+const CALIB = new Map(), CAL_P = new Float64Array(48), CAL_R = new Float64Array(48), CAL_Y = new Float64Array(48), CAL_W = [], CAL_A = [];
 
 /** 정규 회전(rad)을 뼈 k 에 덧입힌다: L ← P⁻¹ · R · P · L (procanim 의 applyCanon 과 같은 축) */
 function canon(rig, k, rx, ry, rz) {
@@ -215,24 +217,6 @@ function qdiv(a, ia, b, ib) {
   return QD;
 }
 
-/**
- * 믹서가 이번 프레임 값을 지난 프레임과 같다고 보고 뼈에 쓰지 않는 일을 막는다 (three 의 PropertyMixer 는 값이 바뀐 것만 쓴다).
- * 그러지 않으면 믹서 뒤의 덧입힘이 같은 뼈에 프레임마다 쌓인다 — 골키퍼 머리가 한 프레임에 휙 도는 까닭이었다.
- */
-function forceWrite(mixer) {
-  const bs = mixer._bindings, n = mixer._nActiveBindings, acc = mixer._accuIndex;
-  if (!bs) return;
-  for (let i = 0; i < n; i++) { const b = bs[i], st = b.valueSize; b.binding.setValue(b.buffer, acc * st + st); }
-}
-
-function copySpec(dst, src) {
-  for (const k in src) {                                  // Object.keys 는 프레임마다 배열을 만든다
-    if (k === 'marks' || k === 'seg') { for (let i = 0; i < src[k].length; i++) dst[k][i] = src[k][i]; }
-    else dst[k] = src[k];
-  }
-  return dst;
-}
-
 /** 걸음 섞임의 바탕 층을 가리키는 표지 (probe 가 action 의 정체로 전환을 센다) */
 function locoRep(i) { return { isLoco: true, name: 'loco#' + i, getEffectiveWeight: () => 1 }; }
 
@@ -266,6 +250,7 @@ export class Motion {
     this.iClk = false; this.is0 = 0; this.isP = 0; this.tcS = -1; this.nGuard = 0;
     this.key = null; this.entryKey = ''; this.reps = [locoRep(0), locoRep(1)]; this.repI = 0;
     this.actA = []; this.actB = []; this.frameId = 0;
+    this.mix = new PoseMixer(A.mixer);
     // 걸음 섞임
     this.sl = LOCO_SLOTS.map((name, i) => ({ name, actual: null, action: null, D: 1, cyc: MOTION.loco.cyc[i], t0: 0, r: 1, tau: 0, lo: 0 }));
     this.legM = 0; this.idleFt = null;
@@ -457,8 +442,7 @@ export class Motion {
     this._upper(spec, p, frame, v.s);
     this._chest(p, frame);
     this._endWeights();
-    A.mixer.update(0);
-    forceWrite(A.mixer);
+    this.mix.update(this.actB);
 
     // 바탕 자세를 고치는 것 (관성 섞기 안에 든다)
     const py = p.py + (p.y - p.py) * alpha;
@@ -542,8 +526,7 @@ export class Motion {
     this._beginWeights();
     if (L.action) { L.action.time = L.tau; this._w(L.action, 1); }
     this._endWeights();
-    A.mixer.update(0);
-    forceWrite(A.mixer);
+    this.mix.update(this.actB);
     this.tcS = -1; this.noGuard = false;
     this._inert(T, dt, 0, 0);
     if (T >= 0) A.fadeLen = T;
@@ -593,15 +576,14 @@ export class Motion {
       const N = 48, P = CAL_P, act = S.action, D = S.D;
       const saved = CAL_W; saved.length = 0;
       for (const a of A.actions.values()) { saved.push(a, a.getEffectiveWeight(), a.time); a.setEffectiveWeight(0); }
-      act.setEffectiveWeight(1);
+      act.setEffectiveWeight(1); CAL_A[0] = act;
       root.updateMatrixWorld(true);
       _m4.copy(root.matrixWorld).invert();
       let leg = 0, ylo = Infinity, mx0 = 0, mz0 = 0, mx1 = 0, mz1 = 0;
       const F1 = this.feet[1];
       for (let k = 0; k < N; k++) {
         act.time = (k / N) * D;
-        A.mixer.update(0);
-        forceWrite(A.mixer);
+        this.mix.update(CAL_A);
         footPoint(F, _vc).applyMatrix4(_m4);
         P[k] = _vc.x * ux + _vc.z * uz;
         ylo = Math.min(ylo, _vc.y); CAL_Y[k] = _vc.y;
@@ -1155,7 +1137,7 @@ export class Motion {
    */
   _inert(T, dt, liftT, s) {
     const n = this.n, bones = this.bones, tq = this.tq, hb = this.hb;
-    for (let i = 0; i < n; i++) { const q = bones[i].quaternion, o = 4 * i; tq[o] = q.x; tq[o + 1] = q.y; tq[o + 2] = q.z; tq[o + 3] = q.w; }
+    for (let i = 0; i < n; i++) { const q = bones[i].quaternion, o = 4 * i; tq[o] = q._x; tq[o + 1] = q._y; tq[o + 2] = q._z; tq[o + 3] = q._w; }
     if (hb) { this.tp[0] = hb.position.x; this.tp[1] = hb.position.y; this.tp[2] = hb.position.z; }
     if (T < 0 && this.has >= 1 && dt > 0 && !this.noGuard && !(this.iOn && this.iClk)) {
       const thr = Math.max(MOTION.guardRad, MOTION.guardRate * dt), cmin = Math.cos(thr / 2), lq = this.lq;
@@ -1200,7 +1182,7 @@ export class Motion {
     // 이력: 보이는 바탕 자세 (덧입힘 앞)
     let t2 = this.pq2; this.pq2 = this.pq; this.pq = t2;
     const pq = this.pq;
-    for (let i = 0; i < n; i++) { const q = bones[i].quaternion, o = 4 * i; pq[o] = q.x; pq[o + 1] = q.y; pq[o + 2] = q.z; pq[o + 3] = q.w; }
+    for (let i = 0; i < n; i++) { const q = bones[i].quaternion, o = 4 * i; pq[o] = q._x; pq[o + 1] = q._y; pq[o + 2] = q._z; pq[o + 3] = q._w; }
     t2 = this.pp2; this.pp2 = this.pp; this.pp = t2;
     if (hb) { this.pp[0] = hb.position.x; this.pp[1] = hb.position.y; this.pp[2] = hb.position.z; }
     t2 = this.lq; this.lq = this.tq; this.tq = t2;
@@ -1375,7 +1357,9 @@ export class Motion {
     const F = this.feet, PV = MOTION.pivot;
     if (!this.pvElig || !PV.on || !F[0].ft || !F[1].ft) { this.flI = -1; this.lf[0] = this.lf[1] = 0; return; }
     const root = this.actor.root, sc = root.scale.y || 1, gy = root.position.y + PV.plant * sc, fp = this.fp;
-    footPoint(F[0], _f0); footPoint(F[1], _f1);
+    const rig = root.hkRig, once = rig && F[0].toe && F[1].toe && F[0].toe.parent === F[0].ft && F[1].toe.parent === F[1].ft;
+    if (once) { rig.pair(F[0].toe.hkAt, F[1].toe.hkAt); footAt(F[0], _f0); footAt(F[1], _f1); }      // 발목은 발끝까지 가는 길에 있다: 사슬을 한 번만 걷는다
+    else { footPoint(F[0], _f0); footPoint(F[1], _f1); }
     let fi = _f0.y <= _f1.y ? 0 : 1, lsw = -1, ltg = 0;
     if (this.flI >= 0 && this.lockW > 0.01) {
       const mL = hyp2(_f0.x - fp[0] - this.odx, _f0.z - fp[1] - this.odz), mR = hyp2(_f1.x - fp[2] - this.odx, _f1.z - fp[3] - this.odz);
@@ -1819,6 +1803,9 @@ function footPoint(f, out) {
   if (f.toe) { f.toe.getWorldPosition(_vt); out.add(_vt).multiplyScalar(0.5); }
   return out;
 }
+
+/** 같은 점을 막 셈한 행렬에서 */
+function footAt(f, out) { const a = f.ft.matrixWorld.elements, b = f.toe.matrixWorld.elements; return out.set((a[12] + b[12]) * 0.5, (a[13] + b[13]) * 0.5, (a[14] + b[14]) * 0.5); }
 
 /** 세계 회전 qw 를 뼈에 (부모 세계 회전 기준으로 바꿔 앞에 곱한다) */
 function rotateWorld(bone, qw) {

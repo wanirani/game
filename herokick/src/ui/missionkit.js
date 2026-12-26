@@ -1,4 +1,5 @@
 // src/ui/missionkit.js — 미션의 글자를 화면마다 같게 만드는 곳 (경기 전 · 경기 화면 · 일시정지 · 경기 뒤). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 규칙은 career/missions.js · quest.js, 글자는 data/career/text_missions.js. 여기는 열쇠를 글로 바꾸기만 한다.
 
 import { t, addText, keyDevice } from './text.js';

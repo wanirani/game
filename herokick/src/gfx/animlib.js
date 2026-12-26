@@ -1,4 +1,5 @@
 // 풍운축구 — 공용 클립 라이브러리 읽기 (브라우저 · ES 모듈). 만드는 쪽: tools/animlib/ (README.md)
+//# allFunctionsCalledOnLoad
 //
 // 이 파일은 아무것도 import 하지 않는다. three 는 밖에서 받는다 (BRIEF §3: three 는 src/gfx/three.js 한 곳에서만 들여온다).
 // 클립은 "뼈 이름 → 쉬는 자세에서 캐릭터 축으로 얼마나 돌았나"(정규 클립)로 들어 있어서, 같은 클립을 어느 영웅 뼈대에나 맞춰 THREE.AnimationClip 으로 만든다.
@@ -273,13 +274,20 @@ export function createAnimLib(THREE, opt = {}) {
 
   // ── 영웅 뼈대 읽기 ──
   const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+  const meshOf = new WeakMap();      // 모델 → 그 스킨 메시 (클립을 처음 쓸 때마다 모델의 모든 마디를 훑지 않는다)
   /**
    * hero(모델 뿌리 Object3D) 의 뼈대 → 쉬는 자세 자료. 쉬는 자세는 스킨의 역바인드 행렬에서 얻는다 → 지금 어떤 자세로 움직이고 있어도 된다.
    * (Meshy 로 리깅한 GLB 는 노드 값 = 바인드 자세다. tools/animlib/check.mjs 가 영웅마다 확인한다.)
    */
   function rigOf(hero) {
-    let mesh = null; if (hero.isSkinnedMesh) mesh = hero; else hero.traverse((o) => { if (!mesh && o.isSkinnedMesh) mesh = o; });
+    let mesh = meshOf.get(hero) || null;
+    if (mesh) return rigOfMesh(hero, mesh);
+    if (hero.isSkinnedMesh) mesh = hero; else hero.traverse((o) => { if (!mesh && o.isSkinnedMesh) mesh = o; });
     if (!mesh || !mesh.skeleton) throw new Error('animlib: hero has no SkinnedMesh');
+    meshOf.set(hero, mesh);
+    return rigOfMesh(hero, mesh);
+  }
+  function rigOfMesh(hero, mesh) {
     const sk = mesh.skeleton;
     let sig = rigOfSkel.get(sk);
     if (sig && rigs.has(sig)) return rigs.get(sig);

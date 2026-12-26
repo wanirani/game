@@ -1,4 +1,5 @@
 // src/data/text_practice.js — 수련 과제의 글 (이름 · 설명 · 목표 · 경기 중 한 줄 안내). ui/screens/practice.js 만 들여온다.
+//# allFunctionsCalledOnLoad
 // 타이틀에서 받지 않아도 되는 글자라(17.4절 1.2 MB 예산) 쓰는 모듈이 들여올 때 text.js 의 addText 로 더한다 (text_help.js 와 같은 방식).
 //
 //   practice.drill.<과제>          이름          practice.drill.<과제>.desc   목록의 설명 (두 문장까지)

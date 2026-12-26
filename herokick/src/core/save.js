@@ -1,4 +1,5 @@
 // src/core/save.js — localStorage 저장 (ARCHITECTURE 11.4절).
+//# allFunctionsCalledOnLoad
 // 열쇠에는 'herokick.' 이 붙고, 값은 { v: 1, … } 의 JSON. 쓸 수 없으면 메모리에만 둔다. 던지지 않는다.
 
 import { BALANCE } from '../data/index.js';

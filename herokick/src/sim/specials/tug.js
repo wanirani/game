@@ -1,4 +1,5 @@
 // src/sim/specials/tug.js — 힘겨루기 막대: 필살 슛과 필살 세이브가 만났을 때의 하나뿐인 셈 (PLAY3 2.7).
+//# allFunctionsCalledOnLoad
 //
 // 막대에 보이는 것이 곧 결과다. 막대 = 두 힘의 차이(필살기의 힘 · 선수 · 누른 때 · 상성 · 자리 · 지친 골키퍼) + 그날의 운 + 두드린 만큼. 끝났을 때 더 많이 차지한 쪽이 이긴다.
 // 예전에는 막대가 두드린 횟수만 그리고 결과는 힘의 차이로 정해져서, 막대는 내 쪽인데 '상대가 막았다' 가 떴다.
@@ -41,7 +42,7 @@ export function tugWear(match, team) {
 /** 경기 중인 세계 틱마다 (index.js updateSpecials) */
 export function tugRest(match) {
   if (!match.spx.worn || match.phase !== 'play') return;
-  for (const w of match.spx.worn) if (w && w[0] > 0 && --w[1] <= 0) { w[0] -= 1; w[1] = T.wornTicks; }
+  for (let i_ = 0, l_ = match.spx.worn; i_ < l_.length; i_++) { const w = l_[i_]; if (w && w[0] > 0 && --w[1] <= 0) { w[0] -= 1; w[1] = T.wornTicks; } }
 }
 
 /** 힘의 차이 Δ(점수, 쏜 쪽이 +)를 막대 −1…1 로. 보통 필살 슛은 비슷한 힘에서 한가운데, 궁극기는 앞에서 시작한다. */

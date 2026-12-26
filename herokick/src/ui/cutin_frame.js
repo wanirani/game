@@ -1,4 +1,5 @@
 // src/ui/cutin_frame.js — 겹으로 쌓은 필살기 컷인의 틀 (FEEL_SPEC F-02 의 보여 주는 쪽 · ARCHITECTURE 12.6 · 13.4절). 담당 ui.
+//# allFunctionsCalledOnLoad
 // cutin.js 가 경기 길에서 import() 로 받는다(타이틀까지 받는 양에 들지 않는다). 완성된 영웅 그림은 파일만 넣으면 이 틀에 들어온다
 // (찾는 차례는 cutin_art.js). 글자는 DOM, 모양은 css/cutin.css 의 ci-f-.
 //
@@ -23,6 +24,7 @@ import { t } from './text.js';
 import { cleanText, drawnKit } from './hud.js';
 import { artNow, preloadArt, warmSilhouette, textures, streaks } from './cutin_art.js';
 import { Gauges } from './cutin_gauges.js';
+import { setText, setStyle, setVar } from './domset.js';
 
 const CUT = BALANCE.special.cutin;
 const F = BALANCE.feel.cutin;
@@ -53,21 +55,6 @@ function mk(tag, cls, parent, text) {
   if (text !== undefined && text !== null) e.textContent = text;
   if (parent) parent.appendChild(e);
   return e;
-}
-
-function setText(e, v) {
-  const s = String(v ?? '');
-  if (e.__t !== s) { e.__t = s; e.textContent = s; }
-}
-
-function setStyle(e, prop, v) {
-  const k = '__s_' + prop;
-  if (e[k] !== v) { e[k] = v; e.style[prop] = v; }
-}
-
-function setVar(e, name, v) {
-  const k = '__v_' + name;
-  if (e[k] !== v) { e[k] = v; e.style.setProperty(name, v); }
 }
 
 function setClass(e, v) {
@@ -621,6 +608,18 @@ export class CutinFrame {
   _now() { return typeof performance !== 'undefined' ? performance.now() / 1000 : Date.now() / 1000; }
 
   /** hud.sync 가 매 프레임 부른다 */
+  /** 막 뒤에서, 두 팀의 옷이 정해진 뒤 (matchhud.js ready): 그림이 없는 선수의 실루엣을 한 사람씩 그려 둔다. 경기 첫머리의 그림마다 하나씩 그리면 킥오프가 무겁다 */
+  async ready(match) {
+    if (!match || !match.players) return;
+    this.warmOf = match;
+    for (this.warmI = 0; this.warmI < match.players.length;) { this._warmOne(match); await breathe(); }
+  }
+
+  _warmOne(match) {
+    const p = match.players[this.warmI++], tm = p && match.teams ? match.teams[p.team] : null;
+    if (p) warmSilhouette(this.ctx, this._data('whoOf', match, p), tm ? (drawnKit(this.ctx, match, p.team) || tm.colors) : null, p.team !== 1);
+  }
+
   sync(match, alpha = 1) {
     if (!this._ensure() || !match) return;
     const now = this._now();
@@ -661,12 +660,8 @@ export class CutinFrame {
     } else if (this.warmOf !== match) {
       this.warmOf = match; this.warmI = 0;
     } else if (match.players && this.warmI < match.players.length) {
-      // 그림이 없는 영웅의 실루엣을 경기 첫머리에 한 프레임에 하나씩 그려 둔다
-      const p = match.players[this.warmI++];
-      if (p && !onStage(match)) {
-        const tm = match.teams ? match.teams[p.team] : null;
-        warmSilhouette(this.ctx, this._data('whoOf', match, p), tm ? (drawnKit(this.ctx, match, p.team) || tm.colors) : null, p.team !== 1);
-      }
+      // 막 뒤에서 그리지 못한 경기(회전목마 · 실험실)는 첫머리에 한 프레임에 하나씩
+      if (onStage(match)) this.warmI++; else this._warmOne(match);
     }
     this.gauges.sync(match, dt);
   }

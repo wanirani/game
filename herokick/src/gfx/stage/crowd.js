@@ -1,4 +1,5 @@
 // src/gfx/stage/crowd.js — the crowd (STADIUM_SPEC 4.1–4.4, 4.9, 4.10). Owner gfx-stage.
+//# allFunctionsCalledOnLoad
 // Seat model (the rows stands.js hands over), team sections, who sits where (body, head, clothes, things in the hand), mosaic cards. How a person is drawn and what they do lives in crowdpeople.js (look v2, 2026-12-23: painted people
 // from our own player body instead of boxes and discs); the mood comes from crowdmood.js.
 // fix-stadium: one mesh per chunk (each end, and each side in four 15 m bays) with real bounding spheres, so the stands the camera does
@@ -10,6 +11,7 @@ import { BALANCE } from '../../data/index.js';
 import { hashF } from './crowdmood.js';
 import { teamPalette, standColor, closeColors } from './teamcolors.js';
 import { HEAD } from './crowdatlas.js';
+import { Shown } from './onedraw.js';
 import { PROP, STANDS, SCARF, STAFF, LOOSE, peopleMaterial, peopleGeometry, metaTexture, acquireAtlas, releaseAtlas } from './crowdpeople.js';
 
 // everyday clothes, quiet on purpose: the team colours have to carry the picture. navy, charcoal, slate, cream, camel, olive, burgundy, denim, light grey, black
@@ -22,6 +24,7 @@ export const takenShare = (density) => (density >= 0.5 ? TAKEN : TAKEN * 0.78);
 /** chunk of a seat: 0 −x end, 1 +x end, then each side in four 15 m bays along x — 2…5 far side, 6…9 near side (one mesh per
  *  chunk, frustum-culled; a whole side as one sphere reached the centre circle and was never culled) */
 export const CHUNKS = 10;
+const ORDER = (c) => (c < 2 ? c + 4 : c < 6 ? c - 2 : c);      // drawn: far side, both ends, near side
 export function chunkOf(wx, wz) {
   if (Math.abs(wx) > BALANCE.field.halfLength + 2) return wx < 0 ? 0 : 1; // behind the goal lines (P6: 44 m gave 24)
   const bay = Math.max(0, Math.min(3, Math.floor((wx + 30) / 15)));
@@ -131,28 +134,44 @@ export async function buildCrowd({ stands, standEnd = [], meta, staff = [], give
     _m.multiplyMatrices(s.M, _o).decompose(_v, _q, _s);
     return out.compose(_v, _q, _s.set(h, h, h));
   };
-  const meshes = [];
-  for (let ch = 0; ch < CHUNKS; ch++) {
+  // everybody in one draw call (ARCHITECTURE 17.7): the sections one after the other, the near side (hidden in play) last.
+  // A section is a name in the group (crowd:people:N) whose `visible` stands.js sets; the shader folds the hidden ones away
+  const chunks = [], geo = peopleGeometry(), attrs = {}, N = Math.max(1, seats.length), order = Array.from({ length: CHUNKS }, (_, i) => i).sort((a, b) => ORDER(a) - ORDER(b));
+  for (const k of ['aSeat', 'aLook', 'aCol', 'aTrim', 'aCard']) attrs[k] = instAttr(geo, k, N);
+  const aChunk = new THREE.InstancedBufferAttribute(new Uint8Array(N * 4), 4);
+  geo.setAttribute('aChunk', aChunk);
+  const inst = new THREE.InstancedMesh(geo, mat, N);
+  let base = 0;
+  for (const ch of order) {
     const list = seats.filter((s) => s.chunk === ch).sort((a, b) => (a.rk ?? a.row) - (b.rk ?? b.row));   // front rows first: what they hide is not shaded
     if (!list.length) continue;
-    const geo = peopleGeometry(), attrs = {};
-    for (const k of ['aSeat', 'aLook', 'aCol', 'aTrim', 'aCard']) attrs[k] = instAttr(geo, k, list.length);
-    const inst = new THREE.InstancedMesh(geo, mat, list.length);
-    list.forEach((s, i) => {
-      s.mesh = meshes.length; s.i = i;
+    const box = new THREE.Box3(), mark = new THREE.Object3D();
+    list.forEach((s, j) => {
+      const i = s.i = base + j;
+      aChunk.array[i * 4] = chunks.length;
+      box.expandByPoint(_v.set(s.wx, s.wy, s.wz));
       const k = hashF(s.src * 1000 + s.id, 7);
       s.h = s.size ? s.size : s.role ? (s.role === 'ballkid' ? 0.80 : 0.94 + 0.08 * k) : k < 0.05 ? 0.74 + k : 0.90 + 0.15 * hashF(s.id, 8);   // a few children
       inst.setMatrixAt(i, matrixOf(s, s.h, _m2));
     });
-    inst.instanceMatrix.needsUpdate = true;
-    inst.computeBoundingSphere();
-    inst.boundingSphere.radius += 2.8;                     // standing, jumping, raised arms, flags, cards
-    inst.castShadow = inst.receiveShadow = false;
-    inst.frustumCulled = true;                             // RV-09: an end or side the camera does not see costs no vertices
-    inst.name = 'crowd:people:' + ch;
-    group.add(inst);
-    meshes.push({ inst, attrs, chunk: ch });
+    base += list.length;
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    sphere.radius += 3.6;                                  // a body round the seat, standing, jumping, raised arms, flags, cards
+    mark.name = 'crowd:people:' + ch;
+    group.add(mark);
+    chunks.push({ sphere, end: base, shown: () => mark.visible });
   }
+  const shown = new Shown(chunks, 16);                     // RV-09: an end or side the camera does not see costs no vertices
+  uniforms.uShow = { value: shown.on };
+  inst.count = base;
+  inst.castShadow = inst.receiveShadow = false;
+  inst.frustumCulled = false;
+  inst.name = 'crowd:people';
+  inst.raycast = () => {};
+  inst.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60);
+  inst.onBeforeRender = (r, s, camera) => { const end = shown.test(camera); inst.count = end ? chunks[end - 1].end : 0; };
+  inst.visible = base > 0;
+  group.add(inst);
   const ultras = [[], []];
   let desat = 0, released = false;
   const crowd = {
@@ -161,7 +180,7 @@ export async function buildCrowd({ stands, standEnd = [], meta, staff = [], give
     /** +1 when team 0's section is the +x end (it attacks +x), −1 otherwise; crowdfx / director / boards read it */
     homeSign: 1,
     /** cards = people drawn (pictures), fans = 3D bodies (none any more) */
-    stats: { fans: 0, cards: seats.length, places: list0.seats.length, art: !!art, chunks: meshes.length, ends: standEnd.filter(Boolean).length },
+    stats: { fans: 0, cards: seats.length, places: list0.seats.length, art: !!art, chunks: chunks.length, ends: standEnd.filter(Boolean).length },
     /** Sections, shirts, looks and tifo for this match (null = title backdrop defaults). Allocates; once per match. */
     setTeams(match) {
       const T = match && match.teams;
@@ -208,7 +227,7 @@ export async function buildCrowd({ stands, standEnd = [], meta, staff = [], give
       // front row of each singing block: a lettered cloth over the rail, drums beside it
       const front = [0, 1].map((t) => ultras[t].filter((i) => seats[i].row === 0));
       seats.forEach((s, i) => {
-        const { attrs } = meshes[s.mesh], j = s.i * 4, side = s.side, H = (n) => hashF(s.id, n);
+        const j = s.i * 4, side = s.side, H = (n) => hashF(s.id, n);
         const u = ultra.has(i) ? ultra.get(i) : -1, isU = u >= 0;
         // clothes: team colours in the team's section, everyday colours in between, never two shades of the same people side by side
         const k = H(23), own = side < 2 && k < (isU ? 0.90 : 0.74);
@@ -259,7 +278,7 @@ export async function buildCrowd({ stands, standEnd = [], meta, staff = [], give
         const cc = alt ? (pt === 3 || pt === 2 ? WHITE : tifB[ts]) : pal[ts][0];
         attrs.aCard.array.set([cc.r, cc.g, cc.b, s.src > 2 ? 9 : tu], j);
       });
-      for (const { attrs } of meshes) for (const a of Object.values(attrs)) a.needsUpdate = true;
+      for (const a of Object.values(attrs)) a.needsUpdate = true;
       if (mood) mood.ringLen = ringLen;
     },
     /** dt = crowd clock (0 in time-stop), realDt for the desaturate ease */

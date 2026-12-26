@@ -1,4 +1,5 @@
 // src/ui/screens/career_player.js — '선수' 탭: 능력치와 포인트, 자동 훈련, 특별 훈련, 외형 (docs/CAREER_SPEC.md 14장). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 포인트는 여기서 임시로 나누고 [이대로 올리기] 에서 한꺼번에 정한다. 문서를 바꾸는 것은 컨트롤러다.
 // 올리거나 훈련하고 나면 이 화면에 머물며 무엇이 얼마나 올랐는지 하나씩 세어 보인다(told). 나눌 포인트가 없으면 결정 판이 앞으로 가는 길이다.
 // params = { state, focus, told: null | { was, bars } | { train }, next: 앞으로 가는 단추를 늘 보일까, onDrill(id): 훈련 종목은 화면을 닫지 않고 바로 저장한다 }

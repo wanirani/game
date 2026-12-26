@@ -1,4 +1,5 @@
 // src/data/career/names.js — 이름 풀 (CAREER_SPEC 8.3 · 3.2). 담당 career. 첫 조각은 한국 풀 하나, 나머지 25개는 CA3.
+//# allFunctionsCalledOnLoad
 //   family  [성, 등 이름의 로마자, 무게]. 무게는 흔한 정도(어림)
 //   given   young 젊은 선수 · senior 동네 조기축구의 형님들. 띄어쓰기로 나눈 글자 한 줄
 // 흔한 음절로 지어 실제 선수와 겹칠 수 있다. 생성기가 회피 해시(avoid_hash.js)로 거르고 다시 뽑는다(names.js genName).

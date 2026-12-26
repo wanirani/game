@@ -1,4 +1,5 @@
 // src/career/rating.js — 포지션별 평점과 기여 (CAREER_SPEC 6.2). 담당 career.
+//# allFunctionsCalledOnLoad
 // 횟수 묶음 c = { g, a, p, st, kd, sv, cl, dodge, sh, conc } 는 모두 60초 반으로 바꾼 값이다.
 
 import { CB } from '../data/career/career_balance.js';

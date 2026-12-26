@@ -1,4 +1,5 @@
 // src/gfx/chars/party.js — 누가 어떻게 기뻐하고 아쉬워하는가 (그림 전용 자료). animmap.js 의 emoteRow 가 읽는다. 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // 넣은 선수의 축하는 경기마다 뽑지 않고 영웅이 정한다: 주장 여덟은 혼자만 쓰는 동작, 나머지는 성격에 맞는 것.
 // 클립은 'party' 묶음(경기가 시작된 뒤에 받는다)과 'emote' 묶음. 아직 못 받았으면 emoteRow 가 예전 축하로 대신한다.
 

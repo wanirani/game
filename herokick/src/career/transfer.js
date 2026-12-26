@@ -1,4 +1,5 @@
 // src/career/transfer.js — 평판, 스카우트 보고서, 시즌 끝과 제안, 이적 · 잔류 (CAREER_SPEC 6.2 · 6.3 · 6.4). 담당 career.
+//# allFunctionsCalledOnLoad
 
 import { CB } from '../data/career/career_balance.js';
 import { getLeague, leagueOfTier } from '../data/career/leagues.js';

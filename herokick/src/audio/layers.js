@@ -1,4 +1,5 @@
 // src/audio/layers.js — 세 겹 타격음의 벽돌 (FEEL_SPEC F-06 · 1.4절). 담당 audio.
+//# allFunctionsCalledOnLoad
 // 경기에서만 쓴다: sfx_match.js 가 받는다 (타이틀까지의 길에는 없다 — 17.4절).
 
 import { noiseBuffer } from './synth.js';

@@ -1,4 +1,5 @@
 // src/gfx/stage/ambientgeo.js — stadium show primitives (STADIUM_SPEC 5.2 · 5.6). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // Birds and dust devils move in the vertex shader on world time (no CPU per frame). Beams are additive open cones.
 // Material patches: pitch light pools / aurora tint / lava pulse, palm sway, per-instance lantern flicker.
 

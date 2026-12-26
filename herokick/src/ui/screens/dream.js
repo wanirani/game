@@ -1,4 +1,5 @@
 // src/ui/screens/dream.js — 드림팀 편성 (GDD 16.1 팀 편성). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 처음 열 때 flow.js 가 import() 로 받는다. 규칙 · 저장(herokick.dream.0-2)은 dreamteam.js, 이 파일은 화면과 흐름:
 //   runDream(ui)        : 편성 화면 → "이 팀으로 경기"(저장 뒤 상대 고르기부터) → Intent | null. 저장 · 지우기 · 칸 바꾸기는 화면 안에서 끝난다.
 //   default(ui, params) : 한 화면. params.mode = 'edit' (기본) | 'pick'(영웅의 벽에 글쇠가 선다). uilab 은 1번 칸의 새 편성으로 띄운다.

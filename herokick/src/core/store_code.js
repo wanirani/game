@@ -1,4 +1,5 @@
 // src/core/store_code.js — 저장 문서의 겉봉 · 확인 값 · 글자 코드 (docs/CAREER_SPEC.md 13.2 · 13.4 · 13.6). 담당 core.
+//# allFunctionsCalledOnLoad
 //
 // 문서 = { fmt, v, rev, updatedAt, sum, … 내용 }. sum 은 내용(rev · updatedAt · sum 을 뺀 나머지)의 FNV-1a 32 해시다.
 // 열쇠를 가나다순으로 세운 글자로 재므로, 저장소가 열쇠 순서를 바꿔 돌려줘도 값이 같다.
@@ -9,7 +10,7 @@ import { hashSeed } from './rng.js';
 
 /** 정해진 문서 id (13.1). 칸마다의 백업 'career.N.bak' 과 불러오기 전의 선수 'career.N.old' 는 목록에 넣지 않는다 */
 export const DOC_IDS = Object.freeze(['profile', 'career.1', 'career.2', 'career.3', 'league', 'cup', 'worldcup', 'edit']);
-const DOC_ID = /^(profile|league|cup|worldcup|edit|career\.[123](\.bak|\.old)?)$/;
+const DOC_ID = /^(profile|league|cup|worldcup|edit|perf|career\.[123](\.bak|\.old)?)$/;
 const CODE_HEAD = 'HK1';
 const CODE = /^HK1\.([a-z0-9.]+)\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/;
 const ENVELOPE = ['rev', 'updatedAt', 'sum'];

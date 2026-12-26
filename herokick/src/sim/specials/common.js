@@ -1,4 +1,5 @@
 // src/sim/specials/common.js — sim-specials 의 공용 부품 (ARCHITECTURE 8.6 · 9.6 · 20.3 · 20.6절).
+//# allFunctionsCalledOnLoad
 //
 // 필살기 하나의 진행은 match.spx.live 의 기록(Rec) 하나다. 모두 수 · 문자열 · 배열 · 평범한 객체라 JSON 그대로 옮겨진다.
 //
@@ -16,7 +17,7 @@
 // 계약과 다름: 4장에 없는 맨 위 칸 match.spx 를 더했다 (sim-specials 의 기록 — 렌더는 읽지 않는다).
 
 import { BALANCE, getSpecial } from '../../data/index.js';
-import { clamp } from '../../core/math.js';
+import { clamp, hyp2 } from '../../core/math.js';
 import { emit } from '../events.js';
 import { clearSlow, requestSlow, requestHold, slowSoon, SLOW_TAG } from '../time.js';
 import { applyHit } from '../combat.js';
@@ -59,13 +60,13 @@ export function diffOf(match, team) {
 }
 
 export function recById(match, rid) {
-  for (const R of match.spx.live) if (R.rid === rid) return R;
+  for (let i_ = 0, l_ = match.spx.live; i_ < l_.length; i_++) { const R = l_[i_]; if (R.rid === rid) return R; }
   return null;
 }
 
 /** 그 선수가 시전 중인(컷인 · 준비 · 발동 · 회복) 기록. */
 export function casterRec(match, id) {
-  for (const R of match.spx.live) {
+  for (let i_ = 0, l_ = match.spx.live; i_ < l_.length; i_++) { const R = l_[i_];
     if (R.by === id && (R.phase === 'queued' || R.phase === 'cutin' || R.phase === 'windup' || R.phase === 'active' || R.phase === 'recovery' || R.phase === 'hold')) return R;
   }
   return null;
@@ -234,7 +235,7 @@ export function decideAtEnd(match, R, reason, x, y, z) {
 
 /** 이 방벽이 낼 결과 (없거나 이미 냈으면 null). */
 export function dutyOf(match, entId) {
-  for (const d of match.spx.duty) if (d.ent === entId && !d.data.res) return d;
+  for (let i_ = 0, l_ = match.spx.duty; i_ < l_.length; i_++) { const d = l_[i_]; if (d.ent === entId && !d.data.res) return d; }
   return null;
 }
 
@@ -254,7 +255,7 @@ function defenseSlow(match, team, against) {
 // ── 개체 (4.5절) ──────────────────────────────────────────────────────────────
 
 export function entById(match, id) {
-  for (const e of match.ents) if (e.id === id) return e;
+  for (let i_ = 0, l_ = match.ents; i_ < l_.length; i_++) { const e = l_[i_]; if (e.id === id) return e; }
   return null;
 }
 
@@ -348,7 +349,7 @@ export function finish(match, R, reason, x, y, z, opts = {}) {
   spx.live.splice(i, 1);
   if (R.phase !== 'cutin' && R.phase !== 'queued') { spx.calm.at = match.simTick; if (R.kind !== 'save') spx.calm.own[R.team] = match.simTick; }   // 시작도 못 한 것은 쉬는 까닭이 아니다
   const cut = reason === 'interrupted' || reason === 'expired' || reason === 'duel';
-  for (const id of R.ents) {
+  for (let i_ = 0, l_ = R.ents; i_ < l_.length; i_++) { const id = l_[i_];
     const e = entById(match, id);
     if (!e) continue;
     if (e.summon) { endEnt(match, id, cut ? 'cancel' : 'done'); if (id === R.summonEnt) R.data.left = true; continue; }
@@ -393,7 +394,7 @@ export function specialHit(match, R, victimId, o) {
   const v = match.players[victimId];
   const pt = o.point || { x: v.x, y: 1, z: v.z };
   const dir = o.dir || { x: v.x - match.players[R.by].x, z: v.z - match.players[R.by].z };
-  const n = Math.hypot(dir.x, dir.z) || 1;
+  const n = hyp2(dir.x, dir.z) || 1;
   return applyHit(match, {
     attacker: R.by, victim: victimId, source: 'special', kind: R.arch, cls: 'special_hit',
     poise: o.poise || 0, hitstun: o.hitstun || 20,

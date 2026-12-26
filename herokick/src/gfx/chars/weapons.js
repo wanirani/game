@@ -1,4 +1,5 @@
 // src/gfx/chars/weapons.js — 영웅의 무기 · 상징을 등이나 허리에 멘다. 담당 gfx-chars. 늦게 읽는다 (actor.js, 가장 낮은 화질에서는 받지 않는다).
+//# allFunctionsCalledOnLoad
 // 축구를 하는 동안 손은 늘 비어 있다. 자리는 weapon_data.js(tools/pipeline/weapons.json 에서 뽑음), 계산은 weapon_fit.js.
 // 무기 하나 = 드로 콜 하나: 그린 몸(wpn_base)과 팀 색 술(wpn_tint)을 한 도형 · 한 그림으로 합치고, 외곽선 껍데기도 같은 도형에 넣는다.
 // 파일은 영웅마다 하나(props/weapon_<heroId>.glb, tools/pipeline/props/build_w.py)이고 앞쪽 반만 들어 있다: 뒤쪽은 여기서 거울로 만들고 법선도 여기서 셈한다.
@@ -28,14 +29,9 @@ const PROGRAM_KEY = 'hk-weapon-v3';
 const parts = new Map();     // 영웅 → Promise<합친 도형 조각 | null>
 const geos = new Map();      // 영웅|색 → BufferGeometry
 
-/** 배우의 유니폼을 나눠 쓰는 재질. 외곽선 껍데기의 꼭짓점(먹색)은 번쩍이지 않는다 */
-function makeMaterial(u, map) {
-  const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.62, metalness: 0 });
-  m.name = 'weapon';
-  m.onBeforeCompile = (sh) => {
-    for (const k of ['uFlash', 'uFlashColor', 'uTint', 'uTintAmount', 'uFill', 'uFillColor']) sh.uniforms[k] = u[k];
-    sh.fragmentShader = 'uniform float uFlash;\nuniform vec3 uFlashColor;\nuniform vec3 uTint;\nuniform float uTintAmount;\nuniform float uFill;\nuniform vec3 uFillColor;\n' + sh.fragmentShader
-      .replace('#include <opaque_fragment>', `{
+/** 무기의 셰이더 글: 채움빛 · 색조 · 번쩍임을 몸처럼 받는다 (경기의 묶음 batch.js 도 쓴다) */
+export const weaponFragment = (src) => src
+  .replace('#include <opaque_fragment>', `{
     const vec3 hkW = vec3(0.2126, 0.7152, 0.0722);
     float hkBody = step(0.012, max(vColor.r, max(vColor.g, vColor.b)));
     float hkA = dot(diffuseColor.rgb, hkW), hkL = dot(outgoingLight, hkW) / max(hkA, 1e-3);
@@ -44,6 +40,14 @@ function makeMaterial(u, map) {
     outgoingLight = mix(outgoingLight, uFlashColor, clamp(uFlash, 0.0, 1.0) * hkBody);
   }
   #include <opaque_fragment>`);
+
+/** 배우의 유니폼을 나눠 쓰는 재질. 외곽선 껍데기의 꼭짓점(먹색)은 번쩍이지 않는다 */
+function makeMaterial(u, map) {
+  const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.62, metalness: 0 });
+  m.name = 'weapon';
+  m.onBeforeCompile = (sh) => {
+    for (const k of ['uFlash', 'uFlashColor', 'uTint', 'uTintAmount', 'uFill', 'uFillColor']) sh.uniforms[k] = u[k];
+    sh.fragmentShader = 'uniform float uFlash;\nuniform vec3 uFlashColor;\nuniform vec3 uTint;\nuniform float uTintAmount;\nuniform float uFill;\nuniform vec3 uFillColor;\n' + weaponFragment(sh.fragmentShader);
   };
   m.customProgramCacheKey = () => PROGRAM_KEY;
   return m;

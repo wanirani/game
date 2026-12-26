@@ -1,4 +1,5 @@
 // src/career/table.js — 순위표 (CAREER_SPEC 5.4). 담당 career.
+//# allFunctionsCalledOnLoad
 // 저장의 한 줄은 [승, 무, 패, 득점, 실점]. 순위: 승점 → 골득실 → 다득점 → 맞대결 → 시드 추첨.
 
 import { CB } from '../data/career/career_balance.js';

@@ -1,4 +1,5 @@
 // src/gfx/chars/placeholder.js — 대역 인형 (ARCHITECTURE 13.3절). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // 영웅 GLB 가 없을 때의 몸. 진짜 영웅과 같은 뼈 이름(Meshy) · 같은 A 자세 · 같은 키(1.8 m)라서
 // 애니메이터 · 이펙트 · 카메라가 둘을 구별하지 않는다. 쉬는 회전이 모두 단위라 정규 클립이 L = D 로 그대로 맞는다.
 // 몸은 뼈마다 도형 하나 → 스킨 메시 하나(드로 콜 1). 이름 첫 글자 판까지 한 장의 작은 캔버스 질감에 담는다.

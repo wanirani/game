@@ -1,4 +1,5 @@
 // src/gfx/stage/ambientfx.js — GPU-analytic particle pool for the stadium show (STADIUM_SPEC 5.7). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // One InstancedBufferGeometry quad, 6 vec4 per particle, closed-form two-phase drag motion on world time.
 // Premultiplied blending: blend 0 = additive, 1 = normal, so fireworks and smoke share 1 draw call and 1 program.
 // Slots [0, P) hold persistent looping cards (ice mist, glints, heat shimmer, desert haze); the rest is a ring.

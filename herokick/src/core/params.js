@@ -1,4 +1,5 @@
 // src/core/params.js — URL 매개변수 (ARCHITECTURE 16.1절).
+//# allFunctionsCalledOnLoad
 // 매개변수는 이번 실행에만 쓰인다. 틀린 값은 버리고(undefined), 잘라 넣은 값은 고친 값을 쓰며,
 // 어느 쪽이든 params.warnings 에 한 줄을 넣고 console.warn('[hk:core] 매개변수 <이름>=<값>: <까닭>') 을 낸다.
 

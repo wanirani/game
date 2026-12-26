@@ -1,4 +1,5 @@
 // src/sim/specials/index.js — sim-specials 의 창구 (ARCHITECTURE 8.6절의 내보내기 11개).
+//# allFunctionsCalledOnLoad
 //
 //   initSpecials            match.spx 를 만든다
 //   specialKindFor          S 가 지금 무엇을 거는가 (GDD 9.1)            ─┐
@@ -149,7 +150,7 @@ export function interruptSpecial(match, p, reason) {
     return;
   }
   // 'hit' — 요청이 받아들여진 틱의 9단계 (charge 의 필살 슛). 아직 정지가 서기 전이면 지우고 기력을 돌려준다.
-  for (const R of match.spx.live.slice()) {
+  for (let i_ = 0, l_ = match.spx.live.slice(); i_ < l_.length; i_++) { const R = l_[i_];
     if (R.by !== p.id || (R.phase !== 'cutin' && R.phase !== 'queued')) continue;
     dropCutins(match, (k) => k.data && k.data.rid === R.rid);
     finish(match, R, 'interrupted', p.x, 1, p.z, { refund: true });
@@ -162,7 +163,7 @@ function leaveCleanup(match) {
   const b = match.ball;
   const g = match.goal;
   const goalSp = g ? g.special : null;
-  for (const R of spx.live.slice()) {
+  for (let i_ = 0, l_ = spx.live.slice(); i_ < l_.length; i_++) { const R = l_[i_];
     const p = match.players[R.by];
     const flying = (R.kind === 'shot' || R.kind === 'ultimate') && (R.phase === 'fly' || R.phase === 'clash');
     const scored = flying && goalSp === R.id && g.tick >= (R.data.relTick || 0);
@@ -171,7 +172,7 @@ function leaveCleanup(match) {
     finish(match, R, reason, at.x, flying ? b.y : 1, at.z, { phaseLeave: true, doneSpecial: g && g.tick === match.simTick ? goalSp : (scored ? R.id : null) });
     if (p.state === 'special' && p.act && p.act.data && p.act.data.rid === R.rid && match.phase === 'play') setState(match, p, 'idle');
   }
-  for (const d of spx.duty) endDuty(match, d, true);
+  for (let i_ = 0, l_ = spx.duty; i_ < l_.length; i_++) { const d = l_[i_]; endDuty(match, d, true); }
   spx.duty = [];
   spx.req = [];     // 받아들여졌지만 정지가 서기 전에 단계가 넘어간 요청 — 기력은 돌려주지 않는다 (③)
   dropCutins(match, () => true);
@@ -199,7 +200,7 @@ export function updateSpecials(match) {
     return;
   }
   boostKick(match);
-  for (const R of spx.live.slice()) {
+  for (let i_ = 0, l_ = spx.live.slice(); i_ < l_.length; i_++) { const R = l_[i_];
     if (R.phase === 'done' || spx.live.indexOf(R) < 0) continue;
     switch (R.kind) {
       case 'shot': case 'ultimate':
@@ -248,7 +249,7 @@ function shotWindupCut(match, R) {
  * idle 로 (어느 길로 끝났든 시전자가 끼지 않게 — 16.6절 stuck).
  */
 function soloRecovery(match) {
-  for (const p of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     if (p.state !== 'special' || !p.act || !p.act.data) continue;
     const d = p.act.data;
     if (d.solo) { if (p.stateTick >= d.until - 1e-9) setState(match, p, 'idle'); continue; }
@@ -275,7 +276,7 @@ function boostKick(match) {
 function tickEnts(match) {
   const k = match.time.scale;
   const list = match.ents.slice();
-  for (const e of list) {
+  for (let i_ = 0, l_ = list; i_ < l_.length; i_++) { const e = l_[i_];
     if (match.ents.indexOf(e) < 0) continue;
     if (e.type !== 'splitBall') e.t += k;
     switch (e.type) {

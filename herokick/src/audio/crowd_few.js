@@ -1,4 +1,5 @@
 // src/audio/crowd_few.js — 도전 모드 구장의 관중 소리: 구경꾼 수와, 마흔 명이 안 될 때 사람마다 자기 박자로 치는 박수. 담당 audio.
+//# allFunctionsCalledOnLoad
 // 구장이 있는 경기를 읽어 들일 때에만 들어온다 (audio/index.js load). 타이틀까지의 길에는 없다 (17.4절).
 
 import { soundOf } from '../data/career/venues.js';

@@ -1,4 +1,5 @@
 // src/gfx/fx/hazardfx.js — 해저드의 순간 이펙트 (ARCHITECTURE 12.4 · 4.6 · 9.8절). 담당 gfx-fx.
+//# allFunctionsCalledOnLoad
 // hazard 사건의 start 에 분출 · 낙하 · 밀물 · 돌풍(HAZARD_PRESETS), 상태의 warn 에 바닥 예고 원, active 돌풍에 바람 줄기.
 // 붙박이 모습(분출구 · 석등 · 물결)은 gfx-stage 의 몫이고, hit 의 타격감은 feel.js(cls 'hazard')가 낸다.
 

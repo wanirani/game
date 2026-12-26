@@ -1,4 +1,5 @@
 // src/data/cutin_rule.js — 필살 컷인의 갈래와 박자 (FEEL_SPEC F-02). 담당 ui(cutin).
+//# allFunctionsCalledOnLoad
 //
 // 그림(ui/cutin_frame.js)과 소리(audio/matchfx.js)가 같은 식을 쓴다 — 이름이 찍히는 틱에 소리의 '쾅'이 온다.
 // 순수 함수: 아무것도 들여오지 않는다. F = BALANCE.feel.cutin, CUT = BALANCE.special.cutin.

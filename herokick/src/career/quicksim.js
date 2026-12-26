@@ -1,4 +1,5 @@
 // src/career/quicksim.js — 내가 뛰지 않는 경기의 결과 계산 (CAREER_SPEC 5.3). 담당 career.
+//# allFunctionsCalledOnLoad
 
 import { CB } from '../data/career/career_balance.js';
 import { poisson, rand } from './rng.js';

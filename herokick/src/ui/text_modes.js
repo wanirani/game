@@ -1,4 +1,5 @@
 // src/ui/text_modes.js — 컵 · 드림팀 · 수련 · 설정 · 조작법에서 새로 쓰는 글. 담당 ui. 화면 모듈이 맨 위에서 import '../text_modes.js' 하면 들어간다 (docs/UI_KIT.md 7장).
+//# allFunctionsCalledOnLoad
 // 이미 있는 열쇠의 글을 바꾸려면 그 열쇠가 있는 표를 고친다 (같은 열쇠를 두 곳에 두지 않는다).
 
 import { addText } from './text.js';
@@ -45,6 +46,20 @@ const NEW = {
   'set.desc.fullscreen': '위아래의 띠를 감추고 게임을 화면 가득 채웁니다',
   'set.about': '게임 정보',
   'set.desc.about': '이름, 그림과 소리, 저장, 사용 허락을 알려 드립니다',
+  // ── [P] 끊김 기록 (ui/screens/perf.js) ──
+  'set.perf': '끊김 기록',
+  'set.desc.perf': '최근 여섯 경기가 얼마나 매끄러웠는지 보고 글로 복사합니다',
+  'perf.title': '끊김 기록',
+  'perf.none': '아직 기록이 없습니다. 경기를 한 번 끝까지 하면 여기에 나옵니다.',
+  'perf.wait': '기록을 읽는 중입니다.',
+  'perf.what': '게임이 끊겼다면 아래 단추로 기록을 복사해서 보내 주세요. 이름과 점수는 들어 있지 않고, 게임이 스스로 보내는 일도 없습니다.',
+  'perf.mode.quick': '영웅 경기', 'perf.mode.cup': '컵 경기', 'perf.mode.practice': '수련', 'perf.mode.career': '도전 모드 경기', 'perf.mode.demo': '구경한 경기',
+  'perf.time': '{m}분 {s}초',
+  'perf.good': '매끄러웠습니다.', 'perf.some': '가끔 멈칫했습니다.', 'perf.bad': '자주 멈칫했습니다.',
+  'perf.fps': '화면이 1초에 평균 {n}번 바뀌었습니다.',
+  'perf.late': '늦게 나온 장면은 {n}번이고, 가장 오래 멈춘 시간은 {s}초입니다.',
+  'perf.late.none': '늦게 나온 장면이 없습니다.',
+  'perf.copy': '기록 복사하기', 'perf.copied': '복사했습니다', 'perf.hand': '복사가 막혀 있습니다. 글을 길게 눌러 복사해 주세요.',
   // ── 게임 정보 ──
   'about.title': '게임 정보',
   'about.ver': '버전 7, 2026년 12월',

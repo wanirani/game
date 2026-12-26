@@ -1,4 +1,5 @@
 // src/gfx/stage/boards.js — LED ribbon on the pitch-side fence tiles (STADIUM_SPEC 5.4). Owner gfx-stage (stadium show, lazy).
+//# allFunctionsCalledOnLoad
 // One mesh, 2 tris per fence tile (34 tiles → 68 tris), 1 draw call, 1 program, every pitch.
 // Content: printed sponsor boards (our own invented firms, tools/stands/ads.mjs → assets/tex/stands/ads_led|cloth.webp), 6 m each, a new
 // sponsor every 9 s; the ground's style decides what they are made of. Celebration layers

@@ -1,4 +1,5 @@
 // src/ui/index.js — UI: 화면 관리 · 로딩 · 오류 · 알림 띠 · HUD · 컷인 (ARCHITECTURE 12.6 · 13.4 · 20.8절). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 화면의 내용은 screens/*.js, 화면 사이의 흐름은 flow.js 가 맡는다. 화면은 모두 screen({ k2: 'picture' | 'dense' | 'dialog', … }) 이고
 // stagekit.js 가 그린다(docs/UI_KIT.md). 화면 바꾸기는 blades.js 가 한다. 둘 다 타이틀 뒤에 받는다(k2()).
 // 타이틀 하나만 제 그림을 스스로 그린다(k2 없는 screen — 타이틀까지 받는 양에 한 벌이 들지 않게).
@@ -28,7 +29,8 @@ export class UI {
     this.errorEl = null;
     this._load = null;
     this._late = null;               // 한 벌이 오기 전에 눌린 타이틀: 메뉴가 뜰 때까지 남는다
-    this._half = null;
+    this._half = null;               // 하프타임 판. 경기를 여는 동안 안 보이게 지어 둔다
+    this._halfOn = false;
     this.cp = null;                  // 골 장면에서 세리머니를 고르는 단추 (celepick.js) — 도전 모드의 경기에서만 MatchHud.load 가 받는다
     this.mission = null;             // 도전 모드 경기의 미션 세기 (misline.js missionSession) · 화면의 작은 칸 (createLine)
     this.ml = null;
@@ -179,15 +181,21 @@ export class UI {
     if (!host || !match || typeof document === 'undefined') return;
     if (match.phase === 'halftime') {
       if (!this._half && this.ht) this._half = this.ht.mountHalftime(this, host, match);
-      if (this._half) this._half.update(match);
-    } else if (this._half) { this._half.remove(); this._half = null; }
+      if (this._half) { this._half.update(match); this._halfOn = true; }
+    } else if (this._half && this._halfOn) { this._half.remove(); this._half = null; this._halfOn = false; }
     if (this.cp) this.cp.sync(match);
     if (this.ml) this.ml.sync(match, this.hud);
     if (this.drill && this.drill.paint) this.drill.paint(match, host);
   }
 
+  /** 로딩 막 뒤에서: 하프타임 판을 안 보이게 지어 둔다 (screens/halftime.js) */
+  _overlayReady(match) {
+    const host = this.ctx.dom && this.ctx.dom.hud;
+    if (host && match && this.ht && !this._half && match.period === 1 && !this.drill) this._half = this.ht.mountHalftime(this, host, match);
+  }
+
   _overlayEnd() {
-    if (this._half) { this._half.remove(); this._half = null; }
+    if (this._half) { this._half.remove(); this._half = null; this._halfOn = false; }
     if (this.cp) this.cp.end();
     if (this.ml) this.ml.end();
     if (this.drill && this.drill.unpaint) this.drill.unpaint();
@@ -224,8 +232,11 @@ export class UI {
   _markReady() {
     const dbg = this.ctx.debug;
     if (!dbg || typeof dbg.markReady !== 'function' || typeof requestAnimationFrame !== 'function') return;
-    const fonts = typeof document !== 'undefined' && document.fonts ? document.fonts.ready : Promise.resolve();
-    fonts.then(() => requestAnimationFrame(() => requestAnimationFrame(() => dbg.markReady('ui'))));
+    // document.fonts.ready 를 묻는 순간 화면의 스타일과 자리를 모두 셈한다: 새 화면이 뜬 그 자리가 아니라 첫 그림의 차례에 묻는다
+    requestAnimationFrame(() => {
+      const fonts = typeof document !== 'undefined' && document.fonts ? document.fonts.ready : Promise.resolve();
+      fonts.then(() => requestAnimationFrame(() => dbg.markReady('ui')));
+    });
   }
 
   _sfx(name) { if (this.cur && !this.cur.silent && this.ctx.bus) this.ctx.bus.emit('ui:sfx', { name }); }

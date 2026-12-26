@@ -1,4 +1,5 @@
 // src/gfx/stage/venuecam.js — 도전 모드 구장의 골 장면 (CAREER_SPEC 11장, 결정 GR-15). 담당 career-venue.
+//# allFunctionsCalledOnLoad
 // 동네 구장은 사방이 관중석이 아니다. 그래서 공이 든 그물을 다 본 뒤 넣은 선수로 화면을 겹쳐 넘기는 순간에 카메라의 쪽과 사람들의 자리를 함께 정한다:
 //   쪽    넣은 선수 뒤로 사람 · 관중석 · 학교 · 나무가 가장 많이 보이는 쪽. 카메라는 경기장 안에 선다
 //   자리  넣은 선수는 그 자리에 서서 카메라를 비스듬히 본다. 가까운 동료 둘은 카메라 앞이 아니라 옆 뒤에서 달려와 선다.
@@ -9,6 +10,7 @@
 
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
+import { Shell, ACTING, STAGED } from '../shell.js';
 import { HUG, celeWay, hugTurn, starKind, sceneOf, setRun, hugOf, hugWear, joinAt } from '../chars/party.js';
 
 const F = BALANCE.field;
@@ -147,6 +149,7 @@ export function placeCast(match, scorerId, sights, move = null) {
 export function createGoalStage(sights) {
   const shot = { C: new THREE.Vector3(), f: new THREE.Vector3(), l: new THREE.Vector3(), arc: 1 };
   const out = { match: null, alpha: 1 };
+  const shells = [];                                        // 경기와 선수의 껍데기 (gfx/shell.js)
   let match0 = null, goal = null, seats = null, view = null, last = -1, star = -1, hug = null, kind = -1, fx = null, puffAt = -1;
   const face = { a: 0, b: 0, at: 0 };                      // 넣은 선수가 세리머니 때문에 더 돌아서는 각 (화면이 넘어간 뒤에 고르면 16틱에 걸쳐 돈다)
 
@@ -213,16 +216,18 @@ export function createGoalStage(sights) {
         goal = match.goal; star = id; match0 = match;
         cast(match, id, move);
         if (plan) plan.yaw = Math.atan2(shot.f.x, shot.f.z);      // 넣은 선수 뒤의 색종이(replay.js)가 읽는다
-        view = Object.create(match);
-        view.goalScene = true;                               // 발밑의 고리 · 이름표를 걷는다 (chars/markers.js)
+        shells.length = 0;
+        const put = (src, more, own) => { const h = new Shell(src, more); shells.push(h); return h.wear(own); };
+        view = put(match, STAGED, { goalScene: true });                               // 발밑의 고리 · 이름표를 걷는다 (chars/markers.js)
         view.players = match.players.map((p) => {
           const s = seats.get(p.id);
           if (!s) return p;
-          const q = Object.create(p), [x, z] = s.from || [s.x, s.z];
-          return Object.assign(q, { x, z, px: x, pz: z, y: 0, py: 0, vx: 0, vz: 0, vy: 0, speed: 0, moveX: 0, moveZ: 0, yaw: s.yaw, pyaw: s.yaw, sprinting: false, hasBall: false, inv: false, ts: 1, tp: true });
+          const [x, z] = s.from || [s.x, s.z];
+          return put(p, ACTING, { x, z, px: x, pz: z, y: 0, py: 0, vx: 0, vz: 0, vy: 0, speed: 0, moveX: 0, moveZ: 0, yaw: s.yaw, pyaw: s.yaw, sprinting: false, hasBall: false, inv: false, ts: 1, tp: true });
         });
         last = pt;
       }
+      for (let i = 0; i < shells.length; i++) shells[i].renew();
       for (const q of view.players) {
         const s = seats.get(q.id);
         if (!s) continue;

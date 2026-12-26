@@ -1,4 +1,5 @@
 // src/core/scenes.js — 장면 전환 (ARCHITECTURE 11.8절).
+//# allFunctionsCalledOnLoad
 // 장면은 import('../scenes/' + id + '.js') 로 그때 받는다. go 는 지금 장면의 exit 를 기다린 뒤 enter 를 부르고, enter 의 값을 돌려준다.
 
 import { again } from './retry.js';

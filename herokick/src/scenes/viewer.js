@@ -1,4 +1,5 @@
 // src/scenes/viewer.js — 캐릭터 보기 실험실 (ARCHITECTURE 16.2 · 15.5절). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // 대역 인형(왼쪽)과 영웅 GLB(오른쪽)를 나란히 세워 같은 클립을 같은 시각에 튼다 (GLB 가 없거나 ?ph=1 이면 대역만 가운데에).
 // 뼈 · 접촉점 · 발밑 격자를 겹쳐 그린다. check() 는 15.5절의 검증 (ViewerCheck).
 // 조작판 글자는 만드는 사람용이라 한국어로 직접 쓴다 (16.2절의 예외).

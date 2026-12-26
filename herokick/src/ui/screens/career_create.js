@@ -1,4 +1,5 @@
 // src/ui/screens/career_create.js — 선수 만들기: 시작 고르기 → 여섯 걸음 → 선수 카드 → 첫 팀 (docs/CAREER_SPEC.md 3장 · 14장). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 걸음마다 화면 하나(ui.screen)다. 왼쪽에 걸음의 차례, 가운데에서 고르고, 오른쪽의 유니폼(외형 걸음은 선수, 몸 걸음은 키 재는 그림자)이 고르는 대로 바뀐다.
 // 다음 걸음은 결정 판 또는 next(E · RB), 앞 걸음은 뒤로 또는 prev(Q · LB). 저장은 여기서 하지 않는다: 첫 팀까지 고르면 초안을 돌려준다.
 

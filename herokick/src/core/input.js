@@ -1,4 +1,5 @@
 // src/core/input.js — 키보드 · 게임패드 · 터치 · 대본 입력 (ARCHITECTURE 11.2 · 6장).
+//# allFunctionsCalledOnLoad
 // sample(device) 가 step 직전에 6.1절의 Command 를 만든다. 짧은 탭(두 sample 사이에 눌렀다 뗌)은 한 번 참으로 남긴다.
 // 게임패드(standard 배치): 꽂고 뽑기(gamepadconnected · gamepaddisconnected)를 듣고, 사건이 없는 단추는 rAF 로 훑는다.
 // 탭이 가려진 동안에는 어떤 장치도 입력을 내지 않는다(키 · 패드 · 터치 모두 중립, 걸쇠는 비운다).
@@ -101,6 +102,7 @@ const PAD_STICK_DEVICE = 0.5;        // 스틱을 이만큼 밀면 마지막 장
 const NAV_REPEAT_DELAY = 400;
 const NAV_REPEAT_EVERY = 120;
 const MAX_PADS = 4;
+const PAD_REST = 12;                 // 꽂힌 패드가 없으면 이만큼의 화면마다 한 번만 찾는다 (navigator.getGamepads 는 부를 때마다 새 목록을 만든다)
 const PAD_IDS = Array.from({ length: MAX_PADS }, (_, i) => 'pad' + i);
 
 function isTypingTarget(el) {
@@ -160,6 +162,7 @@ export function createInput(ctx) {
   let attached = false;
   let gestured = false;               // 사람이 화면이나 키를 만진 적이 있는가 (navigator.userActivation 이 없는 브라우저의 진동용)
   let pollId = 0;
+  let noPad = false, padRest = 0;     // 마지막으로 훑었을 때 꽂힌 패드가 없었다 · 그 뒤로 지난 화면 수
 
   /** 경기가 (다시) 돌기 시작한다: 멈춘 동안 메뉴를 고르느라 누른 단추(J = 정하기, Space = 정하기 …)가
    *  경기의 패스 · 타격 · 회피로 새지 않게 걸쇠를 비우고, 아직 눌린 단추 키는 뗄 때까지 무시한다. 이동 · 달리기 키는 그대로 */
@@ -251,6 +254,7 @@ export function createInput(ctx) {
   function onPadConnect(ev) {
     const i = ev && ev.gamepad ? ev.gamepad.index : -1;
     if (i >= 0 && i < MAX_PADS) { padHeld[i].clear(); padStale[i].clear(); padNav[i].clear(); padChord[i].clear(); for (const b of BUTTONS) padLatch[i][b] = false; }
+    noPad = false;
     if (!pollId) poll();
   }
 
@@ -282,19 +286,26 @@ export function createInput(ctx) {
     try { return typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() || [] : []; } catch { return []; }
   }
 
+  /** 빈 것을 비우지 않는다: Set 을 비우면 V8 이 표를 새로 만들고 헌 표가 새 표를 가리킨다. 오래된 Set 에서 화면마다 하면 그 줄이 통째로 큰 쓰레기 치우기까지 남는다 */
+  const drop = (s) => { if (s.size) s.clear(); };
+
   /** 게임패드는 사건이 없어 rAF 로 훑는다: 걸쇠 · 메뉴 이동 · 마지막 장치. */
   function poll() {
     pollId = 0;
     if (!attached) return;
+    if (noPad && ++padRest < PAD_REST) { pollId = requestAnimationFrameSafe(poll); return; }
+    padRest = 0;
     const pads = readPads();
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     let any = false;
     for (let i = 0; i < MAX_PADS; i++) {
       const pad = pads && pads[i];
-      if (!pad || !pad.connected) { padHeld[i].clear(); padStale[i].clear(); padChord[i].clear(); continue; }
+      if (!pad || !pad.connected) { drop(padHeld[i]); drop(padStale[i]); drop(padChord[i]); continue; }
       any = true;
       pollPad(i, pad, now);
     }
+    if (!any && !noPad) for (const l of padLatch) for (const b of BUTTONS) l[b] = false;
+    noPad = !any;
     if (any || attached) pollId = requestAnimationFrameSafe(poll);
   }
 
@@ -410,6 +421,7 @@ export function createInput(ctx) {
 
   /** 'kb' · 'touch' 에 섞을 패드 명령. 꽂힌 패드가 없으면 null (걸쇠만 비운다) */
   function sharedPads() {
+    if (noPad && pollId) return null;               // 화면마다 도는 poll() 이 찾고 있다
     const pads = readPads();
     let out = null;
     for (let i = 0; i < MAX_PADS; i++) {
@@ -439,9 +451,15 @@ export function createInput(ctx) {
 
   function setTouch(state) {
     if (!state) return;
-    for (const b of BUTTONS) if (state[b] && !touch[b]) touchLatch[b] = true;
-    touch = { ...neutralCommand(), ...state };
-    if (state.mx || state.mz || BUTTONS.some((b) => state[b])) setLastDevice('touch');
+    let on = !!(state.mx || state.mz);
+    for (let i = 0; i < BUTTONS.length; i++) {
+      const b = BUTTONS[i], v = !!state[b];
+      if (v && !touch[b]) touchLatch[b] = true;
+      touch[b] = v;
+      if (v) on = true;
+    }
+    touch.mx = Number(state.mx) || 0; touch.mz = Number(state.mz) || 0; touch.shotMod = state.shotMod || null;
+    if (on) setLastDevice('touch');
   }
 
   function devices() {

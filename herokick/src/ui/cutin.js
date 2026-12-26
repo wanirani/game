@@ -1,4 +1,5 @@
 // src/ui/cutin.js — 필살기 컷인 · 격돌 막대 · 골키퍼 타이밍 고리의 문 (ARCHITECTURE 12.6 · 13.4 · 20.8절, FEEL_SPEC F-02). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 타이틀까지 받는 길(17.4절)에는 이 얇은 문만 있다. 그리는 쪽은 경기의 load 가 import() 로 받는다:
 //   cutin_frame.js  — 겹으로 쌓은 컷인의 틀 (비스듬한 옻칠 띠 · 금박 테 · 붓 자국 · 영웅 그림 · 붓글씨 · 장면으로 넘겨주기)
 //   cutin_art.js    — 그림을 찾는 차례 · 미리 받기 · 자리 표시 실루엣 · 무늬
@@ -34,6 +35,9 @@ export class Cutin {
 
   /** 막 뒤에서: 이름들의 글자 크기를 미리 잰다 */
   async prepare(match) { if (this.impl) { try { await this.impl.prepare(match); } catch { /* 뜰 때 잰다 */ } } }
+
+  /** 막 뒤에서, begin 다음: 그림이 없는 선수의 실루엣 */
+  async ready(match) { if (this.impl && this.ownsGauges) { try { await this.impl.ready(match); } catch { /* 뜰 때 그린다 */ } } }
 
   /** 경기의 load(info): 틀을 받고, 두 팀의 컷인 그림 · 붓 글꼴을 미리 받는다 (13.4절) */
   async load(info) {

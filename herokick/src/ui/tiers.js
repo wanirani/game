@@ -1,4 +1,5 @@
 // src/ui/tiers.js — 알림 티어와 빈도 상한 · 칭찬 팝업 고르기 · 해설 열쇠 고르기 · 찬스 상태 (FEEL_SPEC F-16 · F-17 · F-18 · F-19). 담당 ui-hud.
+//# allFunctionsCalledOnLoad
 //
 // 순수 함수만 둔다(DOM · 소리 · 시간 함수 없음). 시간은 match.tick(실제 틱)으로만 잰다 — 같은 사건 줄이면 같은 답.
 // feelprobe sim 이 node 에서 noticeTier 를 불러 N1–N4 를 센다. 그림은 src/ui/notices.js 가 그린다.

@@ -1,4 +1,5 @@
 // src/data/text_notices.js — 경기 중 칭찬 팝업 · 연습 힌트 (FEEL F-17 · F-30) 와 결과 화면 아케이드 기록 (F-38) 글자. 담당 feel-build 소리 · HUD.
+//# allFunctionsCalledOnLoad
 // 타이틀에서 받지 않아도 되므로(17.4절 1.2 MB 예산) 쓰는 모듈(ui/notices.js · ui/resultfx.js)이 들여올 때 text.js 의 addText 로 더한다.
 
 export const NOTICE_TEXT = Object.freeze({

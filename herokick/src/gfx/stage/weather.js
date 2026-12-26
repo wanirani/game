@@ -1,4 +1,5 @@
 // src/gfx/stage/weather.js — 날씨 입자 (pitch.look.weather · 17.1절 weatherScale). 담당 gfx-stage.
+//# allFunctionsCalledOnLoad
 // 입자 하나 = 점 하나. 자리는 셰이더가 시간으로 계산해 상자 안을 감아 돈다 — 프레임마다 CPU 일이 없다.
 // 세계 시간(frame.worldDt)으로 흐르므로 시간 정지 · 히트스톱에 함께 멈춘다. 모래바람(gust)이 불면 빨라지고 짙어진다.
 // fix-stadium V3 · V9: 공보다 크게 보이는 입자가 없다 — 화면 크기 상한(maxPx, 720p 기준 px, 해상도에 비례), 카메라 앞 near~far m 은

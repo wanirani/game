@@ -1,4 +1,5 @@
 // src/scenes/late.js — 경기와 실험실에서만 쓰는 모듈 셋(이펙트 · 카메라 · HUD)을 타이틀 뒤에 받아 만든다 (ARCHITECTURE 12.8 · 17.4절).
+//# allFunctionsCalledOnLoad
 // 타이틀과 메뉴는 이 셋 없이 돈다: 그동안 ctx.fx · ctx.camera · ctx.ui.hud 는 null 이다 (쓰는 쪽은 모두 있는지 보고 쓴다).
 // 메뉴가 미리 부르고(ui/flow.js 의 warmScreens), 메뉴가 아닌 장면은 core/scenes.js 가 기다린 뒤에 연다.
 

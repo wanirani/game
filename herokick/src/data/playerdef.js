@@ -1,4 +1,5 @@
 // src/data/playerdef.js — 선수 정의 (docs/CAREER_SPEC.md 15.1). 담당 data.
+//# allFunctionsCalledOnLoad
 //
 // 영웅이 아닌 선수(내 선수 · 일반 선수 · 명인)는 정의 객체를 경기 설정에 실어 경기에 넣는다. 전역 등록소는 없다.
 // CustomLineup.lineup[i] 는 영웅 id 글자(지금 그대로) 또는 정의 객체이고, 정의는 JSON 으로 오가도 똑같다.

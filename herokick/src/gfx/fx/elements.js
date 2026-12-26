@@ -1,4 +1,5 @@
 // src/gfx/fx/elements.js — 원소 10종의 이펙트 말씨 (ARCHITECTURE 12.4 · 20.9절, BRIEF 5.1 "임팩트 5 × 원소 10"). 담당 gfx-fx.
+//# allFunctionsCalledOnLoad
 // 이 파일은 다른 fx 파일이 같이 쓰는 붓(입자를 풀에 바로 쓰는 작은 함수)과 두 표를 가진다.
 //   ELEMENT_LOOK — 원소마다 입자 모양 · 중력 · 끌림 · 덧붙는 무늬(연기 · 흙먼지 · 번개 줄기 · 빛살 · 소용돌이)
 //   MOTIF_RULES  — roster 의 fx.motif 글(예: "흩날리는 모란 꽃잎")에서 낱말을 찾아 입자 모양을 고른다

@@ -1,4 +1,5 @@
 // src/gfx/flightlook.js — 날아가는 공이 눈에 들어오게 하는 그림 전용 값 (PLAY3_SPEC 2.6 · 2.7). 담당 PRES.
+//# allFunctionsCalledOnLoad
 // 공 그림의 크기 · 필살 슛의 비행 카메라. 킥 종류마다의 꼬리와 길은 fx/flightpath.js 의 KICK_LOOK (경기에서만 읽는다). sim 은 이 파일을 읽지 않는다(경기 결과와 무관).
 // 여기의 함수는 모두 순수 함수라 브라우저 없이 도는 검사(tools/feelprobe/flight.mjs)도 같은 값을 쓴다.
 

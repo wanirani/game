@@ -1,4 +1,5 @@
 // src/ui/screens/ballpick.js — '경기 공' 고르기 줄 (FOOTBALL2 6.3, P4). 경기 설정(matchoptions) · 수련 화면이 쓴다.
+//# allFunctionsCalledOnLoad
 // 경기 설정 화면은 import() 로 받는다 — 공 도감(src/data/balls.js)과 이 줄을 타이틀까지의 양(17.4절 1.2 MB)에 넣지 않으려고.
 // 화살표로 넘기고 줄 이름 옆에 공의 그림. 설명은 화면이 onFocus(공) 으로 받아 제 자리에 적는다 (줄을 고를 때와 공을 바꿀 때).
 // 고르면 holder.ball 과 설정 'ball'(save.setSetting) 에 넣는다. 경기 설정은 holder 가 pick, 수련은 그 화면의 prefs.

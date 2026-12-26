@@ -1,4 +1,5 @@
 // src/data/career/text_career.js — 도전 모드 첫 조각(CA1)의 화면 글자. 담당 career.
+//# allFunctionsCalledOnLoad
 // 화면은 도전 모드를 열 때 addText(TEXT_CAREER) 로 얹고 t('career.…') 로 읽는다(src/ui/text.js 의 규칙 그대로: {자리}, 가운뎃점 없음).
 // 규칙 모듈이 돌려주는 코드(name.err · note · offer 의 kind …)의 글자도 모두 여기에 있다.
 

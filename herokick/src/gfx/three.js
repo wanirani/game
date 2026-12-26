@@ -1,4 +1,5 @@
 // src/gfx/three.js — three 를 들여오는 유일한 곳
+//# allFunctionsCalledOnLoad
 export * from 'three';
 export { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 export * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';

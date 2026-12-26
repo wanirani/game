@@ -1,4 +1,5 @@
 // src/gfx/fx/decals.js — 바닥 자국 (ARCHITECTURE 12.4 · 20.9절 crack, STADIUM_SPEC 7장). 담당 gfx-fx.
+//# allFunctionsCalledOnLoad
 // 얇은 껍데기: 자국 그리기(marks.js)와 땅에서 튀는 것(kickup.js)은 경기 불러오기(setPitch) 때 동적 import 로 들어온다
 // — 타이틀 경로 바이트를 늘리지 않는다. 불러오기 전에는 아무것도 그리지 않고, onEvent 가 false 를 돌려 index.js 의 예전 먼지가 그대로 난다.
 // 자국: 발자국 · 미끄럼 자국 · 그을음 · 금 · 구덩이/잔디 뜯김 · 물 자국 — 한 InstancedMesh (그리기 1번), 시간은 세계 시간(worldDt).

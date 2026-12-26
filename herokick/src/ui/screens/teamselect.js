@@ -1,4 +1,5 @@
 // src/ui/screens/teamselect.js — 팀 고르기 (ARCHITECTURE 1.10 · 3.2절, GDD 16.1). 담당 ui.
+//# allFunctionsCalledOnLoad
 // 흰 선 하나가 화면을 가르고 두 팀이 마주 본다: 주장은 제 색으로 크게, 동료 넷은 팀 색 한 가지로 (../clash.js). 그 아래에 두 팀의 이름과 여섯 능력치(다섯 사람의 평균),
 // 맨 아래의 문장 띠에서 좌우로 바꾸고 결정 판(Enter · A · 누름)으로 정한다. 내 팀을 고를 때 오른쪽 절반은 어둡다.
 // params = { side: 0|1, watch, value, taken, dreams: [Dream|null ×3], random, n, total, title } → 팀 값('kor' · 'dream0' · 'random') | '' (뒤로).

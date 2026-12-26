@@ -1,4 +1,5 @@
 // src/ui/dreamteam.js — 드림팀 편성의 규칙 · 저장 (GDD 16.1, ARCHITECTURE 3.3 · 11.4절). 담당 ui (모드 로직).
+//# allFunctionsCalledOnLoad
 //
 // 화면이 없는 순수 로직이다. 화면(screens/dream.js)은 아래 함수로 편성을 고치고, 고칠 때마다 validateDream 으로 막을 이유를 보여 준다.
 //

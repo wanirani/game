@@ -48,11 +48,12 @@
   transform: translate(-50%, -50%);
   pointer-events: none;
   transition: opacity .15s;
+  will-change: transform, opacity;
 }
 .tp-stick.tp-idle { opacity: var(--tp-opacity); }
 .tp-stick.tp-live { opacity: 1; transition: none; }
 .tp-stick-ring { position: absolute; inset: 0; border-radius: 50%; background: rgba(11, 12, 16, .3); box-shadow: inset 0 0 0 calc(2.5px * var(--tp-k)) rgba(255, 255, 255, .62); }
-.tp-stick-knob { position: absolute; left: 50%; top: 50%; width: 44%; height: 44%; border-radius: 50%; transform: translate(-50%, -50%); background: rgba(255, 255, 255, .86); }
+.tp-stick-knob { position: absolute; left: 50%; top: 50%; width: 44%; height: 44%; border-radius: 50%; transform: translate(-50%, -50%); background: rgba(255, 255, 255, .86); will-change: transform; }
 /* 끝까지 밀면(92%) 달리기: 테가 굵어지고 손잡이가 꽉 찬 흰색이 된다 */
 .tp-stick.tp-sprint .tp-stick-ring { box-shadow: inset 0 0 0 calc(6px * var(--tp-k)) #fff; }
 .tp-stick.tp-sprint .tp-stick-knob { background: #fff; }
@@ -71,6 +72,7 @@
   height: calc(var(--tp-d) * var(--tp-k) * 1px);
   pointer-events: none;                 /* 구역이 손가락 자리로 고른다 (미끄러짐 처리) */
   transition: opacity .12s;
+  will-change: transform, opacity;      /* 단추마다 작은 층 하나: 누르고 이름이 바뀔 때 그 단추만 다시 칠한다 (층을 그때그때 만들면 화면만 한 층이 다시 칠해졌다) */
 }
 .tp-btn-face {
   position: absolute;

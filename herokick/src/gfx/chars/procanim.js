@@ -1,4 +1,5 @@
 // src/gfx/chars/procanim.js — 절차 자세 (ARCHITECTURE 14.7절 · 15.5절). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 // 클립 묶음이 없을 때의 몸과, 클립 위에 덧입히는 작은 동작. 모두 정규 회전(모델 축, 쉬는 자세 기준)으로 적어서
 // 대역 인형에도 진짜 영웅 뼈대에도 15.3절의 되돌리기 식 L = P⁻¹ · D · W(rest) 로 똑같이 맞는다.
 // 뼈대 읽기는 animlib 과 같은 방법으로 여기 따로 둔다 (클립 묶음이 없어도 돌아야 하므로 lib 에 기대지 않는다).

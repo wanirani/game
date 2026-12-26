@@ -1,4 +1,5 @@
 // src/ui/stagekit.js — 새 화면의 한 벌: 틀 · 부품 · 고르기 (docs/UI_KIT.md, 모양은 css/k2.css). 담당 ui. 타이틀 뒤에 받는다.
+//# allFunctionsCalledOnLoad
 //
 //   ui.screen({ k2: 'picture' | 'dense', name, back, build(s, kit) { … } }) → Promise<닫힐 때의 값>
 //

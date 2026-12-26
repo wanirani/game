@@ -1,4 +1,5 @@
 // src/ui/resultfx.js — 결과 화면의 박자와 아케이드 기록 (FEEL_SPEC F-38 3 · 4 · 5). 담당 ui-hud. screens/result.js 가 동적 import 로 부른다.
+//# allFunctionsCalledOnLoad
 //
 // 순서: 큰 낱말이 1.6배에서 꽂히고(이김: 스팅어 · 짐: 낮은 북) → 점수가 한 골씩 '틱' → 최우수 선수가 오른쪽에서 '쿵' → 기록 줄이 14 ms 간격으로 들어오며 막대가 자란다 → 이 경기의 네 기록.
 //   0.8초 안팎에 다 보인다. 아무 단추나 누르면 끝까지 건너뛴다(finish).

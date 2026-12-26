@@ -1,4 +1,5 @@
 // src/data/career/wordplay.js — 말장난 이름의 표: 리그 · 구단 · 별 같은 선수 · 대회 · 상 · 신문 · 축구화. 담당 career. 순수 자료 (아무것도 들이지 않는다).
+//# allFunctionsCalledOnLoad
 // 이름을 바꾸려면 이 파일만 고친다. 고친 뒤에는 tools/career/wordplay_check.mjs 를 돌린다 (진짜 이름과 겹침 · 길이 · 글꼴 · 색 · 맞수).
 // 무엇을 떠올리게 하는 이름인지는 여기에 적지 않는다 (진짜 이름의 평문은 저장소에 넣지 않는다. build_avoid.mjs 와 같은 규칙).
 // 동네 조기축구(kr_l6)와 생활축구 권역 리그(kr_l5)는 leagues.js 의 이름 그대로다.

@@ -1,4 +1,5 @@
 // src/gfx/portrait.js — 일반 선수의 초상과 컷인 그림 (docs/CAREER_SPEC.md 8.4 · 15.4, docs/career/HOOKUP.md G). 담당 gfx-chars.
+//# allFunctionsCalledOnLoad
 //   createPortraits(ctx) → { bust, cut, paint, paintNow, faceNow, cutNow, warm, info, clear }     앱에 하나. 화면(ui)은 chars.js 가 거는 ctx.portraits 로 부른다
 //   faceNow(def) → 찍어 둔 초상 | null      ctx 를 모르는 전광판(stage/jumbo.js)이 쓴다
 // 경기에 나오는 바로 그 몸(chars/generic.js)을 경기의 렌더러로 화면 밖 렌더 타깃에 찍어 2D 캔버스로 돌려준다. 그림 파일은 없다.
@@ -154,7 +155,7 @@ export function createPortraits(ctx) {
     if (actor.outline) actor.outline.visible = false;
     if (actor.blob) actor.blob.visible = false;
     root.visible = true; root.position.set(0, 0, 0); root.scale.setScalar(1);
-    const bone = (k) => actor.bones.get(k), eye = new THREE.Vector3(), at = new THREE.Vector3();
+    const bone = (k) => { const b = actor.bones.get(k); if (b) b.rotation.setFromQuaternion(b.quaternion, b.rotation.order, false); return b; }, eye = new THREE.Vector3(), at = new THREE.Vector3();
     const place = (cx, cy, cz, high, pitch, roll = 0) => {
       const d = high / 2 / Math.tan(S.cam.fov / 2 * DEG);
       S.cam.position.set(cx, cy + Math.sin(pitch) * d, cz + Math.cos(pitch) * d);

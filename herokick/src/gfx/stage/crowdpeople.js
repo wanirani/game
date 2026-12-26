@@ -1,4 +1,5 @@
 // src/gfx/stage/crowdpeople.js — how a spectator is drawn (look v2, 2026-12-23). Owner gfx-stage; used by crowd.js only.
+//# allFunctionsCalledOnLoad
 // A fan = one instance of three upright quads that turn to the camera: body (7 bodies in civil clothes × 19 frames), head (26 heads × 4
 // views, looks at the ball on its own) and one thing in the hand (phone, flag, drum, lettered cloth, mosaic card). 6 triangles, one
 // program, one mesh per chunk. The pictures come from assets/tex/crowd/fans.webp, rendered from our own player body by tools/crowd/*.py;
@@ -249,8 +250,8 @@ export function peopleMaterial(uniforms) {
   const m = new THREE.MeshLambertMaterial({ side: THREE.FrontSide, alphaToCoverage: true });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
-    sh.vertexShader = VERT_HEAD + sh.vertexShader
-      .replace('#include <beginnormal_vertex>', VERT)
+    sh.vertexShader = 'attribute float aChunk;\nuniform float uShow[16];\n' + VERT_HEAD + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', 'if (uShow[int(aChunk + .5)] < .5) { gl_Position = vec4(2., 2., 2., 1.); return; }\n' + VERT)      // a section out of sight costs one line
       .replace('#include <begin_vertex>', 'vec3 transformed = hkP;')
       // a flat picture stands in the middle of the seat: pull its depth forward to where knees and hands would be
       .replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = projectionMatrix * vec4(mvPosition.xyz * (1. - hBias / max(-mvPosition.z, 1.)), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }');

@@ -1,4 +1,5 @@
 // src/sim/specials/clash.js — 격돌: 필살 슛 대 골키퍼 (GDD 9.7 · 9.8, ARCHITECTURE 4.7 Clash · 10.3 · 20.3 · 20.6 · 20.7절).
+//# allFunctionsCalledOnLoad
 //
 //   startClash(match, R)         판정면에 닿은 틱(8단계): 임팩트 · 원형의 고리 · 정지 'clash' (두 필살기가 처음 만나면 반반 그림 + struggle / 맨손이면 quick)
 //   onClashStart / Tick / End    정지의 시작(clash{start}, 세이브의 release, 막대의 시작 · AI 연타 수) · 매 틱(연타 · 막대) · 끝(결과)
@@ -11,7 +12,7 @@
 // 같은 순서로 같은 수를 뽑는다 (8.3절 · 20.13절). AI 연타 수는 정지가 시작될 때 ai.aiClashMash 에 묻는다(난수를 쓰지 않는다).
 
 import { BALANCE } from '../../data/index.js';
-import { clamp } from '../../core/math.js';
+import { clamp, hyp2, hyp3 } from '../../core/math.js';
 import { rand, randRange } from '../../core/rng.js';
 import { emit, modsOf } from '../events.js';
 import { markSuperSave } from './saveview.js';
@@ -39,7 +40,7 @@ const DEAD_DROP_UP = 2;
 
 /** 이 슛에 걸린 필살 세이브 기록 (어느 단계든). */
 export function linkedSave(match, R) {
-  for (const S of match.spx.live) if (S.kind === 'save' && S.shotRid === R.rid) return S;
+  for (let i_ = 0, l_ = match.spx.live; i_ < l_.length; i_++) { const S = l_[i_]; if (S.kind === 'save' && S.shotRid === R.rid) return S; }
   return null;
 }
 
@@ -80,7 +81,7 @@ export function startClash(match, R) {
   if (sp.archetype === 'drop') ring(match, R, b.x, b.z, SP.shot.drop.impactRadius, SP.shot.drop.impactPoise, 3);
   else if (sp.archetype === 'ground') ring(match, R, b.x, b.z, SP.shot.ground.clashRingRadius, SP.shot.ground.clashRingPoise, 1.5);
   if (sp.archetype === 'split' && sp.aux.ents) {
-    for (const id of sp.aux.ents) {
+    for (let i_ = 0, l_ = sp.aux.ents; i_ < l_.length; i_++) { const id = l_[i_];
       const e = entById(match, id);
       if (e && !e.data.real) endEntQuiet(match, e, 'done');
     }
@@ -99,10 +100,10 @@ export function startClash(match, R) {
 /** 판정면의 충격 고리 (drop · ground): 반경 안의 상대 필드 선수에게 균형 피해. */
 function ring(match, R, x, z, radius, poise, push) {
   const victims = [];
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (!isOpponent(R, q) || q.isGK) continue;
     const dx = q.x - x; const dz = q.z - z;
-    const d = Math.hypot(dx, dz);
+    const d = hyp2(dx, dz);
     if (d > radius) continue;
     const n = d || 1;
     const res = specialHit(match, R, q.id, {
@@ -317,7 +318,7 @@ function clashWin(match, p) {
 function saveEvent(match, gk, R, S, kind) {
   const b = match.ball;
   emit(match, 'save', {
-    gk: gk.id, kind: S ? 'special' : kind, by: R.by, special: R.id, x: b.x, y: b.y, z: b.z, speed: Math.hypot(b.vx, b.vy, b.vz), super: true,
+    gk: gk.id, kind: S ? 'special' : kind, by: R.by, special: R.id, x: b.x, y: b.y, z: b.z, speed: hyp3(b.vx, b.vy, b.vz), super: true,
   });
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
@@ -430,13 +431,13 @@ function reflectBall(match, R, S, gk) {
   const P = SV.punch;
   const d = dirOf(gk.team);
   let best = null; let bx = -1e9;
-  for (const q of match.players) {
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
     if (q.team !== gk.team || q.isGK || q.state === 'out') continue;
     const xr = q.x * d;
     if (xr > bx) { bx = xr; best = q; }
   }
   let dx = best ? best.x - b.x : d; let dz = best ? best.z - b.z : 0;
-  const n = Math.hypot(dx, dz) || 1;
+  const n = hyp2(dx, dz) || 1;
   dx /= n; dz /= n;
   if (dx * d < 0.2) { dx = d * 0.6; dz = Math.sign(dz || 1) * 0.8; }
   const h = P.reflectSpeed * Math.cos(P.reflectAngle);
@@ -445,7 +446,7 @@ function reflectBall(match, R, S, gk) {
   gkParry(match, gk, vel, 'parry');
   const victims = [];
   if (S) {
-    for (const q of match.players) {
+    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const q = l_[i_];
       if (q.team === gk.team || q.isGK || q.state === 'out') continue;
       const rx = q.x - x0; const rz = q.z - z0;
       const along = rx * dx + rz * dz;
@@ -466,7 +467,7 @@ function perfectReflect(match, S, gk) {
   const v = SP.shot.blast.speedBase + SP.shot.blast.speedPerPower * power;
   const tx = L * d; const tz = 0;
   const dx = tx - b.x; const dz = tz - b.z;
-  const dist = Math.hypot(dx, dz) || 1;
+  const dist = hyp2(dx, dz) || 1;
   const T = dist / v;
   const vy = Math.min(8, 0.5 * BALANCE.ball.gravityStd * T + 0.2);
   const vel = { x: (dx / dist) * v, y: vy, z: (dz / dist) * v };
@@ -478,7 +479,7 @@ function perfectReflect(match, S, gk) {
   gk.reacq = Math.max(gk.reacq, 12);
   emit(match, 'kick', {
     by: gk.id, team: gk.team, kind: 'shot', foot: 'hand', x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz,
-    speed: Math.hypot(b.vx, b.vy, b.vz), cls: 'kick_shot', mag: 1, band: null,
+    speed: hyp3(b.vx, b.vy, b.vz), cls: 'kick_shot', mag: 1, band: null,
   });
   if (S) impact(match, S, 'ball', [], b.x, b.y, b.z, power);
 }

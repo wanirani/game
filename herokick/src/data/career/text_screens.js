@@ -1,4 +1,5 @@
 // src/data/career/text_screens.js — 도전 모드 화면(src/ui/screens/career_*.js · career_keys.js)의 글자. 담당 ui.
+//# allFunctionsCalledOnLoad
 // text_career.js 는 규칙 쪽의 글자다. 여기는 화면을 지으며 더 필요해진 것만 있다. 쓰는 법은 같다: addText(TEXT_SCREENS) 뒤에 t('career.…').
 // 글꼴에 없는 글자(가운뎃점 · 화살표 · 별 · 줄표 · 말줄임표)는 쓰지 않는다. tools/career/flow_proof.mjs 가 글꼴 표와 견준다.
 

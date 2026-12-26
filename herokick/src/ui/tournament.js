@@ -1,4 +1,5 @@
 // src/ui/tournament.js — 8강 컵의 진행 로직 (GDD 16.1, ARCHITECTURE 8.7 · 11.4 · 12.6절). 담당 ui (모드 로직).
+//# allFunctionsCalledOnLoad
 //
 // 화면이 없는 순수 로직이다. 컵 하나는 평범한 객체(Cup)이고 herokick.cup 에 그대로 저장된다 — 걸음마다 저장하면
 // 새로 고친 뒤(경기 도중이라도) loadCup 으로 같은 자리에서 잇는다. 사람의 경기는 경기 장면에서 진짜로 하고(cupIntent),

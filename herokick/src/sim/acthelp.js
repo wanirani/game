@@ -1,4 +1,5 @@
 // src/sim/acthelp.js — actions.js 와 shoot.js 가 같이 쓰는 작은 도우미 (FOOTBALL2_SPEC 9.2절 0단계에서 actions.js 에서 옮김).
+//# allFunctionsCalledOnLoad
 //
 // 0단계 뒤 동결: P(actions.js) · S(shoot.js) 는 읽기만 한다. 바꿔야 하면 .work/fb2_requests.md 에 요청을 남긴다(9.5절).
 // 내보냄: dirOf · attackGoalX · yawOf (팀 방향 · 상대 골문 x · 방향각) · gauss · isAiControlled · aiDiff · opponentNear · stickOf ·
@@ -6,7 +7,7 @@
 // 함수 몸통은 옮기기 전과 한 글자도 다르지 않다 (결과가 바뀌지 않는 순수 이동). 뒤에 더한 것: 주발(footFor 의 센 발 · footScale) — 도전 모드의 일반 선수만 쓰고 영웅은 그대로다.
 
 import { BALANCE } from '../data/index.js';
-import { wrapAngle } from '../core/math.js';
+import { wrapAngle, hyp2 } from '../core/math.js';
 import { rand } from '../core/rng.js';
 import { emit } from './events.js';
 import { setState } from './players.js';
@@ -37,15 +38,15 @@ export function aiDiff(match, p) {
 }
 
 export function opponentNear(match, p, r) {
-  for (const o of match.players) {
-    if (o.team !== p.team && o.state !== 'out' && Math.hypot(o.x - p.x, o.z - p.z) <= r) return true;
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
+    if (o.team !== p.team && o.state !== 'out' && hyp2(o.x - p.x, o.z - p.z) <= r) return true;
   }
   return false;
 }
 
 export function stickOf(p) {
   let x = p.cmd.mx; let z = p.cmd.mz;
-  let m = Math.hypot(x, z);
+  let m = hyp2(x, z);
   if (!(m >= IN.stickDeadzone)) return { x: 0, z: 0, m: 0 };
   if (m > 1) { x /= m; z /= m; m = 1; }
   return { x, z, m };
@@ -67,7 +68,7 @@ export function aimLatched(match, p, windowTicks) {
   if (s.m >= IN.aimNeutral) return { x: s.x / s.m, z: s.z / s.m, stick: true };
   const pl = match.core.pl[p.id];
   if (p.ctrl >= 0 && Number.isFinite(pl.aimT) && match.simTick - pl.aimT <= Math.max(IN.aimLatchTicks, windowTicks || 0)) {
-    const m = Math.hypot(p.aimX, p.aimZ) || 1;
+    const m = hyp2(p.aimX, p.aimZ) || 1;
     return { x: p.aimX / m, z: p.aimZ / m, stick: true };
   }
   return { x: Math.sin(p.yaw), z: Math.cos(p.yaw), stick: false };
@@ -93,14 +94,16 @@ export function footScale(p, ux, uz) { return p.d.foot ? p.d.foot[footFor(p, ux,
 
 export function drive(match, p, scale, turnScale) {
   const pl = match.core.pl[p.id];
-  const s = stickOf(p);
-  p.moveX = s.m > 0 ? s.x / s.m : 0;
-  p.moveZ = s.m > 0 ? s.z / s.m : 0;
-  const run = s.m >= IN.walkThreshold;
+  let sx = p.cmd.mx; let sz = p.cmd.mz;             // stickOf 와 같은 셈: 열 명이 틱마다 부르므로 답을 담을 물건을 만들지 않는다
+  let sm = hyp2(sx, sz);
+  if (!(sm >= IN.stickDeadzone)) { sx = 0; sz = 0; sm = 0; } else if (sm > 1) { sx /= sm; sz /= sm; sm = 1; }
+  p.moveX = sm > 0 ? sx / sm : 0;
+  p.moveZ = sm > 0 ? sz / sm : 0;
+  const run = sm >= IN.walkThreshold;
   const sprint = run && p.cmd.sprint && !p.exhausted && p.stamina > 0;
   p.sprinting = sprint;
   let speed = 0;
-  if (s.m > 0) {
+  if (sm > 0) {
     if (!run) speed = PL.speed.walk;
     else if (sprint) speed = p.d.sprintSpeed * (p.hasBall ? PL.speed.ballSprintScale : 1);
     else speed = p.d.runSpeed * (p.hasBall ? PL.speed.ballRunScale : 1) * (p.exhausted ? PL.speed.exhaustedScale : 1);
@@ -113,8 +116,8 @@ export function drive(match, p, scale, turnScale) {
   if (p.hasBall) turn = sprint ? p.d.turnBallSprint : p.d.turnBallRun;
   else turn = !run ? PL.turn.idle : sprint ? PL.turn.sprint : PL.turn.run;
   // 급정지 턴 (GDD 4.3)
-  if (p.hasBall && sprint && p.cutback <= 0 && s.m > 0 && p.speed > p.d.runSpeed * 0.9) {
-    const dv = Math.abs(wrapAngle(yawOf(s.x, s.z) - yawOf(p.vx, p.vz)));
+  if (p.hasBall && sprint && p.cutback <= 0 && sm > 0 && p.speed > p.d.runSpeed * 0.9) {
+    const dv = Math.abs(wrapAngle(yawOf(sx, sz) - yawOf(p.vx, p.vz)));
     if (dv > PL.turn.cutbackAngle) {
       p.cutback = PL.turn.cutbackTicks;
       match.ball.exposed = Math.max(match.ball.exposed, DR.exposed.cutbackTicks);
@@ -123,13 +126,13 @@ export function drive(match, p, scale, turnScale) {
   }
   if (p.cutback > 0) { speed *= PL.turn.cutbackSpeedScale; turn = PL.turn.idle; }
   pl.turn = turn * turnScale;
-  pl.alongYaw = p.hasBall && s.m > 0;
-  if (s.m > 0) {
-    pl.tvx = (s.x / s.m) * speed; pl.tvz = (s.z / s.m) * speed;
-    pl.tyaw = yawOf(s.x, s.z);
+  pl.alongYaw = p.hasBall && sm > 0;
+  if (sm > 0) {
+    pl.tvx = (sx / sm) * speed; pl.tvz = (sz / sm) * speed;
+    pl.tyaw = yawOf(sx, sz);
   } else { pl.tvx = 0; pl.tvz = 0; pl.tyaw = p.yaw; }
   if (p.state === 'idle' || p.state === 'move') {
-    const want = s.m > 0 || p.speed > 0.3 ? 'move' : 'idle';
+    const want = sm > 0 || p.speed > 0.3 ? 'move' : 'idle';
     if (want !== p.state) setState(match, p, want);
   }
 }
@@ -152,6 +155,6 @@ export function toFree(match, p) {
 
 export function cineFor(match, id) {
   if (match.cine && match.cine.by === id) return true;
-  for (const c of match.cineQ) if (c.by === id) return true;
+  for (let i_ = 0, l_ = match.cineQ; i_ < l_.length; i_++) { const c = l_[i_]; if (c.by === id) return true; }
   return false;
 }

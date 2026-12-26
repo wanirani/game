@@ -1,4 +1,5 @@
 // src/sim/specials/saveview.js — 슈퍼세이브 뒤의 다시 보기 창 (PLAY3 SIM-3, fb2_requests 'v2-saves-goal-replay' 요청 2).
+//# allFunctionsCalledOnLoad
 //
 // 경기 설정 options.saveReplay 가 참일 때만 연다 (기본 거짓 — 그림 쪽이 이 창에 다시 보기를 틀 수 있을 때 켠다. 틀 것이 없으면 정지 화면이 된다).
 //   markSuperSave(match, gk)   슈퍼세이브가 난 틱을 적는다 (clash.js. 일반 슛의 슈퍼세이브는 keeper.js 가 core.superSave 에 같은 모양으로 적는다 — sim-core 는 specials 를 들여오지 않는다)
