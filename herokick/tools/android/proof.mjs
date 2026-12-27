@@ -25,6 +25,7 @@ const SIZES = { '844x390': [844, 390, 3], '1000x609': [1000, 609, 2], '1000x755'
 const sizes = size === 'all' ? ['844x390', '1000x755'] : size.split(',');
 const ALL = ['shelf', 'walk', 'match', 'save', 'kill'], want = args.length ? args : ALL;      // carry 는 적어야 돈다
 const T7 = path.join(ROOT, 'tools/career/saves/file_t7.txt');
+const VER = /PERF_APP = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'src/core/perfnote.js'), 'utf8'))[1];      // 이 나무의 판 번호: APK 의 끊김 기록과 같아야 한다
 
 let pass = 0, fail = 0;
 const ok = (name, good, info = '') => { if (good) pass++; else fail++; console.log(`${good ? 'PASS' : 'FAIL'}  ${name}${info === '' ? '' : '  ' + info}`); return good; };
@@ -98,7 +99,7 @@ class Phone {
   }
   async native(m, a) {
     const s = this.shelf;
-    if (m === 'version') return '7.1';
+    if (m === 'version') return VER;
     if (m === 'saves') return dec((await s.ask('I')).slice(1));
     if (m === 'saveRead') { const v = await s.ask('R', enc(a[0])); return v === '-' ? null : dec(v.slice(1)); }
     if (m === 'saveWrite') return this.full ? 0 : +(await s.ask('W', a[2], enc(a[0]), enc(a[1])));
@@ -192,7 +193,7 @@ const parts = {
     T("'전체 화면' 줄이 없다 (늘 전체 화면이다)", !rows.includes('fullscreen'), rows.join(' '));
     await ph.tap('about'); await ph.until('about'); await ph.shot('about');
     const about = await ph.pg.evaluate(() => document.querySelector('#hk-screens').innerText);
-    T('게임 정보의 말', /버전 7\.1, 안드로이드에 설치한 게임/.test(about) && /게임을 지우면 기록도 지워집니다/.test(about) && !/내 계정|브라우저|인터넷/.test(about));
+    T('게임 정보의 말', about.includes(`버전 ${VER}, 안드로이드에 설치한 게임`) && /게임을 지우면 기록도 지워집니다/.test(about) && !/내 계정|브라우저|인터넷/.test(about));
     await ph.back(); await ph.until('settings'); await ph.tap('perf'); await ph.until('perf');
     await ph.shot('perf');
     await ph.back(); await sleep(700);
@@ -261,7 +262,7 @@ const parts = {
     const note = () => ph.pg.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('perf')).map((k) => localStorage.getItem(k)).join());
     let perf = ''; for (const t = Date.now(); !perf && Date.now() - t < 20000; await sleep(500)) perf = await note();
     await ph.tap('settings'); await ph.until('settings'); await ph.tap('tab1'); await sleep(700); await ph.tap('perf'); await ph.until('perf'); await sleep(900); await ph.shot('perf');
-    T('끊김 기록이 앱의 것이라고 적는다', /7\.1 android/.test(perf), (/"app":"[^"]*"/.exec(perf) || ['없다'])[0]);
+    T('끊김 기록이 앱의 것이라고 적는다', perf.includes(VER + ' android'), (/"app":"[^"]*"/.exec(perf) || ['없다'])[0]);
     T('경기에서 앱이 끝난 일이 없다', ph.quits === 0);
     ph.clean('경기');
     await ph.close();
