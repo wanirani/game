@@ -5,6 +5,7 @@ import android.net.Uri;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import java.io.ByteArrayInputStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
@@ -56,9 +57,9 @@ final class GameFiles {
             long[] r = range(rq.getRequestHeaders(), size);
             if (r == null) return new WebResourceResponse(type, text ? "utf-8" : null, 200, "OK", h, in);
             if (r.length == 0) { in.close(); h.put("Content-Range", "bytes */" + size); return new WebResourceResponse(type, null, 416, "Range Not Satisfiable", h, empty()); }
-            // 부분 청하기: 흐름은 통째로 준다. 웹 화면이 Range 를 스스로 읽고 그 자리까지 건너뛰어 그만큼만 받는다 (여기서 자르면 두 번 잘린다)
+            // 부분 청하기: 앞은 자르지 않는다. 웹 화면이 Range 를 스스로 읽고 그 자리까지 건너뛴다 (여기서 자르면 두 번 잘린다). 끝은 스스로 멈추지 않으므로(웹뷰 113) 여기서 끊는다
             h.put("Content-Range", "bytes " + r[0] + "-" + r[1] + "/" + size);
-            return new WebResourceResponse(type, text ? "utf-8" : null, 206, "Partial Content", h, in);
+            return new WebResourceResponse(type, text ? "utf-8" : null, 206, "Partial Content", h, r[1] < size - 1 ? new Upto(in, r[1] + 1) : in);
         } catch (IOException e) {
             return none(404, "Not Found");
         }
@@ -87,6 +88,26 @@ final class GameFiles {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    /** 처음부터 left 바이트에서 끝나는 흐름 */
+    static final class Upto extends FilterInputStream {
+        private long left;
+        Upto(InputStream in, long left) { super(in); this.left = left; }
+        @Override public int read() throws IOException {
+            int b = left > 0 ? in.read() : -1;
+            if (b >= 0) left--;
+            return b;
+        }
+        @Override public int read(byte[] b, int at, int n) throws IOException {
+            if (n == 0) return 0;
+            int got = left > 0 ? in.read(b, at, (int) Math.min(n, left)) : -1;
+            if (got > 0) left -= got;
+            return got;
+        }
+        @Override public long skip(long n) throws IOException { long got = in.skip(Math.max(0, Math.min(n, left))); left -= got; return got; }
+        @Override public int available() throws IOException { return (int) Math.min(left, in.available()); }
+        @Override public boolean markSupported() { return false; }
     }
 
     private static Map<String, String> headers() {

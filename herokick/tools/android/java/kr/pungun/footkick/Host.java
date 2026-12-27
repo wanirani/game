@@ -6,10 +6,11 @@ import java.io.IOException;
 
 /** 게임(host.js)이 부르는 것들. 웹 화면의 다른 실에서 불린다: 화면을 만지는 일은 액티비티가 제 실에서 한다. 우리 주소의 화면만 이 물건을 본다 (바깥으로 옮겨 가는 길을 막아 두었다) */
 final class Host {
+    private static volatile Host live;                                    // 지금의 화면. 끄자마자 다시 켜면 닫히는 화면이 잠깐 함께 산다: 그쪽이 늦게 적어 새 저장을 덮지 못하게 한다
     private final MainActivity app;
     private final SaveShelf shelf;
 
-    Host(MainActivity app, SaveShelf shelf) { this.app = app; this.shelf = shelf; }
+    Host(MainActivity app, SaveShelf shelf) { this.app = app; this.shelf = shelf; live = this; }
 
     @JavascriptInterface public String version() { return app.version(); }
 
@@ -20,7 +21,7 @@ final class Host {
     @JavascriptInterface public double saveDrop(String key, double least) { return put(key, null, least); }
 
     private double put(String key, String text, double least) {
-        if (key == null || !key.matches("herokick\\.[^\\p{Cntrl}]{1,90}")) return 0;
+        if (live != this || key == null || !key.matches("herokick\\.[^\\p{Cntrl}]{1,90}")) return 0;
         try { return shelf.write(key, text, (long) least); } catch (IOException | RuntimeException e) { android.util.Log.w("pungun", "save copy: " + e); return 0; }
     }
 

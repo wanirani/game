@@ -78,11 +78,14 @@ public final class MainActivity extends Activity {
     private WebView web;
     private View splash;
     private GameFiles files;
-    private SaveShelf shelf;
+    private static SaveShelf shelf;                                       // 프로세스에 하나: 끄자마자 다시 켜서 화면이 잠깐 둘이어도 자물쇠와 번호는 같다
     private ValueCallback<Uri[]> picking;
     private int placeId;
     private String placeText;
-    private boolean resumed, awake, gone;
+    private boolean resumed, awake;
+    private boolean gone;                                                 // 뒤에 있는 사이에 웹 화면이 죽었다: 돌아오면 다시 연다
+    private boolean shut;                                                 // 웹뷰가 없거나 낡아서 멈춰 있다: 업데이트하고 돌아오면 다시 살핀다
+    private int late;                                                     // 다시 연 뒤에 할 말 (없으면 0)
     private long backAt = -TWICE_MS, crashAt = -CRASH_MS;
     private int crashes;
     private int keyboard;                                                 // 글쇠판의 높이 (안드로이드 11 부터 안다)
@@ -91,7 +94,7 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(null);                                             // 웹 화면의 옛 상태는 되살리지 않는다: 게임은 저장에서 이어진다
         files = new GameFiles(getAssets());
-        shelf = new SaveShelf(new File(getFilesDir(), "save"));
+        if (shelf == null) shelf = new SaveShelf(new File(getFilesDir(), "save"));
         Window w = getWindow();
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams p = w.getAttributes();
@@ -111,27 +114,35 @@ public final class MainActivity extends Activity {
         immerse();
         smooth();
         wake();
+        start();
+    }
+
+    // ── 웹 화면 ──
+
+    /** 웹뷰를 살피고 연다. 없거나 낡았으면 말로 알린다 */
+    private void start() {
         PackageInfo made = null;
         try { made = WebView.getCurrentWebViewPackage(); } catch (RuntimeException e) { Log.w(TAG, "webview: " + e); }
         int major = 0;
         if (made != null && made.versionName != null) try { major = Integer.parseInt(made.versionName.split("\\.")[0]); } catch (NumberFormatException e) { /* 모르는 이름이면 그냥 연다 */ }
         Log.i(TAG, "webview " + (made == null ? "none" : made.packageName + " " + made.versionName));
-        if (made == null) stop(R.string.stop_none, R.string.go_store, this::store, 0, null);
-        else if (major > 0 && major < OLD) stop(R.string.stop_old, R.string.go_store, this::store, R.string.go_anyway, this::open);
+        shut = made == null || (major > 0 && major < OLD);
+        if (made == null) stop(R.string.stop_none, R.string.go_store, this::store, R.string.go_again, this::start);
+        else if (shut) stop(R.string.stop_old, R.string.go_store, this::store, R.string.go_anyway, this::open);
         else open();
     }
 
-    // ── 웹 화면 ──
-
     @SuppressWarnings("SetJavaScriptEnabled")
     private void open() {
+        shut = false;
         root.removeAllViews();
         try {
             web = new WebView(this);
         } catch (RuntimeException e) {                                    // 부품이 갱신되는 중이거나 없다
             Log.w(TAG, "webview: " + e);
             web = null;
-            stop(R.string.stop_none, R.string.go_store, this::store, R.string.go_again, this::open);
+            shut = true;
+            stop(R.string.stop_none, R.string.go_store, this::store, R.string.go_again, this::start);
             return;
         }
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
@@ -204,7 +215,15 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void reopen() { gone = false; open(); say(R.string.came_back); }
+    private void reopen() {
+        gone = false;
+        open();
+        if (web != null) say(late != 0 ? late : R.string.came_back);
+        late = 0;
+    }
+
+    /** 돌아온 답이 갈 곳을 잃었다. 아직 다시 열지 않았으면(답은 onResume 보다 먼저 온다) 연 뒤에 말한다 */
+    private void tell(int text) { if (gone) late = text; else if (web != null) say(text); }
 
     /** 웹 화면을 버린다. 대답을 기다리던 파일 고르기는 '고르지 않음' 으로 닫는다 */
     private void drop(WebView v) {
@@ -311,12 +330,12 @@ public final class MainActivity extends Activity {
         Uri u = code == RESULT_OK && data != null ? data.getData() : null;
         if (u != null && !"content".equals(u.getScheme())) u = null;      // 앱 안의 파일을 가리키는 주소는 받지 않는다
         if (what == PICK) {
-            if (picking == null) { if (u != null) say(R.string.pick_again); return; }      // 고르는 사이에 앱이 새로 떴다
+            if (picking == null) { if (u != null) tell(R.string.pick_again); return; }      // 고르는 사이에 앱이 새로 떴다
             answer(u == null ? null : new Uri[] { u });
         } else if (what == PLACE) {
             String text = placeText;
             placeText = null;
-            if (text == null) { if (u != null) { forget(u); say(R.string.save_again); } return; }
+            if (text == null) { if (u != null) { forget(u); tell(R.string.save_again); } return; }
             if (u == null) { done(placeId, null, null, "declined"); return; }
             try { put(u, text); done(placeId, nameOf(u, ""), getString(R.string.saved_picked), ""); } catch (IOException | RuntimeException e) { Log.w(TAG, "save file: " + e); forget(u); done(placeId, null, null, "unavailable"); }
         }
@@ -431,7 +450,7 @@ public final class MainActivity extends Activity {
         resumed = true;
         immerse();
         smooth();
-        if (web != null) { web.onResume(); web.requestFocus(); } else if (gone) reopen();
+        if (web != null) { web.onResume(); web.requestFocus(); } else if (gone) reopen(); else if (shut) start();
     }
 
     /** 가려지면 게임이 멈추고(visibilitychange) 소리가 잔다. 타이머는 세우지 않는다: 저장이 마저 적힌다 */
@@ -526,6 +545,6 @@ public final class MainActivity extends Activity {
     }
 
     private void store() {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview"))); } catch (ActivityNotFoundException e) { say(R.string.stop_none); }
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview"))); } catch (ActivityNotFoundException e) { say(R.string.no_store); }
     }
 }
