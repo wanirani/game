@@ -9,7 +9,7 @@
 //   perf     같은 장면을 대역 인형으로 그릴 때와의 시간 (소프트웨어 렌더링의 값이다. 기기의 값이 아니다)
 //   hero     영웅만 나오는 경기는 일반 선수의 파일을 하나도 받지 않는가
 //   missing  몸 파일이 없으면 대역 인형으로 도는가
-//   late     초상을 다 못 찍고 시작한 경기: 내 컷인은 실루엣이 아니고, 못 찍은 컷인은 공이 멈출 때마다 이어 찍는가   → late_first
+//   late     초상을 다 못 찍고 시작한 경기: 내 컷인은 실루엣이 아니고, 못 찍은 컷인은 공이 멈출 때마다 이어 찍고, HUD 의 글자는 얼굴로 바뀌는가   → late_first · late_faces
 //   career   커리어 화면(만들기 · 서명 · 기사 · 경기 전 · 허브 · 선수 · 외형)의 선수가 경기의 그 몸인가. 손가락 화면, 태블릿 크기 1000×609 (--view 844x390 처럼 바꾼다), 두 배 화소  → career_*
 // PASS 는 "깨지지 않았다"는 뜻일 뿐이니 찍은 그림은 사람이 연다.
 
@@ -396,6 +396,21 @@ const SETS = {
     }
     const b = await info();
     ok('공이 멈춘 사이마다 컷인을 이어 찍었다', b.cuts === 5 && b.todo === 0 && !b.open, grown.join(' → ') + ' ' + JSON.stringify(b));
+    // HUD 의 얼굴 열: 글자로 시작했어도 초상이 찍히는 대로 바뀐다. 지금의 그림을 찍어 둔 초상과 견준다 (채널 평균 차이, 글자면 30 을 넘는다)
+    const far = await page.evaluate(async () => {
+      const hk = window.__hk, m = hk.match, P = await hk.ctx.portraits.open(), W = 40, H = 34;
+      const px = (src, sx, sy, sw, sh) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(src, sx, sy, sw, sh, 0, 0, W, H); return g.getImageData(0, 0, W, H).data; };
+      return hk.ctx.ui.hud.minis.flat().map(({ id, box }) => {
+        const p = m.players[id], who = hk.ctx.data.whoOf(m, p), big = document.createElement('canvas'), im = box.querySelector('img');
+        big.width = big.height = 192;
+        if (!P.paintNow(big, who, hk.ctx.ui.hud._teamLook(m, p.team))) return 999;
+        const w = 192 * 0.86, h = w * 32 / 37, x = px(big, (192 - w) / 2, 192 * 0.07, w, h), y = px(im, 0, 0, im.naturalWidth, im.naturalHeight);
+        let d = 0; for (let i = 0; i < x.length; i++) d += Math.abs(x[i] - y[i]);
+        return Math.round(d / x.length);
+      });
+    });
+    await shot('late_faces');
+    ok('HUD 의 글자는 늦게 찍힌 얼굴로 바뀌었다', far.length === 10 && far.every((d) => d < 12), far.join(' '));
     quiet('늦은 초상');
     await page.unroute('**/src/gfx/chars.js');
     await page.unroute('**/src/gfx/portrait.js');

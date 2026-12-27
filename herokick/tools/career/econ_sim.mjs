@@ -52,6 +52,9 @@ const SK = {
 const POS = ['FW', 'MF', 'DF', 'GK'];
 const T = CB.tiers;
 
+/** 단계의 보정(rate.tune)은 그 단계에서 잰 기록에 맞춘 것이다. 영웅 경기의 기록으로 셈하는 단계(measured.json 에 없는 T2 부터)에는 넣지 않는다 */
+const tuned = (t) => (baseAt(t) === BASE0 ? -1 : t);
+
 function match(pos, sk, t) {
   const S = SK[sk];
   const len = T[t].half / 60;
@@ -64,8 +67,8 @@ function match(pos, sk, t) {
   c.dodge = 0;
   const u = R();
   const res = u < S.w ? 'W' : u < S.w + S.d ? 'D' : 'L';
-  const rt = ratingOf(pos, c, res, t);
-  const co = contribOf(pos, c, t);
+  const rt = ratingOf(pos, c, res, tuned(t));
+  const co = contribOf(pos, c, tuned(t));
   const lv = Math.floor(R() * 3);
   const mis = R() < MISSION_MID[lv] * MISSION_MUL[sk] ? 1 : 0;
   const got = R() < S.quest ? 1 : 0;
@@ -91,7 +94,7 @@ function season(pos, sk, t) {
   let rank = 8; let s = 0;
   for (let k = 0; k < 4; k++) { s += S.rank[k]; if (u < s) { rank = k + 1; break; } }
   const rt = mean(ms.map((m) => m.rt));
-  const rep = clamp((rt - CB.rep.rateFrom) * CB.rep.rateMul + contribOf(pos, agg, t) + rankScore(rank, 8) + Math.min(CB.rep.missionMax, (ms.reduce((a, m) => a + m.mis, 0) + S.season) * CB.rep.missionMul), 0, 100);
+  const rep = clamp((rt - CB.rep.rateFrom) * CB.rep.rateMul + contribOf(pos, agg, tuned(t)) + rankScore(rank, 8) + Math.min(CB.rep.missionMax, (ms.reduce((a, m) => a + m.mis, 0) + S.season) * CB.rep.missionMul), 0, 100);
   return { rep, rank, ms };
 }
 

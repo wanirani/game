@@ -10,11 +10,13 @@
 // 데이터(loadData)가 읽혀 있으면 영웅 · 필살기 · 경기장 id 까지 맞춰 보고, 아니면 모양만 본다.
 
 import { BALANCE, dataReady, getHero, getSpecial, getPitch, getSummon } from '../src/data/index.js';
+import { abilityOf } from '../src/data/abilities.js';
 import {
   PHASES, STATES, SLOTS, KINDS, ARCHETYPES, ELEMENTS, LAUNCHES, GUARDS, IMPACTS, CAMERAS, ATK_STYLES, EVENTS,
   HAZARD_TYPES, HAZARD_PASSIVE, HAZARD_STAGES, BALL_MODES, SHOT_KINDS, SP_STAGES, PROMPT_GRADES, CLASH_STAGES,
   CLASH_RESULTS, CINE_KINDS, SPECIAL_PHASES, HINT_A, HINT_B, HINT_C, HINT_S, BUILDS, STATE_SUBS, STATES_NO_ACT,
   GK_ONLY_STATES, DIFFICULTIES, TACKLE_HOW, DENY_REASONS, SPECIAL_RESULTS, FLIGHT_PHASES, RECV_ASSISTS, FLIGHT_SLOWS,
+  ABILITY_STAGES, ABILITY_GRADES,
 } from '../src/data/enums.js';
 
 // ── 형 (작은 말) ───────────────────────────────────────────────────────────────
@@ -155,6 +157,8 @@ const EVENT_SPEC = {
   specialResult: `by:pid+ team:team kind:e:${en(KINDS)} id:str archetype:str element:e:${en(ELEMENTS)} ok:bool result:e:${en(SPECIAL_RESULTS)} victim:pid ${XYZ}`,
   flight: `phase:e:${en(FLIGHT_PHASES)} by:pid+ id:str archetype:str element:e:${en(ELEMENTS)} ultimate:bool ${XYZ} tx:num ty:num tz:num scale:num ticks:int+`,
   crossAim: 'by:pid+ to:pid x:num z:num ticks:int+',
+  // SHOP_SPEC 9.2: 도전 모드의 기술. grade 의 '' 는 등급이 없음 (start 는 언제나 '')
+  ability: `by:pid+ id:str stage:e:${en(ABILITY_STAGES)} victim:pid grade:e:${en(ABILITY_GRADES)} ok:bool hum:bool x:num z:num`,
 };
 
 // special 의 phase 별로 덧붙는 칸 (9.6절의 둘째 표)
@@ -292,6 +296,11 @@ export function checkEvent(ev, match) {
       out.push('clash{start} 에 result · delta 가 있음 — 결과가 정해진 뒤(stage:\'result\')에만 싣는다');
     }
     if (ev.stage === 'result' && (ev.result == null || !isNum(ev.delta))) out.push('clash{result} 에 result · delta 가 없음');
+  }
+  if (ev.type === 'ability') {
+    if (typeof ev.id === 'string' && !abilityOf(ev.id)) out.push(`ability: 없는 기술 id: ${ev.id}`);
+    if (ev.stage === 'start' && ev.grade !== '') out.push('ability{start} 에 등급이 있음 — 판정은 누른 뒤에 난다');
+    if (ev.stage !== 'end' && ev.ok !== false) out.push(`ability{${ev.stage}} 의 ok 가 거짓이 아님 — 성공은 end 에서 한 번만 센다`);
   }
   checkCls(ev, out);
   checkEventIds(ev, out);
@@ -454,6 +463,8 @@ function checkHint(K, path, h, mock) {
   K.oneOf(`${path}.a`, h.a, HINT_A);
   K.oneOf(`${path}.b`, h.b, HINT_B);
   K.oneOf(`${path}.c`, h.c, HINT_C);
+  // SHOP_SPEC 4.4: 'ab' 과 hint.ab(이름표가 있는 드리블 기술의 id)는 늘 함께 있다
+  if (h.c === 'ab' ? !(abilityOf(h.ab) || {}).tag : h.ab != null) K.fail(`${path}.ab`, h.ab, h.c === 'ab' ? '이름표가 있는 기술의 id 여야 함' : "c 가 'ab' 이 아닐 때는 없어야 함");
   K.oneOf(`${path}.s`, h.s, HINT_S);
   K.bool(`${path}.ult`, h.ult);
   K.bool(`${path}.sw`, h.sw);

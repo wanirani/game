@@ -10,6 +10,7 @@
 //
 //   freshQuest() · repairQuest(doc) → 고쳤는가 · renewOffer(doc) 시험판 6 까지의 저장에 새 셋을 바로
 //   _openRound(s)          이번 라운드의 셋과 스페셜을 정한다 (제자리에서). 정한 것은 저장되므로 껐다 켜도 같다
+//   _dropDaySpecial(s)     남은 라운드를 뛰지 않고 시즌을 마칠 때, 그날의 스페셜을 거둔다
 //   _turnRound(s, special)  방금 끝난 라운드의 셋을 past 에 적고 다음 라운드를 연다
 //   swapMission(st, i)     → { ok, code, state }     한 라운드에 한 번
 //   specialInfo(st, half) · specialLine(on, role, half) · specialStatus(on, view)        화면에 보일 것
@@ -44,7 +45,7 @@ const lenOf = (m) => m.len || 1;
 
 // ── 라운드 열기 ────────────────────────────────────────────────────────────────
 
-const where = (s) => ({ seed: s.seed, season: s.season.n, round: s.season.round, role: s.me.role, past: s.quest.past, off: s.quest.off.map(([id, k]) => [id, clockOf(s) - k]), on: s.quest.on ? rowOf(BY.get(s.quest.on.id), s.me.role) : null });
+const where = (s) => ({ seed: s.seed, season: s.season.n, round: s.season.round, role: s.me.role, tier: s.club ? s.club.tier : 0, past: s.quest.past, off: s.quest.off.map(([id, k]) => [id, clockOf(s) - k]), on: s.quest.on ? rowOf(BY.get(s.quest.on.id), s.me.role) : null });
 
 /** 스페셜 하나를 고른다. 요즘 나온 것과 이번 라운드의 미션이 이미 시키는 것은 빼고, 맞수전 · 마지막 라운드에만 나오는 것은 그날 더 잘 뽑힌다 */
 function drawSpecial(s, k) {
@@ -118,7 +119,7 @@ function prizeOf(st, m) {
 }
 
 /**
- * 스페셜 한 줄의 글자 열쇠와 수 → { id, key 글자 열쇠의 앞, goal · short 할 일의 열쇠, n, show, len, step, last 이번에 해내면 끝인가, want 모을 수(0 이면 모으는 것이 아니다) } | null
+ * 스페셜 한 줄의 글자 열쇠와 수 → { id, key 글자 열쇠의 앞, goal · short 할 일의 열쇠, n, show, goals 내준 골을 세는가, len, step, last 이번에 해내면 끝인가, want 모을 수(0 이면 모으는 것이 아니다) } | null
  * on = { id, sum, step } : 저장의 quest.on, 또는 경기의 intent 에 적힌 것 (경기 화면은 저장을 보지 않는다)
  */
 export function specialLine(on, role, half) {
@@ -128,7 +129,7 @@ export function specialLine(on, role, half) {
   const key = `career.special.${m.id}`;
   const g = m.sum ? null : goalOf(m, role, half);
   const len = lenOf(m), step = on.step | 0;
-  return { id: m.id, key, goal: `${key}.g${end}`, short: `${key}.s${end}`, n: m.sum ? m.sum[1] : g.n, show: m.sum ? 'count' : showOf(g), run: m.sum ? null : runOf(g), len, step, last: Boolean(m.sum) || step + 1 >= len, want: m.sum ? m.sum[1] : 0 };
+  return { id: m.id, key, goal: `${key}.g${end}`, short: `${key}.s${end}`, n: m.sum ? m.sum[1] : g.n, show: m.sum ? 'count' : showOf(g), run: m.sum ? null : runOf(g), goals: Boolean(g && g.most && g.most[0] === 'o.g'), len, step, last: Boolean(m.sum) || step + 1 >= len, want: m.sum ? m.sum[1] : 0 };
 }
 
 /**
@@ -192,6 +193,15 @@ export function _judgeSpecial(s, mis, k, half) {
 /** 스페셜이 끝난 라운드 뒤에, 라운드와 시즌이 넘어간 다음 부른다: 다음 스페셜의 때를 정한다 */
 function restSpecial(s) { const k = clockOf(s); s.quest.next = k + gapFrom(s, k); }
 
+/** 남은 라운드를 뛰지 않고 시즌을 마칠 때 (match.js 의 finishEarly): 맞수전 · 마지막 경기처럼 그날에만 뜻이 있는 스페셜은 없던 것으로 한다. 나머지는 다음 경기로 이어진다 */
+export function _dropDaySpecial(s) {
+  const q = s.quest, m = q && q.on && BY.get(q.on.id);
+  if (!m || !m.when) return;
+  q.on = null;
+  q.tally[0] -= 1;
+  restSpecial(s);
+}
+
 /**
  * 경기를 넣은 뒤 한 번 (match.js 의 finish, 시즌이 닫힌 뒤): 끝난 라운드의 셋을 past 에 적고 다음 라운드를 연다. special = _judgeSpecial 의 값
  */
@@ -245,6 +255,6 @@ export function repairOffer(d) {
   const m = d.season.missions;
   if (isObj(m) && okMissions(m.match, role) && intIn(m.pick, 0, 2)) { if (!(m.swap === null || intIn(m.swap, 0, 2))) m.swap = null; return false; }
   const round = intIn(d.season.round, 0, 1e4) ? d.season.round : 0;
-  d.season.missions = { ...(isObj(m) ? m : {}), match: offerMissions({ seed: d.seed, season: d.season.n, round, role, past: d.quest.past }), pick: 0, swap: null };
+  d.season.missions = { ...(isObj(m) ? m : {}), match: offerMissions({ seed: d.seed, season: d.season.n, round, role, tier: isObj(d.club) ? d.club.tier : 0, past: d.quest.past }), pick: 0, swap: null };
   return true;
 }

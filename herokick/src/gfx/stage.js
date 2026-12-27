@@ -200,7 +200,7 @@ export class Stage {
   }
 
   _arenaFor(pitch, night = false, mood = null, venue = null) {
-    const key = pitch.id + (night ? ':night' : '') + (venue ? ':' + venue.key : '');
+    const key = pitch.id + (night ? (night === 'lit' ? ':lit' : ':night') : '') + (venue ? ':' + venue.key : '');
     // 파일을 잃은 채로 지은 경기장은 다시 짓는다. 서 있는 것은 새 것이 들어설 때 _activate 가 치운다
     if (this._short.has(key) && this._arenas.has(key)) {
       this._arenas.get(key).then((a) => { if (a && a !== this.active) a.dispose(); else if (a) a.short = true; }, () => {});
@@ -254,8 +254,8 @@ export class Stage {
     if (this._retier) { this._retier = false; const m = this.auto && this.auto.memory; if (m) this._applyQuality('auto', m); }      // 다음 경기의 단계 (settle): 다른 모듈의 load 보다 먼저
     try {
       const pitch = this._pitchOf(info);
-      const venue = info && info.context && info.context.venue ? (await again(() => import('./stage/venue.js'))).resolveVenue(info.context) : null;
-      this._loaded = await this._arenaFor(pitch, venue ? false : this.night, null, venue);
+      const V = info && info.context && info.context.venue ? await again(() => import('./stage/venue.js')) : null, venue = V ? V.resolveVenue(info.context) : null;
+      this._loaded = await this._arenaFor(pitch, venue ? false : this.night || (V && V.litNight(info.context) ? 'lit' : false), null, venue);
     } catch (err) {
       warn(this.ctx, 'load failed: ' + errText(err));
       this._loaded = null;

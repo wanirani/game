@@ -4,7 +4,7 @@
 //   node tools/steady.mjs [장면 …] [--root 폴더] [--root 다른폴더] [--pairs 3] [--cpu 1] [--quality mid] [--size 1000x609] [--dpr 2.45]
 //                         [--every 1] [--n 600] [--teams kor,fra] [--pitch grass] [--special id] [--counts|--no-counts] [--gate] [--json 파일] [--detail] [--name 이름 …]
 //
-// 장면: play 영웅 경기에서 보통으로 뛰기 · special 소환물이 나오는 필살기 · goal 골 장면과 폭죽 · again 같은 화면에서 잇는 둘째 영웅 경기 · career 도전 모드의 동네 경기 · region 도전 모드의 지역 리그 경기.
+// 장면: play 영웅 경기에서 보통으로 뛰기 · special 소환물이 나오는 필살기 · goal 골 장면과 폭죽 · again 같은 화면에서 잇는 둘째 영웅 경기 · career 도전 모드의 동네 경기 · civic 떡케이크 리그의 시민 운동장 · lit 핫케이크 리그의 조명 켠 큰 경기장 · region 도전 모드의 지역 리그 경기.
 //       주지 않으면 play special goal career.
 // --root 를 둘 주면 A B A B … 로 번갈아 --pairs 번 재고 견준다. 하나면 --pairs 번 (기본 1).
 // --every 2 = 화면이 두 번 새로 그려질 때 한 번 그린다 (그림 하나에 두 틱). --cpu 3 = 세 배 느린 기계.
@@ -21,7 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -38,7 +38,7 @@ const [W, H] = opt('--size', '1000x609').split('x').map(Number), DPR = Number(op
 const TEAMS = opt('--teams', 'kor,fra').split(','), PITCH = opt('--pitch', 'grass'), SPECIAL = opt('--special', '');
 const JSON_OUT = opt('--json', ''), QUERY = opt('--query', '');
 const GATE = flag('--gate'), DETAIL = flag('--detail'), VERBOSE = flag('--verbose'), NOCOUNT = flag('--no-counts'), ONLYCOUNT = flag('--counts');
-const SCENES = ['play', 'special', 'goal', 'again', 'career', 'region'], HERO = ['play', 'special', 'goal', 'again'];
+const SCENES = ['play', 'special', 'goal', 'again', 'career', 'region', 'civic', 'lit'], HERO = ['play', 'special', 'goal', 'again'];
 const want = args.length ? args : SCENES.slice(0, 4);
 for (const a of want) if (!SCENES.includes(a)) { console.error('모르는 장면: ' + a); process.exit(2); }
 
@@ -239,13 +239,14 @@ async function measure(root, count) {
     await p.waitForFunction(() => document.documentElement.dataset.hk === 'ready', null, { timeout: 120000 });
     await p.evaluate(() => { try { window.__hk.ctx.audio.unlock(); } catch { /* 소리 없이 */ } });
     const save = want.some((x) => !HERO.includes(x)) ? JSON.parse(fs.readFileSync(path.join(root, 'tools/career/saves/t6.json'), 'utf8')) : null;
+    for (const [k, tier] of [['civic', 2], ['lit', 3]]) if (want.includes(k)) save[k] = await (await import(pathToFileURL(path.join(root, 'tools/career/climb.mjs')).href)).climb(tier);
     /** 경기를 연다 (메뉴를 거치지 않는다) → 첫 킥오프 뒤 몇 초까지 */
     const open = async (kind) => {
       await p.evaluate(async ({ kind, teams, pitch, save }) => {
         const ctx = window.__hk.ctx; let it;
         if (kind !== 'hero') {
           const M = await import('/src/career/match.js'), T = await import('/src/career/state.js');
-          it = M.kickoff(T.migrate(save[kind === 'region' ? 'FW_season2' : 'FW_round3']).doc, { device: 'touch', intro: false }).intent;
+          it = M.kickoff(T.migrate(save[{ region: 'FW_season2', career: 'FW_round3' }[kind] || kind]).doc, { device: 'touch', intro: false }).intent;
         } else {
           const { matchIntentFromParams } = await import('/src/core/params.js');
           it = matchIntentFromParams({ home: teams[0], away: teams[1], pitch, seed: 11, human: '0', device: 'touch', half: 600, hazards: true }, ctx.settings, ctx.save);
@@ -292,8 +293,8 @@ async function measure(root, count) {
       if (want.includes('again')) { if (want.some((x) => HERO.indexOf(x) >= 0 && x !== 'again')) { await over(); say('둘째 영웅 경기'); await open('hero'); await reach(TICK - 240); } await take({ name: 'again', n: N, tick: TICK }); }
       if (want.some((x) => !HERO.includes(x))) await over();
     }
-    if (want.includes('career')) { say('동네 경기'); await open('career'); await reach(TICK - 240); await take({ name: 'career', n: N, tick: TICK }); if (want.includes('region')) await over(); }
-    if (want.includes('region')) { say('지역 리그 경기'); await open('region'); await reach(TICK - 240); await take({ name: 'region', n: N, tick: TICK }); }
+    const clubs = ['career', 'region', 'civic', 'lit'].filter((x) => want.includes(x));
+    for (const [i, kind] of clubs.entries()) { say({ career: '동네 경기', region: '지역 리그 경기', civic: '떡케이크 리그 경기', lit: '핫케이크 리그 경기' }[kind]); await open(kind); await reach(TICK - 240); await take({ name: kind, n: N, tick: TICK }); if (i < clubs.length - 1) await over(); }
   } catch (err) { bad.push(String((err && err.message) || err).slice(0, 300)); }
   await c.close();
   res.bad = bad;
@@ -333,6 +334,7 @@ export const GATES = Object.freeze({ median: 5.3, p95: 6.7, slowP99: 33.3 });
 export const COUNTS = Object.freeze({
   play: { draws: 45, uniforms: 170, dom: 2.3, garbageKB: 135 }, special: { draws: 56, uniforms: 200, dom: 4.1, garbageKB: 150 }, goal: { draws: 43, uniforms: 150, dom: 0.9, garbageKB: 72 },
   again: { draws: 45, uniforms: 165, dom: 1.8, garbageKB: 100 }, career: { draws: 46, uniforms: 165, dom: 2.5, garbageKB: 82 }, region: { draws: 45, uniforms: 155, dom: 2.1, garbageKB: 112 },
+  civic: { draws: 46, uniforms: 162, dom: 2.7, garbageKB: 95 }, lit: { draws: 46, uniforms: 168, dom: 2.6, garbageKB: 80 },      // 떡케이크 · 핫케이크 리그 (2026-12-27 에 잰 값에 열에 하나)
 });
 
 /** 한도를 넘은 것들 → 글의 목록. m = 갈래의 가운데 값들, counts = 한 그림의 수 */

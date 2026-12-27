@@ -1,6 +1,6 @@
 // src/data/career/venues.js — 도전 모드의 구장 표 (CAREER_SPEC 11장). 담당 career-venue. 순수 자료: three · DOM 을 들이지 않는다.
 //# allFunctionsCalledOnLoad
-// 줄 하나 = 단계 하나. 지금은 V0(학교 운동장)과 V1(지역 구장)만 있다. V2 … V7 은 이 표에 줄을 더하면 되고,
+// 줄 하나 = 단계 하나. V0(학교 운동장) · V1(지역 구장) · V2(시민 운동장 보조구장)이 있다. 나머지는 이 표에 줄을 더하면 되고,
 // 줄이 없는 단계는 resolveVenue 가 null 을 돌려줘 지금의 경기장이 그대로 나온다.
 //
 //   tier · id        단계 번호와 이름표 (캐시 열쇠에 들어간다)
@@ -9,12 +9,13 @@
 //   show             지금 경기장의 연출 가운데 남길 것 { director 불꽃 · LED 띠 · 큰 화면, crowdfx 꽃가루 · 섬광, goal 골 폭죽 · 번쩍임, sweep 킥오프 빛줄기 }
 //   sound            { bed 웅성거림을 까는 가장 적은 사람 수(그보다 적으면 몇 사람의 박수만), beat 장터의 북과 골 징,
 //                      horn 트로트가 나오는 스피커의 [x, z], who 이웃(audio/stands_table.js PEOPLE)이 서 있는 사람 자리의 id 또는 [x, z] }
-//   ground.yard      { mottle 얼룩, wear 닳은 자리, rake 비질 자국 수, stones 잔돌 수, edge 줄 밖 'sand' | 'grass' }. 없으면 pitch.js 가 그린 바닥
+//   ground.yard      { mottle 얼룩, wear 닳은 자리, rake 비질 자국 수, stones 잔돌 수, edge 줄 밖 'sand' | 'grass',
+//                      turf 듬성듬성한 잔디 { stripe 결의 밝기, band 결 하나의 너비 m, blades 풀포기 수, bare 벗겨진 자리 수, soil 드러난 흙의 색 } }. 없으면 pitch.js 가 그린 바닥
 //   ground.lines     { wobble 휘는 크기 m, gap 끊긴 비율, width m }   손으로 그은 석회 줄. 없으면 지금의 곧은 줄
 //   look             pitch.look 위에 덮는 값 (객체는 안쪽까지 섞고 배열은 통째로 바꾼다. 곱하지 않으므로 두 번 덮어도 같다)
 //   goal             골대 틀 소품
 //   edge             { prop, step } 경기장 둘레를 두르는 소품. 보이지 않는 벽(펜스 충돌 면)이 여기 있다는 것을 눈으로 알려 준다
-//   props            [소품, x, z, 돌림각, 옵션]  옵션 = { s 크기, g 묶음, min/max 이 관중 수일 때만, soft 성능이 낮으면 뺀다, blob 바닥 그늘 반지름 }
+//   props            [소품, x, z, 돌림각, 옵션]  옵션 = { s 크기, y 높이, g 묶음, min/max 이 관중 수일 때만, soft 성능이 낮으면 뺀다, blob 바닥 그늘 반지름 }
 //   cloth · boards · post   손 글씨 현수막 · 가게 광고판 · 기둥 전광판 자리
 //   people           사람 자리. kind = stand 서서 · bench 긴 의자 · floor 바닥 · seats 관중석. w 는 먼저 차는 차례, cap 은 가장 많은 사람 수
 // 좌표: 카메라는 +z 쪽 위에서 −z 를 본다. 먼 줄 z = −15, 끝줄 x = ±24. 돌림각 0 은 +z(경기장 쪽)를 본다.
@@ -213,16 +214,101 @@ const V1 = {
   ],
 };
 
+// 시민 운동장의 보조구장 (떡케이크 리그). 소품은 모두 앞의 두 구장의 것이다: 관중석이 먼 쪽을 끝에서 끝까지 두 단으로 채우고 두 골문 뒤에도 하나씩 선다.
+// 늦은 오후의 낮은 햇빛, 결이 보이는 잔디(골문 앞은 흙), 광고판 여섯, 조명탑 넷. 뒤의 네 칸은 앞 단의 등 뒤에 올려 앉힌다(y): 밑은 앞 단이 가린다
+const V2 = {
+  tier: 2, id: 'civic', name: '{city} 시민 운동장 보조구장',
+  crowd: { max: 900, exact: false, home: 0.56, away: 0.2, wear: 0.55, kids: 0.12 },
+  show: { director: false, crowdfx: false, goal: false, sweep: false },
+  sound: { bed: 40, beat: false, horn: [0, -18.9], who: { mega: [0, -18.9], coach: 'bench2', lead: 'bench1', knee: 'L1', kidb: 'R1', gran: 'near2', meal: 'L2', kidg: 'near1', gp: 'near3', away: 'R2' } },
+  look: {
+    sky: { top: '#4A8AD0', horizon: '#F6DDB4', bottom: '#CDC49A', sun: { dir: [-0.62, 0.42, -0.46], color: '#FFE2AE', intensity: 2.7 }, clouds: 0.4 },
+    key: { dir: [-0.6, 0.62, 0.44] },
+    ground: { colors: ['#6A9E4E', '#598C44'], outer: '#7A9A52' },
+    lineColor: '#F4F2E6',
+    fog: { color: '#E6D9C0', near: 86, far: 310 },
+    lightColor: '#FFEBC8',
+    ambient: { sky: '#D3DCEB', ground: '#8C8F5C', intensity: 0.84 },
+    rim: { color: '#FFE0AE', intensity: 0.85 },
+  },
+  ground: { yard: { mottle: 0.7, wear: 0.95, rake: 0, stones: 40, edge: 'grass', turf: { stripe: 1.09, band: 4, blades: 5200, bare: 26, soil: '#B59468' } }, lines: null },
+  goal: 'venue_goal',
+  edge: { prop: 'venue_rail', step: 4, skip: [-18, -14, -10, -6, 6, 10, 14, 18].map((x) => [x, -15.35]) },
+  props: [
+    ...[-22, -9.6, 9.6, 22].flatMap((x) => [['venue_stand', x, -18.6, 0, { g: 'stadium' }], ['venue_stand', x, -22.24, 0, { g: 'stadium', y: 1.68 }]]),
+    ['venue_stand', -28, -4, Q, { g: 'stadium' }],
+    ['venue_stand', 28, -4, -Q, { g: 'stadium' }],
+    ...[-17.12, -12, -6.88, 6.88, 12, 17.12].map((x, i) => ['venue_shopboard', x, -15.32, 0, { g: 'kit', board: i }]),
+    ['venue_postboard', 0, -18.9, 0, { g: 'stadium', post: true, s: 1.2 }],
+    ['cornerflag', -23.9, -14.9, 0, { g: 'kit' }],
+    ['cornerflag', -23.9, 14.9, 0, { g: 'kit' }],
+    ['cornerflag', 23.9, -14.9, Math.PI, { g: 'kit' }],
+    ['cornerflag', 23.9, 14.9, Math.PI, { g: 'kit' }],
+    ['venue_bench', -4.4, -16.9, 0, { g: 'theme' }],
+    ['venue_bench', 4.4, -16.9, 0, { g: 'theme' }],
+    ['venue_bags', -6.6, -16.8, 0.3, { g: 'theme', blob: [0.95, 0.62] }],
+    ['venue_cones', 6.8, -16.8, 0.1, { g: 'theme' }],
+    ['venue_tent', -31.4, 9.2, Q, { g: 'theme' }],
+    ['venue_table', -31, 9.2, Q, { g: 'theme' }],
+    ['venue_lamp', -30.2, -16.2, 0, { g: 'stadium', s: 1.25 }],
+    ['venue_lamp', 30.2, -16.2, 0, { g: 'stadium', s: 1.25 }],
+    ['venue_lamp', -15.8, -27, 0, { g: 'stadium', s: 1.25 }],
+    ['venue_lamp', 15.8, -27, 0, { g: 'stadium', s: 1.25 }],
+    ['venue_town', 0, -84, 0, { g: 'backdrop', s: 1.25 }],
+    ['venue_town', -98, -16, Q, { g: 'backdrop', s: 1.1 }],
+    ['venue_town', 98, -20, -Q, { g: 'backdrop', s: 1.1 }],
+    ['grass_tree_a', -31, -30, 0.4, { g: 'theme', s: 1.3 }],
+    ['grass_tree_b', -22.5, -33, 1.9, { g: 'theme', s: 1.35 }],
+    ['grass_tree_a', -7, -32, 2.7, { g: 'theme', s: 1.3 }],
+    ['grass_tree_b', 6.5, -33, 0.9, { g: 'theme', s: 1.35 }],
+    ['grass_tree_a', 23, -32.5, 2.2, { g: 'theme', s: 1.3 }],
+    ['grass_tree_b', 32, -29, 0.2, { g: 'theme', s: 1.3 }],
+    ['grass_tree_a', 39, -13, 1.2, { g: 'theme', s: 1.2 }],
+    ['grass_tree_b', 39.5, 5, 1.2, { g: 'theme', s: 1.2 }],
+    ['grass_tree_a', -39, -15, 3.1, { g: 'theme', s: 1.2 }],
+    ['grass_tree_b', -39.5, 4, 1.4, { g: 'theme', s: 1.2 }],
+    // 카메라 쪽과 두 끝 (V0 의 설명과 같다)
+    ...NEAR_HEDGE,
+    ['venue_town', 10, 94, Math.PI, { g: 'backdrop', s: 1.25 }],
+    ['grass_tree_a', -38, 18, 2.6, { g: 'theme', s: 1.2 }],
+    ['grass_tree_a', 38.5, 19, 0.5, { g: 'theme', s: 1.2 }],
+    ['grass_tree_b', -31, 31, 1.7, { g: 'theme', s: 1.25 }],
+    ['grass_tree_b', -19, 38.5, 0.3, { g: 'theme', s: 1.2 }],
+    ['grass_tree_a', -6.5, 39.5, 2.2, { g: 'theme', s: 1.2 }],
+    ['grass_tree_b', 6, 38.5, 2.9, { g: 'theme', s: 1.25 }],
+    ['grass_tree_a', 18.5, 39.5, 1.1, { g: 'theme', s: 1.15 }],
+    ['grass_tree_b', 31.5, 32, 0.8, { g: 'theme', s: 1.25 }],
+  ],
+  boards: { kind: 'shop', count: 6 },
+  people: [
+    { id: 'bench1', kind: 'bench', x: -4.4, z: -16.9, yaw: 0, cap: 3, w: 1 },
+    { id: 'bench2', kind: 'bench', x: 4.4, z: -16.9, yaw: 0, cap: 3, w: 1 },
+    { id: 'stand', kind: 'seats', prop: 'venue_stand', share: 0.88, w: 2 },
+    { id: 'L1', kind: 'stand', x: -27.0, z: 7.2, yaw: Q, cap: 28, w: 3, rows: 2 },
+    { id: 'R1', kind: 'stand', x: 27.0, z: 7.2, yaw: -Q, cap: 28, w: 3, rows: 2 },
+    { id: 'L2', kind: 'stand', x: -27.0, z: -12.6, yaw: Q, cap: 10, w: 4, rows: 2 },
+    { id: 'R2', kind: 'stand', x: 27.0, z: -12.6, yaw: -Q, cap: 10, w: 4, rows: 2 },
+    { id: 'near1', kind: 'floor', x: -14, z: 17.2, yaw: Math.PI, cap: 6, w: 6 },
+    { id: 'near2', kind: 'floor', x: 0, z: 17.4, yaw: Math.PI, cap: 6, w: 6 },
+    { id: 'near3', kind: 'floor', x: 13, z: 17.2, yaw: Math.PI, cap: 6, w: 6 },
+  ],
+};
+
 /** 단계 표. 차례는 상관없다(tier 로 찾는다) */
-export const VENUES = Object.freeze([V0, V1]);
+export const VENUES = Object.freeze([V0, V1, V2]);
 
 const BY_TIER = new Map(VENUES.map((v) => [v.tier, v]));
 export const venueRow = (tier) => BY_TIER.get(tier) || null;
+/** 줄이 없는 단계 가운데 여기부터(핫케이크 리그)는 조명을 켠 저녁 경기다: gfx/stage/venue.js 의 litNight */
+export const LIT_FROM = 3;
 
-/** 구장의 이름: '상계동 학교 운동장'. club = 구장 주인 { city, dong }. 줄이 없는 단계면 '' (그때는 경기장 표의 이름을 적는다) */
+/** 줄이 없는 단계(핫케이크 리그부터)의 이름. 모습은 지금의 큰 경기장이고, 이름만 홈 구단의 도시를 단다 */
+const BIG_NAME = '{city} 종합 운동장';
+
+/** 구장의 이름: '상계동 학교 운동장'. club = 구장 주인 { city, dong }. 동네가 없는 구단(실업 리그부터)이 동네 리그까지 내려오면 도시를 적는다 */
 export function venueName(tier, club) {
   const row = venueRow(tier);
-  return row ? row.name.replace(/\{(\w+)\}/g, (m, k) => (club && club[k]) || '').trim() : '';
+  return (row ? row.name : BIG_NAME).replace(/\{(\w+)\}/g, (m, k) => (club && (club[k] || club.city)) || '').trim();
 }
 
 /** 관중 수 → 함성의 크기 0 … 1 (12명 0.17 · 30명 0.27 · 150명 0.49 · 300명 0.6 · 3천 명 1). 0명이면 0 */

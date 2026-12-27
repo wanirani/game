@@ -217,6 +217,29 @@ await run('validate', async () => {
   no('목소리', { voice: 7 }, 'voice');
   no('궁극기 없는 완장', { ult: true }, 'ult');
   no('등급이 있는 일반 선수', { grade: 'S' }, 'grade');
+  // 도전 모드의 기술과 꾸밈 (SHOP_SPEC 8.4): 없어도 되고, 있으면 비어 있지 않아야 한다
+  good('기술 셋', GEN({ atkStyle: styleOk, abil: [['ab_phantom', 3], ['ab_banana', 1], ['ab_cut', 2]] }));
+  good('손에 익힌 둘', GEN({ atkStyle: styleOk, abilHand: [['ab_phantom', 1], ['ab_cannon', 1]] }));
+  good('꾸밈', GEN({ atkStyle: styleOk, gear: { hd: 'hd_rear', tR: 'tt_bolt', tL: 'tt_bolt', bt: 'bt_gomu' } }));
+  no('빈 기술', { abil: [] }, 'abil');
+  no('기술이 배열이 아님', { abil: { ab_phantom: 1 } }, 'abil');
+  no('없는 기술', { abil: [['ab_nope', 1]] }, 'abil[0]');
+  no('기술의 이름표 __proto__', { abil: [['__proto__', 1]] }, 'abil[0]');
+  no('기술 단계 0', { abil: [['ab_phantom', 0]] }, 'abil[0]');
+  no('기술 단계 4', { abil: [['ab_phantom', 4]] }, 'abil[0]');
+  no('기술 단계 1.5', { abil: [['ab_phantom', 1.5]] }, 'abil[0]');
+  no('같은 갈래의 기술 둘', { abil: [['ab_phantom', 1], ['ab_step', 1]] }, 'abil[1]');
+  no('손에 익힌 수비 기술', { abilHand: [['ab_cut', 1]] }, 'abilHand[0]');
+  no('손에 익힌 것이 2단계', { abilHand: [['ab_phantom', 2]] }, 'abilHand[0]');
+  no('빈 꾸밈', { gear: {} }, 'gear');
+  no('없는 자리', { gear: { zz: 'hd_rear' } }, 'gear.zz');
+  no('자리의 이름표 constructor', { gear: { constructor: 'hd_rear' } }, 'gear.constructor');
+  no('없는 물건', { gear: { hd: 'hd_nope' } }, 'gear.hd');
+  no('다른 자리의 물건', { gear: { hd: 'bt_gomu' } }, 'gear.hd');
+  for (const [k, v] of [['abil', [['ab_phantom', 1]]], ['abilHand', [['ab_phantom', 1]]], ['gear', { hd: 'hd_rear' }]]) {
+    const r = PD.validateDef({ ...PD.heroToDef(HEROES[0]), [k]: v });
+    ok(`거절: 영웅의 ${k}`, !r.ok && r.errors.some((e) => e.startsWith(k)), r.errors.join(' / ') || '통과해 버림');
+  }
   for (const bad of [null, undefined, 3, 'x', []]) ok(`거절: ${JSON.stringify(bad)}`, !PD.validateDef(bad).ok);
   throws('모르는 등급', () => PD.heroToDef(HEROES[0], 'Z'), /grade/);
 

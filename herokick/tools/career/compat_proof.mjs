@@ -62,6 +62,8 @@ const G = await from(ROOT);
 const { slotSummary, goodSummary } = await import(pathToFileURL(path.join(ROOT, 'src/core/store_migrate.js')).href);
 const MI = await import(pathToFileURL(path.join(ROOT, 'src/career/missions.js')).href);
 let pass = 0; let fail = 0;
+/** 저장에 있던 리그의 칸만 (이 판에서 새로 열린 리그의 표는 더해지는 것이 맞다: league_proof.mjs 가 본다) */
+const held = (a, x) => Object.fromEntries(Object.keys(a.leagues).filter((l) => l in x).map((l) => [l, x[l]]));
 const check = (name, ok, more = '') => { if (ok) pass += 1; else { fail += 1; console.log('FAIL', name, more); } };
 for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.json')).sort()) {
   for (const [name, doc] of Object.entries(JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')))) {
@@ -72,7 +74,7 @@ for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.json')).sort()) {
     const a = doc; const b = m.doc;
     check(tag + ': 선수가 그대로', JSON.stringify([a.me.name, a.me.nameEn, a.me.role, a.me.lv, a.me.attr, a.me.look, a.me.h, a.me.w, a.me.no]) === JSON.stringify([b.me.name, b.me.nameEn, b.me.role, b.me.lv, b.me.attr, b.me.look, b.me.h, b.me.w, b.me.no]));
     check(tag + ': 구단과 돈이 그대로', JSON.stringify([a.club, a.wallet]) === JSON.stringify([b.club, b.wallet]));
-    if (a.season) check(tag + ': 시즌이 그대로', a.season.n === b.season.n && a.season.round === b.season.round && JSON.stringify([a.season.tables, a.season.results, a.season.my]) === JSON.stringify([b.season.tables, b.season.results, b.season.my]));
+    if (a.season) check(tag + ': 시즌이 그대로', a.season.n === b.season.n && a.season.round === b.season.round && JSON.stringify([a.season.tables, a.season.results, a.season.my]) === JSON.stringify([held(a, b.season.tables), b.season.results, b.season.my]));
     const kept = Object.keys(a).every((k) => k in b) && a.history.length === b.history.length;
     check(tag + ': 사라진 칸이 없다', kept);
     if (a.club) check(tag + ': 저장 칸 요약', goodSummary({ ...slotSummary(b), rev: 1 }), JSON.stringify(slotSummary(b)));
@@ -84,10 +86,10 @@ for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.json')).sort()) {
       check(tag + ': 다시 저장하고 열어도 같다', G.migrate(JSON.parse(JSON.stringify(s))).ok);
       // 미션 (CAREER_SPEC 6.5): 킥오프한 라운드는 저장에 적힌 셋 그대로, 아직 뛰지 않은 라운드는 열자마자 새 셋, 스페셜은 두 라운드 안에
       const old = (st) => st.season.missions.match.every((id) => /^M/.test(id)), fresh = (st) => st.season.missions.match.every((id) => /^N/.test(id));
-      let q = JSON.parse(JSON.stringify(b)), first = 2;
+      let q = JSON.parse(JSON.stringify(b)), first = a.quest ? 4 : 2;       // 스페셜이 이미 도는 저장(시험판 7)은 하나를 끝낸 뒤 두셋에서 네 라운드를 쉰다
       if (!q.club) { q = G.joinClub(q, clubOf(G, q, 0)).state; first = 4; } else if (G.seasonOver(q)) q = G.acceptOffer(q, q.season.end.pick).state;
       else if (!a.quest && a.season.tries === 0) {
-        const rest = (d) => { const x = JSON.parse(JSON.stringify(d.season)); delete x.missions; return JSON.stringify([x, d.season.missions.season]); };
+        const rest = (d) => { const x = JSON.parse(JSON.stringify(d.season)); delete x.missions; x.tables = held(a, x.tables); x.scores = held(a, x.scores); return JSON.stringify([x, d.season.missions.season]); };
         check(tag + ': 뛰지 않은 라운드는 바로 새 셋, 바꿀 수도 있다', fresh(q) && MI.okMissions(q.season.missions.match, q.me.role) && G.preview(q).swap && !G.preview(q).special && G.preview(q).missions.every((v) => v.n > 0 && v.reward.coin > 0), q.season.missions.match.join());
         check(tag + ': 다시 열어도 같은 셋, 시즌의 다른 칸은 그대로', JSON.stringify(G.migrate(JSON.parse(JSON.stringify(a))).doc.season.missions) === JSON.stringify(q.season.missions) && JSON.stringify(G.migrate(JSON.parse(JSON.stringify(q))).doc.season.missions) === JSON.stringify(q.season.missions) && rest(a) === rest(q));
         q = playOne(G, q, 0);

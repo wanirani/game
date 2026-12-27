@@ -5,7 +5,7 @@
 //   defaultDraft() · presetDraft(id) · randomDraft(seed)      만들기 화면의 초안
 //   checkDraft(draft)   → { ok, errors: [{ step, code }] }
 //   createCareer(draft, seed) → state (아직 구단이 없다. transfer.js 의 joinClub 으로 들어간다)
-//   validateCareer(doc) → { ok, errors }     migrate(doc) → { ok, doc, from, code }
+//   validateCareer(doc) → { ok, errors }     migrate(doc) → { ok, doc, from, code, fixed 고친 칸, opened 이번에 새로 열린 리그 }
 // 저장 칸 요약(profile.slots)은 core/store_migrate.js 의 slotSummary 가 문서에서 만든다
 
 import { CB, ATTRS, ROLES } from '../data/career/career_balance.js';
@@ -15,13 +15,14 @@ import { initStreams, hashRng, hash, rand, randInt } from './rng.js';
 import { zeros, clamp, draftAttrs, startAttrs, isLocked, checkPoints, recommendPoints, pointsFrom, weightRange, weightBase } from './attrs.js';
 import { checkName, checkBackName, backName, genName, hasPool } from './names.js';
 import { genLook } from './gen.js';
-import { initLeagues, roundCount, seasonOver } from './season.js';
+import { initLeagues, repairLeagues, roundCount, seasonOver } from './season.js';
+import { _inviteNow } from './transfer.js';
 import { freshQuest, repairQuest, repairOffer, renewOffer } from './quest.js';
 import { okArticle } from './news.js';
 import { freshStyle, repairStyle } from './style.js';
 
 export const FORMAT = 'herokick-career';
-export const VERSION = 1;
+export const VERSION = 2;
 const C = CB.create;
 
 const baseLook = () => ({ skin: 2, hair: 0, hairCol: 0, face: 0, beard: 0, boots: 0, acc: 0, cele: 0, voice: 1 });
@@ -106,24 +107,30 @@ export function createCareer(draft, seed) {
     },
     club: null, season: null, leagues: initLeagues(sd), train: { chances: 0, last: CB.train.first[draft.role], paid: false },
     wallet: { coin: 0, ticket: 0, stamp: 0, token: 0, scroll: 0 }, scout: { count: 0, sinceHero: 0 }, heroes: [], mats: 0, masters: [], story: [],
-    nt: { qual: [], called: false }, news: [], history: [], playMin: 0, style: freshStyle(), quest: freshQuest(),
+    nt: { qual: [], called: false }, news: [], history: [], playMin: 0, style: freshStyle(), quest: freshQuest(), call: null,
   };
 }
 
 // ── 읽기: 버전 올리기와 검사 (13.4 의 7) ─────────────────────────────────────
 
-/** 버전 v 의 문서를 v+1 로 올리는 함수들. 지금은 첫 버전이라 비어 있다 */
-export const MIGRATE = {};
+/**
+ * 버전 v 의 문서를 v+1 로 올리는 함수들 (core/store_migrate.js 의 SCHEMA.career 와 나란하다).
+ * 1 → 2 (2026-12-26): 떡케이크 · 핫케이크 리그와 초대장 칸(call). 빠진 리그를 넣는 셈은 규칙이 필요해 repair 의 맨 앞(repairLeagues)에서 한다: 여기서는 옮길 칸이 없다.
+ */
+export const MIGRATE = { 1: (d) => d };
 
-/** → { ok, doc, from, code: null | 'format' | 'newer' | 'broken' }. 새 버전의 문서는 고치지 않고 'newer' 를 돌려준다(읽기만) */
+/** → { ok, doc, from, code: null | 'format' | 'newer' | 'broken', opened: 이번에 새로 열린 리그 id 들 }. 새 버전의 문서는 고치지 않고 'newer' 를 돌려준다(읽기만) */
 export function migrate(doc) {
   if (!doc || typeof doc !== 'object' || doc.fmt !== FORMAT || !Number.isInteger(doc.v)) return { ok: false, doc, from: 0, code: 'format' };
   if (doc.v > VERSION) return { ok: false, doc, from: doc.v, code: 'newer' };
   let d = JSON.parse(JSON.stringify(doc));
   for (let v = doc.v; v < VERSION; v++) { d = MIGRATE[v] ? MIGRATE[v](d) : d; d.v = v + 1; }
+  const opened = repairLeagues(d);                            // 맨 먼저: 아래의 고치기와 검사가 모두 리그를 읽는다
+  if (d.call === undefined) d.call = null;
   const fixed = repair(d);
   const chk = validateCareer(d);
-  return { ok: chk.ok, doc: d, from: doc.v, code: chk.ok ? null : 'broken', errors: chk.errors, fixed };
+  if (chk.ok && opened.length) _inviteNow(d, opened);                 // 새 리그가 열리기 전에 이미 조건을 채운 선수 (7.1 의 A · B). 온전한 문서에만
+  return { ok: chk.ok, doc: d, from: doc.v, code: chk.ok ? null : 'broken', errors: chk.errors, fixed, opened };
 }
 
 /** 곁가지 칸이 이상하면 저장을 물리치지 않고 처음 값으로 되돌린다: 훈련 종목 · 이번 라운드의 미션 · 스페셜 · 기사 · 스타일. 닫힌 능력치에 쓴 포인트는 돌려준다. → 고친 칸의 이름들 (제자리에서 고친다) */
@@ -153,10 +160,12 @@ function repair(d) {
   }
   if (Array.isArray(d.news) && !d.news.every(okArticle)) { d.news = d.news.filter(okArticle); fixed.push('news'); }
   if (repairStyle(d)) fixed.push('style');
+  if (!okCall(d.call)) { d.call = null; fixed.push('call'); }
   return fixed;
 }
 
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const okCall = (c) => c === null || (isObj(c) && Number.isInteger(c.tier) && !!CB.tiers[c.tier] && Number.isInteger(c.from) && c.from >= 1);
 const nums = (a, n) => Array.isArray(a) && a.length === n && a.every((v) => Number.isFinite(v));
 
 /** 문서가 규칙 모듈이 다룰 수 있는 모양인가 */
@@ -182,8 +191,8 @@ export function validateCareer(d) {
     const seen = new Set();
     for (const lid of Object.keys(d.leagues)) {
       const lg = d.leagues[lid];
-      need(!!getLeague(lid) && Array.isArray(lg.clubs) && nums(lg.drift, lg.clubs.length) && Array.isArray(lg.last), `leagues.${lid}`);
-      for (const c of lg.clubs || []) { need(!!getClub(c) && !seen.has(c), `club ${c}`); seen.add(c); }
+      need(!!getLeague(lid) && isObj(lg) && Array.isArray(lg.clubs) && nums(lg.drift, lg.clubs.length) && Array.isArray(lg.last), `leagues.${lid}`);
+      for (const c of (isObj(lg) && lg.clubs) || []) { need(!!getClub(c) && !seen.has(c), `club ${c}`); seen.add(c); }
     }
   }
   need((d.club === null) === (d.season === null), 'club');

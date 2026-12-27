@@ -12,6 +12,7 @@
     slow: ['오래 걸리고 있어요', '인터넷 연결을 확인해 주세요. 조금 더 기다려도 됩니다.'],
     nogl: ['3D 화면을 열 수 없어요', '이 기기나 브라우저에서는 게임을 열 수 없어요. 다른 브라우저로 열어 주세요.'],
   };
+  if (window.HK_HOST && window.HK_HOST.boot) TEXT = window.HK_HOST.boot;      // 설치하는 앱의 말 (tools/android/host.js)
   var AGAIN = '다시 불러오기';
   var veil = null, why = '', files = 0, seen = -1, quiet = 0, timer = 0;
 

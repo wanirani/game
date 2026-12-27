@@ -53,6 +53,8 @@ export const EVENTS = freezeList([
   'specialResult', 'flight', 'crossAim',
   // PLAY3 고침 N2: 퍼펙트 게이지 슛이 필드 선수의 몸을 뚫고 지나감
   'shotThrough',
+  // SHOP_SPEC 9.2: 도전 모드의 기술. 그림 · 소리 · 글자가 읽는다. 규칙에 쓰지 않는다
+  'ability',
 ]);
 
 // ── 3.4절 밖의 덧붙인 목록 (계약 본문의 다른 곳에서 그대로 옮김) ──
@@ -78,13 +80,16 @@ export const SPECIAL_PHASES = freezeList(['cutin', 'windup', 'release', 'impact'
 // 4.2절 Hint
 export const HINT_A = freezeList(['pass', 'strike', 'barge', 'headerPass', 'gkThrow', 'mash', 'none']);
 export const HINT_B = freezeList(['shoot', 'tackle', 'volley', 'header', 'gkPunt', 'none']);
-export const HINT_C = freezeList(['spin', 'dodge', 'tech', 'none']);
+export const HINT_C = freezeList(['spin', 'dodge', 'tech', 'none', 'ab']);      // 'ab' 은 hint.ab(드리블 기술의 id)와 함께만 나온다 (SHOP_SPEC 4.4)
 export const HINT_S = freezeList(['spShot', 'spDribble', 'spDefense', 'gkSave', 'mash', 'none']);
 // PLAY3 4.2: hint.tkBy · tackle.how (null = 없음), specialDenied.reason = hint.dWhy, specialResult.result, flight.phase
 export const TACKLE_HOW = freezeList(['slide', 'strike', 'barge']);
 export const DENY_REASONS = freezeList(['ki', 'state', 'zone', 'busy', 'none', 'kickoff', 'range', 'calm']);
 export const SPECIAL_RESULTS = freezeList(['steal', 'down', 'stun', 'freeze', 'block', 'weaken', 'save', 'catch', 'goal', 'miss', 'expired']);
 export const FLIGHT_PHASES = freezeList(['start', 'end']);
+// SHOP_SPEC 9.2: ability.stage · ability.grade. '' = 등급이 없음 (시작한 틱 · 등급을 매기지 않는 기술)
+export const ABILITY_STAGES = freezeList(['start', 'hit', 'end']);
+export const ABILITY_GRADES = freezeList(['perfect', 'good', 'plain', '']);
 // 경기 설정 cfg.options (PLAY3 2.1 · 2.7): 받기 도움 · 필살 슛 비행 길이
 export const RECV_ASSISTS = freezeList(['full', 'soft', 'off']);
 export const FLIGHT_SLOWS = freezeList(['long', 'normal', 'short']);

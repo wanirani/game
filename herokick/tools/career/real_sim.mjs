@@ -108,8 +108,10 @@ async function play({ role, careers, seasons, drive, tier = 0, tape = null, spen
     let s = T.joinClub(S.createCareer(d, `real.${role}.${k}`), clubs[k % clubs.length]).state;
     for (let g = 0; tier > s.club.tier && g < 12; g++) {                       // 위 단계를 잴 때: 거기까지는 결과 모델 봇이 올려 준다
       s = await playSeason(s, 'good', R.hashRng('real-climb', role, k, g), { spend });
-      s = T.acceptOffer(s, s.season.end.pick).state;
+      const e = s.season.end, up = e.offers.filter((o) => o.tier <= tier && o.tier > s.club.tier).sort((a, b) => b.tier - a.tier)[0];      // 두 단계를 건너뛰는 제안이 잴 단계를 지나치지 않게
+      s = T.acceptOffer(s, up && e.offers[e.pick].tier !== up.tier ? e.offers.indexOf(up) : e.offers[e.pick].tier > tier ? e.offers.findIndex((o) => o.tier <= tier) : e.pick).state;
     }
+    if (s.club.tier !== tier) throw new Error(`${role}.${k}: ${tier}단계에 닿지 못했다`);
     for (let n = 1; n <= seasons; n++) {
       while (!SE.seasonOver(s)) {
         const pre = M.preview(s);
@@ -141,7 +143,7 @@ async function play({ role, careers, seasons, drive, tier = 0, tape = null, spen
 // ── 셈 ────────────────────────────────────────────────────────────────────────
 
 const { MATCH_MISSIONS } = await load('src/data/career/missions.js');
-const { judgeMission, levelOf } = await load('src/career/missions.js');
+const { judgeMission, levelOf, skipped } = await load('src/career/missions.js');
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 const f2 = (x) => Math.round(x * 100) / 100;
 const pct = (n, d) => (d ? Math.round((1000 * n) / d) / 10 : 0);
@@ -173,7 +175,7 @@ function tally(rows) {
       for (const key of Object.keys(mine[0].rec)) me[key] = f2(mean(mine.map((m) => m.rec[key])) * k);
       const missions = {};
       for (const mi of MATCH_MISSIONS) {
-        if (mi.old || (mi.hand && role !== 'GK') || !mi.at[role]) continue;            // 이제 나오지 않는 것 · AI 가 누르지 않는 단추의 것(mission_sim.mjs 가 사람 대신으로 잰다) · 이 포지션에는 나오지 않는 것
+        if (mi.old || (mi.hand && role !== 'GK') || !mi.at[role] || skipped(mi.id, role, tier)) continue;            // 이제 나오지 않는 것 · AI 가 누르지 않는 단추의 것(mission_sim.mjs 가 사람 대신으로 잰다) · 이 포지션에는 나오지 않는 것
         const ok = mine.filter((m) => judgeMission(mi.id, { role, half: m.half, mis: m.sum.mis }).done).length;
         missions[mi.id] = pct(ok, mine.length);
       }
@@ -245,7 +247,7 @@ export function judge(x) {
       add('G8', v <= LIMITS.spread, `T${t} 포지션 사이의 ${name} 차 ${Math.round(100 * v)}% (${100 * LIMITS.spread}% 이하): ${R.map((r) => `${r} ${box.roles[r][k]}`).join(', ')}`);
     }
     for (const r of R) for (const [id, v] of Object.entries(box.roles[r].missions)) {
-      const [lo, hi] = LIMITS.mission[levelOf(id, r) - 1];
+      const [lo, top] = LIMITS.mission[levelOf(id, r) - 1], hi = +t === 3 && levelOf(id, r) === 3 ? 50 : top;      // 핫케이크 리그는 늘 반 90초: '도전' 만 50% 까지 (mission_sim.mjs 의 inPro 와 같은 문)
       add('미션', v >= Math.max(20, lo - LIMITS.slack) && v <= hi + LIMITS.slack, `T${t} ${id} ${r} 달성률 ${v}% (${['쉬움', '보통', '도전'][levelOf(id, r) - 1]} ${lo}–${hi}, 재는 흔들림 ${LIMITS.slack})`);
     }
   }

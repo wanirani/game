@@ -8,7 +8,7 @@ import { fmtOf, isObj, plain } from './store_code.js';
 /** 문서 종류마다 지금 버전 v 와 한 칸 올리는 함수 steps[옛 버전](doc) → 새 doc. 모양을 바꿀 때 여기에 더한다 */
 export const SCHEMA = {
   profile: { v: 1, steps: {} },
-  career: { v: 1, steps: {} },
+  career: { v: 2, steps: { 1: (d) => d } },                  // 2: 떡케이크 · 핫케이크 리그가 열린 저장. 빠진 리그는 career/state.js 의 migrate 가 넣는다 (여기는 규칙을 모른다)
   league: { v: 1, steps: {} },
   cup: { v: 1, steps: {} },
   worldcup: { v: 1, steps: {} },

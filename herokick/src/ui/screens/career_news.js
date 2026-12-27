@@ -6,7 +6,7 @@
 
 import { t, clean } from '../text.js';
 import { el, clubName, crest, tint, pf, shirtOf, gate, groundOf, cue } from './career_parts.js';
-import { getClub } from '../../data/career/leagues.js';
+import { getClub, getLeague } from '../../data/career/leagues.js';
 import { renderArticle } from '../../career/news.js';
 import { rareFont } from '../rarefont.js';
 
@@ -19,7 +19,7 @@ export default function careerNews(ui, { article, me, view = false, next = 'care
   return ui.screen({
     k2: 'picture', name: 'career_news', cls: 'cr-news cr-news-' + a.fmt.toLowerCase(), back: view ? 'ok' : null, focusKey: 'ok',
     build(s, kit) {
-      kit.bg(groundOf(weekly ? 1 : 0)).classList.add('cr-news-bg');
+      kit.bg(groundOf(weekly ? Math.max(1, getLeague(article.slots.league).tier) : 0)).classList.add('cr-news-bg');
       tint(s, club);
       shirtOf(kit, kit.enter(el('div', 'cr-news-shirt', s), 'pic'), { club, name: who.name, no: who.no, w: kit.phone ? 250 : 336 });
       const bar = kit.bar(a.paper, { note: weekly ? `${t('career.hub.season', { n: a.season })}, ${t('career.news.issue', { n: a.season * 7 + 12 })}` : t('career.news.notice') });
@@ -33,7 +33,7 @@ export default function careerNews(ui, { article, me, view = false, next = 'care
       rareFont(ui.ctx, a.side.join(''));
       const c = el('p', 'cr-news-club', L);
       c.appendChild(crest(club, 'cr-game-crest'));
-      el('span', null, c, weekly ? t('career.news.come', { nick: club.nick }) : t('career.news.from', { club: clubName(club) }));
+      el('span', null, c, a.fmt === 'N2' ? t('career.news.come2', { club: clubName(club) }) : weekly ? t('career.news.come', { nick: club.name ? clubName(club) : club.nick }) : t('career.news.from', { club: clubName(club) }));
       if (weekly) {
         const F = kit.enter(el('div', 'cr-news-facts', s), 'fade');
         el('h3', 'cr-lg-h', F, t('career.news.facts'));
@@ -44,7 +44,7 @@ export default function careerNews(ui, { article, me, view = false, next = 'care
       const h = el('b', 'k2-cut' + (text.length > 26 ? ' cr-news-long' : ''), f);
       for (const x of text.split(/(?<=[,!]|\.\.\.)\s+/)) el('span', null, h, x);
       const p = el('p', null, f, clean(a.body));
-      if (weekly) el('span', 'k2-sm', p, t('career.news.by'));
+      if (weekly) el('span', 'k2-sm', p, t(a.fmt === 'N2' ? 'career.news.by2' : 'career.news.by'));
       rareFont(ui.ctx, who.name);
       kit.act(t(view ? 'common.back' : next), { key: 'ok', press: done, sfx: 'ui_ok', wide: !view }).el.classList.add('cr-btn-main');
       s.addEventListener('pointerdown', (ev) => { if (!view && !ev.target.closest('button') && open()) kit.close('ok'); });

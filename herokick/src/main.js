@@ -314,6 +314,34 @@ function wireBack(ctx) {
   ctx.bus.on('match', (ev) => { if (ev && ev.phase === 'begin') want = humanMatch(ctx); else if (ev && ev.phase === 'end') want = false; sync(); });
 }
 
+/**
+ * 설치하는 앱(tools/android)의 뒤로 단추: 앱이 HK_HOST.back() 을 부른다. 웹에는 HK_HOST 가 없다.
+ * 글을 쓰던 중이면 글쇠판부터, 경기 중이면 일시정지, 첫 메뉴에서는 끝낼지 묻고, 나머지는 화면의 '뒤로' 와 같다.
+ * → 맡았는가. false(타이틀 · 오류 화면)면 앱이 두 번 눌러 끝내게 한다
+ */
+function wireHost(ctx) {
+  const host = globalThis.HK_HOST, ui = ctx.ui;
+  if (!host || !ui) return;
+  const ask = async () => {
+    const under = ui.cur, sk = await ui.k2();
+    if (ui.cur !== under) return;
+    const go = await sk.dialog(ui, { title: ui.t('system.quit'), back: false, under, cells: [{ label: ui.t('system.quit.no'), value: false, key: 'no' }, { label: ui.t('system.quit.yes'), value: true, key: 'yes' }] });
+    if (go) host.quit();
+  };
+  host.back = () => {
+    const at = document.activeElement, cur = ui.cur;
+    if (document.documentElement.dataset.hk === 'error') return false;
+    if (at && /^(INPUT|TEXTAREA)$/.test(at.tagName)) { at.blur(); return true; }
+    if (ctx.dom.system.querySelector('.ti-demo')) { window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', isPrimary: true })); return true; }      // 시연은 아무 누름에나 끝난다
+    if (cur && cur.name === 'title') return false;
+    if (!cur && ctx.scenes.current === 'match' && ctx.loop && !ctx.loop.running && hk.errors.length) return false;      // 경기가 고장으로 섰다: 갇히지 않게
+    if (cur && cur.name === 'menu' && !(ui.bl && ui.bl.busy)) { ask(); return true; }
+    const taken = !!(cur || ui._load || (ui.bl && ui.bl.busy) || ctx.scenes.current === 'match');
+    ctx.bus.emit('menu:nav', { dir: cur ? 'back' : 'pause', source: 'back' });
+    return taken;
+  };
+}
+
 function wireSystem(ctx) {
   const sys = createSystemPause(ctx);
   ctx.bus.on('match', (ev) => { if (ev && ev.phase === 'begin') sys.adoptLoop(); });
@@ -323,6 +351,7 @@ function wireSystem(ctx) {
   wireResize(ctx, sys, wireFullscreen(ctx));
   wireGestures(ctx);
   wireBack(ctx);
+  wireHost(ctx);
   wireContextLoss(ctx, sys);
 }
 

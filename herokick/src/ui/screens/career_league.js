@@ -5,7 +5,7 @@
 
 import { t, clean } from '../text.js';
 import { el, careerBar, leagueTable, game, tint, groundOf, crest } from './career_parts.js';
-import { getClub, leagueOfTier, clubsOf, clubShort } from '../../data/career/leagues.js';
+import { getClub, leagueOfTier, clubShort } from '../../data/career/leagues.js';
 import { calendar, leaders, standings, seasonOver } from '../../career/season.js';
 import { scoutReport } from '../../career/transfer.js';
 import { renderArticle } from '../../career/news.js';
@@ -68,7 +68,7 @@ function scoutPage(kit, box, st) {
   if (s.skipOpen) el('p', 'cr-sc-tip', L, t('career.scout.skip', { n: s.skipRep }));
   head(R, t('career.scout.lead'));
   const g = el('div', 'cr-sc-clubs', R);
-  for (const id of clubsOf(leagueOfTier(st.club.tier + 1)[0].id)) { const c = getClub(id), x = el('div', null, g); x.appendChild(crest(c, 'cr-sc-crest')); el('span', null, x, clubShort(c)); }
+  for (const id of st.leagues[leagueOfTier(st.club.tier + 1)[0].id].clubs) { const c = getClub(id), x = el('div', null, g); x.appendChild(crest(c, 'cr-sc-crest')); el('span', null, x, clubShort(c)); }
 }
 
 export default function careerLeague(ui, { state: st, page: want = 'table' }) {

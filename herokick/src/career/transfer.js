@@ -3,11 +3,11 @@
 
 import { CB } from '../data/career/career_balance.js';
 import { getLeague, leagueOfTier } from '../data/career/leagues.js';
-import { draw, rand } from './rng.js';
+import { draw, rand, hashRng } from './rng.js';
 import { clamp } from './attrs.js';
 import { clone, _releaseBank } from './growth.js';
 import {
-  standings, myLeague, avgRate, isSeasonMvp, seasonOver, swaps, _rollOver, _startSeason, rankOf,
+  standings, myLeague, avgRate, isSeasonMvp, seasonOver, swaps, _rollOver, _startSeason, rankOf, callOf,
 } from './season.js';
 import { contribOf } from './rating.js';
 import { _makeArticle, statOf } from './news.js';
@@ -44,7 +44,7 @@ export function scoutReport(state) {
   const up = CB.tiers[tier + 1];
   const open = up ? leagueOfTier(tier + 1).length > 0 : false;
   return {
-    ready: my.m >= R.showFrom, open, rep: repOf(state), repNeed: repNeed(state), pop: state.me.pop, popNeed: up ? up.pneed : null,
+    ready: my.m >= R.showFrom, open, call: !!callOf(state), rep: repOf(state), repNeed: repNeed(state), pop: state.me.pop, popNeed: up ? up.pneed : null,
     skipRep: R.skip, skipOpen: leagueOfTier(tier + 2).length > 0, early: R.showFrom,
   };
 }
@@ -61,8 +61,9 @@ function offerRow(state, kind, clubId, tier, rank, bonus, fee) {
   };
 }
 
-/** 제안을 뽑는다 (offer 흐름) */
-function _drawOffers(state, rep, mvp) {
+/** 제안을 뽑는다 (offer 흐름. own = 저장의 난수를 쓰지 않을 때의 난수 상태) */
+function _drawOffers(state, rep, mvp, own = null) {
+  const roll = (fn) => (own ? fn(own) : draw(state, 'offer', fn));
   const tier = state.club.tier;
   const table = standings(state);
   const my = table.find((x) => x.club === state.club.id);
@@ -77,7 +78,7 @@ function _drawOffers(state, rep, mvp) {
       if (!state.leagues[l.id]) continue;
       const rows = standings(state, l.id).filter((x) => !goingDown.has(x.club) && !goingUp.has(x.club));
       const half = state.leagues[l.id].clubs.length / 2;
-      draw(state, 'offer', (r) => {
+      roll((r) => {
         const low = pick(r, rows.filter((x) => x.rank > half));
         const high = pick(r, rows.filter((x) => x.rank <= half));
         if (low) out.push(offerRow(state, kind, low.club, t, low.rank, 0, feeOf(t)));
@@ -94,21 +95,32 @@ function _drawOffers(state, rep, mvp) {
   if (skip) fromLeague('skip', tier + 2);
   if (!out.length && CB.tiers[tier + 1] && rep >= repNeed(state) && P >= CB.tiers[tier + 1].pneed) fromLeague('up', tier + 1);
   out.splice(3);
+  const call = callOf(state);
+  if (call && !promoted && !out.some((o) => o.tier === call.tier)) out.splice(2, 1, ...calledOffer(state, call.tier, goingUp, goingDown));      // 한 단계 건너뛴 제안이 와도 초대한 리그의 제안은 있다
 
   if (!promoted && rep >= R.same) {              // 같은 리그의 더 좋은 구단 한 곳
     const better = table.filter((x) => x.rank < my.rank && !goingUp.has(x.club));
-    const c = draw(state, 'offer', (r) => pick(r, better));
+    const c = roll((r) => pick(r, better));
     if (c) out.push(offerRow(state, 'same', c.club, tier, c.rank, 0, feeOf(tier)));
   }
   const loyal = Math.min(CB.pay.loyalMax, state.club.loyal + 1) * CB.pay.loyal;
   if (promoted) out.push(offerRow(state, 'promo', state.club.id, tier + 1, my.rank, loyal, 0));
   else if (goingDown.has(state.club.id)) {       // 내 구단만 내려간다. 같은 단계의 다른 구단이 반드시 손을 내민다
     if (!out.some((o) => o.tier === tier)) {
-      const c = draw(state, 'offer', (r) => pick(r, table.filter((x) => x.club !== state.club.id && !goingUp.has(x.club))));
+      const c = roll((r) => pick(r, table.filter((x) => x.club !== state.club.id && !goingUp.has(x.club))));
       out.push(offerRow(state, 'safe', c.club, tier, c.rank, 0, 0));
     }
   } else out.push(offerRow(state, 'stay', state.club.id, tier, my.rank, loyal, 0));
   return out;
+}
+
+/** 초대장을 받아 둔 시즌의 끝에는 그 리그의 제안이 반드시 하나 있다: 아래쪽 절반의 구단 가운데 하나. 난수 흐름은 쓰지 않는다 → [제안] */
+function calledOffer(state, tier, goingUp, goingDown) {
+  const l = leagueOfTier(tier).find((x) => state.leagues[x.id]);
+  const rows = standings(state, l.id), half = rows.length / 2;
+  const free = rows.filter((x) => x.rank > half && !goingUp.has(x.club) && !goingDown.has(x.club));
+  const c = free[Math.floor(rand(hashRng('call', state.seed)) * free.length)];
+  return [offerRow(state, 'up', c.club, tier, c.rank, 0, feeOf(tier))];
 }
 
 /** 추천 줄 (6.3): 가장 높은 단계의 제안 가운데 수당이 가장 큰 것. 제안이 없으면 내 팀에 남는 줄(승격 · 잔류 · 같은 리그의 손길) */
@@ -141,6 +153,31 @@ export function _closeSeason(state) {
     rank, champ, mvp, rep, rate: Math.round(avgRate(state) * 100) / 100, prize, pop: [popFrom, state.me.pop], moves: swaps(state), offers, pick: recommend(offers, tier),
   };
   return state.season.end;
+}
+
+// ── 새 리그가 열린 날의 옛 저장 (state.js 의 repair 가 리그를 막 넣었을 때 한 번 부른다) ─────
+
+/** 옛 저장의 한 시즌이 지금의 문턱을 넘었을 만한가. 적어 둔 것은 순위와 평점뿐이라 기여와 미션은 CB.rep.past 로 어림한다 */
+const wasReady = (h, size) => h.rank === 1 || (h.rate - R.rateFrom) * R.rateMul + rankScore(h.rank, size) + R.past >= R.up;
+
+/**
+ * 이미 조건을 보여 준 저장은 한 시즌을 더 기다리지 않는다 (제자리에서) → 초대장이나 제안을 주었는가. opened = 이번에 새로 열린 리그들: 바로 위의 리그가 새로 열렸을 때만이다
+ *   보여 준 것: 인기도가 넉넉하고, 이 리그에서 우승했거나 문턱을 넘을 만한 시즌을 보냈거나, 이번 시즌의 평판이 지금 이미 문턱을 넘었다
+ *   시즌 도중이면 초대장(state.call)을 준다. 시즌이 끝난 화면이면 제안만 다시 뽑는다: 상금 · 인기도 · 기록은 이미 들어 있으므로 건드리지 않는다
+ */
+export function _inviteNow(d, opened) {
+  const to = d.club ? d.club.tier + 1 : 0, l = to ? leagueOfTier(to).find((x) => opened.includes(x.id)) : null;
+  if (!l || !d.season) return false;
+  const size = d.leagues[myLeague(d).id].clubs.length, end = d.season.end;
+  const shown = d.history.some((h) => h && h.tier === d.club.tier && wasReady(h, size)) || (d.season.my.m >= R.showFrom && repOf(d) >= repNeed(d));
+  const ready = shown && d.me.pop >= CB.tiers[to].pneed;
+  d.call = ready ? { tier: to, from: d.season.n } : null;
+  if (!end) return ready;
+  const own = hashRng('offer2', d.seed, d.season.n);
+  end.moves = swaps(d);
+  end.offers = _drawOffers(d, end.rep, end.mvp, own);
+  end.pick = recommend(end.offers, d.club.tier);
+  return end.offers.some((o) => o.tier >= to);
 }
 
 // ── 서명 ──────────────────────────────────────────────────────────────────────
@@ -185,6 +222,7 @@ export function acceptOffer(state, index) {
     id: o.club, tier: o.tier, since: same ? s.club.since : s.season.n, years: o.tier === s.club.tier ? s.club.years + 1 : 1, card: s.club.card,
     wage: o.wage, loyal: same ? Math.min(CB.pay.loyalMax, s.club.loyal + 1) : 0,
   };
+  s.call = null;                                  // 초대장은 받은 시즌의 끝까지다: 서명을 했으면 답을 한 것이다
   _openRound(s);
   s.wallet.coin += o.fee;
   const bank = climb ? _releaseBank(s) : null;

@@ -11,13 +11,14 @@
  *   bed     [차분할 때, 가장 달아올랐을 때 더하는 dB]          roar [골 함성 3초, 길이(초)]
  *   call    구호 LUFS   drum 북 LUFS (차분할 때)   gapCall 구호 사이 [초, 초]
  *   pa 장내 방송의 스피커   rev 울림(초)   last 막판(초)   wordless 우리말 구호를 외치지 않는 곳 (북과 박수가 대신한다)
+ * 2 · 3 은 리그가 열린 2026-12-26 에 한 단계씩 키웠다: 노래가 없는 만큼 북과 외침이 더 자주, 더 크게 온다. 4 부터는 그 리그가 열릴 때 이 둘 위에서 다시 맞춘다.
  * 응원가는 없다: 경기에는 노래가 없다(소유자, 2026-12-25). 녹음 song_rise · song_scarf · song_more 와 그 토막인 낱말 없는 chant_la · chant_oh 는 받지도 부르지도 않는다.
  */
 export const TIERS = Object.freeze({
   0: { people: -24.5, gap: 2.2, roar: [-23.6, 1.8], amb: -36, pa: 'mega', last: 15 },
   1: { people: -24, say: -26, gap: 2.2, roar: [-24.2, 2.2], amb: -38, pa: 'bad', last: 15, bed: [-37, 4], drum: -35 },
-  2: { people: -28.5, say: -28, gap: 3.0, roar: [-22, 2.8], bed: [-37, 5], call: -30, drum: -41, gapCall: [16, 24], pa: 'mid', rev: 0.4, last: 15 },
-  3: { people: -30, say: -30, gap: 4.0, roar: [-21, 3.5], bed: [-36, 6], call: -29, drum: -40, gapCall: [14, 22], pa: 'clear', rev: 0.6, last: 20 },
+  2: { people: -28.5, say: -28, gap: 3.0, roar: [-21.6, 3.0], bed: [-36.5, 5.5], call: -28.5, drum: -38, gapCall: [11, 17], pa: 'mid', rev: 0.4, last: 15 },
+  3: { people: -30, say: -29, gap: 4.0, roar: [-20.7, 3.8], bed: [-35.5, 6.5], call: -27.5, drum: -37, gapCall: [9, 14], pa: 'clear', rev: 0.6, last: 20 },
   4: { people: null, gap: 2, roar: [-20.5, 4.5], bed: [-35, 7], call: -28.5, drum: -39.5, gapCall: [14, 22], pa: 'big', rev: 1.0, last: 20 },
   5: { people: null, gap: 2, roar: [-20, 5.5], bed: [-34.5, 8], call: -28, drum: -39, gapCall: [12, 19], pa: 'big', rev: 1.5, last: 20 },
   6: { people: -32, gap: 4.0, roar: [-20, 6], bed: [-34, 8], call: -28, drum: -39, gapCall: [12, 19], pa: 'big', rev: 2.0, last: 30, wordless: true },

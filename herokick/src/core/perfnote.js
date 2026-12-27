@@ -126,7 +126,7 @@ export function createPerfNote({ renderer = null, gl = null, now = nowMs } = {})
         gaps: Array.from(hist), fps: p ? [s.fps0 || p.rate, p.rate, p.changes] : [], hz: p ? r1(1000 / p.screen) : 0,
         work: [at(0.5), at(0.9), at(0.99)], parts: Array.from(sums, (v) => r1(v / s.n)), lag: r1(s.lagSum / s.n), chip: s.chipSeen ? Math.round(100 * s.chipBusy / s.chipSeen) : -1,
         tier: [s.tier0, stepName(s.q), s.steps], gpu: String(ctx.gpu || '').slice(0, 60), cores: nav.hardwareConcurrency || 0, mem: nav.deviceMemory || 0,
-        dpr: r1(win.devicePixelRatio || 1), size: [win.innerWidth || 0, win.innerHeight || 0], one: typeof location !== 'undefined' && location.protocol === 'file:' ? 1 : 0, app: PERF_APP,
+        dpr: r1(win.devicePixelRatio || 1), size: [win.innerWidth || 0, win.innerHeight || 0], one: typeof location !== 'undefined' && location.protocol === 'file:' ? 1 : 0, app: PERF_APP + (globalThis.HK_HOST ? ' ' + globalThis.HK_HOST.name : ''),
         // 때(초) 사이 일한ms 밀린ms 칩 박자 | 틱 몸 그리기 HUD 나머지 | 앞의 일
         rows: order.map((r) => { const o = r * COLS, v = (i) => rows[o + i]; return `${r1(v(0))} ${Math.round(v(1))} ${Math.round(v(2))} ${Math.round(v(3))} ${v(4)} ${Math.round(v(5))}|${[6, 7, 8, 9, 10].map((i) => Math.round(v(i))).join(' ')}|${[0, 1, 2].map((k) => list[what[r * 3 + k] - 1]).filter(Boolean).join(' ')}`; }),
       };

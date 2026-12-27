@@ -108,7 +108,7 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   const release = () => { const ev = held, m = heldMatch; held = null; heldMatch = null; party(ev, m); };
   return {
     id: pitch.id,
-    key: pitch.id + (night ? ':night' : '') + (venue ? ':' + venue.key : ''),
+    key: pitch.id + (night ? (night === 'lit' ? ':lit' : ':night') : '') + (venue ? ':' + venue.key : ''),
     venue, pitch, night, root, stats, hazards, weather, goals, crowd, crowdMood: mood, crowdFx: cfx, director: dir, stands, placed: props.placed,
     veil: null,                                                            // 골 보기 동안 감춘 소품 (sight.js). (match) → 아직이면 true, 되돌렸으면 false
     get gust() { return hazards.gust; },

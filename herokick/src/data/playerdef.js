@@ -13,6 +13,7 @@
 // 이 파일은 경기를 고른 뒤에 받는다. 타이틀 길(index.js · gfx · ui · audio)에서 정적으로 들이지 않는다.
 
 import * as DATA from './index.js';
+import { abilityOf, AB_HAND } from './abilities.js';
 import { ARCHETYPES, ATK_STYLES, BUILDS, ELEMENTS, KINDS, ROLES } from './enums.js';
 
 export const DEF_KINDS = Object.freeze(['hero', 'generic', 'custom', 'master']);
@@ -251,13 +252,25 @@ export function defSpecials(def) {
 // ── 검사 ──────────────────────────────────────────────────────────────────────
 
 const REQUIRED = ['id', 'kind', 'heroId', 'name', 'role', 'stats', 'height', 'build', 'atkStyle', 'specials'];
-const OPTIONAL = ['nameEn', 'no', 'ext', 'look', 'spPow', 'cry', 'voice', 'ult', 'grade', 'club', 'ovr', 'style'];     // club · ovr 는 화면이 쓰는 꼬리표 (gen.js), style 은 동작의 이름표 (career/style.js). sim 은 셋 다 읽지 않는다
+const OPTIONAL = ['nameEn', 'no', 'ext', 'look', 'spPow', 'cry', 'voice', 'ult', 'grade', 'club', 'ovr', 'style', 'abil', 'abilHand', 'gear'];
+// abil · abilHand 는 도전 모드의 기술 [[id, 단계] …] 이고 sim/ability.js 만 읽는다. gear 는 꾸밈 { 자리: id } 이고 그림만 읽는다. 비어 있으면 칸 자체를 넣지 않는다 (SHOP_SPEC 8.4)
+// club · ovr 는 화면이 쓰는 꼬리표 (gen.js), style 은 동작의 이름표 (career/style.js). sim 은 셋 다 읽지 않는다
 /** 외형 칸과 [최소, 최대] (8.1). acc 는 장식(0 이면 없음). cele 는 세리머니(8.6), voice 는 만들기에서 고른 목소리(커리어 문서가 외형과 함께 담는다) */
 export const LOOK_RANGE = Object.freeze({
   skin: Object.freeze([1, 5]), hair: Object.freeze([0, 11]), hairCol: Object.freeze([0, 10]), face: Object.freeze([0, 5]),
   beard: Object.freeze([0, 2]), boots: Object.freeze([0, 11]), acc: Object.freeze([0, 9]), cele: Object.freeze([0, 2]), voice: Object.freeze([0, 2]),
 });
 const LOOK_NEED = ['skin', 'hair', 'hairCol', 'face', 'beard', 'boots'];
+/** 꾸밈의 자리와 id. 물건의 표(career/gear.js)는 도전 모드만 받으므로 여기에는 이름만 둔다. 둘이 같은지는 tools/career/goods_check.mjs 가 본다 */
+const T = 'tt_bolt tt_cloud tt_wave tt_plum tt_fire tt_carp tt_dragon';
+export const GEAR_IDS = Object.freeze(Object.fromEntries(Object.entries({
+  hd: 'hd_rear hd_visor hd_pot hd_straw hd_pop hd_nice hd_lab hd_back hd_gat hd_lux',
+  kt: 'kt_polo kt_pop kt_burst kt_grid kt_half kt_lux',
+  ar: 'ar_towel ar_flower ar_black ar_guard ar_lab ar_scale ar_lux',
+  sk: 'sk_half sk_odd sk_dot sk_fire',
+  bt: 'bt_rear bt_gomu bt_bus bt_rain bt_pop bt_nice bt_lab bt_horse bt_gold bt_lux',
+  tR: T, tL: T, tG: T, tN: T,
+}).map(([k, v]) => [k, Object.freeze(v.split(' '))])));
 const DEF_ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,39}$/;
 const HEIGHT = [1.6, 2.0];
 const BUILD = [0.86, 1.22];
@@ -269,6 +282,31 @@ const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= l
 const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 
 function hasHero(id) { try { return !!DATA.getHero(id); } catch { return false; } }
+
+/** 기술의 목록: [id, 단계 1–3] 이고 한 갈래에 하나. cats 가 있으면 그 갈래만, level 이 있으면 그 단계만 */
+function checkAbil(list, where, bad, { cats = null, level = 0 } = {}) {
+  if (!Array.isArray(list) || !list.length) { bad(where, '[[id, 단계] …] 이고 비어 있지 않아야 함'); return; }
+  const seen = new Set();
+  list.forEach((row, i) => {
+    const at = `${where}[${i}]`;
+    if (!Array.isArray(row) || row.length !== 2) { bad(at, '[id, 단계] 여야 함'); return; }
+    const A = typeof row[0] === 'string' ? abilityOf(row[0]) : null;
+    if (!A) { bad(at, `모르는 기술 ${row[0]}`); return; }
+    if (level ? row[1] !== level : !int(row[1], 1, 3)) bad(at, `단계는 ${level || '1–3'} 이어야 함`);
+    if (cats && !cats.includes(A.cat)) bad(at, `${A.cat} 갈래는 쓸 수 없음`);
+    if (seen.has(A.cat)) bad(at, `같은 갈래가 둘 ${A.cat}`);
+    seen.add(A.cat);
+  });
+}
+
+function checkGear(gear, bad) {
+  const keys = isObj(gear) ? Object.keys(gear) : [];
+  if (!keys.length) { bad('gear', '{ 자리: id } 이고 비어 있지 않아야 함'); return; }
+  for (const k of keys) {
+    if (!own(GEAR_IDS, k)) bad(`gear.${k}`, '모르는 자리');
+    else if (!GEAR_IDS[k].includes(gear[k])) bad(`gear.${k}`, `모르는 물건 ${gear[k]}`);
+  }
+}
 
 /** 정의 하나를 검사한다. 던지지 않는다 → { ok, errors: string[] } */
 export function validateDef(def) {
@@ -345,6 +383,12 @@ export function validateDef(def) {
   if (def.club != null && typeof def.club !== 'string') bad('club', '글자여야 함');
   if (def.ovr != null && !num(def.ovr, 0, 99)) bad('ovr', '0–99 여야 함');
   if (def.style != null && !(isObj(def.style) && Array.isArray(def.style.cele))) bad('style', '{ cele: [], shot, drib, turn } 이어야 함');
+  for (const k of ['abil', 'abilHand', 'gear']) if (hero && def[k] != null) bad(k, '영웅에게는 없어야 함');
+  if (!hero) {
+    if (def.abil != null) checkAbil(def.abil, 'abil', bad);
+    if (def.abilHand != null) checkAbil(def.abilHand, 'abilHand', bad, AB_HAND);
+    if (def.gear != null) checkGear(def.gear, bad);
+  }
   if (def.grade != null && (!hero || !GRADES.includes(def.grade))) bad('grade', hero ? '모르는 등급' : '영웅만 등급이 있음');
   return { ok: errors.length === 0, errors };
 }

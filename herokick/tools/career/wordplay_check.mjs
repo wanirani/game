@@ -71,6 +71,9 @@ const N = await use('src/career/names.js');
 const { BAD_KO, BAD_EN } = await use('src/data/career/name_rules.js');
 const { CLUBS, LEAGUES } = await use('src/data/career/leagues.js');
 const { STYLES } = await use('src/data/career/styles.js');
+const { ABILITIES } = await use('src/data/abilities.js');
+const { GEAR, BRANDS } = await use('src/data/career/gear.js');
+const { LESSONS, TITLES, TEXT_LOOP } = await use('src/data/career/loop.js');
 const { getNation } = await use('src/data/career/nations.js');
 const { isRare } = await use('src/ui/rarefont.js');
 await D.loadData();
@@ -80,6 +83,7 @@ const paint = fs.readFileSync(path.join(ROOT, 'src/data/career/look_paint.js'), 
 
 const STARS = [...W.WP_STARS, ...W.WP_BENCH], THINGS = [...W.WP_COMPS, ...W.WP_AWARDS, ...W.WP_BOOTS];
 const papers = Object.values(W.WP_PAPERS).flat();
+const bare = (t) => t.replace(/[.,!?"]/g, '');
 /** 화면에 나오는 이름: [어디, 글]. town 은 땅 이름이라 넣지 않는다 */
 const shown = [
   ...W.WP_LEAGUES.flatMap((x) => [[x.id, x.name], [x.id, x.short]]),
@@ -88,6 +92,11 @@ const shown = [
   ...THINGS.filter((x) => x.trick).flatMap((x) => [[x.id, x.name], [x.id, x.short]]),
   ...papers.filter((x) => !x.includes('{')).map((x) => ['paper', x]),
   ...STYLES.flatMap((x) => [[x.id, x.name], [x.id, x.desc.replace(/[.,]/g, '')]]),              // 스타일 상점의 물건 이름과 설명
+  ...GEAR.flatMap((x) => [[x.id, x.name], [x.id, bare(x.desc)]]),                                 // 꾸미기 상점의 물건 이름과 설명
+  ...BRANDS.flatMap((x) => [[x.id, bare(x.joke)], [x.id, bare(x.slogan)]]),                       // 상표의 농담과 구호 (이름은 위의 THINGS 에 있다)
+  ...ABILITIES.flatMap((x) => [[x.id, x.name], [x.id, bare(x.word)]]),                            // 기술의 이름과 경기 중의 글자
+  // 전수와 칭호의 이름
+  ...LESSONS.map((x) => [x.id, TEXT_LOOP[`career.teach.${x.id}.t`]]), ...TITLES.map((x) => [x.id, TEXT_LOOP['career.title.' + x.id]]),
 ];
 
 // ── 사람이 볼 목록 ─────────────────────────────────────────────────────────────
@@ -154,7 +163,7 @@ ok('금칙어가 없다', shown.filter(([, t]) => { const p = plain(t).toLowerCa
 // 3. 서로 다른가
 const everyId = [...W.WP_LEAGUES, ...W.WP_CLUBS, ...STARS, ...THINGS].map((x) => [x.name, x.id]);
 ok('id 가 모두 다르다', twice(everyId));
-ok('온 이름이 모두 다르다', twice([...everyId.map(([name, id]) => [id, plain(name)]), ...papers.map((x) => [x, plain(x)]), ...CLUBS.map((c) => [c.id, plain(c.nick)]), ...LEAGUES.map((x) => [x.id, plain(x.ko)])]));
+ok('온 이름이 모두 다르다', twice([...everyId.map(([name, id]) => [id, plain(name)]), ...papers.map((x) => [x, plain(x)]), ...CLUBS.map((c) => [c.id, plain(c.nick)]), ...LEAGUES.filter((x) => !W.WP_LEAGUES.some((w) => w.id === x.id)).map((x) => [x.id, plain(x.ko)])]));
 ok('구단의 짧은 이름 · 별칭이 모두 다르다', [...twice(W.WP_CLUBS.map((c) => [c.id, plain(c.short)])), ...twice(W.WP_CLUBS.map((c) => [c.id, plain(c.nick)]))]);
 ok('구단의 세 글자가 leagues.js 의 것까지 모두 다르다', twice([...W.WP_CLUBS.map((c) => [c.id, c.code]), ...CLUBS.filter((c) => !W.wpClub(c.id)).map((c) => [c.id, c.short])]));
 ok('선수의 부르는 이름과 등 이름이 모두 다르다', [...twice(STARS.map((x) => [x.id, plain(x.call)])), ...twice(STARS.map((x) => [x.id, x.back]))]);

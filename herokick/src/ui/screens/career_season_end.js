@@ -27,10 +27,11 @@ export default function careerSeasonEnd(ui, { state: st, fresh = true }) {
 
       const L = el('div', 'cr-end-l', s);
       const rank = el('div', 'cr-end-rank', L), rv = el('b', 'k2-num', rank, String(fresh ? table.length : E.rank));
-      el('span', 'k2-cut', rank, t('career.end.place'));
-      const prize = el('div', 'cr-end-prize', L);
-      if (E.champ) el('b', 'k2-cut', prize, t('career.end.champ'));
-      if (E.mvp) el('span', null, prize, t('career.end.mvp'));
+      const of = el('div', null, rank);
+      if (E.mvp) el('em', null, of, t('career.end.mvp'));
+      const at = el('p', null, of);
+      el('span', 'k2-cut', at, t('career.end.place'));
+      const prize = el('span', 'k2-cut cr-end-prize', at, E.champ ? t('career.end.champ') : '');
       const f = el('div', 'cr-post-figs', L);
       fig(f, t('career.look.win', { n: mine.w }), t('career.look.games', { n: raw.m }));
       for (const [k, l] of REC[st.me.role]) fig(f, raw[k], t('career.post.' + l));
@@ -38,7 +39,8 @@ export default function careerSeasonEnd(ui, { state: st, fresh = true }) {
       fig(f, '+' + num(E.prize || 0), t('career.look.prize'));
       const rep = fig(f, '0', t('career.end.rep'));
       const mv = el('div', 'cr-end-moves', L);
-      for (const m of E.moves) for (const [id, cls, key] of [[m.up, 'cr-up', 'career.end.up'], [m.down, 'cr-down', 'career.end.down']]) {
+      const lid = myLeague(st).id;                                // 내 리그가 얽힌 자리바꿈만: 위의 리그와 한 쌍, 아래의 리그와 한 쌍
+      for (const m of E.moves) if (m.from === lid || m.to === lid) for (const [id, cls, key] of [[m.up, 'cr-up', 'career.end.up'], [m.down, 'cr-down', 'career.end.down']]) {
         const c = getClub(id), x = el('div', null, mv);
         x.appendChild(crest(c, 'cr-game-crest'));
         el('span', null, x, clubName(c));

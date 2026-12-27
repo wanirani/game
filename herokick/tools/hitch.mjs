@@ -10,6 +10,7 @@
 // quick     메뉴 → 경기(골 · 다시 보기 · 하프타임 · 종료 · 결과) → 메뉴 → 다른 경기장에서 둘째 경기
 // specials  한 경기에서 두 팀의 필살기를 모두 한 번씩, 그다음 또 한 번씩: 처음과 둘째를 견준다 (소환물 · 컷인 · 격돌)
 // career    도전 모드: 허브 → 상점 → 경기 앞 → 동네 경기 → 기록
+// civic     떡케이크 리그: 허브 → 경기 앞 → 시민 운동장의 홈 경기 → 기록 → 다음 경기    lit  핫케이크 리그의 조명 켠 큰 경기장에서 같은 길
 // drop      기기가 단계를 버티지 못해 둘째 경기가 낮은 단계로 시작한다: 모든 필살기를 그 단계에서 한 번씩 (처음 쓰는 셰이더 · 그림이 남았는가)
 // six       경기 여섯을 잇는다: 메모리 · 질감 · 프로그램이 쌓이는가
 // profile   보통으로 뛰는 25초: 그림 하나에 드는 ms 를 함수마다 (멈칫이 아니라 늘 드는 일)
@@ -27,7 +28,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const LIMIT_CPU = 3;             // 이만큼 느리게 하면 둘째 한도로 잰다
@@ -48,7 +49,7 @@ const NET = Number(opt('--net', 0));
 const JSON_OUT = opt('--json', '');
 const SLOW = CPU >= LIMIT_CPU;
 const DRAW = flag('--draw'), TRACE = flag('--trace'), GATE = flag('--gate'), ALL = flag('--all'), VERBOSE = flag('--verbose');
-const WALKS = ['menu', 'quick', 'specials', 'career', 'drop', 'six', 'profile', 'load'];
+const WALKS = ['menu', 'quick', 'specials', 'career', 'civic', 'lit', 'drop', 'six', 'profile', 'load'];
 const want = args.length ? args : ['menu', 'quick', 'specials', 'career'];
 for (const a of want) if (!WALKS.includes(a)) { console.error('모르는 길: ' + a); process.exit(2); }
 
@@ -535,27 +536,33 @@ RUN.drop = async (w) => {
   w.notes.push('처음 보일 때 셰이더를 짜야 하는 물체 ' + cold.length + (cold.length ? ': ' + cold.join(', ') : ''));
 };
 
-RUN.career = async (w) => {
+/** 도전 모드의 한 길. doc = 칸 1 에 넣을 저장, shop = 상점도 들르는가 */
+async function careerWalk(w, doc, shop) {
   await w.open(); await toMenu(w);
-  const docs = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/career/saves/t6.json'), 'utf8'));
-  const doc = docs[process.env.HX_SAVE] || Object.values(docs).find((d) => d.club && d.club.tier === 0 && d.season && d.season.round > 0) || Object.values(docs)[0];
   const put = await w.p.evaluate(async (d) => { const { store } = await (await import('/src/core/store_wire.js')).gameStore(window.__hk.ctx); await store.read('career.1'); const r = await store.writeSeason('career.1', d); await store.idle(); return r.ok; }, doc);
   if (!put) throw new Error('저장을 칸에 넣지 못했다');
   await w.sec('칸', 'menu'); await w.tap('career', 0); await w.until('career_slots', 1200);
   await w.sec('허브', 'menu'); await w.p.evaluate(() => { const c = window.__hk.ctx.ui.cur; const it = c.items[0]; const b = (it.node || it.el).getBoundingClientRect(); window.__pt = [b.left + b.width / 2, b.top + b.height / 2]; });
   await w.at(...await w.p.evaluate(() => window.__pt), 0); await w.until('career_hub', 2500);
   if (process.env.HX_PEEK) console.log(await w.p.evaluate(() => window.__hk.ctx.ui.cur.items.map((i) => i.key || i.value).join(' ')));
-  await w.sec('상점', 'menu'); await w.tap('style', 0); await w.until('career_style', 2500);
-  const goods = await w.p.evaluate(() => window.__hk.ctx.ui.cur.items.map((i) => i.key).filter((k) => /^i\./.test(k || '')));
-  for (const g of goods.slice(1, 5)) await w.tap(g, 1300);
-  await w.p.keyboard.press('Escape'); await w.until('career_hub', 900);
+  if (shop) {
+    await w.sec('상점', 'menu'); await w.tap('style', 0); await w.until('career_style', 2500);
+    const goods = await w.p.evaluate(() => window.__hk.ctx.ui.cur.items.map((i) => i.key).filter((k) => /^i\./.test(k || '')));
+    for (const g of goods.slice(1, 5)) await w.tap(g, 1300);
+    await w.p.keyboard.press('Escape'); await w.until('career_hub', 900);
+  }
   await w.sec('경기 앞', 'menu'); await w.tap('go', 0); await w.until('career_prematch', 2500);
   await start(w, 1, 'go');
   await playMatch(w, 1, { sec: 40, goals: 2, after: 'career_post' });
   w.mems = [await w.mem()];
   await w.sec('다음 경기 앞', 'menu'); await w.tap('next', 0); await w.until('career_prematch', 2000);
   await start(w, 2, 'go'); await w.sec('2:뛰기', 'play'); await hands(w, 12000);
+}
+RUN.career = async (w) => {
+  const docs = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/career/saves/t6.json'), 'utf8'));
+  await careerWalk(w, docs[process.env.HX_SAVE] || Object.values(docs).find((d) => d.club && d.club.tier === 0 && d.season && d.season.round > 0) || Object.values(docs)[0], true);
 };
+for (const [walk, tier] of [['civic', 2], ['lit', 3]]) RUN[walk] = async (w) => careerWalk(w, await (await import(pathToFileURL(path.join(ROOT, 'tools/career/climb.mjs')).href)).climb(tier), false);
 
 /** 경기 여섯: 쌓이는 것이 있는가 */
 RUN.six = async (w) => {

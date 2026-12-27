@@ -4,6 +4,7 @@
 //
 //   season.round   마친 라운드 수 (0 … n)          season.tables[리그] = [[승, 무, 패, 득, 실] …]  leagues[리그].clubs 의 차례
 //   season.scores[리그] = [홈 골, 원정 골, …]      일정(fixtures.js)의 차례로 이어 붙인 결과. 맞대결과 결과 목록에 쓴다
+//   state.call = { tier, from } | null          윗리그의 초대장 (callOf). from = 받은 시즌. 새 리그가 열리기 전에 이미 조건을 채운 저장이 받는다 (transfer.js 의 _inviteNow)
 
 import { CB } from '../data/career/career_balance.js';
 import { LEAGUES, getLeague, getClub, clubsOf } from '../data/career/leagues.js';
@@ -13,17 +14,47 @@ import { rankTable, addResult, emptyRow } from './table.js';
 import { quickResult } from './quicksim.js';
 import { clubOvr, squadOf, mySquad, MY_SLOT } from './gen.js';
 
+/** 이 단계부터의 리그는 결과를 저장의 난수 흐름이 아니라 씨앗의 hash 로 셈한다: 리그를 열고 더해도 아래 리그의 결과가 달라지지 않는다 */
+const HASHED = 2;
+
 const emptyMy = () => ({ m: 0, g: 0, a: 0, p: 0, st: 0, kd: 0, sv: 0, cl: 0, conc: 0, mvp: 0, rateSum: 0, done: 0, raw: { m: 0, g: 0, a: 0, p: 0, st: 0, kd: 0, sv: 0 } });
 
 /** 새 커리어의 리그 묶음. 첫 시즌의 '지난 순위' 는 기본 세기의 차례다 */
 export function initLeagues(seed) {
   const out = {};
-  for (const l of LEAGUES) {
-    const clubs = clubsOf(l.id);
-    const last = clubs.slice().sort((a, b) => getClub(b).base - getClub(a).base);
-    out[l.id] = { clubs, drift: driftOf(seed, clubs, 1), last };
-  }
+  for (const l of LEAGUES) out[l.id] = freshLeague(seed, l.id, 1);
   return out;
+}
+
+function freshLeague(seed, lid, season) {
+  const clubs = clubsOf(lid);
+  const last = clubs.slice().sort((a, b) => getClub(b).base - getClub(a).base);
+  return { clubs, drift: driftOf(seed, clubs, season), last };
+}
+
+/**
+ * 이 판에서 새로 열린 리그가 없는 저장에 그 리그를 넣는다 (제자리에서, state.js 의 repair 가 맨 먼저 부른다) → 넣은 리그 id 들.
+ * 구단 · 흔들림 · 지난 순위는 initLeagues 와 같은 셈이고, 시즌 도중이면 내 리그를 따라 치른 라운드까지 순위표를 채운다.
+ * 단계 2 부터의 결과는 저장의 난수(state.rng)를 쓰지 않으므로(_playLeagueRound) 동네 · 권역 리그의 앞으로의 결과는 달라지지 않는다. 두 번 불러도 같다.
+ */
+export function repairLeagues(d) {
+  const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+  if (!isObj(d) || !isObj(d.leagues) || !Number.isInteger(d.seed)) return [];
+  const s = isObj(d.season) && isObj(d.club) && isObj(d.season.tables) && isObj(d.season.scores) && Number.isInteger(d.season.n) && Number.isInteger(d.season.round) ? d.season : null;
+  const mine = s ? Object.keys(d.leagues).find((l) => isObj(d.leagues[l]) && Array.isArray(d.leagues[l].clubs) && d.leagues[l].clubs.includes(d.club.id)) : null;
+  const added = [];
+  for (const { id: lid, tier } of LEAGUES) {
+    if (tier < HASHED || d.leagues[lid] !== undefined) continue;      // 동네 · 권역 리그가 없는 문서는 상한 것이다: 지어 내지 않고 검사가 물리치게 둔다
+    d.leagues[lid] = freshLeague(d.seed, lid, s ? s.n : 1);
+    added.push(lid);
+    if (!s || !mine) continue;
+    const clubs = d.leagues[lid].clubs;
+    s.tables[lid] = clubs.map(emptyRow);
+    s.scores[lid] = [];
+    const n = d.leagues[mine].clubs.length - 1, upto = Math.floor((Math.min(s.round, n) * (clubs.length - 1)) / n);
+    for (let k = 0; k < upto; k++) _playLeagueRound(d, lid, k, null);
+  }
+  return added;
 }
 
 function driftOf(seed, clubs, season) {
@@ -116,7 +147,10 @@ export function calendar(state, lid = myLeague(state).id) {
 
 function _playLeagueRound(state, lid, k, mine) {
   const lg = state.leagues[lid];
-  const T = CB.tiers[getLeague(lid).tier];
+  const tier = getLeague(lid).tier;
+  const T = CB.tiers[tier];
+  const own = tier >= HASHED ? hashRng('lg', state.seed, state.season.n, lid, k) : null;
+  const roll = (fn) => (own ? fn(own) : draw(state, 'sim', fn));
   const rows = state.season.tables[lid];
   const flat = state.season.scores[lid];
   const me = lg.clubs.indexOf(state.club.id);
@@ -124,7 +158,7 @@ function _playLeagueRound(state, lid, k, mine) {
   for (const [h, a] of scheduleOf(state, lid)[k]) {
     const isMine = mine && (h === me || a === me);
     const s = isMine ? (h === me ? [mine[0], mine[1]] : [mine[1], mine[0]])
-      : draw(state, 'sim', (r) => quickResult(r, clubOvr(state, lg.clubs[h], lid), clubOvr(state, lg.clubs[a], lid), T.half, T.ai));
+      : roll((r) => quickResult(r, clubOvr(state, lg.clubs[h], lid), clubOvr(state, lg.clubs[a], lid), T.half, T.ai));
     addResult(rows, h, a, s[0], s[1]);
     flat.push(s[0], s[1]);
     if (!isMine) out.push({ home: lg.clubs[h], away: lg.clubs[a], score: s });
@@ -178,6 +212,31 @@ export function _rollOver(state) {
   const n = state.season.n + 1;
   state.me.age += 1;
   _startSeason(state, n);
+}
+
+// ── 윗리그의 초대장 ───────────────────────────────────────────────────────────
+
+/** 지금 받아 둔 초대장 → { tier, from } | null. 받은 시즌에만, 그 리그가 아직 내 위에 있을 때만 있다 (서명을 하면 transfer.js 가 지운다) */
+export function callOf(state) {
+  const c = state.call;
+  if (!c || !state.club || !state.season || c.from !== state.season.n || c.tier <= state.club.tier) return null;
+  return LEAGUES.some((l) => l.tier === c.tier && state.leagues[l.id]) ? { tier: c.tier, from: c.from } : null;
+}
+
+/** 내가 뛰지 않고 넘기는 라운드 k 의 어림 결과 [내 골, 상대 골] 과 우리 골을 나눈 칸들 (match.js 의 finishEarly). 난수 흐름은 쓰지 않는다 */
+export function earlyResult(state, k) {
+  const f = fixtureAt(state, k), lid = myLeague(state).id, T = CB.tiers[state.club.tier], W = CB.leaders;
+  const r = hashRng('early', state.seed, state.season.n, k), me = MY_SLOT[state.me.role];
+  const [a, b] = f.home ? [state.club.id, f.opp] : [f.opp, state.club.id];
+  const s = quickResult(r, clubOvr(state, a, lid), clubOvr(state, b, lid), T.half, T.ai);
+  const mine = f.home ? s : [s[1], s[0]], mates = [0, 1, 2, 3, 4].map(() => [0, 0]);
+  const not = (...out) => (w, i) => (out.includes(i) ? 0 : w);
+  for (let g = 0; g < mine[0]; g++) {                                   // 골과 도움은 동료 넷의 것이다
+    const by = weighted(r, W.goal.map(not(me)));
+    mates[by][0] += 1;
+    if (rand(r) < W.assisted) mates[weighted(r, W.assist.map(not(me, by)))][1] += 1;
+  }
+  return { score: mine, mates };
 }
 
 // ── 개인 순위 (5.4) ───────────────────────────────────────────────────────────

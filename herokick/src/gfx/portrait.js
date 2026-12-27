@@ -290,7 +290,7 @@ export function createPortraits(ctx) {
 
   /**
    * 경기를 읽어 들일 때 (Chars.load). list = [{ def, colors, role, team, actor }] 열 명. 이미 만든 배우로 찍는다.
-   * 차례: 내 선수의 초상과 컷인 → 필살기를 가진 다른 선수의 초상과 컷인(컷인은 모두 8장까지) → 남은 초상.
+   * 차례: 초상 열 장(내 선수부터) → 내 선수의 컷인 → 다른 선수의 컷인(컷인은 모두 8장까지). 초상은 경기 내내 화면에 있고, 못 찍은 컷인은 초상이 대신 선다.
    * alive() 가 거짓이면(배우가 경기에 나갔다) 멈추고, 못 찍은 컷인은 경기가 쉬는 때마다 한 장씩 잇는다. 못 찍은 초상은 HUD 가 부를 때 찍힌다
    */
   function warm(list, alive = () => true) {
@@ -298,16 +298,14 @@ export function createPortraits(ctx) {
     worn.clear(); rest(null);
     for (const m of men) worn.set(m.def.id, { look: JSON.stringify(m.def.look), colors: { ...m.colors }, role: m.role });
     const mine = (m) => (m.def.kind === 'custom' ? 1 : 0), kinds = (m) => [...new Set(Object.entries(m.def.specials || {}).filter(([, id]) => id).map(([kd]) => poseKind(kd)))];
-    const jobs = [], late = [];
+    const jobs = [], cutins = [];
     let left = CUT_KEEP;
     for (const m of [...men].sort((a, b) => mine(b) - mine(a))) {
       const w = worn.get(m.def.id), mirror = m.team !== 1, ks = kinds(m);
-      const face = { m, k: keyOf(m.def, w), box: busts, go: () => shoot(m.actor, 'bust').el };
-      if (!ks.length && !mine(m)) { late.push(face); continue; }
-      jobs.push(face);
-      for (const kind of ks) if (left-- > 0) jobs.push({ m, w, kind, mirror, k: cutKey(m.def, w, kind, mirror), box: cuts, go: () => shoot(m.actor, kind, mirror) });
+      jobs.push({ m, k: keyOf(m.def, w), box: busts, go: () => shoot(m.actor, 'bust').el });
+      for (const kind of ks) if (left-- > 0) cutins.push({ m, w, kind, mirror, k: cutKey(m.def, w, kind, mirror), box: cuts, go: () => shoot(m.actor, kind, mirror) });
     }
-    jobs.push(...late);
+    jobs.push(...cutins);
     return queue(async () => {
       if (!usable()) return null;
       for (let i = 0; i < jobs.length; i++) {

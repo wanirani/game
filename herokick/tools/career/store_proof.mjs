@@ -215,7 +215,7 @@ const parts = {
     check('rule: 모르는 문서 id', (await s.read('career.9')).err === 'id' && (await s.write('x', {})).err === 'id');
     check('rule: 상태 알림 saving → saved', log.join() .includes('saving:career.1,saved:career.1'));
     const d = h.docOf('career.1');
-    check('rule 4: rev · updatedAt(초) · sum · fmt · v', d.rev === 1 && d.updatedAt > 1.7e9 && d.updatedAt < 2e9 && d.sum === sumOf(d) && d.fmt === 'herokick-career' && d.v === 1);
+    check('rule 4: rev · updatedAt(초) · sum · fmt · v', d.rev === 1 && d.updatedAt > 1.7e9 && d.updatedAt < 2e9 && d.sum === sumOf(d) && d.fmt === 'herokick-career' && d.v === SCHEMA.career.v);
     check('rule 5: 거울에도 같은 문서', same(JSON.parse(ls.getItem('herokick.doc.career.1')).doc, d));
 
     h.sets.length = 0; h.maxActive = 0;
@@ -590,7 +590,7 @@ const parts = {
     // 버전 올리기
     const V3 = { ...SCHEMA, career: { v: 3, steps: { 1: (d) => ({ ...d, me: { ...d.me, foot: 'R' } }), 2: (d) => { const { seed, ...rest } = d; return { ...rest, root: seed }; } } } };
     const hv = fakeHost();
-    const v1 = await openStore({ now, storage: null, claude: hv.claude });
+    const v1 = await openStore({ now, storage: null, claude: hv.claude, schema: { ...SCHEMA, career: { v: 1, steps: {} } } });      // 버전 1 만 알던 옛 판
     await v1.read('career.1'); await v1.write('career.1', career(4));
     const v3 = await openStore({ now, storage: null, claude: hv.claude, schema: V3 });
     const u = await v3.read('career.1');
@@ -602,6 +602,13 @@ const parts = {
     check('rule 7: 게임보다 새 문서는 읽기만 하고 버리지 않는다', n.ok && n.err === 'newer' && n.doc.root === 482913377 && nw.err === 'newer' && hv.docOf('career.1').v === 3);
     check('rule 7: 새 문서도 코드로 내보낼 수 있다', decodeText(v1.exportText('career.1')).ok);
     check('rule 7: 새 버전의 코드 들여오기는 거절 (newer)', (await v1.importText(v3.exportText('career.1'))).err === 'newer');
+    const hr = fakeHost();
+    const w1 = await openStore({ now, storage: null, claude: hr.claude, schema: { ...SCHEMA, career: { v: 1, steps: {} } } });
+    await w1.read('career.1'); await w1.write('career.1', career(4));
+    const w2 = await openStore({ now, storage: null, claude: hr.claude }), r2 = await w2.read('career.1');
+    check('rule 7: 진짜 표도 버전 1 의 커리어를 2 로 올리고 칸은 그대로', SCHEMA.career.v === 2 && r2.ok && r2.from === 1 && r2.doc.v === 2 && same(r2.doc.me, career(4).me) && r2.doc.seed === 482913377);
+    await w2.write('career.1', r2.doc); await w1.read('career.1');
+    check('rule 7: 버전 2 로 쓴 커리어를 옛 판은 읽기만 한다', hr.docOf('career.1').v === 2 && (await w1.write('career.1', career(9))).err === 'newer' && hr.docOf('career.1').v === 2);
     check('rule 7: 걸음이 빠지면 막는다', migrateDoc('career', { v: 1 }, { career: { v: 3, steps: { 1: (d) => d } } }).err === 'migrate');
   },
 

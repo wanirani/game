@@ -95,16 +95,16 @@ const FACE_WAIT_MS = 6000;             // 읽어 들이는 화면에서 초상 �
 
 /**
  * 일반 선수의 초상 · 컷인으로 가는 문 (ctx.portraits). portrait.js 는 `ext` 를 가진 선수를 처음 그릴 때에만 들어온다
- * paint(canvas, def, team): 찍어 둔 것이면 바로 그리고 참. 아니면 거짓을 주고, 찍는 대로 덮어 그린다
+ * paint(canvas, def, team, then): 찍어 둔 것이면 바로 그리고 참. 아니면 거짓을 주고, 찍는 대로 덮어 그린 뒤 then 을 한 번 부른다
  */
 function portraitDoor(ctx) {
   let P = null, wait = null;
   const open = () => (wait = wait || again(() => import('./portrait.js')).then((m) => (P = m.createPortraits(ctx)), () => (wait = null)));
   return {
     open,
-    paint(canvas, def, team) {
+    paint(canvas, def, team, then) {
       if (P && P.paintNow(canvas, def, team)) return true;
-      open().then((p) => p && p.paint(canvas, def, team));
+      open().then((p) => p && p.paint(canvas, def, team)).then((done) => { if (done && then) then(); });
       return false;
     },
     cutNow: (def, special, team, mirror) => (P ? P.cutNow(def, special, team, mirror) : null),

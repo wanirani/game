@@ -103,8 +103,8 @@ export const CB = {
   tiers: [
     { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [24, 32], opp: { speed: -0.7, shot: -1, defense: -1 }, W: 30, crowd: [0, 30], xf: 1.0, g: 0.7, pcap: 12, lvCap: 8, pneed: 0 },
     { n: 7, cup: 0, half: 60, ai: 'normal', ovr: [29, 37], opp: { speed: -1.5, shot: -0.75, defense: -0.75 }, W: 45, crowd: [80, 300], xf: 1.2, g: 0.9, pcap: 20, lvCap: 14, pneed: 4 },
-    { n: 7, cup: 2, half: 60, ai: 'normal', ovr: [34, 42], W: 70, crowd: [50, 500], xf: 1.45, g: 1.0, pcap: 28, lvCap: 20, pneed: 10 },
-    { n: 7, cup: 2, half: 90, ai: 'normal', ovr: [39, 48], W: 100, crowd: [200, 1500], xf: 1.75, g: 1.0, pcap: 36, lvCap: 26, pneed: 18 },
+    { n: 7, cup: 2, half: 60, ai: 'normal', ovr: [34, 42], opp: { speed: -1.75, shot: -1, defense: -1 }, W: 70, crowd: [300, 900], pitch: 'grass', xf: 1.45, g: 1.0, pcap: 28, lvCap: 20, pneed: 10 },
+    { n: 7, cup: 2, half: 90, ai: 'normal', ovr: [39, 48], opp: { speed: -1.25, shot: -0.75, defense: -0.75 }, W: 100, crowd: [800, 2500], pitch: 'grass', xf: 1.75, g: 1.0, pcap: 36, lvCap: 26, pneed: 18 },
     { n: 11, cup: 2, half: 90, ai: 'normal', ovr: [45, 55], W: 150, crowd: [1000, 8000], xf: 2.1, g: 0.9, pcap: 46, lvCap: 33, pneed: 26 },
     { n: 11, cup: 2, half: 90, ai: 'hard', ovr: [53, 64], W: 240, crowd: [5000, 30000], xf: 2.5, g: 0.9, pcap: 58, lvCap: 40, pneed: 36 },
     { n: 7, cup: 2, half: 120, ai: 'hard', ovr: [60, 70], W: 380, crowd: [8000, 40000], xf: 2.9, g: 1.0, pcap: 68, lvCap: 46, pneed: 44 },
@@ -130,6 +130,8 @@ export const CB = {
     tune: [
       { FW: [0.02, 0.9], MF: [0.29, 1.4], DF: [0.22, 1.04], GK: [-0.55, 1] },
       { FW: [0.27, 1.11], MF: [0.3, 1.3], DF: [0.6, 1.6], GK: [-0.36, 1.02] },
+      { FW: [0.39, 1.09], MF: [0.36, 1.3], DF: [0.58, 1.42], GK: [-0.36, 1.04] },
+      { FW: [0.3, 1.04], MF: [0.4, 1.29], DF: [0.54, 1.33], GK: [-0.36, 1.02] },
     ],
   },
   pop: {                                        // 6.1
@@ -138,7 +140,7 @@ export const CB = {
   },
   rep: {                                        // 6.2 · 6.3
     rateFrom: 5.5, rateMul: 14, rank: [12, 8, 5], rankHalf: 2, missionMul: 2, missionMax: 10,
-    up: 38, skip: 66, same: 30, relief: 5, floor: 23, showFrom: 3, noSkipAbroad: [4, 5],
+    up: 38, skip: 66, same: 30, relief: 5, floor: 23, showFrom: 3, noSkipAbroad: [4, 5], past: 8,      // past = 지난 시즌의 줄(순위 · 평점)만으로 평판을 어림할 때 기여와 미션의 몫
   },
   pay: {                                        // 6.4
     win: 0.5, draw: 0.2, contrib: 0.005, contribMax: 0.10, mvp: 0.25, mission: [0.25, 0.4, 0.7],       // 미션의 코인: 쉬움 · 보통 · 도전 (수당의 배수)

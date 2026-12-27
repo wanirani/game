@@ -9,6 +9,8 @@
 // sound     새 소리 다섯을 귀 없이 잰다 (길이 · 꼭대기 값)
 // easier    권역에서 세 판 내리 지면 '한 칸 낮춰도 괜찮아' 가 뜨고, 설정에서 따르면 다음 경기의 상대가 약해진다 (소유자의 화면 1000×609, 손가락)
 // harder    동네에서 두 골 넘는 차로 세 판 내리 이기면 '한 칸 올려 보자' 가 뜨고, 따르면 다음 경기의 AI 와 상대가 세진다 (1280×720, 자판)
+// league    시험판 7 의 저장(권역 4라운드)을 브라우저 저장소에 그대로 두고 연다: 초대장 → 지금 가기 → 서명 → 기사 → 떡케이크 리그의 첫 경기 → 기록 → 껐다 켜기 (1000×609, 손가락)
+//           --real 이면 경기를 감지 않고 손가락으로 끝까지 뛴다(5–8분). 없으면 20초쯤 뛰고 감는다. --zoom 1.3 글자 크기
 //           경기 셋은 진짜로 뛰고 점수만 정해 둔다. --size 1000x609 로 크기를, --early 1000 으로 '기록 화면을 1초 만에 넘기면 조언을 보는가' 를 판정한다
 
 import fs from 'node:fs';
@@ -23,7 +25,9 @@ const ROOT = path.resolve(opt('--root', HERE));
 const OUT = path.resolve(ROOT, opt('--out', '.work/hooked'));
 const SIZE = opt('--size', '');
 const EARLY = Number(opt('--early', 0));
-const parts = args.length ? args : ['play', 'quit', 'settings', 'shop', 'sound', 'easier', 'harder'];
+const ZOOM = opt('--zoom', '');
+const REAL = args.includes('--real'); if (REAL) args.splice(args.indexOf('--real'), 1);
+const parts = args.length ? args : ['play', 'quit', 'settings', 'shop', 'sound', 'easier', 'harder', 'league'];
 const has = (file, text) => fs.readFileSync(path.join(ROOT, file), 'utf8').includes(text);
 const need = [['src/ui/flow.js', "next === 'career'"], ['src/data/index.js', 'export function whoOf'], ['src/core/input.js', 'NAV_DIRS'], ['src/ui/screens/settings.js', 'career_save.js'], ['src/ui/hud.js', 'clubArt'], ['src/audio/index.js', 'sfx_career.js']];
 const miss = need.filter(([f, x]) => !has(f, x));
@@ -173,6 +177,86 @@ async function advice(want, { tier, score, touch }) {
   ok(`${note}: 내 팀은 그대로`, JSON.stringify(was.me) === JSON.stringify(now.me));
 }
 
+// ── 새 리그의 첫날 저녁 ───────────────────────────────────────────────────────
+
+/** 손가락으로 뛴다: 왼손은 스틱을 잡고 공이나 골대 쪽으로 밀고, 오른손은 공이 있으면 슛 · 패스, 없으면 태클을 누른다. until(형편) 이 참이 될 때까지 */
+async function fingers(stop, ms) {
+  const cdp = await page.context().newCDPSession(page), t0 = Date.now();
+  const say = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const { width, height } = page.viewportSize(), home = { x: Math.round(width * 0.13), y: Math.round(height * 0.72), id: 1 };
+  let left = false, tapped = 0, n = 0;
+  while (Date.now() - t0 < ms) {
+    const at = await page.evaluate(() => {
+      const hk = window.__hk, m = hk.match; if (!m) return { gone: true };
+      const b = m.ball, me = m.players.find((p) => p.team === 0 && p.ctrl >= 0) || m.players[3], own = m.players.find((p) => p.id === b.owner);
+      const mine = !!own && own.team === 0, to = mine ? { x: 25, z: 0 } : b;
+      const btn = (k) => { const e = document.querySelector('.tp-btn-' + k); if (!e || !e.checkVisibility()) return null; const r = e.getBoundingClientRect(); return r.width > 20 ? [r.left + r.width / 2, r.top + r.height / 2] : null; };
+      return { phase: m.phase, mine, dx: to.x - me.x, dz: to.z - me.z, near: 25 - me.x < 14, shoot: btn('b'), pass: btn('a'), tackle: btn('a'), score: [...m.score] };
+    }).catch(() => ({ gone: true }));
+    if (stop(at)) break;
+    if (at.gone || at.phase !== 'play') { if (left) { await say('touchEnd', []); left = false; } await page.waitForTimeout(250); continue; }
+    const len = Math.hypot(at.dx, at.dz) || 1, pt = { x: Math.round(home.x + (at.dx / len) * 46), y: Math.round(home.y + (at.dz / len) * 46), id: 1 };
+    if (!left) { await say('touchStart', [home]); left = true; }
+    await say('touchMove', [pt]);
+    const hit = at.mine ? (at.near && n % 3 === 0 ? at.shoot : n % 7 === 6 ? at.pass : null) : n % 4 === 0 ? at.tackle : null;
+    if (hit) { const q = { x: hit[0], y: hit[1], id: 2 }; await say('touchStart', [pt, q]); await page.waitForTimeout(hit === at.shoot ? 420 : 90); await say('touchEnd', [pt]); tapped += 1; }
+    n += 1; await page.waitForTimeout(110);
+  }
+  if (left) await say('touchEnd', []).catch(() => {});
+  await cdp.detach().catch(() => {});
+  return { steps: n, tapped };
+}
+
+async function league() {
+  const doc = JSON.parse(fs.readFileSync(path.join(HERE, 'tools/career/saves/t7.json'), 'utf8')).FW_mid, { seal } = await mod('src/core/store_code.js');
+  const tail = ZOOM ? '&textzoom=' + ZOOM : '', at = (n) => shot(`league_${page.viewportSize().width}x${page.viewportSize().height}_${n}`);
+  const tap = async (sel, text = null, rest = 300) => {
+    const p = await page.evaluate(([s, tx]) => { const n = [...window.__hk.ctx.ui.cur.el.querySelectorAll(s)].filter((x) => x.checkVisibility({ visibilityProperty: true }) && (!tx || x.textContent.includes(tx)))[0]; if (!n) return null; const r = n.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [sel, text]);
+    if (!p) throw new Error(`누를 것이 없다 ${sel} ${text || ''} (화면 ${await name()})`);
+    await page.touchscreen.tap(...p); await page.waitForTimeout(rest);
+  };
+  await boot('screen=menu&seed=7' + tail); await until('menu');
+  await page.evaluate((x) => { localStorage.setItem('herokick.doc.career.1', x); localStorage.removeItem('herokick.doc.profile'); }, JSON.stringify(seal('career.1', doc, 1, 1, 1766700000)));      // 옛 판이 쓴 그대로 (판 번호 1)
+  await boot('screen=career&seed=7' + tail); await until('career_slots', 700); await at('00_slots');
+  await tap('.cr-slot'); await until('career_hub', 900); await at('01_hub');
+  ok('league: 옛 저장을 열면 허브에 초대장이 보인다', /초대장이 왔습니다/.test(await page.evaluate(() => window.__hk.ctx.ui.cur.el.innerText)));
+  await tap('.cr-call'); await until('career_call', 700); await at('02_call');
+  await tap('.cr-answer', '지금 시즌을'); await tap('.cr-btn-main'); await until('career_season_end', 2800); await at('03_end');
+  const s1 = await state(), i = s1.season.end.offers.findIndex((o) => o.tier === 2);
+  ok('league: 떡케이크 리그의 제안이 있다', i >= 0);
+  if (i !== s1.season.end.pick) { await page.evaluate((k) => { window.__hk.ctx.ui.cur.el.querySelectorAll('.cr-offer')[k].dataset.want = '1'; }, i); await tap('.cr-offer[data-want]'); }
+  await tap('.cr-btn-main'); await until('career_sign', 1500); await at('04_sign');
+  const b = await page.evaluate(() => { const r = window.__hk.ctx.ui.cur.el.querySelector('.cr-sign-ok').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, id: 1 }; });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [b] }); await page.waitForTimeout(1100); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await cdp.detach();
+  await until('career_news', 900); await at('05_news');
+  await tap('.cr-btn-main'); await until('career_prematch', 900); await at('06_prematch');
+  const s2 = await state();
+  ok('league: 새 구단의 첫 경기 앞이다', s2.club.tier === 2 && s2.season.round === 0);
+  await tap('.cr-kick', null, 200); await matchReady(); await at('07_kickoff');
+  const v = await page.evaluate(() => { const hk = window.__hk, a = hk.ctx.stage.active; return { key: a.key, night: a.night, crowd: a.stats.crowd, names: hk.match.cfg ? [hk.match.cfg.home.name, hk.match.cfg.away.name] : [] }; });
+  ok('league: 시민 운동장에서 뛰고 관중이 300명을 넘는다', /v2\./.test(v.key) && v.crowd >= 300, JSON.stringify(v));
+  let shots = 0; const t0 = Date.now();
+  const done = (x) => x.gone || ['fulltime', 'end', 'over'].includes(x.phase);
+  if (REAL) {
+    for (let k = 0; k < 30; k++) { let over = false; const r = await fingers((x) => (over = done(x)), 20000); shots += r.tapped; if (k < 14) await at('08_play' + String(k).padStart(2, '0')); if (over) break; }
+  } else {
+    shots = (await fingers(done, 20000)).tapped; await at('08_play');
+    await page.evaluate(async () => { const hk = window.__hk; for (let k = 0; k < 60 && !['fulltime', 'end', 'over'].includes(hk.match.phase); k++) await hk.ffwd(8); hk.resume(); });
+  }
+  await until('career_post', 3500, 60000); await at('09_post');
+  const s3 = await state();
+  ok(`league: 종료 휘슬까지 뛰고 기록이 남는다${REAL ? ' (감지 않고 손가락으로)' : ''}`, s3.season.results.length === 1 && s3.season.round === 1, `${s3.season.results.join(' ')} · 누른 횟수 ${shots} · ${Math.round((Date.now() - t0) / 1000)}초`);
+  await tap('.cr-sub', '운동장으로').catch(async () => { await focus('hub'); await key('Enter'); }); await until('career_hub', 900); await at('10_hub');
+  for (const n of [1, 2]) {
+    await boot('screen=career&seed=7' + tail); await until('career_slots', 700); if (n === 1) await at('11_slots');
+    await tap('.cr-slot'); await until('career_hub', 900);
+    const s = await state();
+    ok(`league: ${n}번째로 다시 켜도 그대로다`, s.club.tier === 2 && s.season.round === 1 && s.season.results.join() === s3.season.results.join() && s.wallet.coin === s3.wallet.coin && !s.call);
+  }
+  await at('12_again');
+}
+
 const RUN = {
   async play() {
     await boot('screen=menu&seed=7');
@@ -286,11 +370,12 @@ const RUN = {
   },
   easier: () => advice(-1, { tier: 1, score: [0, 2], touch: true }),
   harder: () => advice(1, { tier: 0, score: [3, 0], touch: false }),
+  league,
 };
 
 for (const p of parts) {
   const n = bad.length;
-  await fresh(p === 'easier' || p === 'shop' ? { size: '1000x609', touch: true } : {});
+  await fresh(['easier', 'shop', 'league'].includes(p) ? { size: '1000x609', touch: true } : {});
   try { await RUN[p](); } catch (e) { ok(`${p}: 끝까지 돌았다`, false, String((e && e.message) || e).slice(0, 300)); await shot('fail_' + p).catch(() => {}); }
   ok(`${p}: 콘솔 오류 · 예외 · 못 찾은 파일 0`, bad.length === n, [...new Set(bad.slice(n))].slice(0, 6).join(' | '));
 }

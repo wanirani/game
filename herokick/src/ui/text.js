@@ -11,6 +11,9 @@ export const TEXT = Object.freeze({
   'system.contextLost': '화면을 다시 준비하는 중입니다',
   'system.error': '화면을 되살리지 못했습니다',
   'system.reload': '다시 불러오기',
+  'system.quit': '게임을 끝낼까요?',
+  'system.quit.yes': '끝내기',
+  'system.quit.no': '계속하기',
   'loading.match': '경기장을 준비하는 중',
   'loading.boot': '불러오는 중',
 
@@ -559,9 +562,12 @@ export function addText(table) {
   for (const k of Object.keys(table)) if (!(k in EXTRA)) EXTRA[k] = table[k];
 }
 
+/** 설치하는 앱에서만 다른 말 (tools/android/host.js). 웹에는 없다 */
+const HOST = (globalThis.HK_HOST && globalThis.HK_HOST.text) || {};
+
 /** → 글자. vars 의 {이름} 을 채운다. 없는 열쇠는 열쇠 그대로 */
 export function t(key, vars) {
-  const s = Object.prototype.hasOwnProperty.call(TEXT, key) ? TEXT[key] : (EXTRA[key] ?? key);
+  const s = HOST[key] ?? (Object.prototype.hasOwnProperty.call(TEXT, key) ? TEXT[key] : (EXTRA[key] ?? key));
   if (!vars) return s;
   return s.replace(/\{(\w+)\}/g, (all, name) => (vars[name] !== undefined && vars[name] !== null ? String(vars[name]) : all));
 }

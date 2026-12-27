@@ -1089,6 +1089,10 @@ function sceneCombat(S, t) {
     const a = m.players[2];
     S.ev('jostle', { a: 2, b: 7, x: r3(a.x), z: r3(a.z) });
   }
+  if (t === 240 || t === 250 || t === 258) {
+    const a = m.players[2], hit = t === 250;
+    S.ev('ability', { by: 2, id: 'ab_phantom', stage: t === 240 ? 'start' : hit ? 'hit' : 'end', victim: hit ? 7 : -1, grade: t === 240 ? '' : 'perfect', ok: t === 258, hum: true, x: r3(a.x), z: r3(a.z) });
+  }
   if (t === 250) S.ev('beat', { by: 2, victim: 7, how: 'dribble' });
   if (t === 270) {
     S.possession(7, 'intercept');

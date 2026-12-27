@@ -2,17 +2,18 @@
 //# allFunctionsCalledOnLoad
 // 스페셜 미션이 걸린 경기면 금색 띠와 일정의 금색 칸이 먼저 알린다.
 // 뒤 그림이 우리 동네 운동장이고 리그가 오르면 자란다. 왼쪽에 다음 상대가 가장 크고, 가운데 내 유니폼, 오른쪽에 순위표. 들어오자마자 결정 한 번이면 경기 전 화면이다.
-// params = { state, memory(저장되지 않는 곳) } → 'play' | 'end' | 'tab.player' | 'tab.league' | 'style' | 'options' | 'news' | 'keep'(저장하기) | 'back'
+// params = { state, memory(저장되지 않는 곳) } → 'play' | 'end' | 'tab.player' | 'tab.league' | 'style' | 'options' | 'news' | 'keep'(저장하기) | 'call'(초대장) | 'back'
 
 import { t } from '../text.js';
-import { el, num, careerBar, leagueTable, shirtOf, groundOf, tint, crest, clubName } from './career_parts.js';
-import { getClub, clubLines } from '../../data/career/leagues.js';
+import { el, num, careerBar, leagueTable, shirtOf, groundOf, tint, crest, clubName, gate, cue } from './career_parts.js';
+import { s as svg } from '../career_art.js';
+import { getClub, clubLines, clubShort, leagueOfTier } from '../../data/career/leagues.js';
 import { preview } from '../../career/match.js';
-import { fixtureAt, roundCount, seasonOver, rankOf, standings } from '../../career/season.js';
+import { fixtureAt, roundCount, seasonOver, rankOf, standings, callOf, myLeague } from '../../career/season.js';
 import { CB } from '../../data/career/career_balance.js';
 import { scoutReport } from '../../career/transfer.js';
 import { wantOf } from '../../career/style.js';
-import { cardOf, rankText, goalText, scoutLine } from '../career_view.js';
+import { cardOf, rankText, goalText, scoutLine, crowdText } from '../career_view.js';
 
 /** 내 이번 시즌 한 줄: 포지션마다 세는 것이 다르다 */
 export function recordLine(st) {
@@ -51,6 +52,7 @@ const wdl = (st, id) => { const r = standings(st).find((x) => x.club === id); re
 export default function careerHub(ui, { state: st, memory = false }) {
   const over = seasonOver(st);
   const pre = over ? null : preview(st);
+  const call = over ? null : callOf(st);
   const me = getClub(st.club.id);
   return ui.screen({
     k2: 'dense', name: 'career_hub', cls: 'cr-hub', back: 'back', focusKey: 'go', onAlt: (kit) => kit.close('options'),
@@ -74,7 +76,7 @@ export default function careerHub(ui, { state: st, memory = false }) {
         const tx = el('div', null, r);
         const rec = st.season.round ? wdl(st, pre.opp) : '';
         el('b', null, tx, rankText(st, pre.ranks[1]) + (rec ? ', ' + rec : ''));
-        el('span', 'k2-sm', tx, pre.crowd ? t('career.pre.crowd', { n: pre.crowd }) : t('career.pre.crowd0'));
+        el('span', 'k2-sm', tx, crowdText(st, pre));
       } else {
         el('div', 'cr-foe-eye', L, t('career.hub.season', { n: st.season.n }));
         twoLines(kit, L, t('career.look.final'), t('career.post.rank', { n: rankOf(st, st.club.id) }));
@@ -84,7 +86,15 @@ export default function careerHub(ui, { state: st, memory = false }) {
       }
       // 감독님의 말씀이 있으면 그것을, 없으면 이번 시즌에 바라볼 것을
       const sp = pre && pre.special, tip = st.season.tip;
-      const say = el('div', 'cr-aim' + (sp ? ' cr-aim-sp' : ''), L);
+      const say = el('div', 'cr-aim' + (sp || call ? ' cr-aim-sp' : ''), L);
+      if (call) {                                              // 윗리그의 초대장: 다른 말보다 먼저
+        const b = el('button', 'cr-call', say);
+        b.appendChild(letter());
+        const x = el('span', null, b);
+        el('b', null, x, t('career.call.line', { league: leagueOfTier(call.tier)[0].ko }));
+        el('i', null, x, t('career.call.go'));
+        kit.item(b, { key: 'call', value: 'call' });
+      }
       if (sp) {
         const r = kit.enter(el('div', 'cr-spday', say), 'left');
         el('b', 'k2-cut', r, t('career.special.hub'));
@@ -93,7 +103,7 @@ export default function careerHub(ui, { state: st, memory = false }) {
       if (tip) {
         el('p', 'cr-tip-t', say, t('career.note.' + tip));
         kit.item(el('button', 'k2-item cr-link', say, t('career.tip.go')), { key: 'tip', value: 'options' });
-      } else if (!sp) {
+      } else if (!sp && !call) {
         const sc = scoutReport(st);
         el('span', 'k2-sm', say, t('career.goal.head'));
         el('p', null, say, sc.open ? scoutLine(sc) : goalText(st)[0]);
@@ -120,6 +130,53 @@ export default function careerHub(ui, { state: st, memory = false }) {
       const shop = g.items[0].el, tell = want && want.ready ? t('career.style.ready') : fresh ? t('career.style.newN', { n: fresh }) : want && want.left ? t('career.style.toGo', { n: num(want.left) }) : '';
       shop.classList.add('cr-sub', 'cr-hub-shop');
       if (tell) el('i', fresh || (want && want.ready) ? 'cr-hot' : null, shop, tell);
+    },
+  });
+}
+
+/** 봉투 한 장 */
+function letter() {
+  const g = svg('svg', { viewBox: '0 0 40 30', class: 'cr-call-env', 'aria-hidden': 'true' });
+  svg('path', { d: 'M1 1h38v28H1z', fill: '#fff' }, g);
+  svg('path', { d: 'M1 1l19 16L39 1', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.6 }, g);
+  svg('circle', { cx: 20, cy: 17, r: 4.6, fill: '#c62c2c' }, g);
+  return g;
+}
+
+/**
+ * 초대장의 창 (SHOP_SPEC 7.1). 손가락은 답을 고르기만 하고, 고른 답을 한 번 더 누르거나 결정 판을 누르면 정해진다 (시즌 끝의 제안과 같은 손).
+ * 골라져 있는 것은 잃을 것이 없는 '다 뛰기' 다. → 'stay' | 'now'
+ */
+export function careerCall(ui, { state: st }) {
+  const lg = leagueOfTier(callOf(st).tier)[0], n = roundCount(st) - st.season.round, league = lg.ko, open = gate(400);
+  let pick = 'stay';
+  return ui.screen({
+    k2: 'dense', name: 'career_call', cls: 'cr-callw', back: 'stay', focusKey: 'stay',
+    build(s, kit) {
+      kit.bg(groundOf(lg.tier)).classList.add('cr-end-bg');
+      tint(s, getClub(st.club.id));
+      kit.bar(t('career.call.title', { league }), { note: lg.place }).querySelector('.k2-back').classList.add('cr-back');
+      const L = kit.enter(el('div', 'cr-callw-l', s), 'left');
+      L.appendChild(letter());
+      el('p', null, L, t('career.call.body', { from: myLeague(st).short, place: lg.place, n }));
+      el('h3', 'cr-lg-h', L, t('career.call.clubs', { league }));
+      const g8 = el('div', 'cr-sc-clubs', L);
+      for (const id of st.leagues[lg.id].clubs) { const c = getClub(id), x = el('div', null, g8); x.appendChild(crest(c, 'cr-sc-crest')); el('span', null, x, clubShort(c)); }
+      const R = kit.enter(el('div', 'cr-callw-r', s), 'right');
+      const go = () => (open() ? pick : undefined), keys = ['stay', 'now'];
+      const g = kit.group(R, { axis: 'y', follow: true, onPick: (i) => { pick = keys[i]; } });
+      for (const [k, a, b] of [['stay', 'career.call.stay', 'career.call.keep'], ['now', 'career.call.now', 'career.call.now.body']]) {
+        const x = el('button', 'cr-answer', R);
+        el('b', 'k2-cut', x, t(a));
+        el('span', null, x, t(b, { league }));
+        x.dataset.label = t(a);
+        let was = false;
+        x.addEventListener('pointerdown', () => { was = kit.at === it; });
+        const it = kit.item(x, { group: g, key: k, press: go, sfx: 'ui_ok', tap: false });
+        x.addEventListener('click', () => { if (was && kit.alive()) kit.fire(it); });
+      }
+      kit.act(t('career.call.ok'), { key: 'go', press: go, sfx: 'ui_ok' }).el.classList.add('cr-btn-main');
+      kit.after(30, () => cue(kit, 'paper'));
     },
   });
 }

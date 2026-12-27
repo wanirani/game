@@ -1,15 +1,19 @@
-// src/data/career/news_text.js — 기사 틀 (CAREER_SPEC 6.8). 담당 career. 첫 조각(CA1)은 N0 아파트 게시판 전단과 N1 지역 주간지다.
+// src/data/career/news_text.js — 기사 틀 (CAREER_SPEC 6.8). 담당 career. N0 아파트 게시판 전단(동네), N1 지역 주간지(권역), N2 지방 일간지(떡케이크부터).
 //# allFunctionsCalledOnLoad
 // 자리: {name} {club} {city} {nick} {dong} {pos} {age} {nation} {league} {from} {stat} {no} {wage} {rank} {m}
+//   {aka} 구단의 별칭: 이름이 한 덩이인 구단(leagues_later.js)에만 있다. 그런 구단의 {nick} 은 짧은 이름이고 {dong} 은 도시다
 //   스페셜 미션(kind special)에만: {who} 부탁한 사람 {title} 그 미션의 제목 {win} 그 사람의 한마디
 // 조사는 {name|을} 처럼 적는다. news.js 가 받침을 보고 을/를 · 이/가 · 은/는 · 과/와 · 으로/로 를 고른다.
 // 칸: t 글 · roles 이 포지션만 · kin 'home'(한국 선수만) 'abroad'(다른 나라 선수만) · kind 쓰는 때(없으면 join: 새 구단에 들어감)
 //   climb: 아랫단계에서 올라온 이적에만
 //   kind: join 가입 · 이적 / up 승격 · 재계약 / stay 잔류 / champ 더 오를 곳이 없는 리그의 우승 / special 스페셜 미션을 해냈다
 
+import { WP_PAPERS } from './wordplay.js';
+
 export const PAPERS = {
   N0: ['{dong} 주민 게시판', '{dong} 알림판'],
   N1: ['{city} 주간 소식', '우리 고장 신문'],
+  N2: WP_PAPERS.N2,
 };
 
 export const HEADLINES = {
@@ -60,6 +64,37 @@ export const HEADLINES = {
     { t: '"{title}" 주인공은 {nick} {name}', kind: 'special' },
     { t: '{city} 화제의 선수 {name} "약속은 지켜야죠"', kind: 'special' },
   ],
+  // 떡케이크 리그부터 (지방 일간지의 스포츠면). 구단의 이름이 말장난이라 뒤에 '구단' 을 붙이거나 조사 없이 쓴다. {aka} 는 구단의 별칭
+  N2: [
+    { t: '{club}, 우승의 꿈 안고 {name} 품었다' },
+    { t: '{name} "{club} 팬들 앞에서 뛰고 싶었다"' },
+    { t: "'{aka}' {club}, {pos} {name} 영입" },
+    { t: '{club}의 선택은 {age}세 {pos} {name}' },
+    { t: '{city} 축구 열기 후끈… {name} 입단식 열려' },
+    { t: '{from} 돌풍의 주역 {name}, {club} 유니폼 입는다', climb: true },
+    { t: '{name}, {league} 첫발… "겁나지 않아요"', climb: true },
+    { t: '{from}의 골잡이 {name}, {league} 골문 두드린다', roles: ['FW'] },
+    { t: '{club} 공격의 새 얼굴 {name}… 지난 시즌 {stat}', roles: ['FW'] },
+    { t: '{club} 중원에 새바람, {from} 살림꾼 {name} 합류', roles: ['MF'] },
+    { t: '{club}의 새 지휘자 {name}… 지난 시즌 {stat}', roles: ['MF'] },
+    { t: '{from} 철벽 {name}, 이제 {city} 뒷문 지킨다', roles: ['DF'] },
+    { t: '{club} 수비에 {name} 합류… 지난 시즌 {stat}', roles: ['DF'] },
+    { t: '{from} 수문장 {name}, {club} 골문 지킨다', roles: ['GK'] },
+    { t: '{club} 새 골키퍼 {name} "골문은 걱정 마세요"', roles: ['GK'] },
+    { t: '{club} 승격! 다음 무대는 {league}', kind: 'up' },
+    { t: '{club|과} 함께 올라간 {name} "이제 시작입니다"', kind: 'up' },
+    { t: '{city} 잔치 분위기… {club} 승격, {name} 재계약', kind: 'up' },
+    { t: '{name}, {club|과} 한 시즌 더', kind: 'stay' },
+    { t: '{name} 재계약 "{city}에서 할 일이 남았다"', kind: 'stay' },
+    { t: '{club} 팬들 활짝… {name} 남는다', kind: 'stay' },
+    { t: '{club} 우승! {league} 정상에 서다', kind: 'champ' },
+    { t: '우승컵은 {city|으로}… {club|이} 해냈다', kind: 'champ' },
+    { t: '{pos} {name}, {stat|으로} 우승을 이끌다', kind: 'champ' },
+    { t: '{name}, {who} 부탁 들어줬다', kind: 'special' },
+    { t: '[오늘의 선수] {who|과} 한 약속 지킨 {name}', kind: 'special' },
+    { t: '"{title}" 주인공은 {club} {name}', kind: 'special' },
+    { t: '관중석 들썩인 {name} "약속은 지켜야죠"', kind: 'special' },
+  ],
 };
 // 큰 글씨의 제목은 두세 줄로 꺾인다. 뒷말을 꾸미는 한 글자 낱말(골 · 새 · 첫 · 한 …)이 줄 끝에, 한 글자 끝말(더)이 끝줄에 홀로 남지 않게 떨어지지 않는 빈칸으로 잇는다
 const tie = (s) => s.replace(/(^| )([골떡등새안첫한]) (?=[가-힣])/g, '$1$2\u00a0').replace(/ ([가-힣][!.?"]?)$/, '\u00a0$1');
@@ -92,6 +127,21 @@ export const BODIES = {
     { t: '{who}의 부탁에 {age}세 {pos} {name|이} 경기로 답했다. {who|은} "{win}"라고 말했다. {nick} 팬들은 다음 이야기를 기다린다.', kind: 'special' },
     { t: '이번 주 {city} 운동장의 주인공은 {name}, 바로 그 선수였다. {who}의 부탁을 그대로 해냈기 때문이다. "{win}" 관중석에서는 박수가 이어졌다.', kind: 'special' },
   ],
+  N2: [
+    { t: '{club} 구단이 {from}에서 뛰던 {age}세 {pos} {name|을} 데려왔다. 지난 시즌 기록은 {stat}. 다음 경기부터 바로 나선다.' },
+    { t: '지난 시즌 {rank}위 {club} 구단은 우승을 목표로 잡았다. {from}에서 {stat|을} 올린 {name|이} 그 열쇠다.' },
+    { t: '등 번호 {no}번을 받은 {name|은} "{city} 팬들의 함성을 빨리 듣고 싶다"고 말했다. 첫 홈경기 표는 벌써 많이 팔렸다.' },
+    { t: '{from}에서 이름을 알린 {name|이} {league|으로} 올라왔다. 상대는 더 빠르고 관중은 더 많다. {name|은} "그래서 더 설렌다"며 웃었다.', climb: true },
+    { t: '{club} 구단이 우승과 함께 {league|으로} 올라간다. {name|은} {stat|으로} 힘을 보탰고 재계약에도 서명했다.', kind: 'up' },
+    { t: '승격이 정해진 날, {city} 거리에는 늦게까지 북소리가 울렸다. {name|은} "이 팀으로 더 올라가고 싶다"고 했다.', kind: 'up' },
+    { t: '{name|이} {club} 구단에 남는다. 지난 시즌 {stat|을} 올린 {age}세 {pos|은} "아직 할 일이 있다"고 말했다.', kind: 'stay' },
+    { t: '{club} 구단이 {name|과} 재계약했다. 지난 시즌 순위는 {rank}위. 새 시즌의 목표는 우승이다.', kind: 'stay' },
+    { t: '{club} 구단이 {league} 우승을 차지했다. {name|은} {stat|으로} 힘을 보탰다. 구단은 다음 시즌에도 우승컵을 지키겠다고 밝혔다.', kind: 'champ' },
+    { t: '우승이 정해지자 {city} 하늘에 꽃가루가 날렸다. {name|은} "끝까지 응원해 준 팬들 덕분"이라며 고개를 숙였다.', kind: 'champ' },
+    { t: '{club} 선수들은 운동장을 한 바퀴 돌며 인사했다. {age}세 {pos} {name|은} "내년에도 이 자리에 서겠다"고 말했다.', kind: 'champ' },
+    { t: '{who}의 부탁에 {age}세 {pos} {name|이} 경기로 답했다. {who|은} "{win}"라고 말했다. {club} 팬들은 다음 이야기를 기다린다.', kind: 'special' },
+    { t: '오늘 {city} 운동장의 주인공은 {name}, 바로 그 선수였다. {who}의 부탁을 그대로 해냈기 때문이다. "{win}" 관중석에서는 박수가 이어졌다.', kind: 'special' },
+  ],
 };
 
 /** 기사 옆에 붙는 작은 글 (지어낸 동네 이야기. 실제 상호 없음). {id} 는 wordplay.js 의 리그 · 구단 · 별의 이름이다. 저장된 기사가 차례 번호로 가리키므로 뒤에 더하기만 한다 */
@@ -100,6 +150,8 @@ export const SIDES = {
     '{en_manchester} 함께 보실 분', '{snapshot} 사진 교환해요', '{es_barcelona} 셀카 대회 열려', '{en_liverpool} 목도리 뜨기 모임', '{skypoint} 따라 하기 대회', '{fr_paris} 단체 주문 받아요'],
   N1: ['이번 주 날씨: 맑고 바람 조금', '도서관 이야기 교실 열려', '새벽 시장 수박 풍년', '하천 산책길 새로 단장', '어린이 연날리기 대회', '골목 화분 가꾸기 모집',
     '{en_manchester} 짜릿한 역전승', '{snapshot}, 이번 주도 두 골', '{kr1_pohang|이} {kr_l1} 선두', '{armfold|은} 오늘도 바쁘다', '{es_madrid|과} {es_barcelona} 비겨', '{skypoint}, 하늘 보며 한 골'],
+  N2: ['서포터스 북 치기 교실 열려', '홈경기 날 버스 늘린다', '운동장 앞 어묵 가게 줄 길어', '어린이 축구 교실 새 학기', '시민 운동장 잔디 손질 끝나', '유소년 선수 모집합니다',
+    '{en_london}, 한 골 차로 웃다', '{snapshot}, 사진 찍다 지각', '{kr_l1} 개막 한 달 앞으로', '{armfold|이} 웃었다? 화제의 사진', '{es_barcelona} 새 유니폼 공개', '{skypoint}, 구름 보며 두 골'],
 };
 
 /** 지난 시즌 기록 한 줄. {m} 경기 수 */

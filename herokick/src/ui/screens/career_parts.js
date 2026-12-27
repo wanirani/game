@@ -40,8 +40,8 @@ export function tintOf(club) {
   return [c, '#ffffff'];
 }
 export function tint(node, club, a = '--c', b = '--on') { const [c, on] = tintOf(club); node.style.setProperty(a, c); node.style.setProperty(b, on); return c; }
-/** 리그가 오르면 뒤 그림도 자란다: 새벽의 흙 운동장 → 언덕 아래의 작은 경기장 → 밤의 큰 경기장 */
-export const groundOf = (tier) => ['dawn', 'town'][tier] || 'night';
+/** 리그가 오르면 뒤 그림도 자란다: 새벽의 흙 운동장(동네) → 언덕 아래의 작은 경기장(권역 · 떡케이크) → 밤의 큰 경기장(핫케이크부터) */
+export const groundOf = (tier) => ['dawn', 'town', 'town'][tier] || 'night';
 
 // ── 유니폼 ─────────────────────────────────────────────────────────────────────
 

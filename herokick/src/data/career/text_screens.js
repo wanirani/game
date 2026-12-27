@@ -6,7 +6,7 @@
 export const TEXT_SCREENS = {
   // 저장 칸
   'career.slot.bad': '열리지 않는 저장', 'career.slot.bad.d': '선수의 기록이 남아 있지만 읽을 수 없습니다', 'career.slot.bad.go': '살펴보기', 'career.slot.found': '{n}번 칸에 이미 선수가 있습니다',
-  'career.slot.note': '지금은 동네 리그와 권역 리그까지 있습니다. 실업 리그부터는 준비하고 있습니다', 'career.slot.more': '저장 관리', 'career.slot.manage': '관리', 'career.slot.load': '불러오기',
+  'career.slot.note': '지금은 핫케이크 리그까지 있습니다. 그 위의 리그는 준비하고 있습니다', 'career.slot.more': '저장 관리', 'career.slot.manage': '관리', 'career.slot.load': '불러오기',
   'career.slot.auto': '경기가 끝날 때마다 저절로 저장됩니다', 'career.slot.last': '경기가 끝날 때마다 {at}에 저절로 저장됩니다. 마지막 저장: {when}',
 
   // 만들기
@@ -49,9 +49,9 @@ export const TEXT_SCREENS = {
   'career.sign.hold': '꾹 눌러 서명', 'career.sign.hold.tip': '서명이 끝날 때까지 떼지 말고 눌러 주세요', 'career.sign.toNews': '기사 보기',
   'career.news.next': '첫 경기 준비하러 가기', 'career.news.notice': '알림', 'career.news.from': '{club} 총무 드림',
   'career.news.issue': '제{n}호', 'career.news.town': '동네 소식', 'career.news.short': '짧은 소식',
-  'career.news.by': '글과 사진, 동네 기자단',
+  'career.news.by': '글과 사진, 동네 기자단', 'career.news.by2': '글과 사진, 스포츠부',
   'career.news.facts': '선수 한눈에 보기', 'career.news.f.role': '포지션', 'career.news.f.foot': '주발', 'career.news.f.body': '키와 몸무게', 'career.news.f.no': '등 번호',
-  'career.news.come': '{nick} 홈 경기, 구경은 공짜',
+  'career.news.come': '{nick} 홈 경기, 구경은 공짜', 'career.news.come2': '{club} 홈 경기 표, 운동장 앞에서 팝니다',
 
   // 저장
   'career.save.ing': '저장 중', 'career.save.done': '저장됨', 'career.save.blocked': '저장하지 못했습니다',

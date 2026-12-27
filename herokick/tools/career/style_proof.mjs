@@ -256,7 +256,7 @@ if (!QUICK) await section('the simulation does not know styles: the same hash wi
 await section('later leagues: the word-play leagues fit the ladder, and the two leagues of today stay as they are', async () => {
   const L = await load('src/data/career/leagues.js'), W = await load('src/data/career/leagues_later.js'), FX = await load('src/career/fixtures.js'), N = await load('src/career/news.js'), NT = await load('src/data/career/news_text.js');
   const { CB } = await load('src/data/career/career_balance.js'), { getNation } = await load('src/data/career/nations.js');
-  eq(L.LEAGUES.map((l) => [l.id, l.ko, l.up, l.down]), [['kr_l6', '동네 조기축구', 'kr_l5', null], ['kr_l5', '생활축구 권역 리그', null, 'kr_l6']], 'the leagues of today'); eq(L.CLUBS.length, 16, 'their clubs');
+  eq(L.LEAGUES.map((l) => [l.id, l.ko, l.up, l.down]), [['kr_l6', '동네 조기축구', 'kr_l5', null], ['kr_l5', '생활축구 권역 리그', 'kr_l4', 'kr_l6'], ['kr_l4', '떡케이크 리그', 'kr_l3', 'kr_l5'], ['kr_l3', '핫케이크 리그', null, 'kr_l4']], 'the leagues of today'); eq(L.CLUBS.length, 32, 'their clubs');
   eq(W.LATER_LEAGUES.length, 14, 'fourteen leagues'); eq(W.LATER_CLUBS.length, 120, 'their clubs');
   eq([2, 3, 4, 5, 6, 7, 8].map((t) => W.LATER_LEAGUES.filter((l) => l.tier === t).length), [1, 1, 1, 1, 3, 3, 4], 'leagues per tier');
   let id = 'kr_l4'; const way = []; while (id) { way.push(id); id = W.LATER_LEAGUES.find((l) => l.id === id).up; } eq(way, ['kr_l4', 'kr_l3', 'kr_l2', 'kr_l1'], 'the way up in Korea');
@@ -275,7 +275,7 @@ await section('later leagues: the word-play leagues fit the ladder, and the two 
   eq(W.openLeagues(2).leagues.map((l) => l.id), ['kr_l4'], 'open one tier'); eq(W.openLeagues(5).clubs.length, 40, 'open Korea');
   // 기사 옆의 소식: 빈칸이 남지 않고 짧으며, 옛 기사의 차례 번호는 그대로다
   const st = start(byRole.FW, 'news'), base = st.news[0]; eq(NT.SIDES.N0[5], '줄넘기 교실 새 학기', 'old numbers N0'); eq(NT.SIDES.N1[5], '골목 화분 가꾸기 모집', 'old numbers N1');
-  for (const fmt of ['N0', 'N1']) NT.SIDES[fmt].forEach((_, i) => { const a = { ...base, fmt, tpl: 0, body: 0, paper: 0, side: i }; ok(N.okArticle(a), 'can be drawn'); const [x] = N.renderArticle(a).side; ok(x.length <= 18 && !/[{}|]|undefined/.test(x), `side line ${x}`); });
+  for (const fmt of ['N0', 'N1', 'N2']) NT.SIDES[fmt].forEach((_, i) => { const a = { ...base, fmt, tpl: 0, body: 0, paper: 0, side: i }; ok(N.okArticle(a), 'can be drawn'); const [x] = N.renderArticle(a).side; ok(x.length <= 18 && !/[{}|]|undefined/.test(x), `side line ${x}`); });
 });
 
 await section('the pose writer: every celebration is written as three writes it, and the cup and the camera are in the hand', async () => {

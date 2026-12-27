@@ -6,6 +6,7 @@
 //   kickoff(state, opts)           → { state, intent }   season.tries 를 1 올린다. 새 state 를 저장한 뒤 intent 를 연다 (13.4 의 8)
 //   applySummary(state, summary, ctx) → { ok, state, report }   ctx = intent.context.career
 //   applyForfeit(state, ctx)       → 같은 모양 (0 대 3)
+//   finishEarly(state)             → { ok, state, report }   초대장(season.js 의 callOf)을 받고 바로 간다: 남은 라운드를 어림 결과로 마치고 시즌을 닫는다
 //
 // 내 팀은 언제나 sim 의 0번 팀(왼쪽)이다. 일정의 홈 · 원정은 context.career.home 에만 있다.
 // 요약은 지금의 summarize(match)(8.7절)를 그대로 받는다. S-14 의 goals[] 와 rec.spWins 는 있으면 쓰고 없으면 0 으로 센다.
@@ -21,10 +22,10 @@ import { clamp, teamBars, playerBars } from './attrs.js';
 import { clone, _addXp, _grant, levelCap } from './growth.js';
 import { countsOf, ratingOf, contribOf } from './rating.js';
 import { SLOT_ROLES, MY_SLOT, mySquad, squadOf, teamOvr } from './gen.js';
-import { currentFixture, rankOf, crowdAt, lastRank, _playRound, seasonOver } from './season.js';
+import { currentFixture, rankOf, crowdAt, lastRank, _playRound, seasonOver, callOf, earlyResult } from './season.js';
 import { missionInfo, judgeMission, levelOf } from './missions.js';
 import { countsFrom } from './counter.js';
-import { specialInfo, _judgeSpecial, _turnRound, clockOf, canSwap } from './quest.js';
+import { specialInfo, _judgeSpecial, _turnRound, _dropDaySpecial, clockOf, canSwap } from './quest.js';
 import { _closeSeason } from './transfer.js';
 import { _makeArticle } from './news.js';
 import { dressSquads, noteMatch, giveGifts } from './style.js';
@@ -88,7 +89,7 @@ export function preview(state) {
   const half = halfOf(state);
   const T = CB.tiers[state.club.tier];
   return {
-    season: state.season.n, round: f.round, home: f.home, rival: f.rival, opp: f.opp, half, ai: aiOf(state), pitch: CB.venue.pitch, crowd: crowdAt(state, f.round),
+    season: state.season.n, round: f.round, home: f.home, rival: f.rival, opp: f.opp, half, ai: aiOf(state), pitch: T.pitch || CB.venue.pitch, crowd: crowdAt(state, f.round),
     venue: venueName(state.club.tier, getClub(f.home ? state.club.id : f.opp)),
     ranks: state.season.round ? [rankOf(state, state.club.id), rankOf(state, f.opp)] : [lastRank(state, state.club.id), lastRank(state, f.opp)],
     squads: [mine, opp], mySlot: MY_SLOT[state.me.role], ace: aceOf(opp), bars: [teamBars(mine), teamBars(opp)], mine: playerBars(mine[MY_SLOT[state.me.role]]), was: state.season.bars || null, ovr: [Math.round(teamOvr(mine)), Math.round(teamOvr(opp))],
@@ -271,6 +272,30 @@ export function applyForfeit(state, ctx) {
     rank: { from: rankFrom, to: rankOf(s, s.club.id) }, others, goals: null, notes: [], ended: false,
   };
   return finish(s, report, {});
+}
+
+/**
+ * 초대장의 '지금 가기': 남은 라운드를 동료들이 대신 뛴다. 내 선수의 기록 · 평점 · 경험치는 그대로이고, 한 경기에 기본 수당만큼 받는다.
+ * 시즌이 닫히면 보통의 시즌 끝과 같다(상금 · 기사 · 제안). 초대한 리그의 제안이 반드시 하나 있다 (transfer.js 의 calledOffer). 두 번 부르면 { ok: false }
+ */
+export function finishEarly(state) {
+  if (!callOf(state) || seasonOver(state)) return { ok: false, state, report: null };
+  const s = clone(state);
+  const games = [];
+  while (!seasonOver(s)) {
+    const k = s.season.round, { score, mates } = earlyResult(s, k), [gf, ga] = score;
+    const f = currentFixture(s);
+    mates.forEach(([g, a], i) => { s.season.mates[i][0] += g; s.season.mates[i][1] += a; });
+    s.season.results.push(`${gf > ga ? 'W' : gf < ga ? 'L' : 'D'}${gf}-${ga}`);
+    s.wallet.coin += s.club.wage;
+    _playRound(s, score);
+    games.push({ round: k, opp: f.opp, home: f.home, score });
+  }
+  delete s.season.tip;
+  _closeSeason(s);
+  _dropDaySpecial(s);                                          // 시즌이 닫힌 뒤에: 라운드의 번호(clockOf)는 내가 뛴 경기만 센다
+  _turnRound(s, null);
+  return { ok: true, state: s, report: { early: true, season: s.season.n, games, coin: games.length * s.club.wage, ended: true, style: { gift: giveGifts(s), open: [], seen: [] } } };
 }
 
 /** 알림 띠에 쓸 쪽지(코드)를 모으고, 마지막 라운드였으면 시즌을 닫는다 */

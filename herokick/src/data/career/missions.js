@@ -23,6 +23,21 @@ export const MISSION_RULE = Object.freeze({ far: 16, answer: 30, late: 20, quick
 /** 반 길이(초) → 횟수 배수 */
 export const MISSION_SCALE = [[75, 1], [105, 1.5], [9999, 2]];
 
+/**
+ * 위 리그에서 빼는 줄: 단계 → 포지션 → id 들. 떡케이크 리그부터는 상대가 달라져 어떤 미션은 너무 쉽거나 너무 어렵다 (mission_sim.mjs --pro 와 real_sim.mjs --tier 2 · 3 으로 잰 달성률이 그 수준의 범위를 벗어난 것).
+ * 포지션과 수준마다 여덟 줄은 남긴다. 핫케이크 리그는 늘 반 90초라 그 리그의 '도전' 은 50% 까지 받아 준다 (CAREER_SPEC 6.5).
+ * 빼기만 한다: 저장에 이미 걸린 셋은 그대로 끝까지 센다. 적히지 않은 단계는 아무것도 빼지 않는다
+ */
+export const MISSION_SKIP = Object.freeze({
+  2: { FW: ['N27'], MF: ['N17', 'N34'], DF: ['N04', 'N16', 'N17', 'N20b'] },
+  3: {
+    FW: ['N31', 'N33b', 'N41', 'N42'],
+    MF: ['N16b', 'N17', 'N20', 'N22b', 'N27', 'N34', 'N41', 'N42'],
+    DF: ['N05', 'N15', 'N20', 'N24', 'N32', 'N34', 'N41', 'N42', 'N47', 'N61'],
+    GK: ['N05', 'N31', 'N32', 'N42'],
+  },
+});
+
 const FLD = (v) => ({ FW: v, MF: v, DF: v });
 const ALL = (v) => ({ ...FLD(v), GK: v });
 

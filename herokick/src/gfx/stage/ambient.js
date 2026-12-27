@@ -86,7 +86,7 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
     const aim = new THREE.Vector3(p.x * 0.45, 0, p.z * 0.45);
     return { p, aim };
   });
-  if (pool && dark && bloom) flood.forEach((f, i) => { if (i < 4) { pool.uPool.value[i].set(f.aim.x, f.aim.z, 16, 0.9); pool.uPoolC.value[i].copy(WARM); } });
+  if (pool && dark && bloom) flood.forEach((f, i) => { if (i < 4) { pool.uPool.value[i].set(f.aim.x, f.aim.z, 16, night === 'lit' ? 0.32 : 0.9); pool.uPoolC.value[i].copy(WARM); } });
   const aur = look.sky.aurora;
   if (pool && aur) { pool.uAurC0.value.set(aur.colors[0]); pool.uAurC1.value.set(aur.colors[1]); }
 
@@ -120,7 +120,7 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
   const dunes = th.dunes ? matsOf(th.dunes).map((m) => [m.elements[12] * 0.55, 6, m.elements[14] * 0.55]) : [];
   const stands = (props.anchors && props.anchors.stand) || [];
 
-  if (sky.loadBand) sky.loadBand(id).catch(() => false);   // Fable band tex/sky/<id>.webp (R9: no request when the manifest lacks it)
+  if (sky.loadBand && night !== 'lit') sky.loadBand(id).catch(() => false);   // Fable band tex/sky/<id>.webp (R9: no request when the manifest lacks it). 조명을 켠 저녁은 별과 남색 하늘뿐이다: 낮의 띠를 어둡게 하면 갈색으로 보인다
 
   // ── state ──
   let rig = null, m = null, realT = 0, worldT = 0, warm = 0;
@@ -259,7 +259,7 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
   function beamFrame() {
     beams.begin();
     const k = 1 + 1.5 * (rig ? rig.mod.strobe : 0);
-    if (night && tier) for (let i = 0; i < flood.length; i++) { const f = flood[i]; beams.add(f.p.x, f.p.y, f.p.z, f.aim.x + Math.sin(realT * 0.3 + f.p.x) * 1.5, 0, f.aim.z, 7, WARM, 0.6 * k); }
+    if (night && night !== 'lit' && tier) for (let i = 0; i < flood.length; i++) { const f = flood[i]; beams.add(f.p.x, f.p.y, f.p.z, f.aim.x + Math.sin(realT * 0.3 + f.p.x) * 1.5, 0, f.aim.z, 7, WARM, 0.6 * k); }
     if (tower) {
       const a = realT * Math.PI * 0.5;
       beams.add(tower.x, tower.y - 1.6, tower.z, tower.x + Math.cos(a) * 70, tower.y - 6, tower.z + Math.sin(a) * 70, 6, WARM, dark ? 1.2 : 0.3);

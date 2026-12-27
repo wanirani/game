@@ -11,7 +11,7 @@
 //   sum   [칸, 모을 수] len 경기 안에 모은다 (한 경기를 못 해도 이어진다)
 //   prize coin 수당의 몇 배 · pop 인기도 · train 훈련 횟수 · coupon { off 깎는 % , max 수당의 몇 배까지의 물건 } · boots 축구화 색 (look_paint.js 의 BOOTS 6 … 8: 상점에 없다)
 //   hand  true = 달성률을 '사람 대신' 으로 잰다 (missions.js 와 같다). by 안에 적으면 그 포지션만
-// 글자는 text_missions.js 의 special.<id>.*. 표의 뒤에 더하기만 한다: 저장의 quest 가 id 로 가리킨다. 프로 여덟은 그 리그가 아직 없어 달성률을 재지 못했다.
+// 글자는 text_missions.js 의 special.<id>.*. 표의 뒤에 더하기만 한다: 저장의 quest 가 id 로 가리킨다. 프로 여덟의 달성률은 mission_sim.mjs --pro 로 잰다.
 
 const LOW = [0, 1];
 const PRO = [2, 8];
@@ -47,13 +47,13 @@ export const SPECIALS = [
   { id: 'S18', tier: LOW, len: 3, by: { FW: { sum: ['g', 3], txt: 'fw' }, MF: { sum: ['sh.on', 6], hand: true, txt: 'mf' }, DF: { sum: ['t.g.air', 4], txt: 'team' }, GK: { sum: ['t.g.air', 4], txt: 'team' } }, prize: { coupon: { off: 100, max: 10 } } },
   { id: 'S19', tier: LOW, when: 'rival', len: 2, win: true, most: ['o.g', 1], by: { FW: {}, MF: {}, DF: {} }, prize: { boots: 8, pop: 1 } },
   { id: 'S20', tier: LOW, len: 3, most: ['o.g.h1', 0], wide: { most: ['o.g.h1', 1], win: true, even: false }, by: { FW: {}, MF: {}, DF: {}, GK: { even: true, txt: 'gk' } }, prize: { coin: 3, train: 2 } },
-  // 프로 (실업 리그부터. 리그가 열리면 달성률을 재고 숫자를 맞춘다)
-  { id: 'P01', tier: PRO, win: true, need: [['t.g.first', '=']], prize: { coin: 2, pop: 1.5 } },
-  { id: 'P02', tier: PRO, need: [['t.g.h1', '=']], n: 2, prize: { pop: 2.5 } },
-  { id: 'P03', tier: PRO, need: [['g+a', '=']], n: 2, by: { FW: { txt: 'me' }, MF: { txt: 'me', n: 1 }, DF: { txt: 'me', n: 1 }, GK: { need: [['sv', '=']], n: 2, txt: 'gk' } }, prize: { pop: 2, train: 2 } },
+  // 프로 (떡케이크 리그부터. 핫케이크 리그의 경기는 반 90초라 long · wide 가 그 리그의 숫자다)
+  { id: 'P01', tier: PRO, win: true, gap: '=', n: 2, need: [['t.g.first', 1]], prize: { coin: 2, pop: 1.5 } },
+  { id: 'P02', tier: PRO, need: [['t.g.h1', 1], ['t.g.h2', 1]], n: 2, wide: { need: [['t.g.h1', '=']] }, prize: { pop: 2.5 } },
+  { id: 'P03', tier: PRO, by: { FW: { need: [['g', '=']], long: [2, 3], txt: 'fw' }, MF: { need: [['g+a', '=']], win: true, txt: 'mf' }, DF: { need: [['p.key', '=']], txt: 'df' }, GK: { need: [['sv', '=']], long: [2, 3], txt: 'gk' } }, prize: { pop: 2, train: 2 } },
   { id: 'P04', tier: PRO, need: [['t.g.late', '=']], prize: { pop: 2.5 } },
   { id: 'P05', tier: PRO, when: 'home', win: true, gap: '=', n: 2, prize: { coin: 3 } },
-  { id: 'P06', tier: PRO, when: 'away', win: true, most: ['o.g', 0], prize: { coin: 2, train: 2 } },
-  { id: 'P07', tier: PRO, need: [['t.g', '=']], n: 3, prize: { coupon: { off: 100, max: 6 } } },
-  { id: 'P08', tier: PRO, len: 3, even: true, prize: { coin: 4, pop: 1 } },
+  { id: 'P06', tier: PRO, when: 'away', win: true, most: ['o.g', 0], wide: { most: ['o.g.h2', 0] }, prize: { coin: 2, train: 2 } },
+  { id: 'P07', tier: PRO, need: [['t.g.h1', 1], ['t.g', '=']], n: 2, long: [3, 4], wide: { need: [['t.g', '=']], win: true }, prize: { coupon: { off: 100, max: 6 } } },
+  { id: 'P08', tier: PRO, len: 3, even: true, most: ['o.g', 1], long: [2, 3], by: { FW: {}, MF: {}, DF: {}, GK: { long: [1, 2] } }, prize: { coin: 4, pop: 1 } },
 ];

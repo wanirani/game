@@ -50,7 +50,10 @@ async function fresh() {
   if (!spend) d.pts = d.pts.map(() => 0);
   const clubs = L.clubsOf('kr_l6');
   let x = T.joinClub(S.createCareer(d, `human.${role}.${k}`), clubs[k % clubs.length]).state;
-  for (let g = 0; tier > x.club.tier && g < 12; g++) { x = await playSeason(x, 'good', R.hashRng('human-climb', role, k, g), { spend }); x = T.acceptOffer(x, x.season.end.pick).state; }
+  for (let g = 0; tier > x.club.tier && g < 12; g++) { x = await playSeason(x, 'good', R.hashRng('human-climb', role, k, g), { spend });
+    const e = x.season.end, up = e.offers.filter((o) => o.tier <= tier && o.tier > x.club.tier).sort((a, b) => b.tier - a.tier)[0];        // 두 단계를 건너뛰는 제안이 잴 단계를 지나치지 않게 (real_sim.mjs 와 같다)
+    x = T.acceptOffer(x, up && e.offers[e.pick].tier !== up.tier ? e.offers.indexOf(up) : e.offers[e.pick].tier > tier ? e.offers.findIndex((o) => o.tier <= tier) : e.pick).state;
+  }
   return level ? M.setOption(x, 'difficulty', level) : x;
 }
 const stock = [];

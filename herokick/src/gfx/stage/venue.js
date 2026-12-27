@@ -2,16 +2,16 @@
 //# allFunctionsCalledOnLoad
 // resolveVenue(context) 가 경기의 맥락(intent.context)에서 구장을 정하고, applyVenue 가 arena.js 의 조립 재료(색 · 배치 · 소품 목록 · 관중)를 바꿔 준다.
 // 구장이 null 이면 arena.js 는 지금과 똑같이 짓는다. 이 파일은 구장이 있을 때만 literal 동적 import 로 온다 (R11).
-// 단계마다 다른 것은 모두 src/data/career/venues.js 의 줄에 있다: V2 … V7 은 줄을 더하면 되고 여기서는 단계 번호를 보지 않는다.
+// 단계마다 다른 것은 모두 src/data/career/venues.js 의 줄에 있다: V3 … V7 은 줄을 더하면 되고 여기서는 단계 번호를 보지 않는다.
 // 결정적: 같은 맥락이면 같은 구장 · 같은 사람이다 (hashF · seeded). 시뮬레이션은 읽기만 한다.
 
 import * as THREE from '../three.js';
 import { BufferGeometryUtils } from '../three.js';
-import { canvasTexture, disposeObject, loadGLB } from '../gltf.js';
+import { canvasTexture, disposeObject, loadGLB, renderer } from '../gltf.js';
 import { ownDepth } from '../warmup.js';
 import { BALANCE } from '../../data/index.js';
 import { getClub } from '../../data/career/leagues.js';
-import { CROWD_PALETTE, SHOPS, venueRow } from '../../data/career/venues.js';
+import { CROWD_PALETTE, LIT_FROM, SHOPS, venueRow } from '../../data/career/venues.js';
 import { hashF } from './crowdmood.js';
 import { buildCatalog, entryMatrix } from './props.js';
 import { PLATE } from './pitch.js';
@@ -59,6 +59,9 @@ export function resolveVenue(context) {
   };
 }
 
+/** 조명을 켠 저녁 경기인가: 도전 모드에서 큰 경기장을 쓰는 단계 */
+export const litNight = (context) => Boolean(context && context.mode === 'career' && context.venue && context.venue.tier >= LIT_FROM && !venueRow(context.venue.tier));
+
 /** 객체는 안쪽까지, 배열 · 값은 통째로 덮는다. 두 번 덮어도 같다 (품질이 바뀌어 다시 지을 때 덮은 pitch 가 또 들어온다) */
 export function overlay(base, over) {
   if (!over || typeof over !== 'object' || Array.isArray(over)) return over === undefined ? base : over;
@@ -71,7 +74,7 @@ export function overlay(base, over) {
 export function venueEntries(row, count) {
   const out = [];
   const L = F.halfLength, W = F.halfWidth, Q = Math.PI / 2;
-  const add = (prop, x, z, rotationY, group, o = {}) => out.push({ prop, position: [x, 0, z], rotationY, scale: o.s || 1, group, extra: !!o.soft, opt: o });
+  const add = (prop, x, z, rotationY, group, o = {}) => out.push({ prop, position: [x, o.y || 0, z], rotationY, scale: o.s || 1, group, extra: !!o.soft, opt: o });
   add('goal', -L, 0, Q, 'kit');
   add('goal', L, 0, -Q, 'kit');
   const e = row.edge;
@@ -318,10 +321,11 @@ function drawShop(g, x, y, w, h, [name, bg, fg, band, line]) {
   g.restore();
 }
 
-/** 가게 두 곳 (이 구장에서는 늘 같은 가게다) */
-export function shopsOf(venue) {
-  const n = SHOPS.length, a = (hashF(venue.seed % 99991, 5) * n) | 0;
-  return [SHOPS[a], SHOPS[(a + 1 + ((hashF(venue.seed % 99991, 6) * (n - 1)) | 0)) % n]];
+/** 광고판의 가게들. 서로 다르고, 이 구장에서는 늘 같은 가게다. 앞의 둘은 want 와 상관없이 같다 */
+export function shopsOf(venue, want = 2) {
+  const n = SHOPS.length, a = (hashF(venue.seed % 99991, 5) * n) | 0, at = [a, (a + 1 + ((hashF(venue.seed % 99991, 6) * (n - 1)) | 0)) % n];
+  for (let k = 1; at.length < Math.min(want, n); k++) if (!at.includes((at[1] + k * 3) % n)) at.push((at[1] + k * 3) % n);      // 셋씩 건너뛰면 열 곳을 모두 돈다
+  return at.map((i) => SHOPS[i]);
 }
 
 export function clothText(venue) {
@@ -338,29 +342,56 @@ const quad = (w, h, m, uv = null) => {
 };
 const panelAt = (e, meta, lift = 0.012) => entryMatrix(e).multiply(new THREE.Matrix4().makeTranslation(meta.panel.centre[0], meta.panel.centre[1], meta.panel.centre[2] + lift));
 
-/** 기둥 전광판: 초록 판에 흰 숫자. 점수 · 초 · 팀 이름이 바뀔 때만 다시 그린다 */
+/**
+ * 판의 한 토막만 그림 칩에 올린다: put(x, y, w, h) = 판의 캔버스에서 그 네모만 (캔버스 px, 왼쪽 위에서). 초마다 바뀌는 시계 때문에 판을 통째로 올리면 그때마다 그림 한 장이 늦어진다 (17.7절).
+ * 크기마다 작은 캔버스 하나를 두고 다시 쓴다. 그림 칩이 아직 없으면 판을 통째로 올린다
+ */
+function patcher(tex, H) {
+  const cuts = new Map(), at = new THREE.Vector2();
+  return (x, y, w, h) => {
+    const r = renderer();
+    if (!r || typeof document === 'undefined') { tex.needsUpdate = true; return; }
+    let c = cuts.get(w * 4096 + h);
+    if (!c) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; c = { g: cv.getContext('2d'), t: new THREE.CanvasTexture(cv) }; cuts.set(w * 4096 + h, c); }
+    c.g.drawImage(tex.image, x, y, w, h, 0, 0, w, h);
+    r.copyTextureToTexture(c.t, tex, null, at.set(x, H - y - h));
+  };
+}
+
+/** 기둥 전광판: 초록 판에 흰 숫자. 점수 · 초 · 팀 이름이 바뀔 때만, 바뀐 토막만 다시 그린다 */
 function buildPost(e, meta) {
   const W = 512, H = Math.round((512 * meta.panel.size[1]) / meta.panel.size[0]);
   const s = { home: 'HOME', away: 'AWAY', a: 0, b: 0, clock: '00:00', c0: '#3A6FD8', c1: '#D84A3A' };
+  const XS = [118, W - 118], CARD = [112, 150, 92], CLOCK = [152, 60, 138];                    // 숫자판 [너비, 높이, 위] · 시계 [너비, 높이, 위] (px)
+  const digits = (g, i) => {                                                                  // 넘기는 숫자판
+    const x = XS[i];
+    g.save(); g.beginPath(); g.rect(x - 56, CARD[2], CARD[0], CARD[1]); g.clip();
+    g.fillStyle = '#F4F1E4'; g.fillRect(x - 56, CARD[2], CARD[0], CARD[1]);
+    g.fillStyle = '#C9C4B2'; g.fillRect(x - 56, 166, 112, 3);
+    g.fillStyle = '#20242A'; g.textAlign = 'center'; g.textBaseline = 'middle'; fitFont(g, String(i ? s.b : s.a), 132, 106, FONT_BIG); g.fillText(String(i ? s.b : s.a), x, 172);
+    g.restore();
+  };
+  const clock = (g) => {
+    g.fillStyle = '#255A45'; g.fillRect((W - CLOCK[0]) / 2, CLOCK[2], CLOCK[0], CLOCK[1]);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#F4D36B'; g.font = '46px ' + FONT_BIG; g.fillText(s.clock, W / 2, 168);
+  };
   const draw = (g) => {
     g.fillStyle = '#1D4A38'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#255A45'; g.fillRect(10, 10, W - 20, H - 20);
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const [x, name, c, v] of [[118, s.home, s.c0, s.a], [W - 118, s.away, s.c1, s.b]]) {
+    for (const [x, name, c] of [[XS[0], s.home, s.c0], [XS[1], s.away, s.c1]]) {
       g.fillStyle = c; g.fillRect(x - 82, 24, 164, 10);
       g.fillStyle = '#F4F1E4'; fitFont(g, name, 44, 168, FONT_BIG); g.fillText(name, x, 62);
-      g.fillStyle = '#F4F1E4'; g.fillRect(x - 56, 92, 112, 150);                              // 넘기는 숫자판
-      g.fillStyle = '#C9C4B2'; g.fillRect(x - 56, 166, 112, 3);
-      g.fillStyle = '#20242A'; g.font = '132px ' + FONT_BIG; g.fillText(String(v), x, 172);
     }
-    g.fillStyle = '#F4D36B'; g.font = '46px ' + FONT_BIG; g.fillText(s.clock, W / 2, 168);
+    digits(g, 0); digits(g, 1); clock(g);
   };
   const tex = textPanel(W, H, 'HOME0123456789:', draw);
   const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0 });
   const mesh = new THREE.Mesh(quad(meta.panel.size[0], meta.panel.size[1], panelAt(e, meta)), mat);
   mesh.name = 'venuePost';
   mesh.receiveShadow = true;
-  let key = -1, names = '';
+  const put = patcher(tex, H);
+  let key = -1, nameA = null, nameB = null;
   return {
     mesh,
     sync(m) {
@@ -368,15 +399,19 @@ function buildPost(e, meta) {
       const c = m.clock || { ticks: 0, limit: 0 }, sc = m.score || [0, 0], t = m.teams || [];
       const secs = c.limit > 0 ? Math.max(0, Math.ceil((c.limit - c.ticks) / 60)) : Math.floor((c.ticks || 0) / 60);
       const k = ((sc[0] | 0) * 64 + (sc[1] | 0)) * 8192 + secs;
-      const nm = t[0] && t[1] ? t[0].short + '|' + t[1].short : '';
-      if (k === key && nm === names) return;
-      key = k; names = nm;
-      s.a = sc[0] | 0; s.b = sc[1] | 0;
+      const na = (t[0] && t[0].short) || 'HOME', nb = (t[1] && t[1].short) || 'AWAY', all = na !== nameA || nb !== nameB;
+      if (k === key && !all) return;
+      const a = sc[0] | 0, b = sc[1] | 0, up = [a !== s.a, b !== s.b];
+      key = k; nameA = na; nameB = nb;
+      s.a = a; s.b = b;
       s.clock = String((secs / 60) | 0).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0');
-      if (t[0]) { s.home = t[0].short || 'HOME'; s.c0 = (t[0].colors && t[0].colors.primary) || s.c0; }
-      if (t[1]) { s.away = t[1].short || 'AWAY'; s.c1 = (t[1].colors && t[1].colors.primary) || s.c1; }
-      draw(tex.image.getContext('2d'));
-      tex.needsUpdate = true;
+      s.home = na; s.away = nb;
+      if (t[0]) { s.c0 = (t[0].colors && t[0].colors.primary) || s.c0; }
+      if (t[1]) { s.c1 = (t[1].colors && t[1].colors.primary) || s.c1; }
+      const g = tex.image.getContext('2d');
+      if (all) { draw(g); tex.needsUpdate = true; return; }                                    // 팀 이름은 막 뒤에서 한 번 정해진다
+      for (let i = 0; i < 2; i++) if (up[i]) { digits(g, i); put(XS[i] - 56, CARD[2], CARD[0], CARD[1]); }
+      clock(g); put((W - CLOCK[0]) / 2, CLOCK[2], CLOCK[0], CLOCK[1]);
     },
   };
 }
@@ -451,12 +486,15 @@ function yardTexture(venue, look, w) {
   const rnd = seeded('yard:' + venue.seed), X = (x) => (x + PLATE.halfX) * m, Z = (z) => (z + PLATE.halfZ) * m;
   return canvasTexture(w, h, (g) => {
     g.fillStyle = c0; g.fillRect(0, 0, w, h);
-    const light = shadeHex(c0, 1.09), dark = c1;
-    for (let i = 0; i < 46; i++) smudge(g, rnd() * w, rnd() * h, (2.2 + rnd() * 5) * m, (1.2 + rnd() * 2.6) * m, rnd() < 0.5 ? light : dark, 0.3 * y.mottle, (rnd() - 0.5) * 0.8);
+    const T = y.turf || null;                                  // 듬성듬성한 잔디: 풀 위에 결을 깔고, 많이 밟은 곳은 흙이 드러난다
+    if (T) { g.fillStyle = shadeHex(c0, T.stripe); for (let x = -PLATE.halfX; x < PLATE.halfX; x += T.band * 2) g.fillRect(X(x), 0, T.band * m, h); }
+    const light = T ? T.soil : shadeHex(c0, 1.09), dark = c1;
+    for (let i = 0; i < 46; i++) smudge(g, rnd() * w, rnd() * h, (2.2 + rnd() * 5) * m, (1.2 + rnd() * 2.6) * m, rnd() < 0.5 ? (T ? shadeHex(c0, 1.08) : light) : dark, 0.3 * y.mottle, (rnd() - 0.5) * 0.8);
+    if (T) blades(g, w, h, rnd, T.blades, 0.16 * m, [shadeHex(c0, 1.14), shadeHex(c0, 0.84), mixHex(c0, '#D2C36A', 0.3)], 0.42);
     // 많이 밟은 곳: 골문 앞 · 가운데 · 골 지역 앞은 흙이 파여 밝고 매끈하다
     for (const [x, z, rx, rz, a] of [[-22.4, 0, 2.6, 3.6, 0.7], [22.4, 0, 2.6, 3.6, 0.7], [0, 0, 3.4, 2.6, 0.45], [-15.5, 0.6, 4, 3.4, 0.35], [15.5, -0.6, 4, 3.4, 0.35], [-8, 11.5, 6, 1.6, 0.3], [8, -11.5, 6, 1.6, 0.3]]) {
       smudge(g, X(x), Z(z), rx * m, rz * m, light, a * y.wear);
-      for (let i = 0; i < 5; i++) smudge(g, X(x + (rnd() - 0.5) * rx * 1.4), Z(z + (rnd() - 0.5) * rz * 1.4), (0.3 + rnd() * 0.6) * m, (0.2 + rnd() * 0.3) * m, shadeHex(c1, 0.86), 0.34 * y.wear, rnd() * 3);
+      for (let i = 0; i < 5; i++) smudge(g, X(x + (rnd() - 0.5) * rx * 1.4), Z(z + (rnd() - 0.5) * rz * 1.4), (0.3 + rnd() * 0.6) * m, (0.2 + rnd() * 0.3) * m, T ? shadeHex(T.soil, 0.84) : shadeHex(c1, 0.86), 0.34 * y.wear, rnd() * 3);
     }
     // 비질 자국: 옅은 줄이 나란히
     g.lineWidth = Math.max(1, 0.05 * m);
@@ -465,6 +503,7 @@ function yardTexture(venue, look, w) {
       g.strokeStyle = rgba(shadeHex(c1, 0.9), 0.16);
       for (let k = 0; k < 7; k++) { g.beginPath(); g.moveTo(x - Math.sin(a) * k * 0.14 * m, z + Math.cos(a) * k * 0.14 * m); g.lineTo(x + Math.cos(a) * len - Math.sin(a) * k * 0.14 * m, z + Math.sin(a) * len + Math.cos(a) * k * 0.14 * m); g.stroke(); }
     }
+    if (T) for (let i = 0; i < T.bare; i++) smudge(g, rnd() * w, rnd() * h, (0.5 + rnd() * 1.3) * m, (0.25 + rnd() * 0.5) * m, T.soil, 0.5, (rnd() - 0.5) * 0.6);      // 군데군데 벗겨진 자리
     grit(g, w, h, rnd, 2600, 0.055 * m, [shadeHex(c0, 1.14), shadeHex(c1, 0.8), shadeHex(c1, 0.9)], 0.55);
     grit(g, w, h, rnd, y.stones, 0.09 * m, ['#D8CDB8', '#8F867A', '#A79C8B'], 0.7);
     for (let i = 0; i < 150; i++) { const x = rnd() * w, z = rnd() * h, a = rnd() * 6.28; smudge(g, x, z, 0.15 * m, 0.06 * m, shadeHex(c1, 0.78), 0.4, a); smudge(g, x + Math.cos(a) * 0.4 * m, z + Math.sin(a) * 0.4 * m + 0.12 * m, 0.15 * m, 0.06 * m, shadeHex(c1, 0.78), 0.34, a); }
@@ -539,10 +578,10 @@ export async function applyVenue({ venue, pitch, catalog, quality, assets = null
     group.add(m);
     texts.push(text);
   }
-  // 가게 광고판: 그림 한 장에 두 가게
+  // 가게 광고판: 그림 한 장에 이 구장의 가게를 모두
   const be = entries.filter((e) => e.opt && e.opt.board !== undefined);
   if (row.boards && be.length) {
-    const meta = metaOf(be[0].prop), shops = shopsOf(venue);
+    const meta = metaOf(be[0].prop), shops = shopsOf(venue, row.boards.count);
     if (meta && meta.panel) {
       const [w, h] = meta.panel.size, k = be.length;
       const tex = textPanel(1024, Math.round((1024 * h * k) / w), shops.map((s) => s[0] + s[4]).join(''), (g, cw, ch) => be.forEach((e, i) => drawShop(g, 0, (ch * i) / k, cw, ch / k, shops[e.opt.board % shops.length])));

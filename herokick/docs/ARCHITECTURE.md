@@ -549,7 +549,8 @@ Team {
 
 Hint { a: 'pass'|'strike'|'barge'|'headerPass'|'gkThrow'|'mash'|'none',
        b: 'shoot'|'tackle'|'volley'|'header'|'gkPunt'|'none',
-       c: 'spin'|'dodge'|'tech'|'none',
+       c: 'spin'|'dodge'|'tech'|'none'|'ab',
+       ab: abilityId           // c 가 'ab' 일 때만 있다: 이 드리블 기술의 이름표를 단추에 쓴다 (9.10절). 그 밖에는 칸이 없다
        s: 'spShot'|'spDribble'|'spDefense'|'gkSave'|'mash'|'none',     // 'none' = 지금은 못 쓴다 (기력 부족 포함)
        ult: bool,              // 지금 궁극기를 쓸 수 있다
        sw: bool,               // 지금 전환할 수 있다
@@ -1324,6 +1325,17 @@ Event { type: string, tick: int, simTick: int, …type 별 칸 }
 | `clash` | `clash` (`stage: 'result'`) |
 | `goal` | `goal` |
 | `hazard` | `hazard` (`stage: 'hit'`) |
+
+### 9.10 도전 모드의 기술 · 꾸밈 (SHOP_SPEC, 시험판 8 의 바탕)
+
+| `type` | 칸 | 언제 |
+|---|---|---|
+| `ability` | `by, id, stage: 'start'\|'hit'\|'end', victim, grade: 'perfect'\|'good'\|'plain'\|'', ok, hum, x, z` | 기술(`src/data/abilities.js`)을 쓴 틱. 한 번에 `start` 하나, 판정이 난 상대마다(등급이 없는 기술은 효과가 난 틱에) `hit` 하나, `end` 하나. `start` 의 `grade` 는 언제나 `''`. `ok` 는 `end` 에서만 참이고 세는 쪽은 그것만 센다. `hum` 은 사람이 움직이는 선수. 그림 · 소리 · 글자는 이 사건만 듣는다 |
+
+- 만드는 곳은 `sim/events.js` 의 `emitAbility(match, p, id, stage, …)` 하나이고, 모양은 `tools/schema.mjs` 가 본다. 느린 장면의 이름은 `sim/time.js` 의 `SLOW_TAG.ability` 다(길이의 표 `feel.slowRamp.ability` 는 기술을 넣는 묶음이 더한다).
+- 선수 정의(`data/playerdef.js`)의 새 칸 셋은 없어도 되고, 있으면 비어 있지 않아야 하며, 영웅에게는 없다: `abil` `[[id, 1–3] …]` 갈래마다 하나, `abilHand` 같은 모양이고 슛과 드리블의 1단계만, `gear` `{ 자리: 물건 id }`. **`gear` 는 sim 이 읽지 않는다.**
+- 무엇이 이번 판에 나오는지는 `data/career/loop.js` 의 `SHIP` 하나가 정한다. 꺼진 것은 화면에 흔적이 없어야 한다. `SHELL = true` 를 내보내는 파일은 이름과 돌려주는 모양만 있는 껍데기이고, 껍데기의 것을 켜거나 껍데기를 들이면 `tools/career/goods_check.mjs` 가 FAIL 이다.
+- 받는 길: `data/abilities.js` 는 sim 이 읽는 표라서 데이터 예산(17.4절)에 세고, `data/career/gear.js` 와 `data/career/loop.js` 는 도전 모드만 받으며 둘을 합쳐 64 KB 이하다(`tools/check.mjs` `SHOP_FILES`). 물건의 이름만 `playerdef.js` 의 `GEAR_IDS` 에 따로 있고, 둘이 같은지는 `goods_check.mjs` 가 본다.
 
 ---
 
@@ -3007,7 +3019,7 @@ LabCheck { ok: bool, items: [{ name, ok: bool, value, limit, skipped: bool, note
 |---|---|---|---|---|---|
 | `viewer` | gfx-chars | `hero` `clip` `t` `ph` `quality` | `lib` 의 클립 이름 전부 + `proc:` 자세 (14.7절) | 대역 인형과 영웅을 나란히 세워 같은 클립을 튼다(영웅 GLB 가 없으면 대역만). 뼈 · 접촉점 · 발밑 격자를 겹쳐 그린다 | 아래 `ViewerCheck` |
 | `fxlab` | gfx-fx | `special` `fx` `element` `pitch` `hero` | 필살기 104 + `fx.presets()` | `special=` 이면 진짜 경기로 그 필살기를 되풀이한다(아래). `fx=` 이면 그 이펙트만 낸다 | `fx.count().particles ≤ ctx.quality.maxParticles`, 되풀이 한 바퀴에 `special` 의 다섯 단계가 모두 났는가 |
-| `stagelab` | gfx-stage | `pitch` `quality` `cam` `item` | 경기장 8곳. `item` 은 `day` `night` (조명) | 경기 없이 `stage.setBackdrop(pitch)` + 카메라를 천천히 돌린다. 해저드의 붙박이 모습과 예고를 차례로 켠다 | `stage.info()` 가 17.2절의 그 단계 예산 안인가(드로 콜 · 삼각형 · 질감 메모리), 없어서 도형으로 대신한 소품 수(경고만) |
+| `stagelab` | gfx-stage | `pitch` `quality` `cam` `item` | 경기장 8곳. `item` 은 `day` `night` (조명). 조명을 켠 저녁 `lit` 은 핫케이크 리그의 경기만 쓴다(`stage/venue.js` `litNight`) | 경기 없이 `stage.setBackdrop(pitch)` + 카메라를 천천히 돌린다. 해저드의 붙박이 모습과 예고를 차례로 켠다 | `stage.info()` 가 17.2절의 그 단계 예산 안인가(드로 콜 · 삼각형 · 질감 메모리), 없어서 도형으로 대신한 소품 수(경고만) |
 | `camlab` | gfx-camera | `item` `special` | 샷 이름: `broadcast` + `CAMERAS` 다섯 + `chase` `clash` `goalNet` `goalOrbit` `perfectDodge` `intro` `wide` | 회전목마의 해당 장면(18.3절)을 돌리며 그 샷을 건다(`camera.cut`) | 샷 동안 공과 조종 선수가 화면 안에 있었는가(GDD 12.2) — `stage.worldToScreen` 으로 프레임마다 |
 | `uilab` | ui | `screen` `item` `touch` | 화면 15개 + `hud:<회전목마 장면>` + `cutin:<영웅 id>` | 화면은 `mockSummary` · 가짜 대진표로 채워 띄운다. HUD 는 회전목마로 돌린다 | 글자 넘침: `ui-` `hud-` `ci-` `tp-` 클래스 요소 가운데 `scrollWidth > clientWidth + 1` 인 것, `t()` 가 열쇠를 그대로 돌려준 것(없는 글자) |
 | `audiolab` | audio | `item` `mute` | `audio.names()` + 음악 id | 누르면 튼다. 화면을 처음 누를 때 잠금을 푼다 | 합성 조리법마다 `OfflineAudioContext` 로 0.5초를 그려 NaN · 무음(최대 진폭 < 0.001) · 넘침(최대 진폭 > 1.0)을 찾는다. 잠금 없이 돈다 |
@@ -3550,6 +3562,7 @@ ctx.quality = {
 - 나머지는 브라우저 · GPU 몫이다.
 - **할당**: 매 프레임 함수에서 새 객체를 만들지 않는다(2.5절). 몸풀기(첫 30초) 뒤 경기 중의 힙 증가는 분당 1 MB 이하(`__hk.perf` 의 `heapMB`, Chromium 만).
 - **긴 일**: 첫 킥오프 휘슬 뒤로는 50 ms 넘는 일(`PerformanceObserver('longtask')`)이 없어야 한다. 막이 걷힌 뒤에는 셰이더 0 개, 256×256 보다 넓은 그림 0 장(전광판의 다시 그리기만 빼고)이 목표다. 재는 도구는 `node tools/hitch.mjs --gate` 이고, 처음 쓰는 필살기에서 끊기면 이 규칙을 어긴 것이다.
+  - 도전 모드 구장의 기둥 전광판(`stage/venue.js` `buildPost`)은 시계 토막(152×60)과 바뀐 숫자판(112×150)만 `copyTextureToTexture` 로 올린다. 시험판 7.1 까지는 권역 리그에서 초마다 512×274 를 통째로 올렸다(`career` 길이 전광판 없는 동네 경기만 걸어서 드러나지 않았다). 길 `civic` · `lit` 이 이것을 지킨다.
 - **느린 기계의 한도** (`node tools/hitch.mjs quick --cpu 3 --gate`): 위의 한도는 이 서버의 빠르기로 재서 태블릿의 끊김을 놓쳤다(시험판 7). 둘째 한도 `LIMIT_SLOW` 는 세 배 느리게 하고, 벽시계 대신 **주 스레드가 실제로 돈 시간**으로 잰다. 다른 일이 도는 기계에서도 값이 덜 흔들린다.
   - `late` 10 %: 일이 그 순간의 박자를 넘긴 그림의 몫(마디마다). 루프가 '이 박자는 버티지 못한다' 고 보는 12 % 바로 아래다.
   - `longMs` 60 ms 를 넘는 일 0: 30 의 박자의 1.8배, 곧 끊김 기록(17.6절)이 늦은 그림이라 부르는 길이다.
@@ -3588,7 +3601,7 @@ PerfReport {
 |---|---|---|
 | three (`three.module.js` + `three.core.js` + 2.2절의 애드온과 그것이 부르는 파일) | ≤ 2.5 MB | 2.13 MB + 애드온 약 0.25 MB |
 | 타이틀까지의 `src/**` + `css/**` | ≤ 1.2 MB | 0.94 MB, 64개 (시험판 7. 합친 직후에는 1.28 MB 였다: 20.21절). `check.mjs` 가 정적으로, `static_check.mjs` 가 진짜 받은 것으로 잰다 |
-| 데이터 (`roster.json` · `balance.js` · `pitches.js`) | ≤ 0.35 MB | 0.26 MB |
+| 데이터 (`roster.json` · `balance*.js` · `pitches.js` · `abilities.js`) | ≤ 0.35 MB | 0.345 MB (시험판 8 의 바탕) |
 | 글꼴 (`assets/fonts`, 한글 세 벌) | ≤ 1.0 MB | 0.83 MB |
 | **타이틀까지의 합** | **≤ 5.0 MB** | |
 | 클립 묶음 12개 (한 번 받으면 끝까지 쓴다) | ≤ 2.5 MB | 1.64 MB |

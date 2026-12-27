@@ -1,8 +1,8 @@
 // src/career/missions.js — 경기 미션 뽑기와 판정 (CAREER_SPEC 6.5). 담당 career.
 //# allFunctionsCalledOnLoad
 //
-//   offerMissions({ seed, season, round, role, past, off, on })  이번 라운드의 셋 [쉬움, 보통, 도전]. 난수 흐름을 쓰지 않는다: 같은 값이면 늘 같은 셋. on = 이어지고 있는 스페셜의 줄: 같은 일을 시키지 않는다
-//   swapFor(ids, i, { seed, season, round, role, past, off })  i 번째 칸을 바꿀 미션 하나 | null
+//   offerMissions({ seed, season, round, role, tier, past, off, on })  이번 라운드의 셋 [쉬움, 보통, 도전]. 난수 흐름을 쓰지 않는다: 같은 값이면 늘 같은 셋. on = 이어지고 있는 스페셜의 줄: 같은 일을 시키지 않는다
+//   swapFor(ids, i, { seed, season, round, role, tier, past, off })  i 번째 칸을 바꿀 미션 하나 | null
 //   isMine(미션 줄)                  내 선수가 하는 일이 들어 있는가 (아니면 팀의 결과로만 정해진다)
 //   okMissions(ids, role) · levelOf(id, role) · isHard(id, role)
 //   missionInfo(id, role, half)      화면에 보일 것 → { id, key 긴 말, short 짧은 말, how 하는 법 | null, n, level, hard, show, run 이어진 패스의 칸 | null, star 상대 에이스를 말하는 미션인가 }
@@ -11,7 +11,7 @@
 //
 // past = 지난 라운드들의 셋(뒤가 바로 앞 라운드), off = 바꿔서 버린 [id, 몇 라운드 전]. 뽑힌 셋은 저장에 적히므로(match.js) 다시 열어도 그대로다.
 
-import { MATCH_MISSIONS, MISSION_SCALE } from '../data/career/missions.js';
+import { MATCH_MISSIONS, MISSION_SCALE, MISSION_SKIP } from '../data/career/missions.js';
 import { hashRng, shuffled } from './rng.js';
 
 const BY = new Map(MATCH_MISSIONS.map((m) => [m.id, m]));
@@ -21,7 +21,9 @@ export const WINDOW = [4, 3];
 
 const scaleOf = (half) => MISSION_SCALE.find((s) => half <= s[0])[1];
 const fits = (m, role) => (m.old ? !m.by || Boolean(m.by[role]) : Boolean(m.at[role]));
-const poolOf = (role, level) => NEW.filter((m) => fits(m, role) && m.at[role][0] === level);
+/** 이 리그 단계에서 빼기로 한 줄인가 (위 리그에서 너무 쉽거나 너무 어려운 것) */
+export const skipped = (id, role, tier) => Boolean(((MISSION_SKIP[tier] || {})[role] || []).includes(id));
+const poolOf = (role, level, tier) => NEW.filter((m) => fits(m, role) && m.at[role][0] === level && !skipped(m.id, role, tier));
 
 /** 무엇을 시키는가: 세는 칸들. 두 줄이 하나라도 같으면 같은 일이다 (스페셜과 고른 미션이 겹치지 않게) */
 export const asksOf = (m) => (!m ? [] : [...(m.need || []).map((x) => x[0]), ...(m.sum ? [m.sum[0]] : []), ...(m.most ? [m.most[0]] : []), ...(m.gap ? ['gap'] : [])]);
@@ -33,11 +35,11 @@ export const isMine = (m) => (m.need || []).some(([k]) => !/^[to]\./.test(k));
 const extraTeam = (list, role) => (role === 'GK' ? 0 : Math.max(0, list.filter((m) => !isMine(m)).length - 1));
 
 /** 이 라운드에 뽑을 수 있는 것: 창 안에 나온 것과 바꿔서 버린 것을 뺀다. 버린 것은 모자랄 때만 돌아온다 */
-function freeOf(role, level, past, off, taken) {
+function freeOf(role, level, tier, past, off, taken, windows = WINDOW) {
   for (const soft of [3, 1, 0]) {
-    for (const w of WINDOW) {
+    for (const w of windows) {
       const shut = new Set([...past.slice(-w).flat(), ...off.filter((x) => x[1] <= soft).map((x) => x[0]), ...taken]);
-      const list = poolOf(role, level).filter((m) => !shut.has(m.id));
+      const list = poolOf(role, level, tier).filter((m) => !shut.has(m.id));
       if (list.length) return list;
     }
   }
@@ -48,9 +50,9 @@ function freeOf(role, level, past, off, taken) {
  * 셋을 고른다: 쉬움 · 보통 · 도전에서 하나씩. 차례는 섞되 규칙이 먼저다 — 셋의 kind 가 서로 다르고, 같은 칸의 kind 가 앞 라운드와 다르고,
  * 앞 라운드에 있던 kind 는 되도록 피하고, 필드 선수는 셋 가운데 둘이 내 선수가 하는 일이다. 규칙을 가장 잘 지키는 조합 가운데 섞은 차례의 첫째를 준다.
  */
-export function offerMissions({ seed = 0, season = 1, round = 0, role = 'FW', past = [], off = [], on = null } = {}) {
+export function offerMissions({ seed = 0, season = 1, round = 0, role = 'FW', tier = 0, past = [], off = [], on = null } = {}) {
   const r = hashRng('missions', seed, season, round);
-  const lists = [1, 2, 3].map((lv) => shuffled(r, freeOf(role, lv, past, off, [])));
+  const lists = [1, 2, 3].map((lv) => shuffled(r, freeOf(role, lv, tier, past, off, [])));
   const last = (past[past.length - 1] || []).map((id) => (BY.get(id) || {}).kind);
   const busy = asksOf(on);
   let best = null, low = Infinity;
@@ -64,18 +66,26 @@ export function offerMissions({ seed = 0, season = 1, round = 0, role = 'FW', pa
   return best.map((m) => m.id);
 }
 
-/** 한 라운드에 한 번, 고른 칸을 같은 수준의 다른 놀이로 바꾼다 */
-export function swapFor(ids, i, { seed = 0, season = 1, round = 0, role = 'FW', past = [], off = [], on = null } = {}) {
+/**
+ * 한 라운드에 한 번, 고른 칸을 같은 수준의 다른 놀이로 바꾼다.
+ * 줄을 뺀 리그(MISSION_SKIP)에서는 네 라운드 안에 안 나온 것이 팀의 일뿐일 때가 있다. 그때는 세 라운드까지만 보고 내 손으로 할 일을 찾는다
+ */
+export function swapFor(ids, i, { seed = 0, season = 1, round = 0, role = 'FW', tier = 0, past = [], off = [], on = null } = {}) {
   if (!Array.isArray(ids) || !BY.has(ids[i]) || BY.get(ids[i]).old) return null;
   const level = levelOf(ids[i], role);
   const kinds = ids.map((id) => BY.get(id).kind), busy = asksOf(on);
-  const list = shuffled(hashRng('swap', seed, season, round, i), freeOf(role, level, past, off, ids));
-  let best = null, low = Infinity;
-  for (const m of list) {
-    const cost = (kinds.some((k, j) => j !== i && k === m.kind) ? 10 : 0) + (m.kind === kinds[i] ? 5 : 0) + extraTeam(ids.map((id, j) => (j === i ? m : BY.get(id))), role) * 25 + (asksOf(m).some((k) => busy.includes(k)) ? 8 : 0);
-    if (cost < low) { low = cost; best = m; }
-  }
-  return best ? best.id : null;
+  const team = (m) => extraTeam(ids.map((id, j) => (j === i ? m : BY.get(id))), role);
+  const pick = (windows) => {
+    let best = null, low = Infinity;
+    for (const m of shuffled(hashRng('swap', seed, season, round, i), freeOf(role, level, tier, past, off, ids, windows))) {
+      const cost = (kinds.some((k, j) => j !== i && k === m.kind) ? 10 : 0) + (m.kind === kinds[i] ? 5 : 0) + team(m) * 25 + (asksOf(m).some((k) => busy.includes(k)) ? 8 : 0);
+      if (cost < low) { low = cost; best = m; }
+    }
+    return best;
+  };
+  const best = pick(WINDOW), near = best && MISSION_SKIP[tier] && team(best) ? pick(WINDOW.slice(1)) : null;
+  const m = near && !team(near) ? near : best;
+  return m ? m.id : null;
 }
 
 /** 저장된 셋이 쓸 만한가: 아는 미션이고 이 포지션이 할 수 있다. 시험판 6 까지의 셋은 가운데가 도전이다. 새 셋의 수준은 보지 않는다: 뒷 판이 수준을 고쳐도 하던 라운드는 그대로다 */

@@ -5,11 +5,11 @@
 // 스페셜 미션이 걸린 날은 미션 셋 위에 금색 띠를 두른 카드가 선다: 누가, 왜, 무엇을, 무엇을 주는가. params = { state, swap(칸) → 새 state | null } → { act: 'go' | 'back' | 'options', mission }
 
 import { t } from '../text.js';
-import { el, careerBar, shirtOf, tint, crest, num, reel, groundOf, cue, pop } from './career_parts.js';
+import { el, careerBar, shirtOf, tint, crest, reel, groundOf, cue, pop } from './career_parts.js';
 import { getClub, clubLines } from '../../data/career/leagues.js';
 import { preview } from '../../career/match.js';
 import { SLOT_ROLES } from '../../career/gen.js';
-import { cardOf, rankText } from '../career_view.js';
+import { cardOf, rankText, crowdText } from '../career_view.js';
 import { rareFont } from '../rarefont.js';
 import { howText, prizeTexts, aceText } from '../missionkit.js';
 
@@ -54,7 +54,7 @@ export default function careerPrematch(ui, { state: st, swap = null }) {
       o.appendChild(crest(opp, 'cr-pre-crest'));
       const nm = el('div', null, o);
       for (const x of clubLines(opp)) if (x) el('b', 'k2-cut', nm, x);
-      el('p', 'cr-pre-sub', L, `${rankText(st, p.ranks[1])}, ${p.crowd ? t('career.pre.crowd', { n: num(p.crowd) }) : t('career.pre.crowd0')}`);
+      el('p', 'cr-pre-sub', L, `${rankText(st, p.ranks[1])}, ${crowdText(st, p)}`);
       const cmp = el('div', 'cr-cmp', L), rl = reel(kit);
       const row = (name, a, b, mine, up) => {
         const r = el('div', 'cr-cmp-r', cmp), x = el('b', 'k2-num' + (a >= b ? '' : ' cr-cmp-less'), r, String(a));

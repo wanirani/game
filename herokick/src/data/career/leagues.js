@@ -1,13 +1,21 @@
-// src/data/career/leagues.js — 리그와 구단 (CAREER_SPEC 10장). 담당 career. 첫 조각(CA1)은 동네 · 권역 리그의 16구단이다.
+// src/data/career/leagues.js — 리그와 구단 (CAREER_SPEC 10장). 담당 career. 지금 열린 것은 넷이다: 동네 · 권역(여기 적힌 16구단), 떡케이크 · 핫케이크(leagues_later.js 의 16구단).
 //# allFunctionsCalledOnLoad
+// 리그를 하나 더 열 때: OPEN_TIER 를 올리고 career_balance.js 의 tiers[단계] 에 opp 를 맞춘다. 옛 저장에는 season.js 의 repairLeagues 가 빠진 리그를 채워 넣는다.
 // 구단 = 연고 도시(또는 동네) + 지어낸 별명. 실제 구단의 이름 · 별명 · 문장 · 모기업과 겹치지 않는다(10.2).
 // 숫자(수당 · 반 길이 · 상대 AI · OVR 범위)는 career_balance.js 의 tiers[tier] 가 정본이다.
 //   base  리그 안의 기본 세기 0 … 1    pattern 0 민무늬 · 1 세로 줄 · 2 가로 줄 · 3 어깨띠    crest.shape 0 … 5
 //   dong  전단에 쓰는 동네 이름         rival   맞수 구단 id
 
+import { openLeagues } from './leagues_later.js';
+
+/** 지금 갈 수 있는 가장 높은 단계 */
+export const OPEN_TIER = 3;
+const LATER = openLeagues(OPEN_TIER);
+
 export const LEAGUES = [
   { id: 'kr_l6', ko: '동네 조기축구', short: '조기축구', country: 'kor', tier: 0, up: 'kr_l5', down: null },
-  { id: 'kr_l5', ko: '생활축구 권역 리그', short: '권역 리그', country: 'kor', tier: 1, up: null, down: 'kr_l6' },
+  { id: 'kr_l5', ko: '생활축구 권역 리그', short: '권역 리그', country: 'kor', tier: 1, up: 'kr_l4', down: 'kr_l6' },
+  ...LATER.leagues,
 ];
 
 const c = (id, league, city, nick, short, colors, pattern, shape, icon, base, rival, dong) => ({
@@ -32,6 +40,8 @@ export const CLUBS = [
   c('kr5_bundang', 'kr_l5', '분당', '탄천', 'BDT', ['#5E35B1', '#FFD54F'], 3, 2, 'bridge', 0.86, 'kr5_ilsan', '정자동'),
   c('kr5_yuseong', 'kr_l5', '유성', '온천수', 'YSW', ['#F4511E', '#ECEFF1'], 1, 1, 'steam', 0.14, 'kr5_suseong', '봉명동'),
   c('kr5_dongnae', 'kr_l5', '동래', '파전', 'DNP', ['#7CB342', '#FFF59D'], 2, 4, 'pan', 0, 'kr5_haeundae', '명륜동'),
+
+  ...LATER.clubs,
 ];
 
 const LEAGUE_BY = new Map(LEAGUES.map((l) => [l.id, l]));

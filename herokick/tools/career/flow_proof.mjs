@@ -1,5 +1,5 @@
 // tools/career/flow_proof.mjs — 도전 모드의 화면 흐름을 시험대(harness.html)에서 끝까지 밟는 증명. 담당 tools.
-//   node tools/career/flow_proof.mjs [묶음...] [--size 1280x720|844x390|1000x609|1000x755|all] [--out docs/img/career] [--fail 폴더]
+//   node tools/career/flow_proof.mjs [묶음...] [--size 1280x720|844x390|1000x609|1000x755|all] [--out docs/img/career] [--fail 폴더] [--pics 폴더] [--zoom 1.3]
 // 묶음 (저마다 1분 안팎. 이름 없이 부르면 shots 를 뺀 전부):
 //   keys    화면 글자판의 한글 조합 · 화면 문장에 글꼴에 없는 글자가 있는지 (브라우저 없음)
 //   start   빠른 시작: 타이틀에서 첫 킥오프까지 결정 10번 이하
@@ -14,6 +14,8 @@
 //   touch   손가락으로 시작부터 첫 경기 기록까지, 탭 · 쪽 · 선택지, 누르는 자리의 크기
 //   save    저장하기 · 불러오기: 저장 파일과 코드, 틀린 파일, 빈 칸 · 같은 선수 · 꽉 찬 칸, 되돌리기와 비우기
 //   tabs    선수 · 리그 · 선택지 · 외형 · 칸 비우기의 모든 갈래
+//   call    옛 저장(시험판 7, 권역 리그)을 연다: 새 리그 알림, 초대장과 두 답, 떡케이크 리그의 제안 · 서명 · 기사 · 첫 경기, 껐다 켜기
+//   ladder  새 리그의 시즌 끝: 떡케이크에서 올라감 · 남음 · 내려감, 핫케이크의 우승과 목록의 모든 쪽
 //   shots   열 화면을 두 크기로 찍는다 (JPEG)
 // 모든 묶음이 재는 것: 콘솔 오류 0, 못 찾은 파일 0, 화면을 벗어나거나 잘리거나 겹친 글 0, 굴러가는 화면 0, 글꼴에 없는 글자 0.
 // PASS 는 "깨지지 않았다"는 뜻이다. 보기 좋은지는 shots 의 그림을 사람이 연다.
@@ -28,11 +30,12 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(name); return i < 0 ? def : args.splice(i, 2)[1]; };
 const sizeArg = opt('--size', 'all');
+const PICS = opt('--pics', ''), ZOOM = opt('--zoom', '');                    // call · ladder 의 화면을 이 폴더에 남긴다. zoom = 기기의 글자 크기
 const FAILDIR = opt('--fail', '');                    // 막히면 그때의 화면을 이 폴더에 남긴다
 const OUT = path.resolve(ROOT, opt('--out', 'docs/img/career'));
 const SIZES = { '1280x720': [1280, 720], '844x390': [844, 390], '1000x609': [1000, 609], '1000x755': [1000, 755] };      // 1000x609 · 1000x755 = 소유자의 접는 태블릿(접은 화면 · 펼친 화면)
 const sizes = sizeArg === 'all' ? Object.keys(SIZES) : [sizeArg];
-const ALL = ['keys', 'start', 'season', 'points', 'names', 'lost', 'reopen', 'auto', 'manual', 'pad', 'touch', 'tabs', 'save'];
+const ALL = ['keys', 'start', 'season', 'points', 'names', 'lost', 'reopen', 'auto', 'manual', 'pad', 'touch', 'tabs', 'save', 'call', 'ladder'];
 const want = args.length ? args : ALL;
 const load = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
 
@@ -274,6 +277,30 @@ async function quick(r, each = async () => {}) {
   await r.wait(450); await each('create.club'); await go('.cr-clubcard');
   await r.sign(each); await each('news0'); await go('.cr-btn-main');
   await r.until('career_prematch', 700); await each('prematch');
+}
+
+/** 저장 하나를 첫 칸에 앉힌다 (요약은 지운다: 게임이 문서를 보고 다시 적는다) */
+async function seat(r, doc) {
+  const { seal } = await load('src/core/store_code.js');
+  await r.doc('profile', null); await r.doc('career.1', JSON.stringify(seal('career.1', doc, 1, 1, 1766700000))); await r.page();
+}
+const picOf = (r, part, size) => async (name) => { if (!PICS) return; fs.mkdirSync(PICS, { recursive: true }); await r.pg.screenshot({ path: path.join(PICS, `${part}_${size}${ZOOM ? 'z' : ''}_${name}.jpg`), type: 'jpeg', quality: 78 }); };
+/** 새 리그의 여러 때: 떡케이크의 도중 · 승격 · 잔류 · 강등, 핫케이크의 도중 · 우승 (결과 모델로 뛴다. 늘 같다) */
+async function ladderDocs() {
+  const [S, M, T, SE, R, GR, bot] = await Promise.all(['src/career/state.js', 'src/career/match.js', 'src/career/transfer.js', 'src/career/season.js', 'src/career/rng.js', 'src/career/growth.js', 'tools/career/bot.mjs'].map(load));
+  const saves = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/career/saves/t7.json'), 'utf8')), out = {};
+  const year = (s, skill, r, stop = 99) => { while (!SE.seasonOver(s) && s.season.round < stop) { const pre = M.preview(s), k = M.kickoff(s); s = M.applySummary(k.state, bot.playBot(k.intent, pre, skill, r), k.intent.context.career).state; if (s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state; } return s; };
+  const into = (s, tier) => T.acceptOffer(s, s.season.end.offers.findIndex((o) => o.tier === tier)).state;
+  const t2 = into(S.migrate(saves.FW_end).doc, 2);
+  out.t2_mid = year(t2, 'normal', R.hashRng('l', 1), 4);
+  const find = (from, skill, want, key) => { for (let i = 0; i < 400; i++) { const s = year(from, skill, R.hashRng(key, i)); if (want(s.season.end, s)) return s; } throw new Error('no ' + key); };
+  out.t2_up = find(t2, 'good', (e) => e.champ, 'up');
+  out.t2_stay = find(t2, 'normal', (e) => e.rank === 4 && !e.offers.some((o) => o.tier > 2), 'stay');
+  out.t2_down = find(t2, 'weak', (e) => e.rank === 8, 'down');
+  const t3 = into(out.t2_up, 3);
+  out.t3_mid = year(t3, 'normal', R.hashRng('l', 2), 3);
+  out.t3_champ = find(t3, 'good', (e) => e.champ, 'top');
+  return out;
 }
 
 const PARTS = {
@@ -719,6 +746,71 @@ const PARTS = {
       ok(`${r.tag}: 기권은 0:3 패로 적힌다`, s.season.round === 4, `${s.season.round}라운드까지`);
     }
     await r.done();
+  },
+
+  async call(size) {
+    const touch = size !== '1280x720', r = await Rig.open('call', { size, touch, query: 'fast=1' + (ZOOM ? '&textzoom=' + ZOOM : '') });
+    const go = (sel, tx) => (touch ? r.tap(sel, tx) : r.key('Enter')), pic = picOf(r, 'call', size);
+    const old = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/career/saves/t7.json'), 'utf8')).FW_mid;
+    await seat(r, old);
+    const enter = async () => { await r.until('title', 100); await go('button'); await r.until('menu', touch ? 450 : 100); await go('button'); await r.until('career_slots', 500); await go('.cr-slot'); await r.until('career_hub', 700); };
+    const told = () => r.pg.evaluate(() => document.body.innerText.includes('새 리그가 열렸습니다'));
+    await enter(); await r.look('hub.call'); await pic('01_hub');
+    ok(`${r.tag}: 옛 저장을 열면 새 리그를 알리고 초대장이 보인다`, await told() && /초대장이 왔습니다/.test(await r.text()));
+    const s0 = await r.state();
+    if (!touch) await r.focus('call');
+    await go('.cr-call'); await r.until('career_call', 600); await r.look('call'); await pic('02_window');
+    ok(`${r.tag}: 골라져 있는 답은 '남은 경기를 다 뛰기'`, (await r.focused()) === 'stay');
+    await go('.cr-btn-main'); await r.until('career_hub', 500);
+    ok(`${r.tag}: 다 뛰기를 고르면 아무것도 바뀌지 않고 초대장은 남는다`, JSON.stringify(await r.state()) === JSON.stringify(s0) && /초대장이 왔습니다/.test(await r.text()));
+    await r.wait(300); await r.page(); await enter();
+    ok(`${r.tag}: 껐다 켜면 알림은 다시 나오지 않고 초대장은 그대로다`, !(await told()) && /초대장이 왔습니다/.test(await r.text()) && JSON.stringify((await r.state()).leagues) === JSON.stringify(s0.leagues));
+    if (!touch) await r.focus('call');
+    await go('.cr-call'); await r.until('career_call', 600);
+    if (touch) { await r.tap('.cr-answer', '지금 시즌을'); await r.wait(200); } else await r.key('ArrowDown');
+    ok(`${r.tag}: 한 번 누르면 고르기만 한다`, (await r.name()) === 'career_call' && (await r.focused()) === 'now'); await pic('03_now');
+    await go('.cr-btn-main'); await r.until('career_season_end', 900); await pic('04_told'); await r.wait(1700); await r.look('call.end'); await pic('05_end');
+    const s1 = await r.state(), n = s0.season ? s1.season.results.length - s0.season.round : 0;
+    ok(`${r.tag}: 지금 가기: 남은 ${n}경기가 끝나고 떡케이크 리그의 제안이 있다`, n > 0 && s1.season.end.offers.some((o) => o.tier === 2) && s1.wallet.coin >= s0.wallet.coin + n * s0.club.wage && s1.me.xp === s0.me.xp, s1.season.end.offers.map((o) => o.kind + o.tier).join(' '));
+    const at = s1.season.end.offers.findIndex((o) => o.tier === 2);
+    if (touch) { if (at !== s1.season.end.pick) { await r.pg.evaluate((i) => { const b = window.__cr.ui.cur.el.querySelectorAll('.cr-offer')[i]; b.dataset.want = '1'; }, at); await r.tap('.cr-offer[data-want]'); } await r.tap('.cr-btn-main'); } else { await r.focus('o' + at); await r.key('Enter'); }
+    await r.sign(async (l) => { await r.look('call.' + l); await pic(l === 'sign' ? '06_sign' : '07_hello'); });
+    await r.look('call.news'); await pic('08_news');
+    if (touch) await r.tap('.cr-btn-main'); else await r.key('Enter');
+    await r.until('career_prematch', 900); await r.look('call.prematch'); await pic('09_prematch');
+    const s2 = await r.state();
+    ok(`${r.tag}: 떡케이크 리그의 새 시즌이다`, s2.club.tier === 2 && s2.season.round === 0 && !s2.call);
+    if (touch) await r.tap('.cr-kick'); else await r.key('Enter');
+    await r.until('career_post', 2700); await r.look('call.post'); await pic('10_post');
+    if (touch) await r.tap('.cr-sub', '운동장으로').catch(() => r.focus('hub')); else await r.focus('hub');
+    if ((await r.name()) === 'career_post') await r.key('Enter');
+    await r.until('career_hub', 600); await r.look('call.hub2'); await pic('11_hub_t2');
+    await r.wait(300); await r.page(); await enter(); await r.look('call.again');
+    const s3 = await r.state();
+    ok(`${r.tag}: 다시 켜도 떡케이크 리그의 둘째 경기 앞이다`, s3.club.tier === 2 && s3.season.round === 1 && !(await told()));
+    await r.done();
+  },
+
+  async ladder(size) {
+    const touch = size !== '1280x720', pg = await ladderDocs();
+    for (const [name, doc] of Object.entries(pg)) {
+      const r = await Rig.open('ladder.' + name, { size, touch, query: 'fast=1' + (ZOOM ? '&textzoom=' + ZOOM : '') }), pic = picOf(r, 'ladder', size), go = (sel, tx) => (touch ? r.tap(sel, tx) : r.key('Enter'));
+      await seat(r, doc);
+      await r.until('title', 100); await go('button'); await r.until('menu', touch ? 450 : 100); await go('button'); await r.until('career_slots', 500); await go('.cr-slot'); await r.until('career_hub', 700);
+      await r.look(name + '.hub'); await pic(name + '_hub');
+      if (doc.season.end) {
+        await go('.cr-next');
+        await r.wait(900);
+        if ((await r.name()) === 'career_news') { await r.look(name + '.news'); await pic(name + '_news'); if (touch) await r.tap('.cr-btn-main'); else await r.key('Enter'); }
+        await r.until('career_season_end', 2700); await r.look(name + '.end'); await pic(name + '_end');
+        ok(`${r.tag}: 시즌 끝의 글`, name.startsWith('t3_champ') ? /그 위의 리그는 준비하고 있습니다/.test(await r.text()) : true);
+      } else {
+        await r.focus('go'); await r.key('KeyE'); await r.until('career_player', 500); await r.look(name + '.player'); await r.key('KeyE'); await r.until('career_league', 500);
+        // 기사가 일곱을 넘으면 굴리는 목록이라 맨 아래 줄이 반만 보인다: 그때는 재지 않고 그림만 남긴다
+        for (const p of ['table', 'fixtures', 'goals', 'scout', 'news']) if ((await r.focus('p.' + p)) >= 0) { await r.wait(120); if (p !== 'news' || doc.news.length < 7) await r.look(`${name}.league.${p}`); await pic(`${name}_league_${p}`); }
+      }
+      await r.done();
+    }
   },
 
   async shots(size) {

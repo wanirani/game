@@ -5,7 +5,7 @@
 
 import { CB } from '../data/career/career_balance.js';
 import { HEADLINES, BODIES, JOSA, PAPERS, SIDES, STATS, POS, CALL } from '../data/career/news_text.js';
-import { getClub, getLeague, clubName } from '../data/career/leagues.js';
+import { getClub, getLeague, clubName, clubShort } from '../data/career/leagues.js';
 import { WP_LEAGUES, WP_CLUBS, WP_STARS } from '../data/career/wordplay.js';
 import { getNation } from '../data/career/nations.js';
 import { TEXT_MISSIONS } from '../data/career/text_missions.js';
@@ -44,12 +44,13 @@ export function fill(text, vars) {
 
 // ── 만들기 ────────────────────────────────────────────────────────────────────
 
-/** 단계마다 쓰는 기사 틀. CA1 은 N0 · N1 (T1 부터는 N1) */
-export const formatOf = (tier) => (tier <= 0 ? 'N0' : 'N1');
+/** 단계마다 쓰는 기사 틀: 동네 N0 · 권역 N1 · 떡케이크부터 N2 */
+export const formatOf = (tier) => (tier <= 0 ? 'N0' : tier === 1 ? 'N1' : 'N2');
 
-const usable = (list, { role, home, kind, from, stat, climb }) => list.map((x, i) => [x, i]).filter(([x]) => (x.kind || 'join') === kind
+/** 이 때에 쓸 수 있는 줄의 번호들 */
+export const usable = (list, { role, home, kind, from, stat, climb, aka }) => list.map((x, i) => [x, i]).filter(([x]) => (x.kind || 'join') === kind
   && (!x.roles || x.roles.includes(role)) && (!x.kin || (x.kin === 'home') === home) && (!x.climb || climb)
-  && (from || !x.t.includes('{from')) && (stat || !x.t.includes('{stat')) && (!stat || stat[0] !== 'none' || !x.t.includes('{stat|'))).map(([, i]) => i);
+  && (from || !x.t.includes('{from')) && (aka || !x.t.includes('{aka')) && (stat || !x.t.includes('{stat')) && (!stat || stat[0] !== 'none' || !x.t.includes('{stat|'))).map(([, i]) => i);
 
 /**
  * 기사 하나를 뽑는다 (news 흐름). state.club 은 이미 새 구단이어야 한다.
@@ -58,7 +59,7 @@ const usable = (list, { role, home, kind, from, stat, climb }) => list.map((x, i
 export function _makeArticle(state, kind, { from = null, stat = null, climb = false, sp = null } = {}) {
   const fmt = formatOf(state.club.tier);
   const home = state.me.nation === 'kor';
-  const sel = { role: state.me.role, home, kind, from, stat, climb };
+  const sel = { role: state.me.role, home, kind, from, stat, climb, aka: !!getClub(state.club.id).name };
   const heads = usable(HEADLINES[fmt], sel);
   const bodies = usable(BODIES[fmt], sel);
   const recent = state.news.filter((x) => x.fmt === fmt).slice(-CB.news.avoid).map((x) => x.tpl);
@@ -108,7 +109,7 @@ export function renderArticle(a) {
   const c = getClub(a.slots.club);
   const f = a.slots.from ? getClub(a.slots.from) : null;
   const vars = {
-    name: a.slots.name, club: clubName(c), city: c.city, nick: c.nick, dong: c.dong, pos: POS[a.slots.pos], age: a.slots.age,
+    name: a.slots.name, club: clubName(c), city: c.city, nick: c.name ? clubShort(c) : c.nick, aka: c.name ? c.nick : '', dong: c.dong || c.city, pos: POS[a.slots.pos], age: a.slots.age,
     nation: (getNation(a.slots.nation) || { ko: '' }).ko, league: getLeague(a.slots.league).ko, from: clubName(f), stat: statText(a.slots.stat),
     no: a.slots.no, wage: a.slots.wage, rank: a.slots.rank, ...(a.slots.sp ? tellOf(a.slots.sp) : {}),
   };

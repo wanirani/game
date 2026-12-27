@@ -478,10 +478,17 @@ export class Hud {
         const look = heroLook(this.ctx.data, heroId, team);
         drawPortrait(c, look.hero ? { ...look.hero, id, role } : { id, name: '?', role }, look.team, look.elementColor);
       }
-      if (heroId.ext && this.ctx.portraits) this.ctx.portraits.paint(c, heroId, team);   // 일반 선수: 경기의 그 몸
+      if (heroId.ext && this.ctx.portraits && !this.ctx.portraits.paint(c, heroId, team, () => this._faceCame(c))) c.hkLate = [];   // 일반 선수: 경기의 그 몸. 아직 못 찍었으면 글자를 두었다가 찍히는 대로 바꾼다
       this.portraitCache.set(key, c);
     }
     return c;
+  }
+
+  /** 늦게 찍힌 초상: 이 캔버스의 글자를 굳혀 둔 얼굴들을 다시 그린다. 느린 기기가 기다리는 한도(chars.js 의 FACE_WAIT_MS)를 넘긴 경기에서만 온다 */
+  _faceCame(c) {
+    const late = c.hkLate || [];
+    c.hkLate = null;
+    for (const f of late) { const url = f.draw(); for (const im of f.imgs) im.src = url; f.imgs[0].hkTwins = null; }
   }
 
   /** 초상 그림을 정사각 칸에: 얼굴 쪽으로 자르고 팀 색 테두리를 두른다 */
@@ -513,12 +520,16 @@ export class Hud {
       const src = img && !own ? img : this._portrait(who, look, 192, '');
       const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height, cut = img && !own ? crop : { size: 0.86, y: 0.07 };
       const pw = Math.min(sw, sh * (w / h)) * cut.size, ph = pw * (h / w);
-      if (g) { g.imageSmoothingQuality = 'high'; g.drawImage(src, (sw - pw) / 2, Math.min(sh - ph, sh * cut.y), pw, ph, 0, 0, c.width, c.height); }
+      const draw = () => { if (g) { g.imageSmoothingQuality = 'high'; g.drawImage(src, (sw - pw) / 2, Math.min(sh - ph, sh * cut.y), pw, ph, 0, 0, c.width, c.height); } return c.toDataURL(); };
       out = el('img', 'hud-face');
-      out.alt = ''; out.draggable = false; out.decoding = 'sync'; out.src = c.toDataURL();
+      out.alt = ''; out.draggable = false; out.decoding = 'sync'; out.src = draw();
+      if (src.hkLate) { out.hkTwins = [out]; src.hkLate.push({ imgs: out.hkTwins, draw }); }      // 글자가 굳었다: 초상이 오면 _faceCame 이 바꾼다
       this.faceCache.set(key, out);
     }
-    return out.parentNode && out.isConnected ? out.cloneNode(false) : out;      // 두 팀에 같은 얼굴이 서면 하나 더
+    if (!(out.parentNode && out.isConnected)) return out;
+    const twin = out.cloneNode(false);      // 두 팀에 같은 얼굴이 서면 하나 더
+    if (out.hkTwins) out.hkTwins.push(twin);
+    return twin;
   }
 
   _teamLook(match, ti) {

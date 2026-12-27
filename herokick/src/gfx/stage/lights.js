@@ -38,7 +38,7 @@ export function tuneLight(v, t) {
   return v;
 }
 
-/** look(·night · 경기장 id) → 빛 값. 순수 함수 */
+/** look(·night(true 밤 보기 · 'lit' 조명을 켠 저녁) · 경기장 id) → 빛 값. 순수 함수 */
 export function lightValues(look, night = false, pitchId = null) {
   const s = look.sky.sun;
   // 비추는 방향은 look.key 가 정한다: 하늘의 해는 대개 먼 쪽(-Z)에 떠 있어 그대로 비추면 카메라가 보는 앞면이 모두 그늘이다
@@ -58,7 +58,17 @@ export function lightValues(look, night = false, pitchId = null) {
     fogFar: look.fog.far,
   };
   if (!night && pitchId && LIGHT_TUNE[pitchId]) tuneLight(v, LIGHT_TUNE[pitchId]);
-  if (night && !look.sky.stars) {
+  if (night === 'lit' && !look.sky.stars) {
+    // 조명을 켠 저녁 경기 (핫케이크 리그부터): 하늘과 관중석 뒤는 밤이고, 잔디와 선수는 낮만큼 밝다. 셰이더 · 빛의 수는 낮과 같고 값만 다르다
+    v.sunColor = col('#F3F7FF');
+    v.sunIntensity *= 0.86;
+    v.ambientSky = v.ambientSky.clone().lerp(col('#7F93D6'), 0.7);
+    v.ambientGround = v.ambientGround.clone().multiplyScalar(0.75);
+    v.ambientIntensity *= 0.68;
+    v.rimColor = col('#D6E6FF');
+    v.rimIntensity *= 1.35;
+    v.fogColor = v.fogColor.clone().lerp(col('#0B1030'), 0.86);
+  } else if (night && !look.sky.stars) {
     v.sunColor = col('#BFD3FF');
     v.sunIntensity *= 0.32;
     v.ambientSky = col('#3A4C88');

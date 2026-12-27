@@ -1,4 +1,4 @@
-// src/data/career/wordplay.js — 말장난 이름의 표: 리그 · 구단 · 별 같은 선수 · 대회 · 상 · 신문 · 축구화. 담당 career. 순수 자료 (아무것도 들이지 않는다).
+// src/data/career/wordplay.js — 말장난 이름의 표: 리그 · 구단 · 별 같은 선수 · 대회 · 상 · 신문 · 상표. 담당 career. 순수 자료 (아무것도 들이지 않는다).
 //# allFunctionsCalledOnLoad
 // 이름을 바꾸려면 이 파일만 고친다. 고친 뒤에는 tools/career/wordplay_check.mjs 를 돌린다 (진짜 이름과 겹침 · 길이 · 글꼴 · 색 · 맞수).
 // 무엇을 떠올리게 하는 이름인지는 여기에 적지 않는다 (진짜 이름의 평문은 저장소에 넣지 않는다. build_avoid.mjs 와 같은 규칙).
@@ -296,12 +296,15 @@ export const WP_PAPERS = {
   N4: ['마를까말까', '스카이 스포이트', '빌드업 신문'],
 };
 
-/** 축구화 회사. 후원 계약 글에만 쓴다. 무늬와 구호는 만들지 않는다 */
+/** 옷과 신발의 상표 (꾸미기 상점 · 후원). 농담 · 구호 · 색 · 로고는 gear.js 의 BRANDS 에 있다. id 는 저장에 남으므로 바꾸지 않고, 새 상표는 뒤에 더한다 */
 export const WP_BOOTS = [
-  n('boot_a', '어디다쏴', '어디다쏴', '축구화', 'talk'),
-  n('boot_b', '나이스킥', '나이스킥', '축구화', 'ball'),
-  n('boot_c', '늘발랄스', '늘발랄스', '축구화', 'word'),
-  n('boot_d', '품절마', '품절마', '축구화', 'word'),
+  n('boot_a', '어디다쏴', '어디다쏴', '기술 상표', 'talk'),
+  n('boot_b', '나이슛', '나이슛', '가장 큰 상표', 'ball'),
+  n('boot_c', '늘발랄스', '늘발랄스', '귀여운 상표', 'word'),
+  n('boot_d', '푸하마', '푸하마', '거리 상표', 'mime'),
+  n('boot_e', '리어카복', '리어카복', '동네 상표', 'word'),
+  n('boot_f', '빨래날아가', '빨래날아가', '값비싼 상표', 'talk'),
+  n('boot_g', '큰버스', '큰버스', '옛 멋 상표', 'word'),
 ];
 
 // ── 찾기 ──────────────────────────────────────────────────────────────────────
@@ -313,5 +316,5 @@ export const wpClub = (id) => CLUB_BY.get(id) || null;
 export const wpClubsOf = (leagueId) => WP_CLUBS.filter((x) => x.league === leagueId);
 /** 별 같은 선수 (벤치까지) */
 export const wpStar = (id) => STAR_BY.get(id) || null;
-/** 대회 · 상 · 축구화 */
+/** 대회 · 상 · 상표 */
 export const wpThing = (id) => COMP_BY.get(id) || null;

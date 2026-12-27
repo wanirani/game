@@ -267,9 +267,11 @@ function layerVerdict(from, to) {
 
 // FOOTBALL2_SPEC 9.2절 0단계: balance.js 를 balance.js + balance_shot.js + balance_ai.js 로 나눴다 — 셋이 함께 BALANCE 하나이므로
 // (FEEL_SPEC 3.2절: 타격감 표 feel 도 balance_feel.js 로 옮겼다 — 같은 BALANCE 의 한 조각.)
-// 17.4절의 "데이터 세 파일"(roster · balance · pitches) 예산에 같이 센다.
-const DATA_FILES = new Set(['src/data/roster.json', 'src/data/balance.js', 'src/data/balance_shot.js', 'src/data/balance_ai.js', 'src/data/balance_feel.js', 'src/data/pitches.js']);
+// 17.4절의 "데이터 세 파일"(roster · balance · pitches) 예산에 같이 센다. 기술의 수(abilities.js, SHOP_SPEC 8.1)도 sim 이 읽는 표라서 여기에 센다.
+const DATA_FILES = new Set(['src/data/abilities.js', 'src/data/roster.json', 'src/data/balance.js', 'src/data/balance_shot.js', 'src/data/balance_ai.js', 'src/data/balance_feel.js', 'src/data/pitches.js']);
 const LAB_SCENES = new Set(['viewer', 'fxlab', 'stagelab', 'camlab', 'uilab', 'audiolab', 'simview'].map((s) => `src/scenes/${s}.js`));
+// 상점의 물건과 놀이 고리의 표 (SHOP_SPEC 8.1): 도전 모드만 받는다. src/data/career/ 의 다른 표처럼 위의 예산 밖이고, 대신 둘을 합친 상한을 따로 둔다.
+const SHOP_FILES = ['src/data/career/gear.js', 'src/data/career/loop.js'];
 const DYNAMIC_OK = new Set(['src/core/scenes.js', 'src/scenes/boot.js', 'src/data/index.js']);
 const XML_NS = ['http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xhtml', 'http://www.w3.org/1999/xlink'];
 
@@ -733,6 +735,7 @@ const KB = 1024;
 const BUDGET_CODE = 1.2 * 1024 * 1024;   // 17.4절: src/** + css/**
 const MARGIN_CODE = 50 * KB;             // 이만큼은 비워 둔다 (모자라면 WARN)
 const BUDGET_DATA = 0.35 * 1024 * 1024;  // 17.4절: 데이터 세 파일
+const BUDGET_SHOP = 64 * 1024;             // 상점의 물건과 놀이 고리의 표 (SHOP_SPEC 8.1)
 
 /** 보통 실행(메뉴 · 경기)에서는 받지 않는 파일: dev=1 · mock=1 의 받침과 주소로만 여는 실험실 장면 */
 function isDevOnly(r) { return r.startsWith('src/dev/') || LAB_SCENES.has(r); }
@@ -826,6 +829,9 @@ function checkNamesAndSize(files, sheets) {
   if (room >= 0 && room < MARGIN_CODE) report('size', 'WARN', 'src+css', 0, `타이틀 예산의 여유가 ${(room / KB).toFixed(1)} KB — ${MARGIN_CODE / KB} KB 는 비워 둔다. 타이틀 뒤에 쓰는 것은 import() · src/core/sheets.js 로 미룬다`);
   if (all > BUDGET_CODE) report('size', 'WARN', 'src+css', 0, `보통 실행이 받는 src+css 전부 ${mb(all, 2)} MB — 17.4절 표의 글자 그대로(src/** + css/** ≤ 1.2 MB)로는 넘음. 타이틀까지는 ${mb(sum.title, 2)} MB (예산을 어떻게 읽을지는 주인 결정)`);
   if (dataTotal > BUDGET_DATA) report('size', 'FAIL', 'src/data', 0, `데이터 세 파일 ${(dataTotal / 1048576).toFixed(2)} MB — 17.4절의 예산 0.35 MB 를 넘음`);
+  const shop = SHOP_FILES.filter(exists), shopTotal = shop.reduce((n, r) => n + fs.statSync(abs(r)).size, 0);
+  report('size', shopTotal > BUDGET_SHOP ? 'FAIL' : 'INFO', 'src/data/career', 0, `상점의 표 ${shop.length}개 ${(shopTotal / KB).toFixed(1)} KB / ${BUDGET_SHOP / KB} KB (도전 모드만 받는다)`);
+  for (const r of shop) if (code.title.has(r) || code.match.has(r)) report('size', 'FAIL', r, 0, '타이틀이나 모든 경기가 받는 길에 있음 — 상점의 표는 도전 모드만 받는다 (SHOP_SPEC 8.1)');
   for (const r of walkFiles('assets/heroes')) {
     if (!r.endsWith('.glb')) continue;
     const size = fs.statSync(abs(r)).size;

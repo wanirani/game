@@ -90,7 +90,7 @@ export const TEXT_CAREER = {
 
   // 경기 전
   'career.pre.mission': '이번 경기 미션', 'career.pre.reward': '경험치 +{xp}, {coin} 코인, 훈련 기회 1번',
-  'career.pre.crowd': '예상 구경꾼 {n}명', 'career.pre.crowd0': '구경꾼 없음', 'career.pre.venue': '{city} 운동장',
+  'career.pre.crowd': '예상 구경꾼 {n}명', 'career.pre.crowd0': '구경꾼 없음', 'career.pre.crowd2': '예상 관중 {n}명', 'career.pre.venue': '{city} 운동장',
   'career.pre.go': '킥오프', 'career.pre.rival': '맞수전',
   'career.bar.attack': '공격', 'career.bar.defense': '수비', 'career.bar.speed': '속도', 'career.bar.tech': '기술', 'career.bar.special': '필살',
 
@@ -129,8 +129,17 @@ export const TEXT_CAREER = {
   'career.league.cols': '경기 승 무 패 득실 승점',
   'career.scout.lead': '한 단계 위 팀들이 보는 것', 'career.scout.rep': '평판', 'career.scout.pop': '인기도', 'career.scout.need': '{n} 필요', 'career.scout.ok': '충분합니다',
   'career.scout.early': '세 경기를 뛰면 평판이 보입니다', 'career.scout.skip': '두 단계를 한 번에 오르려면 평판 {n}과 리그 1위 또는 시즌 최우수 선수가 필요합니다',
-  'career.scout.title': '우리 팀이 우승하면 팀과 함께 올라갑니다', 'career.scout.end': '지금은 권역 리그가 가장 높은 무대입니다. 실업 리그부터는 준비하고 있습니다', 'career.scout.goal': '평판을 {n}까지 올리면 위 리그에서 제안이 옵니다', 'career.scout.fans': '인기도를 {n}까지 올리면 위 리그에서 제안이 옵니다', 'career.scout.soon': '이대로 마치면 위 리그에서 제안이 옵니다',
+  'career.scout.title': '우리 팀이 우승하면 팀과 함께 올라갑니다', 'career.scout.end': '지금은 핫케이크 리그가 가장 높은 무대입니다. 그 위의 리그는 준비하고 있습니다', 'career.scout.goal': '평판을 {n}까지 올리면 위 리그에서 제안이 옵니다', 'career.scout.fans': '인기도를 {n}까지 올리면 위 리그에서 제안이 옵니다', 'career.scout.soon': '이대로 마치면 위 리그에서 제안이 옵니다',
   'career.goal.head': '이번 시즌 목표', 'career.goal.next': '다음 시즌 목표', 'career.goal.title': '{league} 우승', 'career.goal.again': '{n}년 연속 우승', 'career.goal.scorer': '득점왕', 'career.goal.mvp': '시즌 최우수 선수',
+
+  // 윗리그의 초대장 (SHOP_SPEC 7.1): 새 리그가 열리기 전에 이미 자격을 보인 저장이 받는다. {league} 그 리그 · {place} 그 무대 · {from} 지금의 리그
+  'career.open.new': '새 리그가 열렸습니다: 떡케이크 리그, 핫케이크 리그',
+  'career.call.line': '{league}에서 초대장이 왔습니다', 'career.call.go': '초대장 보기', 'career.call.title': '{league}의 초대장',
+  'career.call.body': '{from}에서 보여 준 활약을 보고 {place}의 구단이 자리를 비워 두었습니다. 남은 {n}경기는 어떻게 할까요?',
+  'career.call.stay': '남은 경기를 다 뛰기', 'career.call.keep': '초대장은 그대로 남습니다. 시즌이 끝나면 {league}의 제안이 옵니다',
+  'career.call.now': '지금 시즌을 마치고 가기', 'career.call.now.body': '남은 경기는 동료들이 대신 뛰고 수당은 그대로 받습니다. 내 선수의 기록은 늘지 않습니다',
+  'career.call.clubs': '{league}의 구단', 'career.call.ok': '이렇게 하기',
+  'career.call.done': '동료들이 남은 {n}경기를 {w}승 {d}무 {l}패로 마쳤습니다. 수당 {c} 코인을 받았습니다',
 
   // 시즌 끝
   'career.end.title': '{n}시즌을 마쳤습니다', 'career.end.champ': '우승!', 'career.end.mvp': '시즌 최우수 선수',

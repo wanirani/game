@@ -30,6 +30,10 @@
 //   선택 칸(없어도 된다): tackle.how · deliberate · ang, steal.deliberate (+ how 'strike' · 'barge'), gkPrompt.lock, special{windup}.radius · range,
 //                      specialDenied.reason 'range' · 'calm'(앞 필살기를 다 보기 전)
 //
+// SHOP_SPEC 사건 계약 (9.2): 도전 모드의 기술. 그림 · 소리 · 글자 · 세는 일은 이것만 듣는다
+//   ability{by, id, stage, victim, grade, ok, hum, x, z}   아래 emitAbility (ability.js). 한 번의 기술에 start 하나, 판정이 난 상대마다(등급이 없는 기술은 효과가 난 틱에) hit 하나, 끝에 end 하나
+//                      grade 는 등급이 있는 기술의 hit · end 에만. ok 는 성공(4.8)이고 end 에만 참이다: 세는 쪽은 stage 'end' 이고 ok 인 것만 센다. hum 은 사람이 움직이는 선수
+//
 // 연결은 경기 객체를 열쇠로 하는 WeakMap 이다 — 경기 상태가 아니고(직렬화되지 않는다) 경기마다 갈라지므로
 // 한 프로세스에서 여러 경기를 번갈아 돌려도 섞이지 않는다 (8.3절 7번).
 
@@ -76,6 +80,11 @@ export function emitNearMiss(match, by, part, dist, x, y, z) {
 /** 제침 (FEEL F-21, FOOTBALL2 2장). how 는 'dribble' | 'spin' | 'feint' | 'knock' 같은 짧은 이름. 0단계는 모양만 — P5 가 부른다. */
 export function emitBeat(match, by, victim, how) {
   return emit(match, 'beat', { by, victim, how });
+}
+
+/** 도전 모드의 기술 (SHOP_SPEC 9.2). stage 'start' · 'hit' · 'end', victim 이 없으면 −1, grade 'perfect' · 'good' · 'plain' · ''. 모양은 여기 한 곳에서만 만든다 */
+export function emitAbility(match, p, id, stage, { victim = -1, grade = '', ok = false, x = p.x, z = p.z } = {}) {
+  return emit(match, 'ability', { by: p.id, id, stage, victim, grade, ok, hum: p.ctrl !== -1, x, z });
 }
 
 export function wire(match, mods) {

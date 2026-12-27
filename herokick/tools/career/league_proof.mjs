@@ -1,0 +1,241 @@
+#!/usr/bin/env node
+// tools/career/league_proof.mjs — 새 리그(떡케이크 T2 · 핫케이크 T3)가 옛 저장에서 바로 열리고 끝까지 돌아가는가 (docs/SHOP_SPEC.md 7.1 · 8.6). 담당 leagues.
+//   node tools/career/league_proof.mjs                   모두 (10초쯤)
+//   node tools/career/league_proof.mjs --make <게임 폴더>   그 폴더(시험판 7)의 코드로 권역 리그의 저장 표본 saves/t7.json 을 만든다. 만든 것은 고치지 않는다
+//   node tools/career/league_proof.mjs --base <게임 폴더>   그 폴더의 규칙으로 표본마다 스무 경기를 더 하고 순위표와 난수의 지문을 league_base.json 에 적는다
+// 옛 규칙과 견주는 법: 동네 · 권역 리그의 표와 state.rng 의 지문이 경기마다 같아야 한다. 사다리를 이은 뒤로는 권역 리그의 우승 팀이 올라가고 다른 팀이 내려오므로
+// 시즌이 바뀐 다음의 권역 리그는 구단이 다르다(당연하다). 그래서 (1) 있는 그대로는 시즌이 바뀔 때까지, (2) 사다리만 끊고는 스무 경기 끝까지 같은지 본다.
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..'), DIR = path.join(HERE, 'saves'), BASE = path.join(HERE, 'league_base.json');
+const cp = (x) => JSON.parse(JSON.stringify(x)), J = JSON.stringify, same = (a, b) => J(a) === J(b);
+async function game(root) {
+  const g = (f) => import(pathToFileURL(path.join(root, f)).href);
+  const [S, SE, M, T, R, L, B, GR, bot] = await Promise.all(['src/career/state.js', 'src/career/season.js', 'src/career/match.js', 'src/career/transfer.js', 'src/career/rng.js', 'src/data/career/leagues.js', 'src/data/career/career_balance.js', 'src/career/growth.js', 'tools/career/bot.mjs'].map(g));
+  return { ...S, ...SE, ...M, ...T, ...R, ...GR, L, CB: B.CB, playBot: bot.playBot };
+}
+const arg = (k) => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1]; };
+
+/** 한 경기: 결과가 k 로만 정해진다 (compat_proof 의 playOne 과 같다). win 이면 늘 이긴다 */
+function one(G, s, k, win = null) {
+  const ko = G.kickoff(s), ctx = ko.intent.context.career;
+  if (win === null && k % 3 === 2) return G.applyForfeit(ko.state, ctx).state;
+  const base = () => ({ goals: 0, assists: 0, shots: 0, passes: 3, steals: 1, knockdowns: 0, saves: 0, clashWins: 0, dodges: 0, specials: 0, ults: 0 });
+  const players = Array.from({ length: 10 }, (_, id) => ({ id, team: id < 5 ? 0 : 1, rec: base() })), me = players[ctx.mySlot];
+  const score = win === null ? [(k % 2) + 1, k % 2] : win ? [4, 0] : [0, 4];
+  Object.assign(me.rec, win === false ? { passes: 1, steals: 0 } : { goals: score[0] - 1, assists: 1, shots: 5, passes: 14, steals: 4 });
+  const r = G.applySummary(ko.state, { score, players, events: [], goals: [], timeline: [] }, ctx);
+  if (!r.ok) throw new Error('applySummary refused');
+  return r.state;
+}
+const bySkill = (G, s, skill, r) => { const pre = G.preview(s), k = G.kickoff(s), x = G.applySummary(k.state, G.playBot(k.intent, pre, skill, r), k.intent.context.career).state; return x.me.ap > 0 ? G.spendAp(x, G.recommendAp(x)).state : x; };
+const LOW = ['kr_l6', 'kr_l5'];
+const mark = (s) => createHash('sha1').update(J([LOW.map((l) => s.season.tables[l]), LOW.map((l) => s.leagues[l].clubs), s.rng])).digest('hex').slice(0, 10);
+/** 경기마다의 지문. 시즌이 끝나면 추천 제안에 서명한다 */
+function marks(G, s, n) {
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    if (G.seasonOver(s)) s = G.acceptOffer(s, s.season.end.pick).state;
+    s = one(G, s, k);
+    out.push(mark(s) + (G.seasonOver(s) ? '|' : ''));                        // '|' = 이 경기로 시즌이 끝났다
+  }
+  return out;
+}
+const samples = () => Object.fromEntries(fs.readdirSync(DIR).filter((x) => x.endsWith('.json')).sort().flatMap((f) => Object.entries(cp(JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')))).map(([k, d]) => [f.replace('.json', '') + '.' + k, d])));
+
+if (arg('--make')) {
+  const G = await game(path.resolve(arg('--make'))), out = {};
+  const want = {                                                             // 이름: [포지션, 실력, 저장할 때]
+    FW_mid: ['FW', 'good', (s) => s.season.n === 2 && s.season.round === 4 && s.me.lv >= 9 && s.me.pop >= 12],                        // 시즌 2, 4라운드: 이번 시즌의 활약만으로 초대받는다
+    MF_mid: ['MF', 'good', (s) => s.season.n === 2 && s.season.round === 3 && s.me.pop >= 12],
+    DF_title: ['DF', 'good', (s) => s.season.n === 3 && s.season.round === 2 && s.me.pop >= 12 && s.history.some((h) => h.tier === 1 && h.rank === 1)],
+    GK_mid: ['GK', 'good', (s) => s.season.n === 2 && s.season.round === 5 && s.me.pop >= 11],
+    FW_plain: ['FW', 'weak', (s) => s.season.round === 4 && s.me.pop < 9],     // 아직 조건이 모자란 선수: 초대장이 없다
+    FW_end: ['FW', 'good', (s) => s.season.end && s.season.end.rank === 1 && s.me.pop >= 12],
+    MF_end: ['MF', 'good', (s) => s.season.end && s.season.end.rank === 2 && s.me.pop >= 12 && s.season.end.rep >= 40],
+    DF_endlow: ['DF', 'weak', (s) => s.season.end && s.season.end.rank >= 5 && s.me.pop < 9],
+  };
+  for (const [name, [role, skill, ok]] of Object.entries(want)) {
+    for (let seed = 1; !out[name] && seed < 400; seed++) {
+      const d = Array.from({ length: 40 }, (_, i) => G.randomDraft(seed * 100 + i)).find((x) => x.role === role && G.checkDraft(x).ok) || { ...G.presetIds().map(G.presetDraft).find((x) => x.role === role), name: '가람', nameEn: 'GARAM' }, r = G.hashRng('t7', name, seed);
+      let s = G.joinClub(G.createCareer(d, seed), G.L.clubsOf('kr_l6')[seed % 8]).state;
+      for (let k = 0; k < 40 && !out[name]; k++) {
+        if (s.club.tier === 1 && ok(s)) { out[name] = s; break; }
+        s = s.season.end ? G.acceptOffer(s, s.season.end.pick).state : bySkill(G, s, skill, r);
+      }
+    }
+    if (!out[name]) throw new Error('no sample for ' + name);
+    const x = out[name]; console.log(name, x.me.role, 'lv', x.me.lv, 'pop', x.me.pop, 'season', x.season.n, 'round', x.season.round, J(x.history.map((h) => [h.tier, h.rank, h.rate])));
+  }
+  fs.writeFileSync(path.join(DIR, 't7.json'), J(out));
+  process.exit(0);
+}
+if (arg('--base')) {
+  const G = await game(path.resolve(arg('--base'))), out = {};
+  for (const [name, d] of Object.entries(samples())) { let s = G.migrate(d).doc; if (!s.club) s = G.joinClub(s, G.L.clubsOf('kr_l6')[0]).state; out[name] = marks(G, s, 20); }
+  fs.writeFileSync(BASE, J(out));
+  console.log(BASE, Object.keys(out).length, '표본');
+  process.exit(0);
+}
+
+// ── 여기부터 증명 ─────────────────────────────────────────────────────────────
+
+const G = await game(ROOT), { L, CB } = G;
+const NT = await import(pathToFileURL(path.join(ROOT, 'src/data/career/news_text.js')).href), N = await import(pathToFileURL(path.join(ROOT, 'src/career/news.js')).href), Q = await import(pathToFileURL(path.join(ROOT, 'src/career/quest.js')).href);
+const { validSummary } = await import(pathToFileURL(path.join(ROOT, 'src/core/store_migrate.js')).href).then((x) => ({ validSummary: (s) => x.goodSummary({ ...x.slotSummary(s), rev: 1 }) }));
+let pass = 0, fail = 0;
+const check = (name, ok, info = '') => { if (ok) pass += 1; else fail += 1; if (!ok || process.argv.includes('-v')) console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${info ? ': ' + info : ''}`); return ok; };
+const part = (t) => console.log('── ' + t);
+const ALL = samples(), NEW = ['kr_l4', 'kr_l3'];
+const open = (d) => { const m = G.migrate(cp(d)); if (!m.ok) throw new Error('refused: ' + J(m.errors)); return m; };
+const t2 = (o) => o.tier === 2;
+/** 순위표가 말이 되는가: 여덟 팀, 1 … 8 위, 이긴 수 = 진 수, 넣은 골 = 먹은 골, 치른 경기 수 = m */
+function tableOk(s, lid, m) {
+  const rows = G.standings(s, lid), sum = (k) => rows.reduce((a, r) => a + r[k], 0);
+  return rows.length === 8 && new Set(rows.map((r) => r.club)).size === 8 && rows.every((r, i) => r.rank === i + 1 && r.w + r.d + r.l === m && L.getClub(r.club)) && sum('w') === sum('l') && sum('gf') === sum('ga') && s.season.scores[lid].length === m * 8;
+}
+/** 저장에 넣었다 다시 여는 것 */
+const reopen = (s) => { const m = G.migrate(cp(s)); return m.ok && !m.fixed.length && !m.opened.length && same(m.doc, s); };
+
+part('표본: 옛 저장이 열리고 새 리그가 들어온다. 두 번 열어도 같다');
+for (const [name, d] of Object.entries(ALL)) {
+  const m = open(d), s = m.doc;
+  check(`${name}: 새 리그 둘이 들어왔다`, same(m.opened, NEW) && m.from === 1 && s.v === G.VERSION && !m.fixed.length, J([m.opened, m.fixed]));
+  check(`${name}: 동네 · 권역 리그와 난수 · 내 선수 · 돈은 그대로`, same(LOW.map((l) => [d.leagues[l], d.season && d.season.tables[l], d.season && d.season.scores[l]]), LOW.map((l) => [s.leagues[l], s.season && s.season.tables[l], s.season && s.season.scores[l]])) && same([d.rng, d.me, d.wallet, d.club, d.history], [s.rng, s.me, s.wallet, s.club, s.history]));
+  if (s.season) for (const l of NEW) check(`${name}: ${l} 도 ${d.season.round} 라운드까지 치렀다`, tableOk(s, l, d.season.round), J(s.season.tables[l]));
+  check(`${name}: 다시 열어도 같다`, reopen(s) && same(open(d).doc, s) && validSummary({ ...s, club: s.club || { id: 'kr6_guwol', tier: 0 }, season: s.season || { n: 1, round: 0 } }));
+  const half = cp(s); delete half.leagues.kr_l3; if (half.season) { delete half.season.tables.kr_l3; delete half.season.scores.kr_l3; }
+  check(`${name}: 한 리그만 빠져도 그 리그만 같은 값으로 채운다`, same(open(half).doc.leagues, s.leagues) && (!s.season || same(open(half).doc.season.tables, s.season.tables)));
+}
+{ const d = cp(ALL['t7.FW_mid']); delete d.leagues.kr_l5; check('권역 리그가 없는 상한 저장은 지어내지 않고 물리친다', !G.migrate(d).ok);
+  const e = open(ALL['t7.FW_mid']).doc; e.call = { tier: 'x' }; const m = G.migrate(e); check('이상한 초대장은 없는 것으로 고친다', m.ok && m.doc.call === null && same(m.fixed, ['call']));
+  check('이상한 문서를 넣어도 죽지 않는다', [{ fmt: 'herokick-career', v: 1 }, { fmt: 'herokick-career', v: 1, seed: 3, leagues: {} }, { fmt: 'herokick-career', v: 1, seed: 3, leagues: { kr_l5: null }, season: {}, club: {} }].every((x) => !G.migrate(x).ok)); }
+
+part('옛 규칙과 견주기: 스무 경기 동안 동네 · 권역 리그의 표와 state.rng');
+{
+  const old = JSON.parse(fs.readFileSync(BASE, 'utf8')), up = L.LEAGUES.find((l) => l.id === 'kr_l5'), need = [2, 3].map((t) => CB.tiers[t].pneed);
+  let free = 0, games = 0;
+  for (const [name, d] of Object.entries(ALL)) {
+    const from = () => { const s = open(d).doc; return s.club ? s : G.joinClub(s, L.clubsOf('kr_l6')[0]).state; }, want = old[name];
+    const a = marks(G, from(), 20), first = d.season && d.season.end ? 0 : want.findIndex((x) => x.endsWith('|')) + 1, k = a.findIndex((x, i) => x !== want[i]);
+    if (first) check(`${name}: 이번 시즌의 마지막 경기 앞까지 있는 그대로 같다 (${first - 1}경기)`, k < 0 || k >= first - 1, `${k}번째부터 다르다`);      // 마지막 경기에서는 새 리그의 제안을 뽑느라 offer 흐름만 달라진다
+    free += k < 0 ? 20 : k; games += 20;
+    up.up = null; CB.tiers[2].pneed = CB.tiers[3].pneed = 999;                              // 사다리만 끊는다: 새 리그는 옆에서 그대로 돌아간다
+    const s = from(); s.call = null;
+    const b = marks(G, s, 20);
+    up.up = 'kr_l4'; [2, 3].forEach((t, i) => { CB.tiers[t].pneed = need[i]; });
+    check(`${name}: 사다리를 끊으면 스무 경기 끝까지 같다 (새 리그가 옆에서 돌아가도 난수를 쓰지 않는다)`, same(b, want), `${b.findIndex((x, i) => x !== want[i])}번째부터 다르다`);
+  }
+  console.log(`     있는 그대로 두고 처음 달라질 때까지: ${free}/${games} 경기 (달라지는 것은 권역 리그의 우승 팀이 올라간 다음 시즌부터다)`);
+}
+
+part('A: 권역 리그의 시즌이 끝난 화면에서 저장했다. 제안만 다시 뽑는다');
+for (const [name, d] of Object.entries(ALL).filter(([, d]) => d.club && d.club.tier === 1 && d.season.end)) {
+  const s = open(d).doc, e = s.season.end, was = d.season.end, ready = was.rep >= G.repNeed(d) && d.me.pop >= CB.tiers[2].pneed, a = { ...e }, b = { ...was };
+  for (const x of [a, b]) for (const k of ['moves', 'offers', 'pick']) delete x[k];
+  check(`${name}: 상금 · 인기도 · 기록 · 난수는 그대로, 승격과 강등에 권역 리그의 줄이 생겼다`, same(a, b) && e.moves.some((m) => m.from === 'kr_l5' && m.to === 'kr_l4') && same([s.wallet, s.me, s.history, s.news, s.rng], [d.wallet, d.me, d.history, d.news, d.rng]));
+  check(`${name}: 떡케이크 리그의 제안이 ${ready || was.rank === 1 ? '있다' : '없다 (아직 조건이 모자란다)'}`, e.offers.some(t2) === (ready || was.rank === 1) && e.pick < e.offers.length, J(e.offers.map((o) => [o.kind, o.tier])));
+  check(`${name}: 다시 열어도 같은 제안`, reopen(s));
+  if (!e.offers.some(t2)) continue;
+  const i = e.offers.findIndex(t2), n = G.acceptOffer(s, i).state;
+  check(`${name}: 서명하면 떡케이크 리그의 여덟 팀 사이에 있다`, n.club.tier === 2 && G.myLeague(n).id === 'kr_l4' && n.call === null && G.preview(n).venue !== undefined && n.leagues.kr_l4.clubs.includes(n.club.id) && reopen(n), J(n.club));
+}
+
+part('B: 시즌 도중인데 이미 조건을 보여 주었다. 초대장과 두 가지 답');
+const MID = Object.entries(ALL).filter(([, d]) => d.club && !d.season.end);
+for (const [name, d] of MID) {
+  const s = open(d).doc, call = G.callOf(s), row = d.history.some((h) => h.tier === 1 && (h.rank === 1 || (h.rate - 5.5) * 14 + G.rankScore(h.rank, 8) + 8 >= 38)), now = d.season.my.m >= 3 && G.repOf(d) >= G.repNeed(d);
+  const want = d.club.tier === 1 && d.me.pop >= 10 && (row || now);
+  check(`${name}: 초대장이 ${want ? '있다' : '없다'}`, !!call === want && (!call || (call.tier === 2 && call.from === d.season.n)), J([d.club.tier, Math.round(d.me.pop), row, now, call]));
+  if (!call) { check(`${name}: 초대장이 없으면 지금 가기도 없다`, !G.finishEarly(s).ok); continue; }
+  const left = G.roundCount(s) - s.season.round;
+  // 지금 가기
+  const f = G.finishEarly(s), x = f.state, e = x.season.end;
+  check(`${name}: 지금 가기. 남은 ${left}경기가 끝나고 시즌이 닫힌다`, f.ok && f.report.games.length === left && G.seasonOver(x) && !!e && e.offers.some(t2) && L.LEAGUES.every((l) => tableOk(x, l.id, 7)) && x.season.results.length === 7, J(e && e.offers.map((o) => [o.kind, o.tier])));
+  check(`${name}: 내 기록 · 경험치 · 능력치는 늘지 않고 수당은 경기마다 받는다`, same([s.season.my, s.me.attr, s.me.xp, s.me.lv, s.season.log], [x.season.my, x.me.attr, x.me.xp, x.me.lv, x.season.log]) && x.wallet.coin === s.wallet.coin + left * s.club.wage + e.prize && f.report.coin === left * s.club.wage);
+  check(`${name}: 동료의 골을 더하면 우리 팀의 골이다`, (() => { const g = f.report.games.reduce((a, y) => a + y.score[0], 0), sum = (st) => st.season.mates.reduce((a, m) => a + m[0], 0); return sum(x) - sum(s) === g; })());
+  check(`${name}: 같은 저장이면 같은 결과, 두 번 누를 수 없다, 저장하고 다시 열 수 있다`, same(G.finishEarly(cp(s)).state, x) && !G.finishEarly(x).ok && reopen(x));
+  check(`${name}: 동네 리그의 결과는 뛰었을 때와 같은 흐름을 쓴다 (난수는 sim 만 움직인다)`, same({ ...s.rng, sim: 0, offer: 0, news: 0 }, { ...x.rng, sim: 0, offer: 0, news: 0 }));
+  const i = e.offers.findIndex(t2), n = G.acceptOffer(x, i);
+  check(`${name}: 떡케이크 리그에 입단한다`, n.state.club.tier === 2 && n.state.call === null && G.seasonOver(n.state) === false && n.state.season.round === 0 && G.preview(n.state).crowd >= CB.tiers[2].crowd[0] && reopen(n.state));
+  { const stay = e.offers.findIndex((o) => o.tier === 1); if (stay >= 0) { const y = G.acceptOffer(x, stay).state; check(`${name}: 남기로 해도 되고, 그러면 초대장은 끝난다`, y.club.tier === 1 && y.call === null && !G.finishEarly(y).ok && !open(y).doc.call); } }
+  // 다 뛰고 가기
+  let y = s, held = true;
+  for (let k = 0; !G.seasonOver(y); k++) { held = held && !!G.callOf(y) && reopen(y); y = one(G, y, k, false); }      // 남은 경기를 모두 크게 져도
+  check(`${name}: 다 뛰고 가기. 초대장은 시즌이 끝날 때까지 남고, 남은 경기를 다 져도 제안이 온다`, held && y.season.end.offers.some(t2) && y.season.my.m === s.season.my.m + left && reopen(y), J(y.season.end.offers.map((o) => [o.kind, o.tier])));
+}
+check('초대장이 있는 표본과 없는 표본이 모두 있다', MID.some(([, d]) => G.callOf(open(d).doc)) && MID.some(([, d]) => d.club.tier === 1 && !G.callOf(open(d).doc)));
+
+part('미션: 위 리그에서 재어 보니 너무 쉽거나 너무 어려운 줄은 나오지 않는다. 동네와 권역은 그대로다');
+{
+  const { offerMissions, swapFor, skipped } = await import(pathToFileURL(path.join(ROOT, 'src/career/missions.js')).href);
+  const { MISSION_SKIP, MATCH_MISSIONS } = await import(pathToFileURL(path.join(ROOT, 'src/data/career/missions.js')).href);
+  const known = new Set(MATCH_MISSIONS.filter((m) => !m.old).map((m) => m.id));
+  check('빼는 표는 단계 2 · 3 에만 있고 아는 줄만 적는다', same(Object.keys(MISSION_SKIP), ['2', '3']) && Object.values(MISSION_SKIP).every((t) => Object.values(t).flat().every((id) => known.has(id))));
+  let bad = 0, moved = 0, n = 0;
+  for (const role of ['FW', 'MF', 'DF', 'GK']) for (let seed = 1; seed <= 30; seed++) {
+    const past = [[], [], [], []];
+    for (let round = 0; round < 14; round++) for (const tier of [0, 1, 2, 3]) {
+      const o = { seed, season: 1, round, role, past: past[tier].slice(-6) }, ids = offerMissions({ ...o, tier });
+      const all = [...ids, ...[0, 1, 2].map((i) => swapFor(ids, i, { ...o, tier }))];
+      if (tier >= 2 && all.some((id) => id === null || skipped(id, role, tier))) bad++;
+      if (tier < 2 && !same(ids, offerMissions(o))) moved++;                // 단계를 모르는 옛 부름과 같다
+      past[tier].push(ids); n++;
+    }
+  }
+  check(`셋과 바꾼 것에 뺀 줄이 없고 늘 셋이 찬다 (${n}번)`, bad === 0, bad);
+  check('동네와 권역의 셋은 한 글자도 다르지 않다', moved === 0, moved);
+}
+
+part('C: 새 커리어와 조건이 모자란 저장은 지금의 규칙대로. 떡케이크 리그의 한 시즌, 그 위와 아래');
+{
+  const strong = (s) => { for (let k = 0; !G.seasonOver(s); k++) s = one(G, s, k, true); return s; }, weak = (s) => { for (let k = 0; !G.seasonOver(s); k++) s = one(G, s, k, false); return s; };
+  const news = [], arts = [];
+  const sign = (s, i) => { const r = G.acceptOffer(s, i); if (r.article) { news.push(r.article); arts.push([r.article, r.state]); } return r.state; };
+  let s = open(ALL['t7.FW_plain']).doc;
+  check('조건이 모자란 저장: 초대장이 없다', G.callOf(s) === null);
+  s = strong(s);
+  if (!s.season.end.offers.some(t2)) { s = sign(s, s.season.end.offers.findIndex((o) => o.tier === 1)); s = strong(s); }
+  check('좋은 시즌을 보내면 떡케이크 리그의 제안이 온다', s.season.end.offers.some(t2), J(s.season.end.offers.map((o) => [o.kind, o.tier])));
+  s = sign(s, s.season.end.offers.findIndex(t2));
+  const first = s;
+  check('떡케이크 리그의 첫날: 여덟 구단, 일곱 라운드, 60초, 프로 스페셜 묶음', G.myLeague(s).id === 'kr_l4' && G.roundCount(s) === 7 && G.preview(s).half === 60 && G.standings(s, 'kr_l4').length === 8);
+  { const x = strong(s), e = x.season.end; check('떡케이크에서 우승: 올라가는 제안이 있고 핫케이크 리그다', e.champ && e.offers.some((o) => o.tier === 3) && e.moves.some((m) => m.from === 'kr_l4' && m.up === x.club.id && m.to === 'kr_l3') && L.LEAGUES.every((l) => tableOk(x, l.id, 7)) && reopen(x), J(e.offers.map((o) => [o.kind, o.tier])));
+    let h = sign(x, e.offers.findIndex((o) => o.tier === 3));
+    check('핫케이크 리그의 첫날: 90초', G.myLeague(h).id === 'kr_l3' && G.preview(h).half === 90 && reopen(h));
+    h = strong(h);
+    check('핫케이크에서 우승: 더 올라갈 곳이 없어 우승 기사가 남고, 남는 제안이 있다', h.season.end.champ && !h.season.end.moves.some((m) => m.from === 'kr_l3') && h.news.some((a) => a.kind === 'champ' && a.s === h.season.n) && h.season.end.offers.some((o) => o.tier === 3) && !h.season.end.offers.some((o) => o.tier > 3), J(h.season.end.offers.map((o) => [o.kind, o.tier])));
+    arts.push([h.news.find((a) => a.kind === 'champ' && a.s === h.season.n), h]);
+    const low = weak(sign(h, h.season.end.offers.findIndex((o) => o.tier === 3))), down = low.season.end;
+    check('핫케이크에서 꼴찌: 같은 단계의 구단이 하나는 손을 내민다', down.rank === 8 && down.moves.some((m) => m.down === low.club.id && m.to === 'kr_l3') && down.offers.some((o) => o.tier === 3), J(down.offers.map((o) => [o.kind, o.tier]))); }
+  { const x = weak(s), e = x.season.end; check('떡케이크에서 꼴찌: 구단은 권역 리그로 내려가고 같은 단계의 제안이 하나는 있다', e.rank === 8 && e.moves.some((m) => m.from === 'kr_l5' && m.down === x.club.id) && e.offers.some((o) => o.kind === 'safe' && o.tier === 2) && reopen(x), J(e.offers.map((o) => [o.kind, o.tier])));
+    const n = sign(x, e.offers.findIndex((o) => o.kind === 'safe')); check('떡케이크에 남는다', n.club.tier === 2 && G.preview(n).venue !== undefined && reopen(n)); }
+  { let x = s; const r = G.hashRng('mid', 5); while (!G.seasonOver(x)) x = bySkill(G, x, 'normal', r); const e = x.season.end, i = e.offers.findIndex((o) => o.kind === 'stay'); check('보통 실력의 한 시즌: 끝까지 돌아가고 표가 맞다', L.LEAGUES.every((l) => tableOk(x, l.id, 7)) && reopen(x), J([e.rank, e.rep, e.offers.map((o) => [o.kind, o.tier])]));
+    if (i >= 0) { const n = sign(x, i); check('재계약하면 문턱이 5 낮아진다', G.repNeed(n) === 33 && n.club.years === 2); } }
+  // 여러 시즌: 32 구단이 늘 네 리그에 여덟씩, 한 번씩
+  let x = first; const r = G.hashRng('years', 1), all = J(L.CLUBS.map((c) => c.id).sort());
+  let ok = true, up = 0;
+  for (let y = 0; y < 8; y++) { while (!G.seasonOver(x)) x = bySkill(G, x, y % 3 ? 'normal' : 'good', r); ok = ok && J(L.LEAGUES.flatMap((l) => x.leagues[l.id].clubs).sort()) === all && L.LEAGUES.every((l) => x.leagues[l.id].clubs.length === 8 && tableOk(x, l.id, 7)) && reopen(x); up = Math.max(up, x.club.tier); x = sign(x, x.season.end.pick); }
+  check('여덟 시즌을 더 해도 32 구단이 네 리그에 여덟씩 한 번씩 있다', ok, '가장 높이 간 단계 ' + up);
+  // 기사: 어느 리그의 것이든 빈칸 · 낯선 칸이 없고, 떡케이크부터는 권역 · 동네 · 조기축구 이야기가 아니다
+  const bad = [];
+  for (const [a, st] of arts) {
+    const sel = { role: a.slots.pos, home: true, kind: a.kind, from: a.slots.from, stat: a.slots.stat, climb: true, aka: !!L.getClub(a.slots.club).name };
+    const heads = N.usable(NT.HEADLINES[a.fmt], sel), bodies = N.usable(NT.BODIES[a.fmt], sel);
+    check(`${a.fmt} ${a.kind}: 고를 줄이 넉넉하다`, a.fmt === N.formatOf(st.club.tier) && heads.length >= 2 && bodies.length >= 2, `${heads.length} ${bodies.length}`);
+    for (let i = 0; i < Math.max(heads.length, bodies.length); i++) {
+    const t = N.renderArticle({ ...a, tpl: heads[i % heads.length], body: bodies[i % bodies.length] }), all2 = [t.head, t.body, t.sub, t.photo].flat().filter(Boolean).join(' ');
+    if (/[{}]|undefined|null| {2}| (에는|에|은|는) /.test(all2)) bad.push(all2);
+    if (st.club.tier >= 2 && a.kind !== 'stay' && /권역|조기축구/.test(all2) && !/권역 리그(를 떠나|에서)/.test(all2)) bad.push(all2);
+  } }
+  check(`기사 ${arts.length}편: 빈칸도, 아래 리그의 말도 없다`, arts.length >= 5 && !bad.length, bad[0]);
+  // 스페셜 미션: 프로 묶음에서 나온다
+  const pro = new Set(); let z = first; const rr = G.hashRng('pro', 2);
+  for (let k = 0; k < 90; k++) { if (G.seasonOver(z)) { const t2i = z.season.end.offers.findIndex(t2), i = t2i < 0 ? z.season.end.offers.findIndex((o) => o.tier >= 2) : t2i; if (i < 0) break; z = G.acceptOffer(z, i).state; } const p = G.preview(z); if (p.special && z.quest.on && z.quest.on.step === 0) pro.add(p.special.id); z = bySkill(G, z, 'normal', rr); }
+  check('떡케이크 리그부터의 스페셜 미션은 프로 묶음에서 나온다', pro.size >= 4 && [...pro].every((id) => id[0] === 'P'), [...pro].join());
+}
+console.log(`league_proof: PASS ${pass}  FAIL ${fail}`);
+process.exit(fail || !pass ? 1 : 0);

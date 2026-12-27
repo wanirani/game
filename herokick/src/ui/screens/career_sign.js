@@ -7,7 +7,7 @@ import { t } from '../text.js';
 import { el, num, clubName, crest, tint, pf, shirtOf, reel, gate, holdOn, strike, cue, anim, stillMode, calmMode } from './career_parts.js';
 import { signature, s as svg } from '../career_art.js';
 import { fz } from '../../core/textzoom.js';
-import { getClub, leagueOfTier } from '../../data/career/leagues.js';
+import { getClub, leagueOfTier, clubShort } from '../../data/career/leagues.js';
 import { CB } from '../../data/career/career_balance.js';
 
 const HOLD_MS = 800;
@@ -57,7 +57,7 @@ export default function careerSign(ui, { me, sign, canBack = true, onStamp }) {
       const ink = el('div', 'cr-ink', paper), sig = signature(me.name);
       ink.appendChild(sig.svg);
       const stampBox = el('div', 'cr-seal cr-wait', paper);
-      stampBox.appendChild(seal(club.nick));
+      stampBox.appendChild(seal(club.name ? clubShort(club) : club.nick));
       kit.onLay(() => {
         const W = s.clientWidth || innerWidth, S = (s.clientHeight || innerHeight) / 609, w = 1500 * S, h = w * 9 / 16, x0 = Math.max(-356 * S, W - w), y0 = -108 * S;
         desk.style.backgroundSize = `${w.toFixed(1)}px ${h.toFixed(1)}px`;

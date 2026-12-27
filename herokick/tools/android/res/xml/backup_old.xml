@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 안드로이드 11 까지의 백업 규칙. 뜻은 backup.xml 과 같다 -->
+<full-backup-content>
+    <include domain="file" path="save/" />
+</full-backup-content>

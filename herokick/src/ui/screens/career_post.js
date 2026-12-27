@@ -44,7 +44,8 @@ function footLine(st, r, said) {
 function missText(sp, line, forfeit) {
   if (forfeit) return t('career.special.fail');
   const what = t(line.short, { n: line.n });
-  if (line.show === 'most') return t('career.special.over', { what, have: sp.have });
+  if (line.show === 'most' && sp.have <= sp.need) return t('career.special.lost');          // 막기는 했는데 졌다
+  if (line.show === 'most') return t(line.goals ? 'career.special.overGoal' : 'career.special.over', { what, have: sp.have });
   if (sp.step > 0 && !sp.want) return t('career.special.chainEnd', { n: sp.step });
   if (line.show === 'count' && sp.have >= sp.need) return t('career.special.notWon');
   if (line.show === 'count' && sp.have > 0) return t('career.special.near', { what, have: sp.have, need: sp.need });

@@ -35,7 +35,7 @@
 - 새로 씀: U-05 → `src/ui/screens/career_parts.js` 의 `pen: 'ui_pen', stamp: 'ui_stamp', paper: 'ui_paper'`
 - 새로 씀: V-01 V-02 V-03 V-04 V-05 V-06 V-07 → `src/ui/screens/settings.js` 의 `await saves.open(v)` `await openSaves(ui)` `if (!saves) {`
 - 새로 씀: G-06 → `src/gfx/chars.js` 의 `function portraitDoor(ctx)`
-- 새로 씀: U-02 → `src/ui/hud.js` 의 `this.ctx.portraits.paint(c, heroId, team)`
+- 새로 씀: U-02 → `src/ui/hud.js` 의 `this.ctx.portraits.paint(c, heroId, team, () => this._faceCame(c))`
 - 새로 씀: G3-21 G3-22 G3-23 G3-24 G3-25 G3-26 G3-27 G3-28 G3-29 G3-31 G3-32 G3-33 G3-35 G3-36 G3-37 G3-38 G3-39 G3-40 G3-41 G3-42 G3-43 G3-44 G3-45 G3-46 G3-47 G3-48 G3-49 G3-50 G3-51 G3-53 G3-54 G3-57 G3-64 G3-66 G3-67 G3-68 G3-69 G3-70 G3-72 → `src/ui/screens/career_parts.js` 의 `ctx.portraits` `lookRoom`
 - 새로 씀: G3-34 → `src/ui/screens/career_hub.js` 의 `ui.warmMatch({ tier: st.club.tier })`
 - 새로 씀: G-12 → `src/gfx/chars.js` 의 `(e.actor.generic || e.lost ? 1 : POOL_KEEP_LOADS)`
@@ -47,7 +47,7 @@
 - 새로 씀: F-44 → `src/ui/screens/menu.js` 의 `strike:`
 - 새로 씀: G2-01 → `src/gfx/stage/arena.js` 의 `mood: moodIn = null, venue = null` `import('./venue.js'))).applyVenue({ venue, pitch, catalog, quality, assets })` `if (dress) { pitch = dress.pitch; catalog = dress.catalog; }`
 - 새로 씀: G2-04 G2-05 → `src/gfx/stage/arena.js` 의 `if (!dress || dress.show.crowdfx) try { cfx =` `if (!dress || dress.show.director) try { dir =`
-- 새로 씀: G2-11 G2-13 → `src/gfx/stage.js` 의 `text: this._text, mood, venue, calm:` `import('./stage/venue.js'))).resolveVenue(info.context)` `venue ? false : this.night, null, venue)`
+- 새로 씀: G2-11 G2-13 → `src/gfx/stage.js` 의 `text: this._text, mood, venue, calm:` `import('./stage/venue.js')) : null, venue = V ? V.resolveVenue(info.context)` `venue ? false : this.night || (V && V.litNight(info.context) ? 'lit' : false), null, venue)`
 - 새로 씀: F-06 F-07 → `src/ui/hudhelp.js` 의 `plainTeam(m, humans[0].team) ? TIP.order.filter((id) => id !== 'special')` `setText(this.tipText, this._tipText(T.now))`
 - 새로 씀: F-05 → `src/ui/hudhelp.js` 의 `T.left = humans.length && plainTeam(m, humans[0].team)`
 - 새로 씀: G-01 → `src/gfx/chars/actor.js` 의 `genericModel(hero, opts)` `if (hero && hero.ext && !opts.placeholder)`
@@ -349,6 +349,8 @@ for r in FW MF DF; do for t in 0 1; do for m in plain weak; do nice -n 10 node t
 # 경기 길이를 '길게' 로 둔 사람의 달성률: 위의 세 가지(테이프 · 사람 대신 · 노린 것)를 --set tiers.0.half=90,tiers.1.half=90 으로 한 번 더 뛰어 폴더를 쉼표로 더한다. 반 길이는 기록에 적혀 있다. 문은 '더 어려워지지 않는다' 이다
 #   --try thr|slide|barge|curl|far|one 을 더하고 $D/try/<동작>.<포지션>.<단계>.<plain|weak>.json 에 쓴다 (--n 0.94 = 56판). 사람 대신은 --seed 31 과 32 를 모아 112판으로 센다
 node tools/career/mission_sim.mjs --ai $D --human $D/hum --try $D/try [--all] [--save]      # --save 는 tools/career/mission_rates.json 에 쓴다
+# 떡케이크 · 핫케이크 리그(단계 2 · 3): 위의 세 가지를 --tier 2 와 --tier 3 으로 뛰고(핫케이크는 늘 반 90초) --pro 로 센다. 결과는 같은 파일의 pro 칸에만 들어간다
+node tools/career/mission_sim.mjs --pro --ai $D --human $D/hum --try $D/try [--all] [--save]   # 범위를 벗어난 줄은 data/career/missions.js 의 MISSION_SKIP 에 단계와 포지션으로 적어 뺀다. 수준마다 여덟 줄은 남긴다
 node tools/career/mission_sim.mjs --gate                                                 # 표의 모든 줄이 재어졌고 범위 안인가 (표를 고치면 다시 재라고 한다). AI 로 잰 줄이 사람 대신과 25%p 넘게 다르면 hand 를 달고 횟수를 다시 맞춘다
 node tools/career/real_sim.mjs --gate; node tools/career/econ_sim.mjs; node tools/career/career_bot.mjs
 # 사람이 손쓸 수 있는지: 진짜 입력 코드로 뛰는 '사람 대신'. --n 1 = 60판. 포지션마다 한 번, model 은 plain(보통)과 weak(서툼) 둘 다
@@ -357,7 +359,9 @@ nice -n 10 node tools/simtest/humanplay.mjs --only MATCH --setup tools/career/hu
 
 순서가 중요하다. 먼저 골과 승률(G6 · G7)을 맞추고, 그다음에 `--fit` 으로 포지션 사이(G8)와 미션을 맞춘다. 골이 늘면 기록이 모두 달라지기 때문이다. `measured.json` 에는 잰 sim 과 숫자의 지문이 들어 있고, 하나라도 바뀌면 `--gate` 가 실패한다.
 
-**지금의 값** (2026-12-25, 미션을 새로 만든 뒤의 규칙과 오늘의 sim. 커리어 1000–1047 과 2000–2047 번, 포지션마다 672판, 동네 2,688판 · 권역 2,688판. '앞' 은 2026-12-23 밤에 잰 값이다)
+**가장 새로운 값** (2026-12-27, 시험판 8 을 합친 뒤): 커리어 0–191 번, 포지션마다 1,344판. 동네 승률 72.9% · 2.50골 · 골 차 1.46, 권역 60.8% · 2.50골 · 1.24. 평판 차 9% · 6%, 인기도 차 5% · 9%. 떡케이크와 핫케이크는 170명과 156명씩 뛰어 62.2% · 64.9% 다. 표는 CAREER_SPEC 16.7. `measured.json` 에는 동네와 권역만 넣는다(`econ_sim` 의 A 표가 T2 를 영웅 경기의 기록으로 셈한다). 테이프를 이어 재려면 `--from 48` 처럼 번호를 이어 쓰고 함께 `--merge` 한다. 가장자리에 걸린 줄을 초록으로 만들려고 표본을 고르지 않는다.
+
+**2026-12-25 의 값** (미션을 새로 만든 뒤의 규칙과 오늘의 sim. 커리어 1000–1047 과 2000–2047 번, 포지션마다 672판, 동네 2,688판 · 권역 2,688판. '앞' 은 2026-12-23 밤에 잰 값이다)
 
 | 문 | 바라는 값 | 동네: 앞 → 지금 | 권역: 앞 → 지금 | |
 |---|---|---|---|---|
@@ -1670,6 +1674,8 @@ rec: { ...p.rec, spWins: match.core.spWins[p.id] },
 | 새 선수 → 킥오프 9번 이하, 한 시즌, 이적, 기사, 다음 리그 첫 경기, 닫고 다시 열기, 저장 칸 | `node tools/career/flow_proof.mjs --size 1280x720`, 같은 것을 `--size 844x390` | `실패 0`. 한 묶음씩 돌리면 저마다 1분 안에 끝난다 |
 | 사람이 눌러 보기 | `node tools/serve.mjs 8123` 다음 `http://127.0.0.1:8123/tools/career/harness.html` | 경기는 결과 모델이 대신한다 |
 | 이 문서의 토막을 모두 넣은 나무에서 메뉴 → 도전 모드 → 진짜 경기 → 기록, 기권 → 기록 → 허브 → 메뉴, 설정의 '저장' 탭, 새 소리 다섯 | `node tools/career/hooked_proof.mjs --root <폴더>` | `실패 0`. 토막이 없는 나무에서는 SKIP |
+| 떡케이크 · 핫케이크 리그: 옛 저장 → 초대장 → 두 가지 답 → 서명 → 기사 → 첫 경기, 시즌 끝(승격 · 잔류 · 꼴찌 · 맨 위) | `node tools/career/league_proof.mjs`, `node tools/career/flow_proof.mjs call ladder --size 1000x609 --zoom 1.3 --pics <폴더>` | 실패 0 |
+| 같은 길을 진짜 경기로: 손가락으로 종료 휘슬까지 뛰고, 닫았다 두 번 다시 연다 | `node tools/career/hooked_proof.mjs league --real --zoom 1.3 --size 1000x609` (4분쯤) | 실패 0 |
 | 타이틀 길 | `node tools/check.mjs` | FAIL 이 늘지 않는다 |
 
 **스타일시트는 잇지 않아도 된다.** `kitx.js` 의 `careerSheet()` 가 도전 모드를 처음 열 때 `css/career.css` 를 스스로 건다(`cr-style`). `core/sheets.js` 는 자기 표에 없는 시트를 늘 맨 뒤로 치므로, 나중에 경기의 시트를 받아도 겹침의 차례가 그대로다. `ORDER` 에만 적으면 `check.mjs` 가 묶음에도 넣으라고 막는다.
@@ -2031,7 +2037,7 @@ const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'ba
 | `src/gfx/portrait.js` | 경기의 그 몸을 경기의 렌더러로 화면 밖에 찍는다. 초상 256×256(12장까지), 컷인 512×512(8장까지), 커리어 화면의 큰 사진(12장까지) |
 
 세 파일 모두 `ext` 를 가진 선수가 나올 때 `import()` 로 들어온다. 영웅만 나오는 경기는 이 파일들도, `generic.glb` 도 받지 않는다.
-화면(`src/ui`)은 `src/gfx` 를 들일 수 없으므로 `ctx.portraits` 라는 문으로 부른다. `paint(canvas, def, team)` 은 찍어 둔 것이면 바로 그리고, 없으면 찍는 대로 덮어 그린다. 커리어 화면의 큰 사진은 `still(def, 'bust' | 'body')` 이 구단의 첫째 옷으로 찍는다(12장까지). 부르는 자리는 G3 에 있다.
+화면(`src/ui`)은 `src/gfx` 를 들일 수 없으므로 `ctx.portraits` 라는 문으로 부른다. `paint(canvas, def, team, then)` 은 찍어 둔 것이면 바로 그리고, 없으면 찍는 대로 덮어 그린 뒤 `then` 을 부른다. 커리어 화면의 큰 사진은 `still(def, 'bust' | 'body')` 이 구단의 첫째 옷으로 찍는다(12장까지). 부르는 자리는 G3 에 있다.
 
 ### G-01 `src/gfx/chars/actor.js` `buildModel`
 
@@ -2127,16 +2133,16 @@ const FACE_WAIT_MS = 6000;             // 읽어 들이는 화면에서 초상 �
 
 /**
  * 일반 선수의 초상 · 컷인으로 가는 문 (ctx.portraits). portrait.js 는 `ext` 를 가진 선수를 처음 그릴 때에만 들어온다
- * paint(canvas, def, team): 찍어 둔 것이면 바로 그리고 참. 아니면 거짓을 주고, 찍는 대로 덮어 그린다
+ * paint(canvas, def, team, then): 찍어 둔 것이면 바로 그리고 참. 아니면 거짓을 주고, 찍는 대로 덮어 그린 뒤 then 을 한 번 부른다
  */
 function portraitDoor(ctx) {
   let P = null, wait = null;
   const open = () => (wait = wait || import('./portrait.js').then((m) => (P = m.createPortraits(ctx)), () => null));
   return {
     open,
-    paint(canvas, def, team) {
+    paint(canvas, def, team, then) {
       if (P && P.paintNow(canvas, def, team)) return true;
-      open().then((p) => p && p.paint(canvas, def, team));
+      open().then((p) => p && p.paint(canvas, def, team)).then((done) => { if (done && then) then(); });
       return false;
     },
     cutNow: (def, special, team, mirror) => (P ? P.cutNow(def, special, team, mirror) : null),
@@ -2165,7 +2171,7 @@ export class Chars {
 
 ### G-08 `src/gfx/chars.js` `load`
 
-왜: 경기에 나갈 배우 열 명으로 초상과 컷인을 미리 찍는다. 차례는 내 선수의 초상과 컷인, 필살기를 가진 다른 선수, 나머지 초상이다. `begin` 이 배우를 가져가면(`prepared` 가 비면) 멈추고, 못 찍은 컷인은 공이 멈춘 때마다 한 장씩 잇는다(`portrait.js` `rest`).
+왜: 경기에 나갈 배우 열 명으로 초상과 컷인을 미리 찍는다. 차례는 초상 열 장(내 선수부터), 내 선수의 컷인, 다른 선수의 컷인이다(2026-12-27. 앞에는 컷인이 남은 초상보다 먼저라, 느린 기계에서 6초를 넘기면 HUD 에 글자가 남았다). 한도를 넘겨 늦게 찍힌 초상은 HUD 의 글자를 그 자리에서 바꾼다(`hud.js` `_faceCame`). `begin` 이 배우를 가져가면(`prepared` 가 비면) 멈추고, 못 찍은 컷인은 공이 멈춘 때마다 한 장씩 잇는다(`portrait.js` `rest`).
 시험: `generic_shots.mjs`: 첫 HUD 에 3D 얼굴 열, 컷인에 3D 그림.
 
 ```js 지금
@@ -2244,7 +2250,7 @@ export class Chars {
 ```
 
 ```js 바꿈
-      if (heroId.ext && this.ctx.portraits) this.ctx.portraits.paint(c, heroId, team);   // 일반 선수: 경기의 그 몸
+      if (heroId.ext && this.ctx.portraits && !this.ctx.portraits.paint(c, heroId, team, () => this._faceCame(c))) c.hkLate = [];   // 일반 선수: 경기의 그 몸. 아직 못 찍었으면 글자를 두었다가 찍히는 대로 바꾼다
       this.portraitCache.set(key, c);
 ```
 
@@ -2414,7 +2420,7 @@ for (const p of m.players) portrait(p.heroId || whoOf(m, p));
 - **V1 지역 구장** (80–300명): 고운 흙, 둘레 풀밭과 난간. 먼 쪽에만 네 줄짜리 낮은 관중석(100명부터 넷, 그 밑은 둘). 가게 광고판 둘, 점수와 시계가 따라가는 기둥 전광판, 천막.
 - 둘 다 없는 것: 펜스의 LED 띠, 큰 화면, 불꽃 · 꽃가루 · 섬광 · 빛줄기, 장터 소품과 북. 늘 낮이다.
 
-V2 – V7 을 더하는 법: `venues.js` 의 `VENUES` 에 줄을 더한다. 줄의 칸은 그 파일 머리에 모두 적혀 있다. 줄이 없는 단계는 `resolveVenue` 가 null 을 돌려줘 지금의 흙 구장이 그대로 나온다. 새 소품은 `props_venue.py` 에 함수로 더한다. `show.director` 를 켜면 지금의 LED 띠 · 큰 화면 · 불꽃이 돌아오므로 V4 부터 그것을 쓰면 된다. 밤 경기는 G2-13 이 막고 있다. 조명 기둥이 밝히는 단계가 생기면 그 줄에서 연다.
+V2 – V7 을 더하는 법: `venues.js` 의 `VENUES` 에 줄을 더한다. 줄의 칸은 그 파일 머리에 모두 적혀 있다. 줄이 없는 단계는 `resolveVenue` 가 null 을 돌려줘 그 경기의 구장(`config.pitch`)이 그대로 나온다. V2 시민 운동장은 소품을 새로 만들지 않고 있는 것으로 지었다. 핫케이크 리그(T3)는 줄이 없고 `grass` 큰 경기장이다. 그려지는 관중은 그 경기장과 화질이 정하고('중간' 에서 2,367명) `context.venue.crowd` 의 말한 수(800 ~ 2,500)를 따라가지 않는다. 관중 소리도 큰 경기장의 것이다(`soundOf` 가 null). 말한 수는 화면의 글자에만 나온다. 새 소품은 `props_venue.py` 에 함수로 더한다. `show.director` 를 켜면 지금의 LED 띠 · 큰 화면 · 불꽃이 돌아오므로 V4 부터 그것을 쓰면 된다. 줄이 있는 구장의 밤 경기는 G2-13 이 막고 있다. 줄이 없는 T3 부터는 `litNight` 가 조명을 켠 저녁(`night: 'lit'`)을 고른다.
 
 정한 것 (리드): 권역 리그의 구경꾼은 80–300명이다(`career_balance.js` 에 넣었다). 11.1 의 표는 만든 V1 대로 고쳤다. V2 는 아직 만들지 않는다. 아래 표의 150명 · 400명은 그 결정 앞에 잰 값이고, 새로 잰 값은 G5 에 있다.
 
@@ -2539,7 +2545,7 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
 ```
 
 ```js 바꿈
-    key: pitch.id + (night ? ':night' : '') + (venue ? ':' + venue.key : ''),
+    key: pitch.id + (night ? (night === 'lit' ? ':lit' : ':night') : '') + (venue ? ':' + venue.key : ''),
     venue, pitch, night, root, stats,
 ```
 
@@ -2584,7 +2590,7 @@ if (cfx) cfx.onEvent(ev, match); if (show && !(dress && dress.mutes(ev))) show.o
 
 ```js 바꿈
   _arenaFor(pitch, night = false, mood = null, venue = null) {
-    const key = pitch.id + (night ? ':night' : '') + (venue ? ':' + venue.key : '');
+    const key = pitch.id + (night ? (night === 'lit' ? ':lit' : ':night') : '') + (venue ? ':' + venue.key : '');
 ```
 
 ### G2-11 `src/gfx/stage.js` `_arenaFor` 의 `buildArena`

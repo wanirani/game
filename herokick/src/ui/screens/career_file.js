@@ -65,7 +65,8 @@ let host = null;                                   // 앱의 내려받기: { sta
 /** 앱에게 내려받기를 미리 물어 둔다. 기다리지 않는다. 안 된다던 것은 다음에 다시 묻는다 */
 export function askHost() {
   if (host && host.state !== 'no') return host;
-  const c = globalThis.claude;
+  const app = globalThis.HK_HOST, c = globalThis.claude;
+  if (app && app.save) return (host = { state: 'ready', api: app, wait: Promise.resolve() });      // 설치하는 앱: 진짜 이름과 넣은 곳을 말해 준다
   if (!c || typeof c.use !== 'function') return (host = { state: 'none', api: null, wait: Promise.resolve() });
   const h = host = { state: 'asking', api: null, wait: null };
   h.wait = Promise.resolve().then(() => c.use('downloads')).then((d) => { h.api = d; h.state = d && typeof d.save === 'function' ? 'ready' : 'no'; }, () => { h.state = 'no'; });
@@ -172,10 +173,10 @@ function keepScreen(ui, { store, work, first }) {
         lock(true);
         tell('');
         let over = false;
-        const off = kit.after(SAVE_MS, () => { over = true; lock(false); tell('slow', 'bad'); });
+        const off = api.asks ? () => {} : kit.after(SAVE_MS, () => { over = true; lock(false); tell('slow', 'bad'); });
         let p;
         try { p = Promise.resolve(api.save({ filename: name, data: got.text })); } catch (e) { p = Promise.reject(e); }
-        p.then(() => { off(); if (kit.alive()) { rest(); tell('got', 'good', name); kit.sfx('ui_ok'); } }, (e) => {
+        p.then((r) => { off(); if (kit.alive()) { rest(); tell('got', 'good', (r && r.name) || name); if (r && r.said) say(note, r.said, 'good'); kit.sfx('ui_ok'); } }, (e) => {
           off();
           if (!kit.alive()) return;
           const code = e && e.code;

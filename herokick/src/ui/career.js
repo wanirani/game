@@ -17,7 +17,7 @@ import { slotSummary } from '../core/store_migrate.js';
 import { runFlow, freshSeed, humanDevice, matchPrefs } from './flow.js';
 import { toast, saveSign, clearLayer } from './toast.js';      // 저장 표시와 알림 띠
 import { createCareer, migrate, setLook, setName, nameOpen } from '../career/state.js';
-import { kickoff, setMission, setOption, applySummary, applyForfeit } from '../career/match.js';
+import { kickoff, setMission, setOption, applySummary, applyForfeit, finishEarly } from '../career/match.js';
 import { swapMission } from '../career/quest.js';
 import { joinClub, acceptOffer, setNumber } from '../career/transfer.js';
 import { spendAp, resetAp, recommendAp, setDrill, buyTraining, buyBoots } from '../career/growth.js';
@@ -25,11 +25,11 @@ import { seasonOver, initLeagues, myLeague } from '../career/season.js';
 import { playerBars } from '../career/attrs.js';
 import { myDef } from '../career/gen.js';
 import { hash } from '../career/rng.js';
-import { attrName, myClub } from './career_view.js';
+import { attrName, myClub, num } from './career_view.js';
 import { clubArt } from './career_art.js';
 import careerSlots from './screens/career_slots.js';
 import careerCreate, { careerName } from './screens/career_create.js';
-import careerHub, { careerOptions } from './screens/career_hub.js';
+import careerHub, { careerOptions, careerCall } from './screens/career_hub.js';
 import careerPrematch from './screens/career_prematch.js';
 import careerPost from './screens/career_post.js';
 import careerPlayer, { careerLook } from './screens/career_player.js';
@@ -140,7 +140,11 @@ async function load(ui, env, slot) {
   if (!m.ok) { await ask(ui, { title: t('career.save.broken'), body: '', rows: [['ok', 'common.ok']], back: 'ok' }); return null; }
   if (r.recovered) toast(ui, t('career.save.from.' + r.recovered), 'warn');
   env.state = m.doc;
-  if ((m.fixed || []).includes('style')) { toast(ui, t('career.style.fixed'), 'warn'); saveSoft(ui, env, m.doc); }      // 고친 것을 바로 써 두어 다음에는 알리지 않는다
+  const mended = (m.fixed || []).includes('style');
+  if (mended) toast(ui, t('career.style.fixed'), 'warn');
+  const opened = (m.opened || []).length > 0;
+  if (opened) toast(ui, t('career.open.new'), 'good');                                 // 옛 저장에 새 리그가 들어왔다
+  if (mended || opened) saveSoft(ui, env, m.doc);                                     // 고친 것을 바로 써 두어 다음에는 알리지 않는다
   return env.state;
 }
 
@@ -199,6 +203,16 @@ async function play(ui, env, at, then = null) {
       else if (v === 'end') at = 'end';
       else if (v === 'options') await options(ui, env);
       else if (v === 'style') await style(ui, env);
+      else if (v === 'call') {
+        if ((await careerCall(ui, { state: st })) !== 'now') continue;
+        const r = finishEarly(st);
+        if (!r.ok) continue;
+        if ((await save(ui, env, r.state, 'season')) === 'moved') continue;
+        const res = r.report.games.map((g) => Math.sign(g.score[0] - g.score[1])), of = (x) => res.filter((y) => y === x).length;
+        toast(ui, t('career.call.done', { n: res.length, w: of(1), d: of(0), l: of(-1), c: num(r.report.coin) }), 'good');
+        fresh = true;
+        at = 'end';
+      }
       else if (v === 'keep') await keepFile(ui, env.box, { slot: env.slot, doc: env.state });
       else if (v === 'news') await careerNews(ui, { article: st.news[st.news.length - 1], me: st.me, view: true });      // 가장 새 기사 (지난 것은 리그 탭에 모여 있다)
       else if (tab(v)) at = tab(v);

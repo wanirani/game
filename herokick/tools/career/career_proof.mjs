@@ -56,7 +56,7 @@ section('creation tables: role and body modifiers sum to zero, ranges, presets',
   const bad = S.presetDraft('striker'); bad.name = '가온'; bad.nameEn = 'GAON'; bad.pts[0] = 16;
   ok(!S.checkDraft(bad).ok, 'over the per-attribute limit is refused');
   eq(NA.NATIONS.length, 51, 'nations'); eq(new Set(NA.NATIONS.map((n) => n.id)).size, 51, 'nation ids'); ok(NA.NATIONS.every((n) => NA.CONTINENTS.some((c) => c.id === n.conf)), 'continents');
-  eq(L.CLUBS.length, 16, 'clubs'); ok(L.CLUBS.every((c) => L.getClub(c.rival) && L.getClub(c.rival).league === c.league && L.getClub(c.rival).rival === c.id), 'rivals are mutual');
+  eq(L.CLUBS.length, 32, 'clubs'); ok(L.CLUBS.every((c) => L.getClub(c.rival) && L.getClub(c.rival).league === c.league && L.getClub(c.rival).rival === c.id), 'rivals are mutual');
 });
 
 section('growth numbers: need, caps, points, gauges', () => {
@@ -146,7 +146,7 @@ await later('create to the first regional match: 3 seeds x 4 roles, saved and lo
     const mine = SE.standings(F).find((x) => x.club === 'kr6_guwol');
     eq([mine.w, mine.d, mine.l], ['W', 'D', 'L'].map((x) => F.season.results.filter((q) => q[0] === x).length), `${tag} table row = my results`);
     ok(F.season.end.offers.length >= 1 && F.season.end.offers.length <= 5 && F.season.end.offers[F.season.end.pick], `${tag} offers`);
-    ok(a.pick.article.fmt === (a.s.club.tier ? 'N1' : 'N0'), `${tag} article format`);
+    ok(a.pick.article.fmt === ['N0', 'N1', 'N2'][Math.min(2, a.s.club.tier)], `${tag} article format`);
     const art = N.renderArticle(a.pick.article);
     ok(!/[{}|]|undefined|NaN/.test(art.head + art.body + art.paper) && art.head.length > 5, `${tag} article text ${art.head} / ${art.body}`);
     const size = Buffer.byteLength(JSON.stringify(a.s));
@@ -531,7 +531,7 @@ section('names and numbers after the start: name between seasons, number any tim
 });
 
 await later('crowd and ground: grows with rank, derby and last round; the ground has a name', async () => {
-  const seen = [[], []], by = { low: [], high: [], rival: [], plain: [], last: [], mid: [] };
+  const seen = [[], [], [], []], by = { low: [], high: [], rival: [], plain: [], last: [], mid: [] };
   const mean = (a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
   for (let seed = 1; seed <= 24; seed++) {
     const d = S.presetDraft('striker'); d.name = '가온'; d.nameEn = 'GAON';
@@ -542,23 +542,25 @@ await later('crowd and ground: grows with rank, derby and last round; the ground
       while (!SE.seasonOver(s)) {
         const p = M.preview(s), k = M.kickoff(s), v = k.intent.context.venue, [lo, hi] = CB.tiers[tier].crowd, own = L.getClub(v.club);
         ok(p.crowd >= lo && p.crowd <= hi && v.crowd === p.crowd, `tier ${tier}: ${p.crowd} in ${lo}..${hi}`);
-        eq([v.name, p.venue], Array(2).fill(tier ? `${own.city} 지역 구장` : `${own.dong} 학교 운동장`), 'name of the ground, the same before the match');
+        eq([v.name, p.venue], Array(2).fill([`${own.dong} 학교 운동장`, `${own.city} 지역 구장`, `${own.city} 시민 운동장 보조구장`, `${own.city} 종합 운동장`][tier]), 'name of the ground, the same before the match');
         seen[tier].push(p.crowd);
         if (tier) {
           const at = (p.ranks[0] + p.ranks[1]) / 2;
-          (p.round === SE.roundCount(s) - 1 ? by.last : by.mid).push(p.crowd); (p.rival ? by.rival : by.plain).push(p.crowd);
-          if (at <= 3) by.high.push(p.crowd); else if (at >= 6) by.low.push(p.crowd);
+          const full = p.crowd / hi;                         // 단계마다 사람 수가 다르므로 그 단계의 가장 많은 수에 견준다
+          (p.round === SE.roundCount(s) - 1 ? by.last : by.mid).push(full); (p.rival ? by.rival : by.plain).push(full);
+          if (at <= 3) by.high.push(full); else if (at >= 6) by.low.push(full);
         }
         s = M.applySummary(k.state, playBot(k.intent, p, tier ? 'normal' : 'good', r), k.intent.context.career).state;
       }
       s = T.acceptOffer(s, s.season.end.pick).state;
     }
   }
-  const [a, b] = seen.map((x) => [Math.min(...x), Math.round(mean(x)), Math.max(...x)]);
+  const [a, b, c2] = seen.map((x) => [Math.min(...x), Math.round(mean(x)), Math.max(...x)]);
+  ok(seen[2].length > 20 && c2[1] > b[1] * 2, `the works league draws more than twice the region: ${c2} / ${b}`);
   ok(b[0] >= 80 && b[2] <= 300 && b[1] > a[1] * 5, 'the regional league is a clear step up');
   ok(mean(by.high) > mean(by.low) * 1.4, 'the top of the table draws more');
   ok(mean(by.last) > mean(by.mid), 'the last round draws more'); ok(!by.rival.length || mean(by.rival) > mean(by.plain), 'a derby draws more');
-  console.log(`     crowd min/mean/max: neighbourhood ${a.join('/')}, regional ${b.join('/')}; top ${Math.round(mean(by.high))} bottom ${Math.round(mean(by.low))} last ${Math.round(mean(by.last))} other ${Math.round(mean(by.mid))} derby ${Math.round(mean(by.rival))} plain ${Math.round(mean(by.plain))}`);
+  console.log(`     crowd min/mean/max: neighbourhood ${a.join('/')}, regional ${b.join('/')}; works ${c2.join('/')}; full: top ${mean(by.high).toFixed(2)} bottom ${mean(by.low).toFixed(2)} last ${mean(by.last).toFixed(2)} other ${mean(by.mid).toFixed(2)} derby ${mean(by.rival).toFixed(2)} plain ${mean(by.plain).toFixed(2)}`);
 });
 
 section('stats that do not count yet: last in the list, no points go in', () => {
@@ -596,7 +598,7 @@ section('signing: my number wins, stay, relegation, promotion, bank release', ()
     return x;
   };
   const top = force(6, 0);
-  eq(top.season.end.rank, 1, 'champion'); ok(top.season.end.offers.some((o) => o.kind === 'promo' && o.tier === 1), 'promotion row'); ok(top.season.end.offers.some((o) => o.kind === 'up'), 'offers from above');
+  eq(top.season.end.rank, 1, 'champion'); ok(top.season.end.offers.some((o) => o.kind === 'promo' && o.tier === 1), 'promotion row'); ok(top.season.end.offers.some((o) => o.kind === 'skip' && o.tier === 2), 'offers from above: a perfect season skips a tier (CAREER_SPEC 6.3) now that the works league is open');
   const up = T.acceptOffer(top, top.season.end.offers.findIndex((o) => o.kind === 'promo'));
   eq([up.state.club.id, up.state.club.tier, SE.myLeague(up.state).id, up.article.kind, up.sign.kind], ['kr6_chipyeong', 1, 'kr_l5', 'up', 'up'], 'goes up with the club');
   ok(up.state.leagues.kr_l5.clubs.length === 8 && up.state.leagues.kr_l6.clubs.length === 8, 'league sizes stay');
@@ -639,11 +641,11 @@ section('texts: every key the rules hand out exists; no stray marks', () => {
     ...DM.MATCH_MISSIONS.flatMap((m) => CBM.ROLES.filter((role) => MI.missionInfo(m.id, role, 60)).flatMap((role) => { const x = MI.missionInfo(m.id, role, 60); return [x.key, x.short, ...(x.how ? [x.how] : [])]; }))];
   for (const k of need) ok(typeof X[k] === 'string' && X[k].length > 0, `text ${k}`);
   for (const [k, v] of Object.entries(X)) ok(!/[·—→★]|월드컵/.test(v) && v === v.trim(), `text ${k}: ${v}`);
-  for (const f of ['N0', 'N1']) for (const kind of ['join', 'stay', ...(f === 'N1' ? ['up'] : [])]) for (const role of CBM.ROLES) for (const nation of ['kor', 'bra']) {
+  for (const f of ['N0', 'N1', 'N2']) for (const kind of ['join', 'stay', ...(f !== 'N0' ? ['up'] : [])]) for (const role of CBM.ROLES) for (const nation of ['kor', 'bra']) {
     const list = NT.HEADLINES[f].filter((x) => (x.kind || 'join') === kind && (!x.roles || x.roles.includes(role)));
     ok(list.length >= (kind === 'join' ? 6 : 2), `${f} ${kind} ${role} ${nation} headlines ${list.length}`);
   }
-  for (const f of ['N0', 'N1']) for (const x of [...NT.HEADLINES[f], ...NT.BODIES[f]]) {
+  for (const f of ['N0', 'N1', 'N2']) for (const x of [...NT.HEADLINES[f], ...NT.BODIES[f]]) {
     ok(!/[·—]|월드컵/.test(x.t), `news ${x.t}`);
     ok(!/\{\w+\}(으로|로|가|이|을|를|은|는|와|과)(?![가-힣])/.test(x.t), `news: a fixed particle after a slot, write {slot|…} instead: ${x.t}`);
   }

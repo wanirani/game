@@ -37,7 +37,7 @@ async function pure() {
   const F = BALANCE.field, idx = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/props/index.venue.json'), 'utf8'));
   const meta = Object.fromEntries(idx.props.map((p) => [p.id, p.meta || {}])), size = Object.fromEntries(idx.props.map((p) => [p.id, p.size]));
   ok('맥락이 없으면 null', V.resolveVenue(null) === null && V.resolveVenue({}) === null && V.resolveVenue({ mode: 'cup' }) === null);
-  ok('줄이 없는 단계(V2 … V8)는 null', [2, 3, 4, 5, 6, 7, 8].every((t) => V.resolveVenue(context(t, 500)) === null && T.soundOf(context(t, 500)) === null));
+  ok('줄이 없는 단계(V3 … V8)는 null', [3, 4, 5, 6, 7, 8].every((t) => V.resolveVenue(context(t, 500)) === null && T.soundOf(context(t, 500)) === null));
   ok('같은 맥락이면 같은 구장', JSON.stringify(V.resolveVenue(context(0, 18))) === JSON.stringify(V.resolveVenue(context(0, 18))));
   const k = (c) => V.resolveVenue(c).key;
   ok('구단 · 사람 수 · 라운드 · 홈이 다르면 열쇠가 다르다', new Set([k(context(0, 18)), k(context(0, 17)), k(context(1, 18)), k(context(0, 18, { career: { round: 4 } })), k(context(0, 18, { career: { home: false } })), k(context(0, 18, { venue: { club: 'kr6_dunsan' } }))]).size === 6);
@@ -46,7 +46,7 @@ async function pure() {
   ok('look 은 두 번 덮어도 같고 원본을 건드리지 않는다', JSON.stringify(V.overlay(over, { sky: { top: 'y' } })) === JSON.stringify(over) && over.sky.clouds === 1);
   const cat = P.buildCatalog([idx]);
   let worst = 9, onPitch = 0, bad = '', hit = 0;
-  for (const [tier, list] of [[0, [0, 1, 2, 3, 5, 8, 12, 18, 24, 30]], [1, [0, 1, 10, 25, 60, 80, 100, 150, 220, 300]]]) for (const n of list) for (const round of [1, 2, 3, 4, 5, 6]) {
+  for (const [tier, list] of [[0, [0, 1, 2, 3, 5, 8, 12, 18, 24, 30]], [1, [0, 1, 10, 25, 60, 80, 100, 150, 220, 300]], [2, [0, 1, 40, 120, 300, 420, 560, 700, 800, 900]]]) for (const n of list) for (const round of [1, 2, 3, 4, 5, 6]) {
     const venue = V.resolveVenue(context(tier, n, { career: { round } }));
     const entries = V.venueEntries(venue.row, venue.count);
     const stands = {};
@@ -70,7 +70,7 @@ async function pure() {
   ok('사람 수가 말한 수와 같다 · 두 번 해도 같다 · 소품 속에 없다', bad === '', bad.slice(0, 200));
   ok('경기장 안에 선 사람 0', onPitch === 0, String(onPitch));
   ok('사람 사이 0.4 m 이상', worst >= 0.4, worst.toFixed(2) + ' m');
-  for (const tier of [0, 1]) {
+  for (const tier of [0, 1, 2]) {
     const row = T.venueRow(tier), inside = V.venueEntries(row, row.crowd.max).filter((e) => e.prop !== 'goal' && e.prop !== 'cornerflag' && Math.abs(e.position[0]) < F.halfLength && Math.abs(e.position[2]) < F.halfWidth);
     ok(`V${tier} 소품이 경기장 밖에 있다`, inside.length === 0, inside.map((e) => e.prop).join(' '));
     const gone = V.venueEntries(row, row.crowd.max).filter((e) => /^(fence|stand|scoreboard|floodlight|dirt_|gate|lantern)/.test(e.prop));
@@ -79,7 +79,7 @@ async function pure() {
   goalStage(V, cat, await import(url('src/gfx/stage/venuecam.js')), F);
   ok('소품 이름이 모두 목록에 있다', T.VENUES.every((r) => r.props.every(([p]) => meta[p] || /^(grass_|cornerflag|dugout)/.test(p))));
   const L = [0, 1, 6, 12, 18, 30, 100, 150, 400, 3000].map((n) => T.crowdLoudness(n));
-  ok('구장의 이름', T.venueName(0, { dong: '상계동', city: '서울' }) === '상계동 학교 운동장' && T.venueName(1, { dong: '상계동', city: '서울' }) === '서울 지역 구장' && T.venueName(2, {}) === '');
+  ok('구장의 이름', T.venueName(0, { dong: '상계동', city: '서울' }) === '상계동 학교 운동장' && T.venueName(1, { dong: '상계동', city: '서울' }) === '서울 지역 구장' && T.venueName(2, { dong: '', city: '정읍' }) === '정읍 시민 운동장 보조구장' && T.venueName(3, { dong: '', city: '정읍' }) === '정읍 종합 운동장');
   ok('함성은 사람 수를 따라 커진다 · 0명이면 0', L[0] === 0 && L.every((v, i) => i === 0 || v > L[i - 1]) && L.at(-1) <= 1, L.map((v) => v.toFixed(2)).join(' '));
 }
 
@@ -87,7 +87,7 @@ async function pure() {
 function goalStage(V, cat, C, F) {
   const FAR = 6.2;
   let seq = 7; const r = () => (seq = (seq * 16807) % 2147483647) / 2147483647;
-  for (const [tier, n] of [[0, 4], [0, 30], [1, 80], [1, 300]]) {
+  for (const [tier, n] of [[0, 4], [0, 30], [1, 80], [1, 300], [2, 300], [2, 900]]) {
     const venue = V.resolveVenue(context(tier, n)), entries = V.venueEntries(venue.row, venue.count), stands = {};
     for (const s of venue.row.people) if (s.kind === 'seats') stands[s.prop] = { seats: V.standSeats(entries, s.prop, (cat.get(s.prop) || {}).meta) };
     const sights = C.sightsOf(entries, cat, V.placePeople({ venue, n: venue.count, stands }));
@@ -186,7 +186,7 @@ const arenaFacts = (page) => page.evaluate(() => {
 });
 
 async function shots() {
-  const all = [['v0_0', 0, 0], ['v0_12', 0, 12], ['v0_30', 0, 30], ['v1_80', 1, 80], ['v1_300', 1, 300]];
+  const all = [['v0_0', 0, 0], ['v0_12', 0, 12], ['v0_30', 0, 30], ['v1_80', 1, 80], ['v1_300', 1, 300], ['v2_300', 2, 300], ['v2_900', 2, 900]];
   const only = opt('--only', ''), quality = opt('--quality', 'high'), dpr = Number(opt('--dpr', '1'));
   for (const [name, tier, n] of all.filter((c) => !only || only.split(',').includes(c[0]))) {
     const page = await open(`scene=uilab&quality=${quality}&seed=1`, undefined, dpr);
@@ -243,7 +243,7 @@ async function sound() {
       return { bed, crowd, beat, hands, played: got.map(([n, o]) => n + ':' + JSON.stringify(o)) };
     };
     for (const id of ['grass', 'dirt', 'palace', 'moon']) out[id] = run(D.getPitch(id));
-    if (V) for (const [t, n] of [[0, 0], [0, 12], [0, 30], [1, 80], [1, 300]]) out['v' + t + '_' + n] = run(D.getPitch('dirt'), V.soundFor({ venue: { tier: t, crowd: n } }));
+    if (V) for (const [t, n] of [[0, 0], [0, 12], [0, 30], [1, 80], [1, 300], [2, 300], [2, 900]]) out['v' + t + '_' + n] = run(D.getPitch(t > 1 ? 'grass' : 'dirt'), V.soundFor({ venue: { tier: t, crowd: n } }));
     return out;
   });
   fs.writeFileSync(path.join(OUT, 'sound.json'), JSON.stringify(r, null, 1));
@@ -253,6 +253,7 @@ async function sound() {
     ok('0명: 관중 소리 없음', r.v0_0.crowd === 0 && !r.v0_0.bed && r.v0_0.played.length === 0);
     ok('마흔 명 밑: 웅성거림 없이 박수', !r.v0_12.bed && r.v0_12.hands === 2 && !r.v0_30.bed);
     ok('사람 수를 따라 커진다', r.v0_12.crowd < r.v0_30.crowd && r.v0_30.crowd < r.v1_80.crowd && r.v1_80.crowd < r.v1_300.crowd && r.v1_300.crowd < r.dirt.crowd);
+    ok('시민 운동장은 권역의 구장보다 크고 큰 경기장보다 작다', r.v2_900.crowd > r.v1_300.crowd && r.v2_900.crowd > r.v2_300.crowd && r.v2_900.crowd < r.grass.crowd && r.v2_300.bed);
   }
   await page.context().close();
 }
