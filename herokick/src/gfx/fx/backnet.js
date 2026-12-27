@@ -6,6 +6,7 @@
 
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
+import { unseenWhen } from '../unseen.js';
 
 const CFG = (BALANCE.feel && BALANCE.feel.backNet) || { height: 6, halfWidth: 6, back: 0.35, cols: 16, rows: 8, color: '#E9EEF5', alpha: 0.2, ripple: 0.5, damp: 3.2 };
 const RIPPLES = 3;
@@ -55,6 +56,8 @@ export class BackNet {
     this.lines = new THREE.LineSegments(geo, this.material);
     this.lines.frustumCulled = false;
     this.lines.renderOrder = 2;
+    const deep = 0.3 + RIPPLES * CFG.ripple * 1.4;      // 가장 크게 출렁일 때 뒤로 밀리는 깊이
+    unseenWhen(this.lines, (v) => { for (const q of this.nets) { const b = q.x + q.side * (q.live ? deep : 0.05), a = q.x - q.side * (q.live ? 0.5 : 0.05); if (!v.out(Math.min(a, b), -0.2, -hw - 0.2, Math.max(a, b), y1 + 0.2, hw + 0.2)) return false; } return true; });
     this.group.add(this.lines);
   }
 

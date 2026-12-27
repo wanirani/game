@@ -20,6 +20,9 @@ import { _inviteNow } from './transfer.js';
 import { freshQuest, repairQuest, repairOffer, renewOffer } from './quest.js';
 import { okArticle } from './news.js';
 import { freshStyle, repairStyle } from './style.js';
+import { freshGear, repairGear } from './gear.js';
+import { freshAbil, repairAbil } from './ability.js';
+import { freshSpon, freshTeach, repairTeach, repairSpon, repairCall } from './loop.js';
 
 export const FORMAT = 'herokick-career';
 export const VERSION = 2;
@@ -103,11 +106,12 @@ export function createCareer(draft, seed) {
       name: checkName(draft.name).name, nameEn: checkBackName(draft.nameEn || backName(draft.name)).name, no: draft.no, nation: draft.nation, age: C.ageStart, role: draft.role, foot: draft.foot,
       h: draft.h, w: draft.w, look: { ...baseLook(), ...draft.look }, ownBoots: [draft.look.boots], rebuild: 0,
       attr: draftAttrs(draft), gauge: zeros(), apUsed: zeros(), lv: 1, xp: 0, bank: 0, ap: left, pop: 0, caps: 0, captain: false, freeReset: false,
-      sp: { slots: {}, known: {} },
+      sp: { slots: {}, known: {} }, abil: freshAbil(),
     },
     club: null, season: null, leagues: initLeagues(sd), train: { chances: 0, last: CB.train.first[draft.role], paid: false },
     wallet: { coin: 0, ticket: 0, stamp: 0, token: 0, scroll: 0 }, scout: { count: 0, sinceHero: 0 }, heroes: [], mats: 0, masters: [], story: [],
     nt: { qual: [], called: false }, news: [], history: [], playMin: 0, style: freshStyle(), quest: freshQuest(), call: null,
+    gear: freshGear(), spon: freshSpon(), teach: freshTeach(),
   };
 }
 
@@ -126,7 +130,6 @@ export function migrate(doc) {
   let d = JSON.parse(JSON.stringify(doc));
   for (let v = doc.v; v < VERSION; v++) { d = MIGRATE[v] ? MIGRATE[v](d) : d; d.v = v + 1; }
   const opened = repairLeagues(d);                            // 맨 먼저: 아래의 고치기와 검사가 모두 리그를 읽는다
-  if (d.call === undefined) d.call = null;
   const fixed = repair(d);
   const chk = validateCareer(d);
   if (chk.ok && opened.length) _inviteNow(d, opened);                 // 새 리그가 열리기 전에 이미 조건을 채운 선수 (7.1 의 A · B). 온전한 문서에만
@@ -160,12 +163,12 @@ function repair(d) {
   }
   if (Array.isArray(d.news) && !d.news.every(okArticle)) { d.news = d.news.filter(okArticle); fixed.push('news'); }
   if (repairStyle(d)) fixed.push('style');
-  if (!okCall(d.call)) { d.call = null; fixed.push('call'); }
+  // 상점 · 기술 · 수업 · 후원 (SHOP_SPEC 8.3): 없는 칸은 조용히 채우고, 상한 칸은 읽을 수 있는 것만 남긴다. 스타일 뒤에 한다: 지난 시즌에 센 수와 '헛다리 짚기' 를 본다
+  for (const [k, mend] of [['gear', repairGear], ['abil', repairAbil], ['teach', repairTeach], ['spon', repairSpon], ['call', repairCall]]) if (mend(d)) fixed.push(k);
   return fixed;
 }
 
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
-const okCall = (c) => c === null || (isObj(c) && Number.isInteger(c.tier) && !!CB.tiers[c.tier] && Number.isInteger(c.from) && c.from >= 1);
 const nums = (a, n) => Array.isArray(a) && a.length === n && a.every((v) => Number.isFinite(v));
 
 /** 문서가 규칙 모듈이 다룰 수 있는 모양인가 */

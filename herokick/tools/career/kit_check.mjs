@@ -73,5 +73,21 @@ for (const h of land) for (const a of land) {
 ok(near.rgb >= HERO_RGB && near.lab >= SHIRT_LAB, `나라 ${pairs}쌍의 윗옷: 가장 가까운 ${show(near)}`);
 const SECOND = 'fra-jpn ita-jpn jpn-fra jpn-ita';
 ok(second.sort().join(' ') === SECOND, `원정이 둘째 옷을 입는 나라 쌍: ${second.join(' ')} (정한 것 ${SECOND})`);
+
+// 산 유니폼 여섯 (docs/SHOP_SPEC.md 3.3): 구단 × 유니폼 × 입을 수 있는 옷(첫째 · 둘째 · 골키퍼)마다 앞면의 평균색이 민무늬에서 KIT_LOOK.limit 넘게 움직이지 않는다.
+// 여기는 셈으로 본다. 정말로 그린 천의 평균은 tools/career/gear_shots.mjs --only color 가 잰다.
+const K = await use('src/gfx/chars/kitlook.js').catch(() => null), PT = await use('src/gfx/chars/generic_paint.js').catch(() => null), G = await use('src/data/career/gear.js').catch(() => null);
+if (K && G && PT) {
+  const kits = Object.keys(K.COVER), most = { v: 0, who: '' }, lite = [];
+  let n = 0;
+  for (const c of CLUBS) for (const id of kits) for (const [P, S, name] of [[c.colors[0], c.colors[1], ''], [c.colors[1], c.colors[0], ' 둘째 옷'], ...[...used.keys()].map((k) => [k, c.colors[1], ' 골키퍼'])]) {
+    const kp = PT.kitPaint({ primary: name === ' 골키퍼' ? c.colors[0] : P, secondary: S, keeper: name === ' 골키퍼' ? P : undefined }, name === ' 골키퍼'), L = K.kitLook(id, kp.P, kp.trim); n += 1;      // 몸에 칠하는 그 색으로
+    if (L.shift > most.v) { most.v = L.shift; most.who = `${c.nick} ${id}${name}`; }
+    if (!name && (L.lite || K.kitLite(id, c.colors))) lite.push(`${c.nick} ${id}`);
+  }
+  ok(kits.length === 6 && kits.every((id) => G.gearOf(id) && G.gearOf(id).slot === 'kt'), `산 유니폼 ${kits.length}벌`);
+  ok(most.v < G.KIT_LOOK.limit, `산 유니폼 ${n}짝의 평균색 이동: 가장 큰 ${most.v.toFixed(4)} (${most.who}), 넘지 않을 값 ${G.KIT_LOOK.limit}`);
+  ok(!lite.length, `깃과 상표만 바뀌는 구단의 첫 옷: ${lite.length ? lite.join(', ') : '없음'}`);
+}
 console.log(bad ? `실패 ${bad}` : '실패 0');
 process.exit(bad ? 1 : 0);

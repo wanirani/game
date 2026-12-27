@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // tools/pipeline/brush_font.mjs — 붓글씨 글꼴을 게임에 필요한 글자만 남겨 assets/fonts/brush.woff2 로 만든다 (FABLE_PLAN 5.1 의 10번).
 // 글자 목록은 그때그때 데이터에서 모은다: roster.json(영웅 · 팀 · 필살기 · 궁극기 이름과 대사), src/ui/text.js(외침 · 의성어 · 컷인),
-// fx · 컷인 코드 안의 한글 글자, 숫자 · 라틴 · 문장부호, 자주 쓰는 한글 200자. 그래서 이름이 바뀌어도 다시 돌리기만 하면 된다.
+// 도전 모드의 기술(src/data/abilities.js)과 공용 필살기의 이름(src/data/playerdef.js), fx · 컷인 코드 안의 한글 글자, 숫자 · 라틴 · 문장부호, 자주 쓰는 한글 200자. 그래서 이름이 바뀌어도 다시 돌리기만 하면 된다.
 // 사용법은 --help.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -57,6 +57,14 @@ export async function collectText({ common = true, extra = '' } = {}) {
     add('필살기 대사', s.quote);
   }
   for (const s of roster.summons || []) add('소환물 이름', s.name);
+  // 도전 모드: 기술 12개의 붓글씨(gfx/fx/abilityfx.js). 표의 모양이 바뀌면 여기서 알아차리게 빈 것은 잘못으로 친다
+  const { ABILITIES } = await import(pathToFileURL(path.join(ROOT, 'src/data/abilities.js')).href);
+  for (const a of ABILITIES) { if (!a.word) throw new Error('abilities.js: 글자가 없는 기술 ' + a.id); add('기술의 글자', a.word); }
+  const D = await import(pathToFileURL(path.join(ROOT, 'src/data/index.js')).href);
+  await D.loadData();
+  const { listCommonSpecials, commonSpecial } = await import(pathToFileURL(path.join(ROOT, 'src/data/playerdef.js')).href);
+  // 첫 필살기(레벨 5)와 뒤 리그의 상대가 쓰는 공용 필살기: 이름이 컷인에 붓글씨로 찍힌다
+  for (const id of listCommonSpecials()) add('공용 필살기 이름', commonSpecial(id).name);
   // text.js: 외침(banner) · 의성어(ono) · 컷인(cutin) · 연타(combo/mash) — 붓글씨로 쓸 만한 열쇠들
   try {
     const { TEXT } = await import(pathToFileURL(path.join(ROOT, 'src/ui/text.js')).href);

@@ -10,7 +10,7 @@ import { fz } from '../../core/textzoom.js';
 import { getClub, leagueOfTier, clubShort } from '../../data/career/leagues.js';
 import { CB } from '../../data/career/career_balance.js';
 
-const HOLD_MS = 800;
+export const HOLD_MS = 800;
 const PAPER = [400, 470];
 /** 책상 그림에서 맨 위 종이의 네 모서리 (그림 너비 · 높이의 몫) */
 const CORNERS = [[0.456, 0.266], [0.670, 0.359], [0.546, 0.704], [0.301, 0.592]];

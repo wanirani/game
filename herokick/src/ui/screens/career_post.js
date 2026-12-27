@@ -2,7 +2,7 @@
 //# allFunctionsCalledOnLoad
 // 결과는 이미 저장돼 있다: 여기는 보여 주기만 한다. 왼쪽에 점수와 내 기록, 오른쪽에 자란 것들이 하나씩 차오른다. 레벨이 오르면 한 방이 지나간다.
 // 숫자가 다 올라가기를 기다리지 않아도 결정 한 번에 다음 경기 전 화면으로 간다. 빈 곳을 누르면 숫자가 바로 끝까지 간다.
-// 처음 0.4초의 누름은 흘린다(경기 끝에 연타하던 손). params = { state(적용 뒤), report } → 'next' | 'hub' | 'end' | 'spend'(포인트 쓰러 가기) | 'news'(스페셜 미션의 기사)
+// 처음 0.4초의 누름은 흘린다(경기 끝에 연타하던 손). params = { state(적용 뒤), report } → 'next' | 'hub' | 'end' | 'spend'(포인트 쓰러 가기) | 'news'(스페셜 미션의 기사) | 'abil'(배운 기술을 보러 상점으로)
 
 import { t } from '../text.js';
 import { el, careerBar, crest, tint, groundOf, fig, pf, game, reel, pop, strike, gate, cue, num } from './career_parts.js';
@@ -12,7 +12,12 @@ import { need } from '../../career/growth.js';
 import { missionInfo } from '../../career/missions.js';
 import { specialLine } from '../../career/quest.js';
 import { roundCount } from '../../career/season.js';
-import { wantOf } from '../../career/style.js';
+import { nearest } from '../../career/loop.js';
+import { slotOpen } from '../../career/ability.js';
+import { SHIP } from '../../data/career/loop.js';
+import { abilityOf } from '../../data/abilities.js';
+import { gearOf, gearName, brandOf } from '../../data/career/gear.js';
+import { wantInfo, abilMark, brandMark } from './career_shop.js';
 import { styleOf } from '../../data/career/styles.js';
 import { rareFont } from '../rarefont.js';
 import { attrName, popText } from '../career_view.js';
@@ -28,16 +33,44 @@ const gaugeMax = (v) => { for (const [lt, n] of CB.train.need) if (v < lt) retur
 /** 막대 하나가 차는 시간과 다음 막대까지의 틈 (SPEC 5장) */
 const FILL = 300, STEP = 390;
 
-/** 아래 한 줄 → [글, 눈에 띄게]. 받은 스타일 → 감독님의 말씀 → 목표를 살 수 있음 → 모아 둔 경험치 → 새로 열린 것 → 오늘 본 것 → 목표까지 (남은 포인트는 옆 단추에 적혀 있다) */
-function footLine(st, r, said) {
-  const S = r.style || { gift: [], open: [], seen: [] }, want = wantOf(st), name = (id) => styleOf(id).name;
+/** 오늘 가장 크게 말할 하나 (SHOP_SPEC 7.6) → [갈래, 큰 글, 작은 글] | null: 배운 기술 → 열린 칸 → 받은 물건 → 해낸 스페셜 → 전체 세트 → 오른 레벨 */
+function bigOf(r) {
+  const T = r.teach, A = r.abil || { open: [] }, G = r.gear || { gift: [], set: [] }, full = (G.set || []).find((x) => x.kind === 'l');
+  if (T && T.done) return ['teach', abilityOf(T.done).name, t(`career.teach.${T.id}.win`)];
+  if ((A.open || []).length) { const k = A.open.includes('sp') ? 'sp' : A.open[0], name = t('career.abil.slot.' + k); return ['open', name, k === 'sp' ? t('career.post.big.sp') : t('career.abil.open', { name })]; }
+  if ((G.gift || []).length) return ['gift', gearName(gearOf(G.gift[0])), t('career.post.big.gift')];
+  if (r.special && r.special.state === 'done') return ['special'];
+  if (full) return ['set', brandOf(full.brand).name, t('career.gear.set.done', { brand: brandOf(full.brand).name, n: num(full.coin) })];
+  return r.xp.levels.length ? ['level'] : null;
+}
+
+/** 수업의 형편 한 줄: '사라지는 공 수업 13 / 20' */
+const teachText = (T) => t('career.teach.hub', { title: t(`career.teach.${T.id}.t`), a: Math.min(T.a, T.b), b: T.b });
+
+/**
+ * 아래 한 줄 → [글, 눈에 띄게]. 받은 것 → 감독님의 말씀 → 오늘 한 번뿐인 소식(기술의 단계 · 새 칭호 · 작은 세트 · 오늘 값이 모인 목표) → 가장 가까운 목표 → 모아 둔 경험치 → 새로 열린 것 → 오늘 본 것 → 목표의 형편.
+ * 크게 말한 것(big)은 다시 적지 않는다. 남은 포인트는 옆 단추에 적혀 있다
+ */
+function footLine(st, r, said, big) {
+  const S = r.style || { gift: [], open: [], seen: [] }, G = { gift: [], open: [], seen: [], set: [], ...r.gear }, A = { up: [], ...r.abil }, want = wantInfo(st), name = (id) => styleOf(id).name, goods = (id) => gearName(gearOf(id));
+  const gifts = big === 'gift' ? G.gift.slice(1) : G.gift, small = G.set.find((x) => x.kind === 's');
   if (S.gift.length) return [t('career.style.post.gift', { name: name(S.gift[0]) }), true];
+  if (gifts.length) return [t('career.gear.post.gift', { name: goods(gifts[0]) }), true];
   if (said) return [said, true];
-  if (want && want.ready) return [t('career.style.post.ready', { name: name(want.id) }), true];
+  if (r.teach && r.special && !r.teach.done) return [teachText(r.teach), false];                 // 스페셜의 날에는 수업의 줄이 없다
+  if (A.up.length) return [t('career.abil.up', { name: abilityOf(A.up[0][0]).name, n: A.up[0][1] }), true];
+  if (r.title) return [t('career.title.new', { title: t(r.title) }), true];
+  if (small) return [t('career.gear.set.small', { brand: brandOf(small.brand).name, n: num(small.coin) }), true];
+  if (want && want.ready && st.wallet.coin - r.coin.total - G.set.reduce((n, x) => n + (x.coin || 0), 0) < want.price) return [t('career.gear.post.ready', { name: want.name }), true];      // 오늘 번 코인으로 값이 모인 날에 한 번만
+  const near = SHIP.nearest ? nearest(st, r) : null;
+  if (near) return [t(near.key, Object.fromEntries(Object.entries(near.vars || {}).map(([k, v]) => [k, typeof v === 'string' && v.startsWith('career.') ? t(v) : v]))), false];
   if (r.xp.capped) return [t('career.post.bank'), false];
   if (S.open.length) return [t('career.style.post.open', { name: name(S.open[0]) }), false];
+  if (G.open.length) return [t('career.gear.post.open', { name: goods(G.open[0]) }), false];
   if (S.seen.length) return [S.seen.length > 1 ? t('career.style.post.seen2', { a: name(S.seen[0]), b: name(S.seen[1]) }) : t('career.style.post.seen', { name: name(S.seen[0]) }), false];
-  return [want && want.left ? t('career.style.post.toGo', { name: name(want.id), n: num(want.left) }) : '', false];
+  if (G.seen.length) return [t('career.gear.post.seen', { name: goods(G.seen[0]) }), false];
+  if (want && want.ready) return [t('career.gear.post.ready', { name: want.name }), false];
+  return [want && want.left ? t('career.style.post.toGo', { name: want.name, n: num(want.left) }) : '', false];
 }
 
 /** 못 해낸 스페셜의 한 줄: 어디까지 갔는지를 먼저 말한다 */
@@ -55,7 +88,7 @@ function missText(sp, line, forfeit) {
 export default function careerPost(ui, { state: st, report: r }) {
   const me = getClub(st.club.id), opp = getClub(r.opp);
   const open = gate(400);
-  const ap = st.me.ap, X = r.xp;
+  const ap = st.me.ap, X = r.xp, big = bigOf(r), kind = big ? big[0] : '', got = (r.teach && r.teach.done) || '', T = r.special || got ? null : r.teach || null;
   // 처음 레벨이 오른 날, 그리고 쌓아 두기만 할 때는 포인트 쓰기가 먼저다. 그 밖에는 결정 한 번에 다음 경기로 (2.6)
   const nudge = ap > 0 && X.levels.length > 0 && !r.ended && (X.from.lv === 1 || ap >= HEAP);
   return ui.screen({
@@ -87,7 +120,7 @@ export default function careerPost(ui, { state: st, report: r }) {
       for (const g of r.others) game(oth, g);
 
       // 자란 것들: 하나에 한 줄
-      const R = el('div', 'cr-post-r' + (r.special ? ' cr-post-snug' : ''), s);      // 스페셜 미션이 있는 날은 한 줄이 더 들어간다
+      const R = el('div', 'cr-post-r' + (r.special || T || got ? ' cr-post-snug' : ''), s);      // 스페셜 미션이 있는 날은 한 줄이 더 들어간다
       let at = 620;
       const row = (label, value, { v, add, cls = '' } = {}) => {
         const e = el('div', 'cr-grow ' + cls, R), b = pf(e, label, value);
@@ -102,7 +135,7 @@ export default function careerPost(ui, { state: st, report: r }) {
       rl.at(at, () => { xp.e.classList.add('cr-grow-on'); rl.count(xp.b, 0, X.gain, 520, { fmt: (v) => t('career.post.xp', { n: Math.round(v) }) }); });
       let from = share(X.from);
       const fill = (a, b, ms) => { rl.at(at, () => { cue(kit, 'bar'); rl.sweep(ms, (k) => xp.m.set(a, (b - a) * k)); }); at += ms; };
-      X.levels.forEach((v) => {
+      X.levels.forEach((v, i) => {
         fill(from, 1, 280);
         from = 0;
         rl.at(at, (fast) => {
@@ -111,9 +144,9 @@ export default function careerPost(ui, { state: st, report: r }) {
           xp.m.set(0, 0);
           if (fast) return;
           cue(kit, 'level'); pop(xp.l, 1.6); pop(top.lv.el, 1.4);
-          strike(kit, name, t('career.post.ap', { n: v.ap }));
+          if (kind === 'level' && i === X.levels.length - 1) strike(kit, name, t('career.post.ap', { n: X.levels.reduce((n, x) => n + x.ap, 0) }));      // 크게 말하는 것은 하루에 하나
         });
-        at += 520;                                            // 한 방이 비켜 주면 이어서 찬다
+        at += kind === 'level' && i === X.levels.length - 1 ? 520 : 240;                    // 한 방이 비켜 주면 이어서 찬다
       });
       const end = X.capped ? 1 : share(X.to);
       if (end > from) fill(from, end, X.levels.length ? 220 : FILL);
@@ -133,7 +166,12 @@ export default function careerPost(ui, { state: st, report: r }) {
       if (gained) pp.b.row.insertBefore(el('i', 'k2-num' + (gained < 0 ? ' cr-down' : ''), null, (gained > 0 ? '+' : '') + gained), pp.b);
 
       const coin = row(t('career.coin'), '+0', { cls: 'cr-grow-coin' });
-      el('p', 'cr-pay', coin.e, r.coin.parts.map(([k, n]) => `${t('career.pay.' + k)} ${n}`).join(', '));
+      const pays = el('p', 'cr-pay', coin.e), by = st.spon && brandOf(st.spon.id);
+      r.coin.parts.forEach(([k, n], i) => {
+        if (i) pays.append(', ');
+        const sp = k === 'sponsor' && by;                                  // 누가 주었는지: 상표의 그림과 이름
+        if (sp) { const a = el('span', 'cr-pay-by', pays); brandMark(st.spon.id, a); a.append(`${t('career.pay.sponsor.by', { brand: by.name })} ${n}`); } else pays.append(`${t('career.pay.' + k)} ${n}`);
+      });
       rl.at(at, (fast) => {
         coin.e.classList.add('cr-grow-on');
         rl.count(coin.b, 0, r.coin.total, 420, { fmt: (v) => '+' + num(v) });
@@ -161,9 +199,24 @@ export default function careerPost(ui, { state: st, report: r }) {
         const got = sp.prize ? prizeTexts(sp.prize).join(', ') : '';
         const small = sp.state === 'done' ? t('career.special.gotLine', { list: got }) : sp.state === 'step' ? (sp.want ? t('career.special.goingSum', { have: sp.have, need: sp.want }) : `${t('career.special.nextGame')}${sp.coin ? ` ${t('career.mis.pay', { n: sp.coin })}` : ''}`) : missText(sp, line, r.forfeit);
         verdict(t(line.goal, { n: sp.need || line.n }), sp.state === 'step' && sp.want ? 'step' : sp.state, small, {
-          cls: 'cr-grow-sp', then: sp.state === 'done' ? (fast) => { if (!fast) { missionCue(ui.ctx, 'mission.special'); strike(kit, t('career.special.done'), t(line.key + '.win'), 1500); } } : null,
+          cls: 'cr-grow-sp', then: sp.state === 'done' ? (fast) => { if (!fast) { missionCue(ui.ctx, 'mission.special'); if (kind === 'special') strike(kit, t('career.special.done'), t(line.key + '.win'), 1500); } } : null,
         });
       }
+      // 듣고 있는 수업: 스페셜이 없는 날에만 그 줄을 쓴다 (줄 수는 늘지 않는다)
+      if (T) {
+        row(teachText(T), `+${T.add}`, { v: Math.max(0, T.a - T.add) / T.b, add: Math.min(T.add, T.b) / T.b, cls: 'cr-grow-teach' });
+      }
+      // 배운 기술은 그날의 가장 큰 소식이다: 스페셜의 날에도 한 줄이 남고, 벌써 칸에 들어 있는지 말한다
+      if (got) {
+        const x = abilityOf(got), on = st.me.abil.wear[x.cat] === got && slotOpen(st, x.cat);
+        const m = row(t('career.post.learned'), x.name, { cls: 'cr-grow-mis cr-grow-got cr-mis-done' });
+        el('p', 'cr-pay', m.e, t(on ? 'career.post.learned.on' : 'career.post.learned.off', { slot: t('career.abil.slot.' + x.cat) }));
+        abilMark(got, m.b.row, 'cr-got-mark'); m.b.row.prepend(m.b.row.lastChild);
+        rl.at(at, (fast) => { m.e.classList.add('cr-grow-on'); if (!fast) { cue(kit, 'stamp'); pop(m.b, 1.8); } });
+        at += 240;
+      }
+      // 오늘의 한 방: 배운 기술 · 열린 칸 · 받은 물건 · 전체 세트
+      if (big && big[1]) { rl.at(at, (fast) => { if (!fast) { missionCue(ui.ctx, 'mission.special'); strike(kit, big[1], big[2], got ? 2300 : 1500, got ? t('career.post.learned') : ''); } }); at += 520; }
       if (move) rl.at(at, (fast) => { rank.textContent = t('career.post.rank', { n: r.rank.to }); if (!fast) { cue(kit, move > 0 ? 'good' : 'move'); pop(rank, 1.6); } });
 
       // 처음에: 점수, 평점, 오늘의 선수
@@ -174,13 +227,14 @@ export default function careerPost(ui, { state: st, report: r }) {
 
       // 아래: 감독님의 말씀이나 스타일 상점의 소식 한 줄, 그리고 갈 곳
       const said = SAY.find((k) => r.notes.some((n) => n.key === k));
-      const [note, hot] = footLine(st, r, said ? t(said) : '');
+      const [note, hot] = footLine(st, r, said ? t(said) : '', kind);
       if (note) rareFont(ui.ctx, note);
       if (note) el('p', 'cr-foot-l' + (hot ? ' cr-foot-said' : ''), s, note);
       const go = (v) => () => (open() ? v : undefined);
       const list = [];
-      if (!r.ended) list.push({ label: t('career.post.hub'), key: 'hub', press: go('hub') });
+      if (!r.ended && !(got && ap > 0 && kind === 'teach' && r.special && r.special.state === 'done')) list.push({ label: t('career.post.hub'), key: 'hub', press: go('hub') });
       if (r.special && r.special.state === 'done') list.push({ label: t('career.special.news'), key: 'news', press: go('news') });
+      if (got) list.push({ label: t('career.teach.back'), key: 'abil', press: go('abil') });
       if (ap > 0) list.push({ label: t('career.me.spend'), key: 'spend', press: go('spend') });
       const subs = kit.subs(list);
       list.forEach((o, i) => { subs.items[i].el.classList.add('cr-btn'); if (o.key === 'spend') el('b', 'k2-num cr-n', subs.items[i].el, String(ap)); });

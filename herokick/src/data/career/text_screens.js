@@ -27,7 +27,7 @@ export const TEXT_SCREENS = {
 
   // 경기 전 · 뒤
   'career.pre.hard': '도전', 'career.pre.coin': '{n} 코인', 'career.pre.rewardHead': '성공하면',
-  'career.pre.key': '내 선수. 잘 자라면 동료들도 힘을 내요', 'career.pre.key.up': '내 선수가 더 강해졌어요. 동료들도 힘을 내요',
+  'career.pre.key': '내 선수가 자라면 동료들도 힘을 냅니다', 'career.pre.key.up': '내 선수가 더 강해져 동료들도 힘을 냅니다',
   'career.post.grow': '성장', 'career.post.train': '훈련', 'career.post.train.bar': '막대가 차면 +1', 'career.post.first': '첫 순위',
 
   // 순위표
@@ -131,7 +131,7 @@ export const TEXT_SCREENS = {
   'career.style.price': '{n} 코인', 'career.style.free': '기본', 'career.style.new': '새로 열림', 'career.style.newTag': '새로', 'career.style.newN': '새로 열림 {n}', 'career.style.seen': '경기에서 봤습니다', 'career.style.slot': '{n}번',
   'career.style.ask': '이 스타일을 {n} 코인으로 살까요?', 'career.style.ask.body': '사고 나면 {m} 코인이 남습니다. 한번 산 스타일은 계속 쓸 수 있습니다.', 'career.style.ask.yes': '구입하기', 'career.style.ask.no': '그만두기',
   // 스페셜 미션으로 받은 이용권 (CAREER_SPEC 6.5)
-  'career.style.zero': '무료', 'career.style.take': '이용권으로 받기', 'career.style.ask.take': '이용권으로 이 스타일을 받을까요?', 'career.style.ask.take.body': '코인은 들지 않습니다. 한번 받은 스타일은 계속 쓸 수 있습니다.', 'career.style.ask.take.yes': '받기',
+  'career.style.zero': '무료', 'career.style.take': '이용권으로 받기', 'career.style.ask.take': '이용권으로 값 없이 받을까요?', 'career.style.ask.take.body': '코인은 들지 않습니다. 한번 받은 것은 계속 쓸 수 있습니다.', 'career.style.ask.take.yes': '받기',
   'career.style.ask.coupon': '이용권으로 {n} 코인을 아낍니다. 사고 나면 {m} 코인이 남습니다.', 'career.style.coupon50': '반값 이용권 {n}장', 'career.style.coupon100': '무료 이용권 {n}장',
   'career.style.short': '{n} 코인이 모자랍니다. 앞으로 {m}경기쯤이면 모입니다.', 'career.style.short.far': '{n} 코인이 모자랍니다.', 'career.style.toGo': '목표까지 {n} 코인', 'career.style.ready': '목표를 살 수 있습니다',
   'career.style.set': '목표로 삼았습니다. 얼마나 남았는지 운동장에서 볼 수 있습니다.', 'career.style.honest': '스타일은 보이는 동작만 바꿉니다. 능력치와 골이 들어갈 확률은 그대로입니다.',

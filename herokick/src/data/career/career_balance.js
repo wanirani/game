@@ -179,7 +179,8 @@ export const CB = {
   venue: { pitch: 'dirt' },                     // CA1 은 늘 지금의 흙 구장 (경기장 등급은 CA4)
 
   // 15.4 의 문(G6 · G7 · G8)과 미션 달성률의 범위(쉬움 · 보통 · 도전, 스페셜 special. slack = 700판쯤 잴 때의 흔들림. 어느 것도 20% 아래로는 안 된다. human = AI 로 잰 줄이 사람 대신과 두 단계 평균으로 벌어져도 되는 %p. longEasy = 1.5배로 긴 경기에서 범위보다 쉬워도 되는 %p: 한 번짜리 일은 반으로 쪼갤 수 없고, 오래 뛴 사람이 더 해내는 것은 괜찮다. 더 어려워지는 것은 안 된다). tools/career/real_sim.mjs --gate 가 진짜 시뮬레이션에서 잰 값(measured.json)을 여기에 댄다. 골은 60초 반 한 판에 두 팀을 더한 값, 나머지는 %
-  gates: { min: 112, goals: [2, 5], draw: 35, onTarget: 70, win: [55, 75], diff: 2, spread: 0.15, mission: [[55, 85], [35, 60], [20, 40]], special: [25, 50], slack: 3, human: 25, longEasy: 20 },
+  // abil = 기술과 필살기를 든 선수의 문 (docs/SHOP_SPEC.md 10.4): up 은 기술 없이보다 오른 승률(%p), top 은 묶음마다의 천장(%)
+  gates: { abil: { up: 8, top: { gift: 80, light: 78, play: 80, full: 80 } }, min: 112, goals: [2, 5], draw: 35, onTarget: 70, win: [55, 75], diff: 2, spread: 0.15, mission: [[55, 85], [35, 60], [20, 40]], special: [25, 50], slack: 3, human: 25, longEasy: 20 },
 };
 
 export default CB;

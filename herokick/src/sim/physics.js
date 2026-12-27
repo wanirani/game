@@ -24,6 +24,7 @@ import { rand } from '../core/rng.js';
 import { emit } from './events.js';
 import { applyFeel, requestHitStop } from './time.js';
 import { surfaceAt, pitchOf, pitchHazard, hazardIndex } from './hazards.js';
+import { movePath } from './ability.js';
 
 const B = BALANCE.ball;
 const F = BALANCE.field;
@@ -805,7 +806,8 @@ function dribble(match) {
     else b.settle = Math.max(1, b.settle - b.ts);
   } else {
     b.y = r; b.vy = 0; b.settle = 0;
-    if (!free) {
+    if (!free && p.act && p.act.ab && movePath(p, b, dt)) { core.touch = 0; core.touchPush = 0; core.recv = 0; }        // 도전 모드의 드리블 기술: 공의 길이 정해져 있다
+    else if (!free) {
       carry(p, b, dt, windup ? DR.offsetCharge : DR.offsetRun, windup);
       core.touch = 0; core.touchPush = 0; core.recv = 0;
     } else if (core.recv > 0) receiveStep(match, p, b, dt, surfaceAt(match, b.x, b.z));

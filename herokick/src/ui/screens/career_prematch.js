@@ -10,9 +10,24 @@ import { getClub, clubLines, leagueTag } from '../../data/career/leagues.js';
 import { preview } from '../../career/match.js';
 import { myLeague } from '../../career/season.js';
 import { SLOT_ROLES } from '../../career/gen.js';
-import { cardOf, rankText, crowdText } from '../career_view.js';
+import { cardOf, wornKit, rankText, crowdText } from '../career_view.js';
 import { rareFont } from '../rarefont.js';
 import { howText, prizeTexts, aceText } from '../missionkit.js';
+import { sponList } from '../../career/loop.js';
+import { spDef } from '../../career/ability.js';
+import { SHIP } from '../../data/career/loop.js';
+import { abilityOf } from '../../data/abilities.js';
+import { brandOf, gearOf } from '../../data/career/gear.js';
+import { sponText, brandMark } from './career_shop.js';
+
+/** 상대 에이스(쓰는 기술이 있으면 그 이름까지)와 오늘의 후원금: 많아야 두 줄 (SHOP_SPEC 5.7). 상대의 기술은 경기에 나가는 그 다섯(p.squads)에 적힌 것이다 */
+function newsLines(st, p) {
+  const ace = p.squads[1][p.ace], out = [], foe = ace && ace.abil && ace.abil[0];
+  if (ace) out.push(foe ? t('career.abil.foe', { name: ace.name, ability: abilityOf(foe[0]).name }) : t('career.pre.ace', { name: ace.name }));
+  const s = SHIP.sponsor && st.spon && st.spon.id ? sponList(st).find((x) => x.on) : null;
+  if (s) out.push(Object.values(st.gear.wear).some((id) => id && gearOf(id) && gearOf(id).brand === s.id) ? [s.id, `${t('career.spon.by', { brand: brandOf(s.id).name })} ${sponText(s, 'pre')}`] : t('career.spon.bare', { brand: brandOf(s.id).name }));
+  return out;
+}
 
 /** 스페셜 미션의 카드 */
 function specialCard(ui, kit, parent, x) {
@@ -43,7 +58,7 @@ export default function careerPrematch(ui, { state: st, swap = null }) {
     build(s, kit) {
       kit.bg(groundOf(st.club.tier)).classList.add('cr-prem-bg');
       tint(s, me);
-      kit.after(700, () => ui.warmMatch({ tier: st.club.tier }));
+      kit.after(700, () => ui.warmMatch({ tier: st.club.tier, special: !!spDef(st) }));
       careerBar(kit, st, { note: `${t('career.hub.round', { n: p.round + 1 })}, ${p.venue || t('career.pre.venue', { city: (p.home ? me : opp).city })}` });
 
       // 상대와 두 팀의 힘
@@ -56,6 +71,13 @@ export default function careerPrematch(ui, { state: st, swap = null }) {
       const nm = el('div', null, o);
       for (const x of clubLines(opp)) if (x) el('b', 'k2-cut', nm, x);
       el('p', 'cr-pre-sub', L, `${rankText(st, p.ranks[1])}, ${crowdText(st, p)}`);
+      const news = newsLines(st, p);
+      if (news.length) {
+        const n = el('div', 'cr-pre-news', L), P = ui.ctx.portraits;
+        if (P && P.paint) { const c = el('canvas', 'cr-pre-ace', n); c.width = c.height = 128; P.paint(c, p.squads[1][p.ace], opp); }      // 오늘의 모자를 쓴 상대 에이스. 경기에 쓰는 그 초상이라 여기서 찍어 두면 경기에서 다시 찍지 않는다
+        const tx = el('div', null, n);
+        for (const x of news) { const q = el('p', null, tx), say = Array.isArray(x) ? x[1] : x; if (say !== x) brandMark(x[0], q); q.append(say); rareFont(ui.ctx, say); }
+      }
       const cmp = el('div', 'cr-cmp', L), rl = reel(kit);
       const row = (name, a, b, mine, up) => {
         const r = el('div', 'cr-cmp-r', cmp), x = el('b', 'k2-num' + (a >= b ? '' : ' cr-cmp-less'), r, String(a));
@@ -101,7 +123,7 @@ export default function careerPrematch(ui, { state: st, swap = null }) {
       // 내 유니폼과 오늘의 다섯
       const c = cardOf(st, false);
       const R = kit.enter(el('div', 'cr-pre-r', s), 'right');
-      shirtOf(kit, R, { club: me, name: c.name, no: c.no, w: kit.phone ? 100 : 172 });
+      shirtOf(kit, R, { club: me, gear: wornKit(st), name: c.name, no: c.no, w: kit.phone ? 100 : 172 });
       const five = el('div', 'cr-five', R);
       p.squads[0].forEach((d, i) => {
         const f = el('div', i === p.mySlot ? 'cr-five-me' : null, five);

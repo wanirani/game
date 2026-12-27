@@ -784,6 +784,65 @@ await guard('타격감 소리', async () => {
   send({ type: 'passAim', by: 8, to: 9, kind: 'ground' });     // 상대의 겨냥은 들리지 않는다
   if (played.length) fail('상대 팀의 passAim 에 소리가 남');
 
+  // 도전 모드의 기술 (SHOP_SPEC 4.7 · data/ability_show.js): 기술마다 제 소리 한 묶음, 같은 틱의 보통 소리와 겹치지 않는다
+  {
+    const { ABILITIES } = await import(pathToFileURL(path.join(ROOT, 'src/data/abilities.js')).href);
+    const { AB_SHOW } = await import(pathToFileURL(path.join(ROOT, 'src/data/ability_show.js')).href);
+    const me = m0.teams[0].ctrl, was = audio.play, sig = new Map();
+    let out = [];
+    audio.play = (n, o) => { out.push(n + '@' + ((o && o.pitch) || 1).toFixed(2)); return was(n, o); };
+    let tick = 90000;
+    const say = (list) => { const m = shape(m0); m.tick = tick; m.events = list; m.ball.shot = { by: me, team: 0, onTarget: true }; reacts.length = 0; out = []; for (const e of list) audio.onEvent(e, m); step(); return out; };
+    const E = (id, stage, o = {}) => ({ type: 'ability', by: me, id, stage, victim: -1, grade: '', ok: false, hum: true, x: 2, z: 1, tick, ...o });
+    for (const A of ABILITIES) {
+      audio.ac.advance(12); tick += 900;
+      const S = AB_SHOW[A.id], shot = S.say === 'aim', head = S.say === 'now', all = [];
+      if (A.cat === 'drib') {
+        const st = say([{ type: 'dodge', by: me, kind: 'spin', perfect: false, x: 2, z: 1, tick }, E(A.id, 'start')]);
+        all.push(...st);
+        if (st.some((n) => n.startsWith('spin@'))) fail('기술 ' + A.id + ': 보통 스핀의 소리가 겹침');
+        tick += 8;
+        if (S.say === 'grade') {
+          const hit = say([{ type: 'beat', by: me, victim: 7, how: 'dribble', x: 2, z: 1, tick }, E(A.id, 'hit', { victim: 7, grade: 'perfect' }), E(A.id, 'hit', { victim: 8, grade: 'perfect' })]);
+          all.push(...hit);
+          if (hit.some((n) => n.startsWith('beat@'))) fail('기술 ' + A.id + ": '제쳤다' 의 소리가 겹침");
+          tick += 15;
+          if (say([{ type: 'beat', by: me, victim: 7, how: 'dribble', x: 2, z: 1, tick }]).length) fail('기술 ' + A.id + ": 조금 뒤에 온 '제쳤다' 의 소리가 겹침");
+          if (S.crowd && !reacts.length && !hit.some((n) => n.startsWith('crowd_'))) fail('기술 ' + A.id + ': 관중이 가만히 있음');
+        }
+        tick += 10;
+        all.push(...say([E(A.id, 'end', { grade: 'perfect', ok: true })]));
+      } else {
+        const list = shot || head ? [{ type: 'kick', by: me, team: 0, kind: 'shot', cls: head ? 'header_shot' : A.id === 'ab_cannon' ? 'kick_perfect' : 'kick_shot', mag: 0.6, band: 'full', foot: head ? 'head' : 'R', x: 2, y: 1, z: 1, speed: 26, tick }] : [];
+        if (A.id === 'ab_knuckle') list.push({ type: 'shot', by: me, team: 0, style: 'knuckle', speed: 26, onTarget: true, tick });
+        if (A.id === 'ab_banana') list.push({ type: 'curve', by: me, side: 1, top: 0.5, tick });
+        if (A.id === 'ab_cut') list.push({ type: 'steal', by: me, from: 7, how: 'intercept', x: 2, y: 0, z: 1, cls: 'steal_light', tick });
+        if (A.id === 'ab_clean') list.push({ type: 'steal', by: me, from: 7, how: 'slide', x: 2, y: 0, z: 1, cls: 'tackle_clean', tick });
+        list.push(E(A.id, 'start'), E(A.id, 'hit', { victim: 7 }));
+        if (A.id !== 'ab_through') list.push(E(A.id, 'end', { ok: true }));
+        all.push(...say(list));
+        if (A.id === 'ab_cut' && all.some((x) => x.startsWith('steal_light@'))) fail('기술 ab_cut: 보통 가로채기의 소리가 겹침');
+        for (const n of ['knuckle_flutter', 'curve_whistle', 'steal', 'tackle_clean', 'kick_perfect', 'head_shot']) if (all.filter((x) => x.startsWith(n + '@')).length > 1) fail('기술 ' + A.id + ': 같은 소리 ' + n + ' 가 한 틱에 둘');
+        if (A.id === 'ab_through') { tick += 30; all.push(...say([E(A.id, 'end', { ok: true, victim: 3 })])); }
+      }
+      if (!all.length) fail('기술 ' + A.id + ' 의 소리가 없음');
+      const key = [...new Set(all)].sort().join(' ');
+      if (sig.has(key)) fail('기술 ' + A.id + ' 와 ' + sig.get(key) + ' 의 소리가 같음: ' + key);
+      sig.set(key, A.id);
+    }
+    say([E('ab_none', 'start')]);                                  // 모르는 기술은 조용하다
+    if (out.length) fail('모르는 기술에 소리가 남');
+    // 양은 냄비(clang 이 있는 모자)를 쓰고 머리로 맞히면 '땡': 슛에도 패스에도 한 번. 다른 모자와 맨머리는 조용하다
+    const own = m0.cfg, wear = (hd) => { const slots = [0, 1, 2, 3, 4].map(() => ({ def: hd ? { gear: { hd } } : {} })); m0.cfg = { ...own, home: { ...(own && own.home), slots }, away: { ...(own && own.away), slots } }; };
+    const clangs = (hd, e) => { wear(hd); tick += 200; audio.ac.advance(3); return say([{ by: me, team: 0, x: 2, y: 2, z: 1, tick, ...e }]).filter((n) => n === 'post_clang@1.60').length; };
+    if (clangs('hd_pot', { type: 'shot', kind: 'header', style: 'normal', speed: 18 }) !== 1 || clangs('hd_pot', { type: 'pass', to: 3, kind: 'headerPass' }) !== 1) fail('양은 냄비: 헤딩에 땡 소리가 나지 않음');
+    if (clangs('hd_pop', { type: 'shot', kind: 'header', style: 'normal', speed: 18 }) || clangs('', { type: 'shot', kind: 'header', style: 'normal', speed: 18 }) || clangs('hd_pot', { type: 'pass', to: 3, kind: 'ground' })) fail('땡 소리가 냄비를 쓴 헤딩이 아닌데 남');
+    m0.cfg = own;
+    audio.play = was;
+    m0.events = [];
+    notes.push('기술 ' + sig.size + '가지의 소리가 모두 다름');
+  }
+
   // 수비 필살기 · 특수 세이브 (PLAY3 2.8): 예고음 → 결과음. 성공과 실패의 소리는 다르고, 공격 필살기는 여기서 말하지 않는다
   const spEv = (kind, archetype, result, ok, team = 0) => ({ type: 'specialResult', by: 2, team, kind, id: 'great_stele', archetype, element: 'earth', ok, result, victim: 7, x: 0, y: 0, z: 0 });
   for (const [kind, arch, res, ok, want] of [['defense', 'shock', 'steal', true, 'sp_win'], ['defense', 'rush', 'down', true, 'sp_win'], ['defense', 'pull', 'stun', true, 'sp_win'], ['defense', 'freeze', 'freeze', true, 'sp_win'],
@@ -1383,6 +1442,22 @@ await guard('응원석', async () => {
     await wait(0.5);
     if (audio.info().music.id !== 'menu') fail('구단 화면의 곡이 메뉴 곡이 아님: ' + audio.info().music.id);
   }
+  // 기술에 놀란 사람들: 녹음한 응원석이 있으면 그 사람들이 낸다 (합성한 관중 소리는 나지 않는다)
+  const abilityCrowd = (m) => {
+    const wasPlay = audio.play, S = audio.stands, one = S._one, heard = [], synth = [];
+    audio.play = (n, o) => { if (n.startsWith('crowd_')) synth.push(n); return wasPlay.call(audio, n, o); };
+    S._one = function (n, o) { heard.push(n); return one.call(this, n, o); };
+    const me = m.teams[0].ctrl >= 0 ? m.teams[0].ctrl : 4, was = m.events;
+    for (const [id, grade] of [['ab_clean', ''], ['ab_phantom', 'perfect']]) {
+      m.events = ['start', 'hit'].map((stage) => ({ type: 'ability', by: me, id, stage, victim: 7, grade, ok: false, hum: true, x: 0, z: 0, tick: m.tick }));
+      for (const e of m.events) audio.onEvent(e, m);
+    }
+    m.events = was;
+    for (let i = 0; i < 30; i++) { audio.ac.advance(0.05); audio.update(0.05, {}); pumpTimers(); }
+    if (!heard.some((n) => n.startsWith('clap_'))) fail('기술: 응원석의 박수가 없음 [' + heard.join(',') + ']');
+    if (synth.some((n) => n !== 'crowd_shout')) fail('기술: 응원석이 있는데 합성한 관중 소리가 남 [' + synth.join(',') + ']');
+    S._one = one; audio.play = wasPlay;
+  };
   // 서포터스의 북이 깔개보다 늦게 온다: 그때까지는 북 없이, 온 때부터 북과 구호가 줄을 맞춘다. 그 사이의 실점에도 던지지 않는다
   {
     const { m, context } = career(5, 15000, 9), was = ctx.assets.buffer, pack = 'audio/pack/support.mp3';
@@ -1402,6 +1477,7 @@ await guard('응원석', async () => {
     for (let i = 0; i < 40; i++) await new Promise((r) => setTimeout(r, 0));
     await run(6);
     if (!(S.g0 > 0) || !S.drums) fail('늦게 온 북이 경기에 끼어들지 않음');
+    abilityCrowd(m);
     ctx.assets.buffer = was;
     await settle();
     audio.end();                                      // 끝까지 가지 않은 경기: 여운 없이 멎는다
@@ -1421,6 +1497,7 @@ await guard('응원석', async () => {
     if (audio.ac === old || !audio.unlocked) fail('닫힌 소리가 다음 손짓에 되살아나지 않음');
     for (let i = 0; i < 40; i++) { await Promise.resolve(); audio.ac.advance(0.05); pumpTimers(); }
     if (audio.info().music.id || audio.tracks.runs.length || !audio.stands || !audio.stands.live) fail('되살아난 소리에 하던 경기의 응원석이 없거나 노래가 나옴: ' + JSON.stringify(audio.info().music));
+    abilityCrowd(m);
     // 센 태클: 때린 소리가 앞, 같은 틱의 태클 소리는 물러선다. 공만 뺀 태클이면 중간 타격이 조금 물러선다
     const T = [{ type: 'tackle', by: 1, victim: 6, how: 'slide', result: 'clean', x: 0, z: 0 }, { type: 'steal', by: 1, from: 6, how: 'slide', x: 0, y: 0, z: 0, cls: 'tackle_clean' }], was = audio.play, out = [];
     audio.play = function (n, o) { out.push([n, o && o.gain, o && o.delay]); return was.call(this, n, o); };
@@ -1610,7 +1687,7 @@ const cov = await session.post('Profiler.takePreciseCoverage');
 await session.post('Profiler.stopPreciseCoverage');
 session.disconnect();
 
-const HANDLERS = new Set(['onEvent', '_direct', '_event', '_feel', '_kickoff', '_golden', '_step', '_gauge', '_special', '_clash', '_prompt',
+const HANDLERS = new Set(['_ability', '_abilityNow', '_abilitySaid', '_abilityCrowd', '_hat', '_clsNow', 'onEvent', '_direct', '_event', '_feel', '_kickoff', '_golden', '_step', '_gauge', '_special', '_clash', '_prompt',
   '_entSpawn', '_hazard', '_result', 'comment', 'tension', '_goal', '_matchEnd', '_voice', '_pos', '_humanTeam', '_teamOf', '_humanSide',
   '_planFiles', '_fetchPlan', '_lane', '_endFiles', '_loadFile', '_decode', '_sweepMusic', 'fileMemory', '_fileSfx', '_spoken', '_take', '_roll', '_follow', '_heroFile', 'dip', 'installFiles',   // files.js
   // 타격감 소리 줄기 (FEEL_SPEC F-06 · F-10 · F-28 · F-32 · F-37)

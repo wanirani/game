@@ -5,11 +5,14 @@
 //   newCounter({ slot, half, star })   slot 내 선수의 칸(= 번호 0 … 4), half 반 길이(초), star 상대 에이스의 번호 또는 -1. 경기를 다시 시작하면 새로 만든다
 //   feed(c, match)                     sim.step 바로 뒤에 한 번. 같은 틱을 두 번 넣어도 한 번만 센다
 //   countsAt(c)                        지금까지의 수 (요약에 mis 로 붙는 값). 아래 KEYS 의 칸이 늘 모두 있다
+//   abAt(c)                            성공한 기술의 수 { ab_phantom: 2, … } (요약에 ab 로 붙는 값, SHOP_SPEC 4.8 · 8.5). 내 선수와 사람이 조종한 동료의 것을 함께 센다. 쓴 것이 없으면 {}
+//   spAt(c)                            내 선수가 필살기를 쓴 횟수 (요약에 sp 로 붙는 값: 첫 필살기의 단계가 이 수로 오른다, SHOP_SPEC 4.10)
 //   liveOf(c, 칸)                     이어진 패스(t.run · p.run)가 지금 몇 번째인가: 공을 잃으면 0 이다. 수(countsAt)에는 가장 길게 이은 것이 남는다. 다른 칸이면 null
 //   countsFrom(summary, slot)          센 것이 없는 요약(결과 모델 · 옛 기록)에서 알 수 있는 칸만. 나머지는 0
 //
 // 세는 말: 앞 글자 없음 = 내 선수, t. = 우리 팀, o. = 상대 팀.
 //   골의 종류는 sim 의 골 기록(core.goals)과 같다. 자책골은 누구의 골도 아니고, 남의 몸에 맞고 들어간 공은 마지막에 닿은 사람의 골이다.
+//   kd(내 선수가 넘어뜨림)는 태클과 몸싸움만이다: 필살기 하나가 여럿을 날려 '넘어뜨리기' 를 한 번에 끝내지 않게 (시험판 8). 모자(cap)와 우리 팀의 수(t.kd · t.cap)는 필살기도 센다.
 //   패스는 동료가 받은 것만 센다(p.try 만 찬 것 모두). 크로스는 동료가 받거나 바로 슛으로 이은 것.
 
 import { MISSION_RULE as R } from '../data/career/missions.js';
@@ -18,16 +21,16 @@ const TICKS = 60;
 const FIELD = ['sh', 'sh.on', 'sh.air', 'sh.head', 'sh.perf', 'sh.curl', 'sh.far', 'sh.one', 'sh.low',
   'g', 'g.air', 'g.head', 'g.perf', 'g.curl', 'g.far', 'g.one', 'g.h1', 'g.h2', 'g.first', 'g.answer', 'g.late',
   'a', 'a.cross', 'a.thr', 'a.h1', 'p', 'p.try', 'p.thr', 'p.cross', 'p.long', 'p.one', 'p.key', 'p.run', 'p.h1', 'p.onetwo',
-  'st', 'st.cut', 'st.slide', 'st.barge', 'st.strike', 'st.high', 'st.h1', 'st.h2', 'st.star', 'st.goal', 'st.out', 'kd', 'kd.h1', 'beat', 'dodge', 'block', 'combo',
+  'st', 'st.cut', 'st.slide', 'st.barge', 'st.strike', 'st.high', 'st.h1', 'st.h2', 'st.star', 'st.goal', 'st.out', 'kd', 'kd.h1', 'beat', 'beat.spin', 'dodge', 'head', 'cap', 'block', 'combo',
   'sv', 'sv.catch', 'sv.h1', 'sv.h2', 'sv.super', 'ball'];
-const TEAM = ['t.g', 't.g.h1', 't.g.h2', 't.g.first', 't.g.answer', 't.g.late', 't.g.air', 't.g.pass', 't.men', 't.a', 't.sh', 't.p', 't.run', 't.st', 't.kd', 't.lead1', 't.behind', 't.poss', 't.best', 't.st.star',
+const TEAM = ['t.g', 't.g.h1', 't.g.h2', 't.g.first', 't.g.answer', 't.g.late', 't.g.air', 't.g.pass', 't.men', 't.a', 't.sh', 't.p', 't.run', 't.st', 't.kd', 't.cap', 't.lead1', 't.behind', 't.poss', 't.best', 't.st.star',
   'o.g', 'o.g.h1', 'o.g.h2', 'o.g.late', 'o.sh', 'o.sh.h1', 'o.sh.on', 'o.star.sh', 'o.star.g'];
 export const KEYS = Object.freeze([...FIELD, ...TEAM]);
 
 export function newCounter({ slot, half, star = -1 }) {
   const n = {};
   for (const k of KEYS) n[k] = 0;
-  return { slot, half, star, tick: -1, n, shot: null, pass: null, last: null, chain: 0, mine: 0, men: 0, period: 1, base: 0, clock: 0, down: -1, stole: -1, out: false, kind: '', shots: 0, seen: 0 };
+  return { slot, half, star, tick: -1, n, shot: null, pass: null, last: null, chain: 0, mine: 0, men: 0, period: 1, base: 0, clock: 0, down: -1, stole: -1, out: false, kind: '', shots: 0, seen: 0, ab: {}, sp: 0 };
 }
 
 /** 경기 시계(초)로 지금: 앞 반의 길이까지 더한다. 멈춘 시계는 세지 않는다 */
@@ -104,12 +107,18 @@ const ON = {
     add(c, 'st.cut', e.how === 'intercept'); add(c, 'st.slide', e.how === 'slide'); add(c, 'st.barge', e.how === 'barge'); add(c, 'st.strike', e.how === 'strike' || e.how === 'poke' || e.how === 'contest' || e.how === 'counter');
     add(c, 'st.high', e.x > 0); add(c, c.period === 1 ? 'st.h1' : 'st.h2'); add(c, 'st.star', c.star >= 0 && e.from === c.star);
   },
-  knockdown(c, e) {
+  knockdown(c, e, m) {
     if (e.by < 0 || e.by > 4 || e.victim < 5) return;
-    c.n['t.kd'] += 1;
-    if (e.by === c.slot) { c.n.kd += 1; add(c, 'kd.h1', c.period === 1); }
+    const cap = capped(m, e.victim);
+    c.n['t.kd'] += 1; add(c, 't.cap', cap);
+    if (e.by !== c.slot) return;
+    add(c, 'cap', cap);
+    if (e.cause !== 'special') { c.n.kd += 1; add(c, 'kd.h1', c.period === 1); }
   },
-  beat(c, e) { add(c, 'beat', e.by === c.slot); },
+  beat(c, e) { if (e.by !== c.slot) return; c.n.beat += 1; add(c, 'beat.spin', e.how === 'spin' || e.how === 'dodge'); },
+  kick(c, e) { add(c, 'head', e.by === c.slot && e.foot === 'head'); },
+  ability(c, e) { if (e.stage === 'end' && e.ok && e.hum && e.by < 5) c.ab[e.id] = (c.ab[e.id] || 0) + 1; },
+  specialResult(c, e) { if (e.by === c.slot) c.sp += 1; },                // 필살기 하나에 정확히 한 번 나는 사건이다
   perfectDodge(c, e) { add(c, 'dodge', e.by === c.slot); },
   combo(c, e) { if (e.by === c.slot) top(c, 'combo', e.count); },
   goal(c, e, m) {
@@ -147,6 +156,12 @@ const ON = {
   },
 };
 
+/** 상대 id 가 모자를 쓰고 나왔는가 (선수 정의의 gear.hd) */
+function capped(m, id) {
+  const s = m.cfg.away.slots[id - 5], g = s && s.def && s.def.gear;
+  return !!(g && g.hd);
+}
+
 /** 내 패스가 이어졌다. held = 동료가 공을 잡았다 */
 function met(c, p, held) {
   const n = c.n;
@@ -158,6 +173,8 @@ function met(c, p, held) {
 function onTarget(c) { if (c.shot && !c.shot.on) { c.shot.on = true; c.n['sh.on'] += 1; } }
 
 export const countsAt = (c) => ({ ...c.n });
+export const abAt = (c) => ({ ...c.ab });
+export const spAt = (c) => c.sp;
 export const liveOf = (c, k) => (k === 't.run' ? c.chain : k === 'p.run' ? c.mine : null);
 
 /** 센 것이 없는 요약: 기록과 골 목록에서 아는 것만 채운다 (결과 모델의 봇, 시험의 가짜 요약) */

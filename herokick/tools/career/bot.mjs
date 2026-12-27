@@ -53,7 +53,7 @@ const { MATCH_MISSIONS } = await load('src/data/career/missions.js');
 const blank = () => ({ goals: 0, assists: 0, shots: 0, passes: 0, steals: 0, hits: 0, knockdowns: 0, saves: 0, perfectDodges: 0, clashWins: 0 });
 
 /** 세는 값에서 이 할 일이 되거나(want) 안 되게 만든다 */
-function force(mis, g, want) {
+export function force(mis, g, want) {
   const put = (k, v) => { const [a, ...rest] = k.split('+'); mis[a] = v; for (const x of rest) mis[x] = 0; };
   if (want) {
     for (const [k, v] of g.need) if (k.split('+').reduce((a, x) => a + (mis[x] || 0), 0) < v) put(k, v);

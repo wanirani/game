@@ -13,6 +13,7 @@ import * as THREE from '../three.js';
 import { col, rnd, brush, scatter, bolt, puff, randDir, specialColors } from './elements.js';
 import { SHAPE } from './particles.js';
 import { BALL_LOOK, lookKey, isShotLook, pxPerM } from '../flightlook.js';
+import { AB_SHOW } from '../../data/ability_show.js';
 
 /**
  * 킥 종류마다의 꼬리와 길 (2.6 의 표). 틱은 모두 실제 틱(1/60초).
@@ -40,6 +41,13 @@ export const KICK_LOOK = Object.freeze({
   // 필살 슛의 비행: 몸통 띠 0.45 m + 흰 심 0.18 m, 그 위에 원소마다의 모양(FLIGHT_ELEMENT). 지나온 길은 결과를 보여 주는 동안(12 + 60틱)과 그 뒤 조금까지 남는다
   special: { w: 0.45, core: 0.18, px: 8, len: 75, a: 0.85, c1: null, c2: null, mark: 'element', markKeep: 90, keep: 90, special: true },
 });
+
+/** 도전 모드의 슛 기술: 그 킥의 길이 기술의 색과 굵기를 입는다 (data/ability_show.js 의 path). 띠는 그대로 하나다 */
+const AB_LOOK = Object.freeze(Object.fromEntries(Object.entries(AB_SHOW).filter(([, S]) => S.path).map(([id, S]) => [id,
+  Object.freeze({ px: 5, a: 1, line: S.path.c1, mark: 'line', markKeep: 60, keep: 60, ...S.path })])));
+/** 낚싯줄 패스: 땅 위의 빛줄기(abilityfx.js lane)가 이 공의 길이다. 보통 패스의 흰 꼬리는 그리지 않는다 (한 공에 줄 하나) */
+const LANE_LOOK = Object.freeze({ ...KICK_LOOK.short, w: 0, px: 0, a: 0 });
+const laneNow = (match, by) => { const evs = match.events; if (evs) for (let i = 0; i < evs.length; i++) { const e = evs[i]; if (e.type === 'ability' && e.id === 'ab_through' && e.by === by && e.stage === 'start') return true; } return false; };
 
 /** 지나간 길: 폭 0.06 m, 화면에서 2.8 px 아래로는 가늘어지지 않는다 (땅의 줄 'line' 은 더 옅고 어둡게 — 두 줄이 헷갈리지 않게). 필살은 조금 굵게 */
 export const PATH_LINE = Object.freeze({ w: 0.06, px: 2.8, a: 0.9, wSpecial: 0.09, pxSpecial: 3, fade: 12 });
@@ -594,7 +602,9 @@ export class FlightPath {
     switch (ev.type) {
       case 'kick': {
         const key = lookKey(ev);
-        const n = this._start(key, ev.x, ev.y, ev.z, t);
+        const n = this._start(key, ev.x, ev.y, ev.z, t), s = isShotLook(key) && match.ball ? match.ball.shot : null;
+        if (s && s.ab && s.by === ev.by && AB_LOOK[s.ab]) n.look = AB_LOOK[s.ab];
+        else if (!s && laneNow(match, ev.by)) n.look = LANE_LOOK;
         this._colors(n, ev.team, match);
         break;
       }
@@ -738,6 +748,8 @@ export class FlightPath {
     const R = this.rib;
     R.begin(this._cam.x, this._cam.y, this._cam.z, pxPerM(1, camera.fov, H), H);
     for (const p of this.paths) if (p.used) this._draw(p, R);
+    const F = this.ctx.fx && this.ctx.fx.feel;
+    if (F && F.ability) { R.cap = false; R.held(0); F.ability.paint(R, P); }        // 도전 모드 기술의 땅 자국도 이 한 번의 그리기에 얹는다
     R.end();
     this.ticks = 0;
   }
@@ -850,7 +862,8 @@ export class FlightPath {
     const body = (w, px, c1, c2, a, solid, edge, pow, from = 0) => {
       for (let i = 0; i < n; i++) {
         const u = Q.u[i];
-        P.x[i] = Q.x[i]; P.y[i] = Q.y[i]; P.z[i] = Q.z[i]; P.m[i] = u;
+        const o = L.wob ? Math.sin((Q.s[i] * Math.PI * 2) / L.wave) * L.wob * Math.min(1, u * 5) : 0;      // 춤추는 무회전: 길이 옆으로 떤다 (공 바로 뒤는 공에 붙는다)
+        P.x[i] = Q.x[i] + Q.lx[i] * o; P.y[i] = Q.y[i]; P.z[i] = Q.z[i] + Q.lz[i] * o; P.m[i] = u;
         P.w[i] = Math.pow(1 - u, pow) * (from > 0 ? Math.min(1, 0.35 + u / from) : 1);
         P.a[i] = Q.h[i] ? 0 : Math.pow(1 - u, 0.7) * (L.special ? HEAD_GAP.at + (1 - HEAD_GAP.at) * Math.min(1, Math.abs(Q.s[i] - Q.s[0]) / HEAD_GAP.m) : 1);
       }

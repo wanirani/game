@@ -20,7 +20,8 @@
 // 계약과 다름: 2.2절은 practice.js 가 src/sim/index.js 를 들여와도 된다고 하지만, 화면이 이 파일을 정적으로 들여오면
 // 시뮬레이션 전체가 타이틀 예산에 세어진다. 그래서 tournament.js 처럼 주입받는다.
 
-import { BALANCE, getTeam, getHero, getPitch, heroSpecials, listTeams, resolveTeam } from '../data/index.js';
+import { BALANCE, getTeam, getHero, getPitch, getSpecial, heroSpecials, listTeams, resolveTeam } from '../data/index.js';
+import { abilityOf } from '../data/abilities.js';
 import { cleanSetting } from '../core/save.js';
 import { fromLine, lineX, midX, wideZ } from '../data/fieldmap.js';
 
@@ -77,9 +78,14 @@ export const DRILLS = Object.freeze([
   drill('clash', 10, { limitSec: 150, goals: [['save', 2], ['perfect', 1]] }),
 ]);
 
+const TAKES = Object.freeze(['ab_cut', 'ab_clean']);      // 상대가 공을 가지고 시작하는 기술
+const MISSED = Object.freeze({ ab_phantom: 'wait', ab_step: 'wait', ab_roulette: 'wait', ab_burst: 'open', ab_through: 'pass' });      // 기술은 나왔는데 이루지 못한 까닭. 없으면 슛이 빗나간 것
+/** 도전 모드 상점의 '써 보기' (SHOP_SPEC 4.13): 산 적 없는 기술도 30초 동안 써 본다. 과제가 아니므로 목록 · 기록 · 통과에 없고, 센 수만 보인다 */
+const TRIAL = drill('abil', 0, { limitSec: 30, dummy: 'defend', goals: [['use', 99]] });
+
 /** id → Drill (없으면 던진다) */
 export function getDrill(id) {
-  const d = DRILLS.find((x) => x.id === id);
+  const d = id === TRIAL.id ? TRIAL : DRILLS.find((x) => x.id === id);
   if (!d) throw new Error('practice: unknown drill ' + id);
   return d;
 }
@@ -164,6 +170,20 @@ export function practiceConfig(opts = {}) {
   };
 }
 
+/**
+ * 써 보기 경기의 Intent (ui/career.js tryOut). id = 기술이나 필살기, config = 도전 모드의 경기 설정, back = { career, slot, venue, pow 필살기의 힘 } 끝나고 돌아갈 저장.
+ * 내 선수는 그 기술 하나만(3단계로), 필살기면 그것을 가진다. 공을 뺏는 기술은 상대가 공을 가지고 시작한다.
+ */
+export function trialIntent(id, config, back) {
+  const ab = id.startsWith('ab_'), kind = ab ? '' : getSpecial(id).kind;
+  const lineup = config.home.lineup.map((d, i) => {
+    const { abil, abilHand, ...x } = d;
+    if (i !== config.options.mySlot) return x;
+    return ab ? { ...x, abil: [[id, 3]] } : { ...x, specials: { ...x.specials, [kind]: id }, spPow: { ...x.spPow, [kind]: back.pow } };
+  });
+  const c = { ...config, home: { ...config.home, lineup }, mode: 'practice', difficulty: ['normal', TRIAL.difficulty], practice: { infiniteKi: true, dummy: TAKES.includes(id) || /^c_(defense|save)/.test(id) ? 'attack' : TRIAL.dummy, noClock: true }, options: { ...config.options, autoSwitch: 'assist', intro: false } };
+  return { type: 'match', config: c, context: { mode: 'practice', cup: null, lesson: TRIAL.id, venue: back.venue, trial: { id, me: config.options.mySlot, career: back.career, slot: back.slot } } };
+}
 /** 자유 연습의 Intent → context.lesson = null */
 export function practiceIntent(opts = {}) {
   return { type: 'match', config: practiceConfig(opts), context: { mode: 'practice', cup: null, lesson: null } };
@@ -203,7 +223,7 @@ export function createDrillRun(drillId, opts = {}) {
     ticks: 0, limit: d.limitSec * TPS,
     goals,
     stage: 'serve', wait: 0, since: 0, served: 0, last: NONE,
-    mem: { actor: NONE, swing: NONE, until: NONE, drop: false, done: false, pass: null, shot: null, free: 0, lost: 0, dctrl: NONE, x: 0, z: 0, cross: '', glide: 0, yaw: 0, victim: NONE, carrier: NONE, shooter: 0, servedAt: 0 },
+    mem: { actor: NONE, swing: NONE, until: NONE, drop: false, done: false, pass: null, shot: null, free: 0, lost: 0, dctrl: NONE, x: 0, z: 0, cross: '', glide: 0, yaw: 0, victim: NONE, carrier: NONE, shooter: 0, servedAt: 0, trial: opts.trial ? opts.trial.id : '', me: opts.trial ? opts.trial.me : NONE },
   };
 }
 
@@ -239,6 +259,8 @@ function unmet(run, id) {
   return !!g && g.n < g.need;
 }
 
+/** 써 보기: 방금 한 것이 왜 그 기술이 되지 않았는가 → 글의 열쇠 끝 | ''. 잠깐만 말한다 */
+export const trialWhy = (run, m) => { const M = run.mem; return M && M.why && m.tick - M.whyAt > 12 && m.tick - M.whyAt < 170 ? M.why : ''; };
 /** 아직 남은 목표 중 첫째 id (없으면 null) — 경기 위의 판이 이 목표의 한 줄 안내를 보인다 */
 export function nextGoal(run) {
   const g = run.goals.find((x) => x.n < x.need);
@@ -612,6 +634,59 @@ const RULES = {
     },
   },
 
+  // 써 보기: 내 선수에게 그 기술이 나오기 좋은 장면을 놓아 준다. 왜 안 되었는지(T.why)는 화면이 한 줄로 말한다 (trialWhy)
+  abil: {
+    count(run, m, e) {
+      const T = run.mem, hit = e.type === 'ability' ? e.stage === 'end' && e.ok && e.hum && e.id === T.trial : e.type === 'special' && e.phase === 'release' && e.by === T.me;
+      if (hit) { bump(run, 'use'); T.done = true; T.why = ''; }
+      if (e.type === 'shot' && e.by === T.me) {
+        T.shot = { by: e.by, t: m.tick };
+        const A = abilityOf(T.trial);
+        if (A && A.cat === 'shot' && !T.done && !(T.why === 'wide' && T.whyAt === m.tick)) { T.why = A.from && e.dist < A.from ? 'near' : T.trial === 'ab_banana' ? 'curl' : T.trial === 'ab_cannon' ? 'full' : e.over ? 'late' : 'gold'; T.whyAt = m.tick; }
+      }
+      if (e.type === 'ability' && e.stage === 'end' && !e.ok && e.hum && e.id === T.trial && !T.done) { T.why = MISSED[T.trial] || 'wide'; T.whyAt = m.tick; }
+    },
+    serve(run, m, actor) {
+      const M = run.mem, me = M.me, id = M.trial, state = pl(m, me).state;
+      if (state !== 'idle' && state !== 'move') return null;
+      const foe = nextOpponent(m, run, [7, 8, 9, 6]);
+      if (foe === NONE) return null;
+      if (actor !== me && me > 0) return { scenarios: [give(me)], done: false };          // 공을 주면 자동 전환이 내 선수로 바꾼다
+      M.victim = foe; M.done = false; M.shot = null; M.pass = null;
+      const z = [0, -3, 3][run.served % 3], other = [6, 7, 8, 9].find((x) => x !== foe), far = (d) => BALANCE.field.halfLength - d;
+      const set = (keep, ...list) => ({ scenarios: [...parkAll(m, [me, ...keep]), ...list], done: true });
+      if (/^c_save/.test(id)) return set([foe], place(foe, midX(-8), z, -PI2), give(foe));
+      if (id === 'ab_clean' || /^c_defense/.test(id)) return set([foe], place(me, id === 'ab_clean' ? -5 : -6, 0, PI2), place(foe, -1, 0, -PI2), give(foe));
+      if (id === 'ab_cut') {
+        // 컴퓨터는 막힌 길로는 주지 않으므로 상대의 패스를 놓아 준다: 길에서 한 걸음 떨어져 서 있다가 다가가면 끊는다
+        const w = run.served % 2 ? 1 : -1, from = { x: 5, z: wideZ(-9 * w) }, to = { x: -1, z: wideZ(9 * w) }, d = Math.hypot(to.x - from.x, to.z - from.z), ux = (to.x - from.x) / d, uz = (to.z - from.z) / d, s = d * 0.62;
+        const off = run.served ? 1.6 : 1.2;      // 첫 패스는 한 걸음이면 닿는다
+        const v = Math.sqrt(81 + 2 * getPitch(m.cfg.pitch).physics.slideDecel * s);      // 내 앞을 9 m/s 로 지나간다 (어느 바닥에서나)
+        const ball = { type: 'ball', x: from.x + ux * 0.6, y: 0.12, z: from.z + uz * 0.6, vx: ux * v, vy: 0, vz: uz * v, pass: { kind: 'cross', from: foe, to: other, tx: to.x, tz: to.z, ty: 0.12, ticks: (d / v) * TPS * 1.2 } };
+        return set([foe, other], place(me, from.x + ux * s - Math.abs(uz) * off, from.z + uz * s + ux * w * off, PI2), place(foe, from.x, from.z, Math.atan2(ux, uz)), place(other, to.x, to.z, Math.atan2(-ux, -uz)), ball);
+      }
+      if (id === 'ab_head') {
+        const mate = mates(m, me)[0], to = { x: midX(11), z: 0 }, from = { x: midX(11.4), y: 0.8, z: wideZ(-9.5) }, ball = toss(m, from, to, TOSS.high, TOSS.speed);
+        ball.pass = { kind: 'cross', from: mate, to: me, tx: to.x, tz: to.z, ty: TOSS.high, ticks: ball.ticks };
+        return set([mate], place(me, to.x, to.z, PI2), place(mate, from.x, from.z - 1.5, 0), ball);
+      }
+      if (id === 'ab_through') { const [a, b] = mates(m, me); return set([a, b, foe], place(me, -6, 0, PI2), place(a, 0, wideZ(5), PI2), place(b, 1, wideZ(-6), PI2), place(foe, 2, 0, -PI2), give(me)); }
+      if (id === 'ab_burst') return set([], place(me, midX(-10), z, PI2), give(me));
+      if (id === 'ab_roulette') return set([foe, other], place(me, -6, 0, PI2), place(foe, -1.5, -1.5, -PI2), place(other, -1, 2, -PI2), give(me));
+      if (id === 'ab_cannon') return set([foe], place(me, midX(8), z, PI2), place(foe, midX(14), z, -PI2), give(me));
+      if (id === 'ab_knuckle' || id === 'ab_long') return set([], place(me, far(id === 'ab_long' ? 26 : 22), z, PI2), give(me));      // 18 m · 16 m 밖에서 차야 하므로 몇 걸음 달려 들어올 자리를 남긴다
+      if (id === 'ab_banana' || /^c_shot/.test(id)) return set([], place(me, midX(9), run.served % 2 ? 5 : -5, PI2), give(me));
+      return set([foe], place(me, -7, 0, PI2), place(foe, -1, 0, -PI2), give(me));
+    },
+    again(run, m) {
+      const M = run.mem, shot = M.shot && M.shot.t >= M.servedAt, takes = TAKES.includes(M.trial) || /^c_(defense|save)/.test(M.trial);
+      if (shot) return RULES.shot.again(run, m);
+      if (M.done) return run.since > 90 && (M.lost > 20 || run.since > 150);
+      if (M.trial === 'ab_cut' && run.since > 170 && ownerTeam(m) === 1) return true;                  // 지나간 패스는 기다리지 않고 다시 놓는다
+      return takes ? (ownerTeam(m) === 0 && run.since > 90) || run.mem.free > 60 || run.since > (M.trial === 'ab_clean' ? 270 : 480) : attemptOver(m, run) || M.lost > 45 || run.since > 420;
+    },
+  },
+
   clash: {
     count(run, m, e) {
       // 막은 것은 사람이 타이밍 버튼(S)을 눌러 필살 선방으로 맞섰을 때만 친다 (그냥 두어도 골키퍼가 잡는 약한 슛이 있다)
@@ -670,7 +745,7 @@ export function drillTick(run, match, sim) {
   const live = m.phase === 'play' && !m.cine && !m.clash;
   if (m.phase !== 'ended') run.ticks += 1;
   if (run.goals.every((g) => g.n >= g.need)) run.status = 'passed';
-  else if (run.ticks >= run.limit || m.phase === 'ended') run.status = 'failed';
+  else if (run.ticks >= run.limit || m.phase === 'ended') run.status = run.drill === TRIAL.id ? 'passed' : 'failed';      // 써 보기에는 실패가 없다
   if (run.status !== 'running') { run.mem.actor = T0.ctrl; return run; }
 
   // 4. 과제 장면: serve → live → (again) → reset 30틱 → serve

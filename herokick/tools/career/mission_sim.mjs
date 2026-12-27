@@ -6,7 +6,7 @@
 //       노린 폴더 = 거기에 --try <동작> 을 준 <동작>.<포지션>.<단계>.<plain|weak>….json
 //       --save 는 tools/career/mission_rates.json 에 쓴다. --long 은 긴 경기에서 범위보다 쉬워진 줄도 모두 보인다
 //   … --pro 를 더하면 떡케이크 · 핫케이크 리그(단계 2 · 3)를 잰다: 스페셜은 P 로 시작하는 여덟이고, --save 는 같은 파일의 pro 칸에만 쓴다.
-//       핫케이크 리그는 늘 반 90초라 그 기록이 곧 그 단계의 기록이다. missions.js 의 MISSION_SKIP 에 적힌 줄은 그 단계에 나오지 않으므로 보지 않는다
+//       핫케이크 리그는 늘 반 90초라 그 기록이 곧 그 단계의 기록이다. missions.js 의 MISSION_SKIP 에 적힌 줄은 그 단계에 나오지 않으므로 보지 않는다 (권역 리그도 같다)
 //   node tools/career/mission_sim.mjs --gate      적어 둔 달성률이 지금의 표(missions.js · specials.js)의 모든 줄을 덮고 범위 안에 있는지 (네 단계 모두)
 //
 // 재는 법: 보통은 AI 가 뛴 진짜 경기(우리 팀도 '보통' AI)에서 센다. 표에 hand 가 있는 줄은 AI 가 누르지 않는 단추의 동작이라 사람 대신으로 센다:
@@ -40,25 +40,30 @@ const KO_T = ['동네', '권역', '떡케이크', '핫케이크'];
 /** 한 줄이 묻는 것의 글: 표가 바뀌면 달라진다 */
 const askOf = (x) => JSON.stringify([x.need || null, x.most || null, x.win || 0, x.even || 0, x.gap || 0, null, x.sum || null, x.n || 1, x.len || 1, x.need && x.need.some(([k]) => k.includes('far')) ? MISSION_RULE.far : 0]);
 
+/** 이 포지션을 사람 대신으로 재는가: hand 는 true 이거나 포지션들의 목록이다 */
+const handOf = (m, role) => role !== 'GK' && (Array.isArray(m.hand) ? m.hand.includes(role) : !!m.hand);
+
 /** 표의 모든 줄 × 포지션 → [{ key, id, role, special, level, hand, ask }] */
 function rowsNow(pro = false) {
   const out = [];
-  for (const m of MATCH_MISSIONS) if (!m.old) for (const role of ROLES) if (m.at[role]) out.push({ key: `${m.id}.${role}`, id: m.id, role, level: m.at[role][0], hand: !!m.hand && role !== 'GK', kind: m.kind, ask: askOf({ ...m, n: m.at[role][1] || 1 }), act: m.need ? TRY[m.need[0][0]] : '' });
-  for (const m of SPECIALS) if (pro === (m.tier[0] >= 2)) for (const role of ROLES) if (!m.by || m.by[role]) out.push({ key: `${m.id}.${role}`, id: m.id, role, special: true, len: m.len || 1, hand: !!(m.hand || (m.by && m.by[role].hand)) && role !== 'GK', when: m.when, ask: askOf({ ...m, ...(m.by ? m.by[role] : {}) }), act: TRY[(((m.by && m.by[role].need) || m.need || [['']])[0])[0]] || '' });
+  for (const m of MATCH_MISSIONS) if (!m.old) for (const role of ROLES) if (m.at[role]) out.push({ key: `${m.id}.${role}`, id: m.id, role, level: m.at[role][0], hand: handOf(m, role), kind: m.kind, ask: askOf({ ...m, n: m.at[role][1] || 1 }), act: m.need ? TRY[m.need[0][0]] : '' });
+  for (const m of SPECIALS) if (pro ? m.tier[1] >= 2 : m.tier[0] < 2) for (const role of ROLES) if (!m.by || m.by[role]) out.push({ key: `${m.id}.${role}`, id: m.id, role, special: true, wide: m.tier[0] < 2, len: m.len || 1, hand: !!(m.hand || (m.by && m.by[role].hand)) && role !== 'GK', when: m.when, ask: askOf({ ...m, ...(m.by ? m.by[role] : {}) }), act: TRY[(((m.by && m.by[role].need) || m.need || [['']])[0])[0]] || '' });
   return out;
 }
 const bandOf = (x) => (x.special ? L.special : L.mission[x.level - 1]);
 /** 반 90초: 아래쪽은 그대로 지키고(더 어려워지지 않는다) 위쪽만 longEasy 만큼 봐준다. 여러 경기에 모으는 스페셜(sum)은 도중에 길이를 바꿀 수 있어 모을 수가 그대로다: 아래쪽만 본다 */
 const inLong = (x, v) => v >= Math.max(20, bandOf(x)[0] - L.slack) && (JSON.parse(x.ask)[6] ? true : v <= bandOf(x)[1] + L.longEasy);
 const inBand = (x, v) => v >= Math.max(20, bandOf(x)[0] - L.slack) && v <= bandOf(x)[1] + L.slack;
-/** 위 리그의 문. 핫케이크 리그(i = 1)는 늘 반 90초라 '도전' 이 저절로 쉬워진다: 위 끝만 50% 까지 본다 (동네와 권역의 90초에는 60% 까지 준다) */
-const inPro = (x, v, i) => inBand(x, v) || (i === 1 && !x.special && x.level === 3 && v >= 20 && v <= 50 + L.slack);
+/** 네 리그에 모두 나오는 스페셜(S21, wide)은 표가 하나라 핫케이크 리그에서는 긴 경기의 문으로 본다. 위 리그의 문. 핫케이크 리그(i = 1)는 늘 반 90초라 '도전' 이 저절로 쉬워진다: 위 끝만 50% 까지 본다 (동네와 권역의 90초에는 60% 까지 준다) */
+const inPro = (x, v, i) => inBand(x, v) || (i === 1 && x.wide && inLong(x, v)) || (i === 1 && !x.special && x.level === 3 && v >= 20 && v <= 50 + L.slack);
 /** 반 90초에서 묻는 것: 표의 long · scale 이 바뀌면 달라진다 */
 const growOf = (x) => { const m = (x.special ? SPECIALS : MATCH_MISSIONS).find((q) => q.id === x.id), y = x.special ? { ...m, ...(m.by ? m.by[x.role] : {}), by: null } : m; if (y.sum) return y.sum; const g = MI.goalOf(y, x.role, LONG); return [g.need, g.most, g.gap, g.win, g.even]; };
 /** 사람 대신(능숙한 · 처음 하는 대신의 가운데)이 AI 보다 얼마나 더 해내나, 두 단계 평균 %p */
 const apart = (r, ts = [0, 1]) => ts.reduce((a, t) => a + (r.plain[t] + r.weak[t]) / 2 - r.rate[t], 0) / ts.length;
 /** 위의 두 단계에서 이 줄이 나오는 자리 (0 = 떡케이크, 1 = 핫케이크) */
 const proAt = (x) => [0, 1].filter((i) => x.special || !MI.skipped(x.id, x.role, i + 2));
+/** 동네와 권역에서 이 줄이 나오는 자리 (시험판 8 부터 권역에서도 빼는 줄이 있다) */
+const lowAt = (x) => [0, 1].filter((t) => x.special || !MI.skipped(x.id, x.role, t));
 
 function gate(data) {
   const bad = [];
@@ -67,11 +72,11 @@ function gate(data) {
     const got = data.rows[x.key];
     n += 1;
     if (!got || got.ask !== x.ask || (!x.special && got.level !== x.level)) { bad.push(`${x.key}: 표가 바뀌었다. 다시 재야 한다`); continue; }
-    if (got.by === 'ai' && x.role !== 'GK') { n += 1; const d = apart(got); if (!(Math.abs(d) <= L.human)) bad.push(`${x.key}: 사람 대신이 AI 보다 ${d > 0 ? '+' : ''}${d.toFixed(0)}%p (한도 ${L.human}). hand 로 재고 횟수를 맞춘다`); }
-    for (const t of [0, 1]) { n += 1; if (!inBand(x, got.rate[t])) bad.push(`${x.key} T${t}: ${got.rate[t]}% (${x.special ? '스페셜' : LV[x.level]} ${bandOf(x).join('–')})`); }
+    if (got.by === 'ai' && x.role !== 'GK') { n += 1; const d = apart(got, lowAt(x)); if (!(Math.abs(d) <= L.human)) bad.push(`${x.key}: 사람 대신이 AI 보다 ${d > 0 ? '+' : ''}${d.toFixed(0)}%p (한도 ${L.human}). hand 로 재고 횟수를 맞춘다`); }
+    for (const t of lowAt(x)) { n += 1; if (!inBand(x, got.rate[t])) bad.push(`${x.key} T${t}: ${got.rate[t]}% (${x.special ? '스페셜' : LV[x.level]} ${bandOf(x).join('–')})`); }
     const g90 = growOf(x);
     if (!got.long || JSON.stringify(got.grow) !== JSON.stringify(g90)) { bad.push(`${x.key}: 긴 경기의 횟수가 바뀌었다. 90초로 다시 재야 한다`); continue; }
-    for (const t of [0, 1]) { n += 1; if (!inLong(x, got.long[t])) bad.push(`${x.key} T${t} 반 90초: ${got.long[t]}% (${x.special ? '스페셜' : LV[x.level]} ${bandOf(x).join('–')})`); }
+    for (const t of lowAt(x)) { n += 1; if (!inLong(x, got.long[t])) bad.push(`${x.key} T${t} 반 90초: ${got.long[t]}% (${x.special ? '스페셜' : LV[x.level]} ${bandOf(x).join('–')})`); }
   }
   // 떡케이크 · 핫케이크 리그
   const pro = (data.pro || {}).rows || {};
@@ -84,7 +89,7 @@ function gate(data) {
     for (const i of ts) { n += 1; if (!inPro(x, got.rate[i], i)) bad.push(`${x.key} T${i + 2}: ${got.rate[i]}% (${x.special ? '스페셜' : LV[x.level]} ${bandOf(x).join('–')})`); }
   }
   // 뺀 뒤에도 고를 것이 넉넉한가: 창(네 라운드)을 비우고도 수준마다 둘은 남는다
-  for (const role of ROLES) for (const t of [2, 3]) for (const lv of [1, 2, 3]) { n += 1; const left = MATCH_MISSIONS.filter((m) => !m.old && m.at[role] && m.at[role][0] === lv && !MI.skipped(m.id, role, t)).length; if (left < MISSION_LEFT) bad.push(`${role} T${t} ${LV[lv]}: 남은 줄이 ${left}개`); }
+  for (const role of ROLES) for (const t of [1, 2, 3]) for (const lv of [1, 2, 3]) { n += 1; const left = MATCH_MISSIONS.filter((m) => !m.old && m.at[role] && m.at[role][0] === lv && !MI.skipped(m.id, role, t)).length; if (left < MISSION_LEFT) bad.push(`${role} T${t} ${LV[lv]}: 남은 줄이 ${left}개`); }
   for (const b of bad) console.log('FAIL ' + b);
   console.log(`mission_sim: ${n - bad.length} of ${n} checks, ${bad.length} failed`);
   return bad.length;
@@ -151,9 +156,10 @@ for (const x of rowsNow()) {
   out.rows[x.key] = { ...(x.special ? { special: true } : { level: x.level }), by: src, rate: v, ai: a, plain: h.map((q) => q[0]), weak: h.map((q) => q[1]), ...(y ? { try: y } : {}), ask: x.ask };
   // 긴 경기: 같은 곳에서 잰다
   const v90 = [0, 1].map((t) => (src === 'ai' ? rate(x, ai[x.role + t + 'L']) : mean(['plain', 'weak'].map((m) => cell(src === 'try' ? `${x.act}:` : '', t, m, 'L')))));
-  if (v90.every((q) => q !== null)) { Object.assign(out.rows[x.key], { long: v90, grow: growOf(x) }); if (has('long') ? !v90.every((q) => inBand(x, q)) : !v90.every((q) => inLong(x, q))) { far += 1; console.log(`OUT90 ${x.key.padEnd(8)} ${(x.special ? '스페셜' : LV[x.level]).padEnd(4)} ${src.padEnd(5)} 60초 ${v.join(' / ')} → 90초 ${v90.join(' / ')} (${bandOf(x).join('–')}) ${JSON.stringify(growOf(x))}`); } } else gone += 1;
+  if (v90.every((q) => q !== null)) { Object.assign(out.rows[x.key], { long: v90, grow: growOf(x) }); if (!lowAt(x).every((t) => (has('long') ? inBand : inLong)(x, v90[t]))) { far += 1; console.log(`OUT90 ${x.key.padEnd(8)} ${(x.special ? '스페셜' : LV[x.level]).padEnd(4)} ${src.padEnd(5)} 60초 ${v.join(' / ')} → 90초 ${v90.join(' / ')} (${bandOf(x).join('–')}) ${JSON.stringify(growOf(x))}`); } } else gone += 1;
   const known = v.every((q) => q !== null);
-  const okk = known && v.every((q) => inBand(x, q));
+  const human = src === 'ai' && x.role !== 'GK' && h.flat().every((q) => q !== null) ? apart(out.rows[x.key], lowAt(x)) : 0;
+  const okk = known && lowAt(x).every((t) => inBand(x, v[t])) && Math.abs(human) <= L.human;
   if (!known) miss += 1; else if (!okk) bad += 1;
   if (!okk || has('all')) console.log(`${known ? (okk ? 'ok  ' : 'OUT ') : '?   '} ${x.key.padEnd(8)} ${(x.special ? `스페셜${x.len > 1 ? ' ' + x.len + '경기' : ''}` : LV[x.level]).padEnd(6)} ${src.padEnd(5)} ${v.join(' / ').padEnd(12)} (${bandOf(x).join('–')})  AI ${a.join('/')}  사람 대신 ${h.map((q) => q.join('·')).join(' / ')}${y ? `  노림 ${y.map((q) => q.join('·')).join(' / ')}` : ''}`);
 }

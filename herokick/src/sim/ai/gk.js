@@ -60,7 +60,7 @@ function reactToShot(match, p, ai) {
   // 반응 시계는 공이 실제로 날기 시작해야 돈다: 일반 슛의 국소 역경직(공만 멈춤) 동안은 세지 않는다 —
   // 타격감 연출이 골키퍼에게 공짜 반응 시간을 주지 않게 (GDD 10.2 "슛 순간부터" 를 공이 떠난 순간으로 읽는다)
   if (match.ball.ts > 0) { ai.seen += p.ts; ai.st -= p.ts; }
-  if (ai.seen < gkReaction(match, p) + ai.jit) {
+  if (ai.seen < gkReaction(match, p) + ai.jit + (match.ball.shot.read ?? 0)) {        // read: 춤추는 무회전이 늦추는 틱 (ability.shotMods)
     // 아직 몸이 반응하지 않았다: 제자리 (호 위)
     gkArcPoint(match, p, ARC);
     steer(p, ARC.x, ARC.z, 0.15, 99);

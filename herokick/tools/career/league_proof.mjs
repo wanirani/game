@@ -9,6 +9,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { ship } from './ship_all.mjs';
+
+// 모자 사냥(S21)은 끄고 잰다: 스페셜이 하나 늘면 고르는 차례가 달라져, 리그만 견주려는 앞 판(league_base.json)과 경기마다 맞댈 수 없다. 나머지 상점은 트리에 적힌 그대로 켠다
+ship('on', { hunt: false });
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '../..'), DIR = path.join(HERE, 'saves'), BASE = path.join(HERE, 'league_base.json');
 const cp = (x) => JSON.parse(JSON.stringify(x)), J = JSON.stringify, same = (a, b) => J(a) === J(b);
@@ -100,11 +104,12 @@ function tableOk(s, lid, m) {
 /** 저장에 넣었다 다시 여는 것 */
 const reopen = (s) => { const m = G.migrate(cp(s)); return m.ok && !m.fixed.length && !m.opened.length && same(m.doc, s); };
 
+const bare = (d) => { const { abil, ...me } = d.me; return me; };      // 시험판 8 이 더한 칸(me.abil) 말고는 그대로여야 한다
 part('표본: 옛 저장이 열리고 새 리그가 들어온다. 두 번 열어도 같다');
 for (const [name, d] of Object.entries(ALL)) {
   const m = open(d), s = m.doc;
   check(`${name}: 새 리그 둘이 들어왔다`, same(m.opened, NEW) && m.from === 1 && s.v === G.VERSION && !m.fixed.length, J([m.opened, m.fixed]));
-  check(`${name}: 동네 · 권역 리그와 난수 · 내 선수 · 돈은 그대로`, same(LOW.map((l) => [d.leagues[l], d.season && d.season.tables[l], d.season && d.season.scores[l]]), LOW.map((l) => [s.leagues[l], s.season && s.season.tables[l], s.season && s.season.scores[l]])) && same([d.rng, d.me, d.wallet, d.club, d.history], [s.rng, s.me, s.wallet, s.club, s.history]));
+  check(`${name}: 동네 · 권역 리그와 난수 · 내 선수 · 돈은 그대로`, same(LOW.map((l) => [d.leagues[l], d.season && d.season.tables[l], d.season && d.season.scores[l]]), LOW.map((l) => [s.leagues[l], s.season && s.season.tables[l], s.season && s.season.scores[l]])) && same([d.rng, bare(d), d.wallet, d.club, d.history], [s.rng, bare(s), s.wallet, s.club, s.history]));
   if (s.season) for (const l of NEW) check(`${name}: ${l} 도 ${d.season.round} 라운드까지 치렀다`, tableOk(s, l, d.season.round), J(s.season.tables[l]));
   check(`${name}: 다시 열어도 같다`, reopen(s) && same(open(d).doc, s) && validSummary({ ...s, club: s.club || { id: 'kr6_guwol', tier: 0 }, season: s.season || { n: 1, round: 0 } }));
   const half = cp(s); delete half.leagues.kr_l3; if (half.season) { delete half.season.tables.kr_l3; delete half.season.scores.kr_l3; }
@@ -116,6 +121,8 @@ for (const [name, d] of Object.entries(ALL)) {
 
 part('옛 규칙과 견주기: 스무 경기 동안 동네 · 권역 리그의 표와 state.rng');
 {
+  // 시험판 8 이 다시 맞춘 미션의 줄만 옛 값으로 두고 견준다: 표 말고는 아무것도 달라지지 않았다는 시험이다 (old_missions.mjs)
+  const { asTrial7 } = await import('./old_missions.mjs'), back = asTrial7({ ...(await import(pathToFileURL(path.join(ROOT, 'src/data/career/missions.js')).href)), ...(await import(pathToFileURL(path.join(ROOT, 'src/data/career/specials.js')).href)) });
   const old = JSON.parse(fs.readFileSync(BASE, 'utf8')), up = L.LEAGUES.find((l) => l.id === 'kr_l5'), need = [2, 3].map((t) => CB.tiers[t].pneed);
   let free = 0, games = 0;
   for (const [name, d] of Object.entries(ALL)) {
@@ -129,6 +136,7 @@ part('옛 규칙과 견주기: 스무 경기 동안 동네 · 권역 리그의 �
     up.up = 'kr_l4'; [2, 3].forEach((t, i) => { CB.tiers[t].pneed = need[i]; });
     check(`${name}: 사다리를 끊으면 스무 경기 끝까지 같다 (새 리그가 옆에서 돌아가도 난수를 쓰지 않는다)`, same(b, want), `${b.findIndex((x, i) => x !== want[i])}번째부터 다르다`);
   }
+  back();
   console.log(`     있는 그대로 두고 처음 달라질 때까지: ${free}/${games} 경기 (달라지는 것은 권역 리그의 우승 팀이 올라간 다음 시즌부터다)`);
 }
 
@@ -136,7 +144,7 @@ part('A: 권역 리그의 시즌이 끝난 화면에서 저장했다. 제안만 
 for (const [name, d] of Object.entries(ALL).filter(([, d]) => d.club && d.club.tier === 1 && d.season.end)) {
   const s = open(d).doc, e = s.season.end, was = d.season.end, ready = was.rep >= G.repNeed(d) && d.me.pop >= CB.tiers[2].pneed, a = { ...e }, b = { ...was };
   for (const x of [a, b]) for (const k of ['moves', 'offers', 'pick']) delete x[k];
-  check(`${name}: 상금 · 인기도 · 기록 · 난수는 그대로, 승격과 강등에 권역 리그의 줄이 생겼다`, same(a, b) && e.moves.some((m) => m.from === 'kr_l5' && m.to === 'kr_l4') && same([s.wallet, s.me, s.history, s.news, s.rng], [d.wallet, d.me, d.history, d.news, d.rng]));
+  check(`${name}: 상금 · 인기도 · 기록 · 난수는 그대로, 승격과 강등에 권역 리그의 줄이 생겼다`, same(a, b) && e.moves.some((m) => m.from === 'kr_l5' && m.to === 'kr_l4') && same([s.wallet, bare(s), s.history, s.news, s.rng], [d.wallet, bare(d), d.history, d.news, d.rng]));
   check(`${name}: 떡케이크 리그의 제안이 ${ready || was.rank === 1 ? '있다' : '없다 (아직 조건이 모자란다)'}`, e.offers.some(t2) === (ready || was.rank === 1) && e.pick < e.offers.length, J(e.offers.map((o) => [o.kind, o.tier])));
   check(`${name}: 다시 열어도 같은 제안`, reopen(s));
   if (!e.offers.some(t2)) continue;
@@ -208,25 +216,25 @@ part('추천: 새 리그를 모르고 건너뛰지 않는다. 초대를 받았�
   check(`추천대로만 옮긴 스물네 커리어 다섯 시즌씩: 규칙이 맞고 한 번에 한 단계만 오른다 (건너뛰는 제안 ${skips}번, 낮은 순위에 온 위의 제안 ${kept}번)`, !bad.length && jumped === 0 && top === 3 && skips > 0 && kept > 0, bad[0] || J([jumped, top, skips, kept]));
 }
 
-part('미션: 위 리그에서 재어 보니 너무 쉽거나 너무 어려운 줄은 나오지 않는다. 동네와 권역은 그대로다');
+part('미션: 재어 보니 너무 쉽거나 너무 어려운 줄은 그 리그에 나오지 않는다. 뺀 줄이 없는 자리는 단계를 모르는 옛 부름과 같다');
 {
   const { offerMissions, swapFor, skipped } = await import(pathToFileURL(path.join(ROOT, 'src/career/missions.js')).href);
   const { MISSION_SKIP, MATCH_MISSIONS } = await import(pathToFileURL(path.join(ROOT, 'src/data/career/missions.js')).href);
   const known = new Set(MATCH_MISSIONS.filter((m) => !m.old).map((m) => m.id));
-  check('빼는 표는 단계 2 · 3 에만 있고 아는 줄만 적는다', same(Object.keys(MISSION_SKIP), ['2', '3']) && Object.values(MISSION_SKIP).every((t) => Object.values(t).flat().every((id) => known.has(id))));
+  check('빼는 표는 단계 0 – 3 에만 있고(동네는 미드필더의 두 줄, 권역은 수비수의 두 줄) 아는 줄만 적는다', same(Object.keys(MISSION_SKIP), ['0', '1', '2', '3']) && same(MISSION_SKIP[0], { MF: ['N27', 'N57b'] }) && same(MISSION_SKIP[1], { DF: ['N23', 'N28'] }) && Object.values(MISSION_SKIP).every((t) => Object.values(t).flat().every((id) => known.has(id))));
   let bad = 0, moved = 0, n = 0;
   for (const role of ['FW', 'MF', 'DF', 'GK']) for (let seed = 1; seed <= 30; seed++) {
     const past = [[], [], [], []];
     for (let round = 0; round < 14; round++) for (const tier of [0, 1, 2, 3]) {
       const o = { seed, season: 1, round, role, past: past[tier].slice(-6) }, ids = offerMissions({ ...o, tier });
       const all = [...ids, ...[0, 1, 2].map((i) => swapFor(ids, i, { ...o, tier }))];
-      if (tier >= 2 && all.some((id) => id === null || skipped(id, role, tier))) bad++;
-      if (tier < 2 && !same(ids, offerMissions(o))) moved++;                // 단계를 모르는 옛 부름과 같다
+      if (all.some((id) => id === null || skipped(id, role, tier))) bad++;
+      if (tier < 2 && !MISSION_SKIP[0][role] && !(MISSION_SKIP[tier] || {})[role] && !same(ids, offerMissions(o))) moved++;      // 단계를 모르는 부름은 동네로 본다
       past[tier].push(ids); n++;
     }
   }
   check(`셋과 바꾼 것에 뺀 줄이 없고 늘 셋이 찬다 (${n}번)`, bad === 0, bad);
-  check('동네와 권역의 셋은 한 글자도 다르지 않다', moved === 0, moved);
+  check('뺀 줄이 없는 자리(미드필더 말고, 권역은 수비수도 말고)는 한 글자도 다르지 않다', moved === 0, moved);
 }
 
 part('C: 새 커리어와 조건이 모자란 저장은 지금의 규칙대로. 떡케이크 리그의 한 시즌, 그 위와 아래');

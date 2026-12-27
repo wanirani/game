@@ -78,7 +78,7 @@
 .hud-tagged .nt-alert { top: calc(78 * var(--u)); }
 /* 수련: 위 가운데에 과제 판이 있다 (이름 · 목표 · 할 일 세 줄) → 그 아래에 */
 .hud-practice .nt-alert, .hud-practice .nt-sp { top: calc(126 * var(--u)); }
-.hud-practice .nt-pop { top: calc(90 * var(--u)); }      /* 오른쪽 위에 그만두는 길 한 줄이 있다 */
+.hud-practice .nt-pop { top: calc(126 * var(--u)); }      /* 오른쪽 위에 그만두는 길 한 줄, 왼쪽 위에 써 보기의 할 일 두 줄이 있다 */
 .nt-alert.nt-on { animation: nt-alert .8s linear both; }
 @keyframes nt-alert {
   0% { opacity: 0; transform: translateX(-50%) scale(1.25); }

@@ -1,7 +1,8 @@
 // src/gfx/fx/marks.js — pitch marks (STADIUM_SPEC 7.1–7.3). Owner gfx-fx (loaded lazily by decals.js, not title-path code).
 //# allFunctionsCalledOnLoad
 // One InstancedMesh for every mark kind: footprints · skids · scorch · cracks · craters / divots · splash / wet, in partitioned rings
-// whose sizes follow the tier (total = maxDecals × 2). A seeded 512×256 atlas of 8 cells is generated once.
+// whose sizes follow the tier (total = maxDecals × 2). A seeded 512×384 atlas of 12 cells (10 used) is generated once.
+// The last two cells are signs of the career abilities: a lightning bolt and a fan of torn turf (abilityfx.js).
 // Fades run in the shader from uTime (world time: marks freeze with hit-stop / time-stop), so steady frames cost no CPU and no upload.
 // Blending is multiplicative (dst × mix(1, tint, a)), so marks follow the pitch lighting (dims, gold, night) without a lit shader;
 // light marks (frost scratches, ash, splash rings) use tints above 1 with alpha capped so a × tint ≤ 1.
@@ -9,9 +10,9 @@
 
 import * as THREE from '../three.js';
 
-const ATW = 512, ATH = 256, CELL = 128;
+const ATW = 512, ATH = 384, CELL = 128;
 // cells
-const FOOT = 0, SKID = 1, SCORCH = 2, STAR = 3, CRATER = 4, DIVOT = 5, WET = 6, LONG = 7;
+const FOOT = 0, SKID = 1, SCORCH = 2, STAR = 3, CRATER = 4, DIVOT = 5, WET = 6, LONG = 7, BOLT = 8, FAN = 9;
 // rings: footprints · skids · scorch · cracks · craters/divots · splash/wet — [low 32, mid 64, high 128, ultra 192]
 const CAPS = { 32: [0, 4, 8, 12, 6, 2], 64: [24, 8, 10, 12, 6, 4], 128: [56, 16, 16, 20, 12, 8], 192: [88, 24, 24, 28, 18, 10] };
 const R_FOOT = 0, R_SKID = 1, R_SCORCH = 2, R_CRACK = 3, R_CRATER = 4, R_WET = 5;
@@ -48,7 +49,7 @@ void main() {
   float age = uTime - aD.y, life = aD.z;
   if (age < 0.0 || age > life || life <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float cell = aD.x;
-  vUv = vec2((mod(cell, 4.0) + position.x + 0.5) * 0.25, (floor(cell / 4.0) + position.z + 0.5) * 0.5);
+  vUv = vec2((mod(cell, 4.0) + position.x + 0.5) * 0.25, (floor(cell / 4.0) + position.z + 0.5) / 3.0);
   vTint = instanceColor;
   vA = smoothstep(0.0, max(0.01, aD.w), age) * (1.0 - smoothstep(0.75 * life, life, age));
   vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
@@ -81,7 +82,10 @@ function mulberry(seed) {
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-/** seeded atlas: 8 cells of 128², R = tint weight, G = rim highlight, A = coverage */
+/** the bolt's corners in its cell (u, v): the same shape as BOLT in abilityfx.js, cell width = 0.6 × length */
+const ZIG = [[0.767, 0.03], [0.167, 0.44], [0.7, 0.5], [0.267, 0.97]];
+
+/** seeded atlas: 10 cells of 128², R = tint weight, G = rim highlight, A = coverage */
 function buildAtlas(seed = 7) {
   const rnd = mulberry(seed);
   const data = new Uint8Array(ATW * ATH * 4);
@@ -169,6 +173,25 @@ function buildAtlas(seed = 7) {
         const br = Math.abs(cx - path - (v % 0.25 - 0.125) * 1.6 * (hash(Math.floor(v * 4), 9) - 0.5)) < 0.018 && hash(Math.floor(v * 4), 5) > 0.4 ? 0.7 : 0;
         const m = Math.max(sstep(0.06, 0.015, d), br) * taper;
         put(LONG, x, y, 1, m * 0.3, m);
+      }
+      // 8 lightning bolt: a thick zigzag that tapers to the tip (distances in lengths, the cell is 0.6 as wide as long)
+      {
+        let d = 9;
+        for (let k = 1; k < ZIG.length; k++) {
+          const ax = ZIG[k - 1][0] * 0.6, ay = ZIG[k - 1][1], bx = ZIG[k][0] * 0.6 - ax, by = ZIG[k][1] - ay, px = u * 0.6 - ax, py = v - ay;
+          const t = Math.min(1, Math.max(0, (px * bx + py * by) / (bx * bx + by * by)));
+          d = Math.min(d, Math.hypot(px - bx * t, py - by * t));
+        }
+        const wd = 0.062 * (1.15 - 0.55 * v), a = sstep(wd, wd * 0.72, d) * (0.85 + 0.15 * n2);
+        put(BOLT, x, y, 1, 0, a);
+      }
+      // 9 fan: seven torn furrows that open from the foot (v = 0) to the front
+      {
+        const fx = cx, fy = v - 0.02, rr = Math.hypot(fx, fy), th = Math.atan2(fx, fy), k = th / 0.62;
+        const lane = Math.abs((((k + 1) * 3) % 1 + 1) % 1 - 0.5) * 2;                    // 0 on a furrow, 1 between two
+        const ragged = 0.86 + 0.14 * nz(th * 9 + 20, 3);
+        const a = Math.abs(k) > 1.12 ? 0 : sstep(0.72, 0.3, 1 - lane) * sstep(0.08, 0.2, rr) * sstep(ragged, ragged - 0.12, rr) * (0.65 + 0.35 * n1);
+        put(FAN, x, y, 1, 0, a);
       }
     }
   }
@@ -331,6 +354,11 @@ export function createMarks(total = 64) {
     add(R_CRACK, STAR, x, z, H(x + 2 * z, 13) * 6.283, d, d, s.t, s.life, 0.06);
     return true;
   }
+  /** a career ability's sign on the ground: 'bolt' | 'fan' from the foot at (x, z) forward along yaw */
+  function sign(kind, x, z, yaw, len) {
+    const t = (surf.skid || SURF.grass.skid).t, bolt = kind === 'bolt';
+    add(R_CRACK, bolt ? BOLT : FAN, x + Math.sin(yaw) * len * 0.5, z + Math.cos(yaw) * len * 0.5, yaw, bolt ? len * 0.6 : len, len, t, bolt ? 0.7 : 4, 0.02);
+  }
   const isHot = (el) => el === 'fire' || el === 'thunder';
   function onEvent(ev, m, fx, kick) {
     let handled = false;
@@ -397,7 +425,7 @@ export function createMarks(total = 64) {
       kickType = (look && look.kickUp && typeof look.kickUp === 'object' && look.kickUp.type) || 'dust_puff';
       clear();
     },
-    setCap, add, clear, skid,
+    setCap, add, clear, skid, sign,
     addCrack(x, z, a, len, sec = 6) {
       const yaw = Math.atan2(Math.cos(a), Math.sin(a));
       if (!surf.crack) {                 // soft ground: a short ploughed furrow (skid streaks), shorter-lived than a crack

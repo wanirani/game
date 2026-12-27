@@ -46,25 +46,25 @@ export const groundOf = (tier) => ['dawn', 'town', 'town'][tier] || 'night';
 
 // ── 유니폼 ─────────────────────────────────────────────────────────────────────
 
-const worn = new Map();                    // 구단 id → 칠해 둔 캔버스
+const worn = new Map();                    // 구단 id + 산 유니폼의 id → 칠해 둔 캔버스
 let cloth = null;
 const loadCloth = (ctx) => (cloth ||= fetchBits(ctx, menuPath('shirt.webp')).then((m) => { if (m) return m; cloth = null; throw new Error('shirt'); }));      // 다 풀어 둔 그림: 칠하는 순간에 풀지 않는다
 
-/** 등판. o = { club(없으면 흰 연습복), name, no, w(u) } → { el, set({ club, name, no, w }) }. 옷의 무늬는 그 구단의 것이다 */
+/** 등판. o = { club(없으면 흰 연습복), gear(입은 산 유니폼의 id), name, no, w(u) } → { el, set({ club, gear, name, no, w }) }. 옷의 무늬는 그 구단의 것이고, 산 유니폼을 입었으면 그 무늬다 */
 export function shirtOf(kit, parent, o) {
   const b = el('div', 'cr-shirt' + (o.cls ? ' ' + o.cls : ''), parent), cv = el('canvas', null, b);
   // 등의 글씨는 그림이다: 옷과 같은 눈금(616 x 760) 위에 얹어 크기를 따로 셈하지 않는다
   const g = svg('svg', { viewBox: '0 0 616 760', 'aria-hidden': 'true' }), n1 = svg('text', { x: 308, y: 208, class: 'cr-shirt-name' }, g), n2 = svg('text', { x: 308, y: 466, class: 'cr-shirt-no' }, g);
   b.appendChild(g);
-  const st = { club: null, name: '', no: '', w: 200, ...o };
+  const st = { club: null, gear: '', name: '', no: '', w: 200, ...o };
+  const key = () => (st.club ? st.club.id + (st.gear ? '|' + st.gear : '') : '');
   const paint = () => {
-    const id = st.club ? st.club.id : '';
-    const k = kitOf(st.club), { ink, edge } = shirtInk(k);
+    const id = key(), k = kitOf(st.club, st.gear), { ink, edge } = shirtInk(k);
     b.style.setProperty('--ink1', ink);
     b.style.setProperty('--edge1', edge);
-    b.classList.toggle('cr-shirt-sash', k.pattern === 3 || k.pattern === 1);      // 무늬에 닿는 글씨는 바탕색 테를 두른다
+    b.classList.toggle('cr-shirt-sash', k.gear ? k.gear !== 'kt_polo' && k.gear !== 'kt_grid' : k.pattern === 3 || k.pattern === 1);      // 무늬에 닿는 글씨는 바탕색 테를 두른다
     if (cv.shown === id) return;
-    const put = (c) => { if ((st.club ? st.club.id : '') !== id) return; cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0); cv.shown = id; };
+    const put = (c) => { if (key() !== id) return; cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0); cv.shown = id; };
     const have = worn.get(id);
     if (have) put(have);
     else return loadCloth(kit.ctx).then(async (m) => { await breathe(0); const c = worn.get(id) || await dressShirt(k, m); worn.set(id, c); await breathe(0); put(c); }).catch(() => {});
@@ -81,6 +81,21 @@ export function shirtOf(kit, parent, o) {
   if (first) kit.waitFor(first);
   kit.onLay(lay);
   return { el: b, set: (x) => { Object.assign(st, x); paint(); lay(); }, st };
+}
+
+let small = null;
+/** 상점의 작은 유니폼 그림: 구단의 옷에 산 무늬. 큰 등판과 같은 붓이고 천만 작다 */
+export function shirtPic(kit, parent, club, gear) {
+  const cv = el('canvas', null, parent), id = `s|${club.id}|${gear}`;
+  const put = (c) => { cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0); };
+  if (worn.has(id)) { put(worn.get(id)); return cv; }
+  loadCloth(kit.ctx).then(async (m) => {
+    if (!small) { small = document.createElement('canvas'); small.width = 154; small.height = 190; const g = small.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(m, 0, 0, 154, 190); }
+    await breathe(0);
+    const c = worn.get(id) || await dressShirt(kitOf(club, gear), small);
+    worn.set(id, c); put(c);
+  }).catch(() => {});
+  return cv;
 }
 
 // ── 위 띠 ──────────────────────────────────────────────────────────────────────
@@ -182,11 +197,12 @@ export function reel(kit) {
 /** 도장처럼 한 번 튀어 오른다 */
 export const pop = (node, from = 1.5, ms = 200) => anim(node, [{ scale: String(from), opacity: 0.2 }, { scale: '1', opacity: 1 }], { duration: ms });
 
-/** 한 방: 화면을 가로지르는 색 띠에 큰 글. 레벨이 오르거나 새 옷을 받을 때. 눌러도 뒤 화면이 받는다. 움직임 줄이기면 잠깐 떴다 사라진다 */
-export function strike(kit, big, small, ms = 620) {
+/** 한 방: 화면을 가로지르는 색 띠에 큰 글. 레벨이 오르거나 새 옷을 받을 때. 눌러도 뒤 화면이 받는다. 움직임 줄이기면 잠깐 떴다 사라진다. top = 큰 글 위의 작은 글(무엇을 축하하는가) */
+export function strike(kit, big, small, ms = 620, top = '') {
   const s = el('div', 'cr-strike', kit.root);
   const band = el('div', 'cr-strike-band', s);
   const tx = el('div', 'cr-strike-text', s);
+  if (top) el('em', null, tx, top);
   el('b', 'k2-cut', tx, big);
   if (small) el('span', null, tx, small);
   const end = () => s.remove();

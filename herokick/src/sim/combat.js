@@ -13,6 +13,8 @@ import { emit, modsOf, emitBeat } from './events.js';
 import { applyFeel, requestSlow, requestHitStop } from './time.js';
 import { addKi, isHittable, stagger, launch, knockdown } from './players.js';
 import { ballGive, ballFree, ballRadius } from './physics.js';
+import { abilityOf, atLevel } from '../data/abilities.js';
+import { abLevel, abOnce, abGuard } from './ability.js';
 import { pitchOf, pitchHazard } from './hazards.js';
 
 const C = BALANCE.combat;
@@ -210,7 +212,7 @@ export function applyHit(match, hit) {
     const guarded = !!a && v.protect > 0 && (hit.source === 'barge' || hit.source === 'slide') && bodyAngle(v, a.x, a.z) > PRT.frontArc;
     const how = hit.source;
     if (hit.outcome) emitTackle(match, a, v.id, hit.outcome === 'win' ? 'clean' : 'ball', how, hit.ang);
-    if (hit.outcome === 'win') { if (a.act) a.act.wonAt = a.stateTick; ballGive(match, a, 'steal', how, a.ctrl >= 0); addKi(match, a, how === 'slide' ? KI.slideBall : KI.poke, how === 'slide' ? 'slideBall' : 'poke'); }
+    if (hit.outcome === 'win') { if (a.act) a.act.wonAt = a.stateTick; ballGive(match, a, 'steal', how, a.ctrl >= 0); if (how === 'slide' && abLevel(a, 'ab_clean') > 0) cleanDone(match, a, v.id); addKi(match, a, how === 'slide' ? KI.slideBall : KI.poke, how === 'slide' ? 'slideBall' : 'poke'); }
     else if (hit.steal === 'attach' && a) ballGive(match, a, 'steal', 'counter');
     else if (hit.pop && !guarded) popBall(match, v, a, hit);
   }
@@ -430,12 +432,20 @@ function collectFrom(match, a, out) {
       }
       if (!v.inv && act.got === 'none') { act.got = 'player'; emitTackle(match, a, v.id, 'player', 'slide', bodyAngle(v, a.x, a.z)); }
       if (!v.inv) act.body = true;     // 몸에 닿았다: 미끄럼이 죽는다 (tickSlide)
-      if (won && act.from === v.id) { h.launch = fallOf(S.trip, h.dir.x, h.dir.z); h.downTicks = S.trip.ticks; h.low = true; }     // 공을 뺏긴 사람은 그 다리에 걸려 넘어진다
+      if (won && act.from === v.id) { if (abLevel(a, 'ab_clean') > 0) h.noDown = true; else { h.launch = fallOf(S.trip, h.dir.x, h.dir.z); h.downTicks = S.trip.ticks; h.low = true; } }     // 공을 뺏긴 사람은 그 다리에 걸려 넘어진다. 깨끗한 태클(ab_clean)에는 비틀거리기만 한다 (SHOP_SPEC 4.7)
       if (act.got !== 'clean' && h.knock) { h.knock.x *= S.looseKnock; h.knock.z *= S.looseKnock; }     // 공이 흐르기만 했다: 상대를 공 쪽으로 멀리 밀지 않는다
       if (won) h.cls = 'medium';       // 공을 먼저 따낸 슬라이딩의 뒤따르는 몸 충돌: 그 순간의 주인은 '깨끗한 태클' (FEEL 요청 9)
       out.push(h);
     }
   }
+}
+
+const CLEAN = abilityOf('ab_clean');
+/** 깨끗한 태클로 딴 공은 발 앞 hold m 에 멈춘다 */
+function cleanDone(match, a, victim) {
+  const b = match.ball;
+  b.x = a.x + Math.sin(a.yaw) * CLEAN.hold; b.z = a.z + Math.cos(a.yaw) * CLEAN.hold;
+  abOnce(match, a, 'ab_clean', victim, true);
 }
 
 /** 슬라이딩이 공에 먼저 닿으면: 깔끔한 탈취(수비 [30%, 75%]) 또는 차 냄. */
@@ -448,7 +458,10 @@ function slideBall(match, a) {
   if (b.y > C.slide.maxHitY) return;
   const S = C.slide;
   const fx = a.x + act.dx * S.length * 0.6; const fz = a.z + act.dz * S.length * 0.6;
-  if (hyp2(b.x - fx, b.z - fz) > (a.ctrl >= 0 ? DL.ballReach : S.ballReach)) return;
+  const cl = abLevel(a, 'ab_clean');                            // 깨끗한 태클 (SHOP_SPEC 4.5): 발이 더 멀리 닿는다
+  let reach = a.ctrl >= 0 ? DL.ballReach : S.ballReach;
+  if (cl > 0) reach += atLevel(CLEAN.reach, cl);
+  if (hyp2(b.x - fx, b.z - fz) > reach) return;
   const victim = b.mode === 'owned' ? b.owner : -1;
   // 각도 (2.5절): 공 가진 선수의 몸 방향 기준 태클이 들어온 쪽 θ — 깨끗한 탈취 확률 × angleScale(θ). 받기 보호 중에는 정면 ±frontArc 밖의
   // 슬라이딩이 공을 따내지 못한다(2.3절 — 몸에 맞으면 넘어지고 공은 흐른다). 노출된 공에 닿으면 바로 내 공(완벽 태클, 2.11절).
@@ -458,6 +471,7 @@ function slideBall(match, a) {
     const vp = match.players[victim];
     th = bodyAngle(vp, a.x, a.z);
     if (vp.protect > 0 && th > PRT.frontArc) return;
+    if (abGuard(vp)) return;                                    // 드리블 기술의 손댈 수 없는 틱
     if (act.noPrep === victim) return;
     outcome = tackleOutcome(match, a, vp, th);
     if (shotSafe(vp, th, outcome)) { act.noPrep = victim; return; }          // 이 슬라이딩은 차기 직전의 발밑에 통하지 않는다
@@ -469,6 +483,7 @@ function slideBall(match, a) {
     act.got = 'clean'; act.from = victim;
     emitTackle(match, a, victim, 'clean', 'slide', th, perfect);
     ballGive(match, a, 'steal', 'slide', a.ctrl >= 0);       // steal{how:'slide', cls:'tackle_clean'} + 그 등급의 시간 (physics.ballGive)
+    if (cl > 0) cleanDone(match, a, victim);
   } else {
     act.got = 'ball';
     emitTackle(match, a, victim, 'ball', 'slide', th, false);
@@ -563,6 +578,8 @@ function pokes(match) {
   core.pl[best.id].contest = 0;
 }
 
+const TRICK_BEAT = 60;       // 드리블 기술에 속은 수비를 이 틱 안에 지나치면 기술로 제친 것이다 (휘청이는 몸을 '넘어뜨리고 지남' 으로 읽지 않는다)
+
 /**
  * 제침 (2.9절, FEEL F-21): 공 가진 선수가 beatRadius 안에서 앞을 막던 수비를 지나 beatBy m 넘게 앞서면 beat{by, victim, how}.
  * 수비마다 '앞에 있었다'(beatSide)만 기억한다. 같은 수비에게는 beatGapTicks 에 한 번.
@@ -586,7 +603,7 @@ function beats(match) {
       pl.beatSide = 0;
       if (pl.beatCd <= 0) {
         pl.beatCd = BT.beatGapTicks;
-        const how = c.state === 'spin' ? 'spin' : c.state === 'dodge' ? 'dodge' : d.state === 'slide' || d.state === 'down' || d.state === 'stagger' ? 'knock' : 'dribble';
+        const how = c.state === 'spin' || (core.ab && match.simTick - pl.abSeenT < TRICK_BEAT) ? 'spin' : c.state === 'dodge' ? 'dodge' : d.state === 'slide' || d.state === 'down' || d.state === 'stagger' ? 'knock' : 'dribble';
         emitBeat(match, c.id, d.id, how);
       }
     }

@@ -54,7 +54,7 @@ await section('the shelf: 35 items, unique ids and names, prices, stars, moves, 
 
 await section('buying: exact coins, one short, twice, locked, unknown, and nothing else in the save moves', () => {
   const s0 = start();
-  eq([s0.style.want, s0.style.own.length, s0.wallet.coin], ['ce_punch', 0, 0], 'a new career');
+  eq([s0.style.want, s0.style.own.length, s0.wallet.coin], ['', 0, 0], 'a new career');
   eq(ST.buyStyle(s0, 'ce_punch').code, 'coin', 'no coins');
   const a = cp(s0); a.wallet.coin = 119;
   const r0 = ST.buyStyle(a, 'ce_punch', 0);
@@ -251,6 +251,20 @@ if (!QUICK) await section('the simulation does not know styles: the same hash wi
     const long = k < 3 ? 9000 : 1500; const a = run(c, long); const b = run(bare(c), long); eq(a, b, `match ${k}`); goals += a[0].length;
   }
   console.log(`     20 matches twice in ${Number((process.hrtime.bigint() - t0) / 1000000n) / 1000} s`);
+});
+
+if (!QUICK) await section('the simulation does not know the clothes: the same hash with everything worn and with nothing worn', async () => {
+  const { randInt } = R, SIM = await load('src/sim/index.js'), GE = await load('src/data/career/gear.js');
+  const pick = (r, slot) => { const L = GE.gearIn(slot); return L[randInt(r, 0, L.length - 1)].id; }, SLOTS = ['hd', 'kt', 'ar', 'sk', 'bt'], INK = ['tR', 'tL', 'tG', 'tN'], TT = GE.gearIn('tt').map((x) => x.id);
+  const run = (config, ticks) => { const m = SIM.createMatch({ ...config, humans: [] }); const out = []; for (let i = 0; i < ticks && m.phase !== 'ended'; i++) { SIM.step(m, []); if (i % 300 === 299) out.push(SIM.hashMatch(m)); } return [out, SIM.hashMatch(m)]; };
+  for (let k = 0; k < 8; k++) {
+    const r = R.hashRng('clothes' + k), c = M.kickoff(start([byRole.FW, byRole.MF, byRole.DF][k % 3], 'gear' + k)).intent.config, w = cp(c), n = cp(c);
+    for (const t of [w.home, w.away]) for (const d of t.lineup) d.gear = { ...Object.fromEntries(SLOTS.map((x) => [x, pick(r, x)])), ...Object.fromEntries(INK.map((x) => [x, TT[randInt(r, 0, TT.length - 1)]])) };
+    for (const t of [n.home, n.away]) for (const d of t.lineup) delete d.gear;
+    const long = k < 2 ? 9000 : 1500; eq(run(w, long), run(n, long), `match ${k}`);
+  }
+  const used = fs.readdirSync(path.join(ROOT, 'src/sim'), { recursive: true }).filter((f) => f.endsWith('.js') && /(def|hero)\.gear\b|career\/gear/.test(fs.readFileSync(path.join(ROOT, 'src/sim', f), 'utf8').replace(/\/\/.*$/gm, '')));
+  eq(used, [], 'sim files that mention the clothes');
 });
 
 await section('later leagues: the word-play leagues fit the ladder, and the two leagues of today stay as they are', async () => {

@@ -91,7 +91,7 @@ await run('sim', () => {
     for (const m of body.matchAll(/\bhero\.(\w+)/g)) reads.add(m[1]);
     for (const m of body.matchAll(/\bs\.(\w+)/g)) if (name === 'derived') reads.add(`stats.${m[1]}`);
   }
-  const known = new Set(['stats', 'height', 'build', 'atkStyle', 'specials', 'ext', ...PD.STAT_KEYS.map((k) => `stats.${k}`)]);
+  const known = new Set(['stats', 'height', 'build', 'atkStyle', 'specials', 'ext', 'abil', 'abilHand', 'spPow', ...PD.STAT_KEYS.map((k) => `stats.${k}`)]);
   ok('sim 이 영웅에게서 읽는 칸은 모두 아래에서 견준다', [...reads].every((k) => known.has(k)), [...reads].filter((k) => !known.has(k)).join(', '));
   const seen = new Set();
   const teams = DATA.listTeams().map((t) => t.id);
@@ -107,6 +107,7 @@ await run('sim', () => {
       for (const k of ['height', 'build', 'atkStyle']) ok(`${p.heroId} d.${k}`, p.d[k] === h[k] && d[k] === p.d[k]);
       for (const k of ['shot', 'dribble', 'defense', 'save']) ok(`${p.heroId} d.sp.${k}`, p.d.sp[k] === (h.specials[k] || null) && p.d.sp[k] === (d.specials[k] || null));
       // 발(F-34): sim 은 ext 가 있는 선수에게만 d.foot 을 만든다. 영웅에게는 둘 다 없어야 영웅 경기가 그대로다
+      ok(`${p.heroId} 기술과 필살기의 힘을 읽지 않는다`, !('ab' in p.d) && !('abHand' in p.d) && !('spPow' in p.d) && h.abil === undefined && h.abilHand === undefined && h.spPow === undefined && !m.core.ab);
       ok(`${p.heroId} 발을 읽지 않는다`, !('foot' in p.d) && h.ext === undefined && d.ext == null);
       const r = p.team ? m.cfg.away : m.cfg.home;
       ok(`${p.heroId} d.sp.ultimate`, p.d.sp.ultimate === (r.captain === p.heroId ? r.ultimate : null));

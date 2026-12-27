@@ -4,6 +4,7 @@
 
 import * as THREE from '../three.js';
 import { disposeObject } from '../gltf.js';
+import { unseenWhen } from '../unseen.js';
 import { buildPitch } from './pitch.js';
 import { buildSky, buildSea } from './sky.js';
 import { buildGoals } from './goals.js';
@@ -48,6 +49,8 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   if (stands) arenaMod[0].paintFences(props, plan);
   await breathe();
   const sky = buildSky(pitch.look, night);
+  // 하늘은 바깥 바닥(구멍 없는 800 m 판)이 화면을 다 덮으면 한 점도 안 보인다. 그 바닥이 이번 그림에 있을 때만
+  unseenWhen(sky.mesh, (v) => { const o = ground.outer, k = o.hkSeen, m = o.material; return k !== undefined && k.turn === sky.mesh.hkSeen.turn && !m.transparent && m.depthWrite && m.colorWrite && v.floor(o.matrixWorld.elements[13], 398, 350); });
   const sea = pitch.look.props && pitch.look.props.includes('sea_plane') ? buildSea(pitch.look) : null;
   await breathe();
   const mood = moodIn || (await again(() => import('./crowdmood.js'))).createCrowdMood(pitch.id.length * 977 + pitch.id.charCodeAt(0));

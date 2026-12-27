@@ -13,6 +13,7 @@
 import { BALANCE } from '../../data/index.js';
 import { specialColors } from './elements.js';
 import { haptic } from './haptics.js';
+import { createAbilityFx } from './abilityfx.js';
 
 export { specialColors };
 
@@ -198,7 +199,7 @@ export function createFeel(fx, ctx) {
   const FIELD = BALANCE.field;
   let nearTick = -9999;
   // 수비 필살기가 통했다 (specialResult): 공이 넘어온 자리의 말 · 당기는 카메라 · 팀 색 줄. 충격의 그림은 defensefx.js
-  const defEv = { type: 'defenseResult', cls: 'defense_result', by: -1, victim: undefined, team: 0, result: '', x: 0, y: 0, z: 0 };
+  const defEv = { type: 'defenseResult', cls: 'defense_result', by: -1, victim: undefined, team: 0, result: '', solo: false, x: 0, y: 0, z: 0 };
   const nearEv = { type: 'nearMiss', cls: 'near_miss', by: -1, part: 'wide', dist: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
   const tackleEv = { type: 'steal', cls: 'tackle_clean', by: -1, from: -1, how: 'slide', x: 0, y: 0, z: 0, dx: 0, dz: 0, team: undefined };
   const throughEv = { type: 'shotThrough', cls: 'shot_through', by: -1, victim: -1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
@@ -282,6 +283,8 @@ export function createFeel(fx, ctx) {
     }
     return R;
   }
+
+  const ability = createAbilityFx(fx, ctx, jitter);
 
   function getup(ev, match) {
     const p = match && match.players && match.players[ev.by];
@@ -384,7 +387,7 @@ export function createFeel(fx, ctx) {
     if (cls === 'defense_result') {
       // 우리가 했으면 노랑, 당했으면 붉은빛 — 누구에게 좋은 일인지 색으로 갈린다
       const m = fx.match, mine = !anyHuman(m) || (m.teams[ev.team] && m.teams[ev.team].human >= 0), C = fx.ctx.camera;
-      if (ev.result === 'weaken' || (C && C.way)) return '';          // 필살 슛은 화면 위의 결과 글자 하나가 말한다. 약해졌을 뿐 날아가는 공 옆에 '막혔다!'가 뜨면 끝난 줄 안다
+      if (ev.solo || ev.result === 'weaken' || (C && C.way)) return '';          // 필살 슛은 화면 위의 결과 글자 하나가 말한다. 약해졌을 뿐 날아가는 공 옆에 '막혔다!'가 뜨면 끝난 줄 안다
       // 무엇이 됐는지는 점수판 아래의 판이 말한다 ('공 탈취!' · '넘어뜨렸다!' — ui/notices.js). 여기까지 같은 뜻을 쓰면 두 글자가 겹쳐 서므로 부딪힌 자리에는 소리만 적는다
       const r = ev.result === 'weaken' || (ev.archetype === 'wall' && (ev.result === 'steal' || ev.result === 'down')) ? 'block' : ev.result;
       P.onoColor = mine ? '#FFD23C' : '#FF8A6A';
@@ -422,7 +425,9 @@ export function createFeel(fx, ctx) {
 
   function onEvent(ev, match) {
     if (!ev) return;
+    if (ev.type === 'ability') { ability.onEvent(ev, match, quiet); return; }      // 도전 모드의 기술 (abilityfx.js)
     if (quiet) { quietEvent(ev, match); return; }
+    if (ev.type === 'goal') ability.hush();
     if (ev.type === 'getup') { getup(ev, match); return; }
     if (ev.type === 'gkDive') { dive.gk = ev.gk; dive.tick = match ? match.tick : 0; }
     if (ev.type === 'tackle' && !ev.cls) {
@@ -461,6 +466,7 @@ export function createFeel(fx, ctx) {
       if (ev.kind !== 'defense' || !ev.ok || !T || (!mine && !foe && anyHuman(match))) return;
       const b = match.ball, D = CLASSES.defense_result || {}, onBall = ev.result === 'steal' || ev.result === 'block' || ev.result === 'weaken';
       defEv.by = ev.by; defEv.team = ev.team; defEv.result = ev.result; defEv.archetype = ev.archetype; defEv.victim = ev.victim >= 0 && !onBall ? ev.victim : undefined;
+      defEv.solo = typeof ev.id === 'string' && ev.id.startsWith('c_');           // 도전 모드의 첫 필살기: 말은 점수판 아래의 이름과 결과 하나뿐이다 (SHOP_SPEC 4.7 '한 순간에 말이 둘이면 안 된다')
       defEv.x = onBall && b ? b.x : ev.x; defEv.y = 1; defEv.z = onBall && b ? b.z : ev.z;
       if (ctx.camera && typeof ctx.camera.pull === 'function' && D.pull) ctx.camera.pull(defEv.x, defEv.z, D.pull[0], D.pull[1]);
       if (D.ringHush && fx.rings && fx.rings.hush) fx.rings.hush(D.ringHush[0], D.ringHush[1]);       // 발동의 고리는 물러나고 두 몸과 공만 남는다
@@ -602,6 +608,7 @@ export function createFeel(fx, ctx) {
     // 타고 가는 줌: 공이 더는 슛이 아니면(잡힘 · 튕김 · 나감) 놓는다
     if (riding && !rideEnd) { const b = fx.match && fx.match.ball; if (!b || !b.shot) rideEnd = true; }
     flushSparks();
+    ability.flush(P);                              // 기술의 화면 반응은 같은 자리에 합치고, 기술의 글자가 떠 있는 동안 다른 붓글씨는 뜨지 않는다
     if (!P.on) { if (rideEnd) endRide(); return; }
     P.on = false; P.score = -1;
     const cam = ctx.camera;
@@ -672,10 +679,10 @@ export function createFeel(fx, ctx) {
   }
 
   return {
-    onEvent, flush, shiver,
+    onEvent, flush, shiver, ability,
     /** 다시 보기 동안: 접촉 자리의 불꽃만 낸다 (gfx/replay.js) */
     setQuiet(on) { quiet = !!on; if (quiet) { P.on = false; P.score = -1; } },
-    reset() { quiet = false; P.on = false; P.score = -1; for (const j of jits) j.id = -1; for (const s of sparks) s.on = false; shot.tick = -9999; lastShot = -9999; lastClear = -9999; lastSave = -9999; bigAt = -9; tackleTick = -9; dive.gk = -1; nearTick = -9999; riding = false; rideEnd = false; },
+    reset() { ability.reset(); quiet = false; P.on = false; P.score = -1; for (const j of jits) j.id = -1; for (const s of sparks) s.on = false; shot.tick = -9999; lastShot = -9999; lastClear = -9999; lastSave = -9999; bigAt = -9; tackleTick = -9; dive.gk = -1; nearTick = -9999; riding = false; rideEnd = false; },
   };
 }
 

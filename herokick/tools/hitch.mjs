@@ -9,7 +9,7 @@
 // menu      첫 화면(누름 문 · 인트로 · 타이틀) → 메인 메뉴의 모든 줄 → 팀 고르기의 3D 방 → 경기장 → 경기 설정 → VS 까지 갔다가 돌아온다
 // quick     메뉴 → 경기(골 · 다시 보기 · 하프타임 · 종료 · 결과) → 메뉴 → 다른 경기장에서 둘째 경기
 // specials  한 경기에서 두 팀의 필살기를 모두 한 번씩, 그다음 또 한 번씩: 처음과 둘째를 견준다 (소환물 · 컷인 · 격돌)
-// career    도전 모드: 허브 → 상점 → 경기 앞 → 동네 경기 → 기록
+// career    도전 모드: 허브 → 상점의 세 탭 → 경기 앞 → 동네 경기 → 기록
 // civic     떡케이크 리그: 허브 → 경기 앞 → 시민 운동장의 홈 경기 → 기록 → 다음 경기    lit  핫케이크 리그의 조명 켠 큰 경기장에서 같은 길
 // drop      기기가 단계를 버티지 못해 둘째 경기가 낮은 단계로 시작한다: 모든 필살기를 그 단계에서 한 번씩 (처음 쓰는 셰이더 · 그림이 남았는가)
 // six       경기 여섯을 잇는다: 메모리 · 질감 · 프로그램이 쌓이는가
@@ -547,9 +547,15 @@ async function careerWalk(w, doc, shop) {
   await w.at(...await w.p.evaluate(() => window.__pt), 0); await w.until('career_hub', 2500);
   if (process.env.HX_PEEK) console.log(await w.p.evaluate(() => window.__hk.ctx.ui.cur.items.map((i) => i.key || i.value).join(' ')));
   if (shop) {
-    await w.sec('상점', 'menu'); await w.tap('style', 0); await w.until('career_style', 2500);
-    const goods = await w.p.evaluate(() => window.__hk.ctx.ui.cur.items.map((i) => i.key).filter((k) => /^i\./.test(k || '')));
-    for (const g of goods.slice(1, 5)) await w.tap(g, 1300);
+    // 상점의 세 탭: 꾸미기(처음 온 날의 모자를 받고, 자리마다 물건 하나씩 입혀 본다) · 기술(미리 보기) · 스타일
+    const goods = (n) => w.p.evaluate((k) => window.__hk.ctx.ui.cur.items.map((i) => i.key).filter((x) => /^i\./.test(x || '')).slice(1, 1 + k), n);
+    await w.sec('상점', 'menu'); await w.tap('shop', 0); await w.until('career_gear', 2500);
+    await w.tap('act', 1500);
+    for (const s of ['s.kt', 's.ar', 's.tt', 's.bt', 's.hd']) { await w.tap(s, 900); for (const g of await goods(2)) await w.tap(g, 900); }
+    await w.sec('상점: 기술', 'menu'); await w.tap('tab1', 0); await w.until('career_abil', 2500);
+    for (const g of await goods(3)) await w.tap(g, 1300);
+    await w.sec('상점: 스타일', 'menu'); await w.tap('tab2', 0); await w.until('career_style', 2500);
+    for (const g of await goods(4)) await w.tap(g, 1300);
     await w.p.keyboard.press('Escape'); await w.until('career_hub', 900);
   }
   await w.sec('경기 앞', 'menu'); await w.tap('go', 0); await w.until('career_prematch', 2500);

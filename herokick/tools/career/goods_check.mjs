@@ -9,9 +9,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { registerHooks } from 'node:module';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const use = (f) => import(pathToFileURL(path.join(ROOT, f)).href);
+registerHooks({ resolve: (name, ctx, next) => (/^three($|\/addons\/)/.test(name) ? { url: pathToFileURL(path.join(ROOT, 'vendor/three', name === 'three' ? 'three.module.js' : name.slice(6))).href, shortCircuit: true } : next(name, ctx)) });     // gfx/chars/gear.js 는 three 를 들인다 (index.html 의 importmap 이 하는 일)
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 const D = await use('src/data/index.js');
@@ -60,7 +62,7 @@ ok('세트 13개, 상의 합 1,740', [is('수', SETS.length, 13), is('합', sum(
 
 // ── 2. id 와 가리키는 것 ─────────────────────────────────────────────────────
 
-const ids = [...GEAR, ...ABILITIES, ...SETS, ...LESSONS, ...TITLES, ...STYLES, ...SPECIALS, L.HUNT, ...BRANDS].map((x) => x.id);
+const ids = [...GEAR, ...ABILITIES, ...SETS, ...LESSONS, ...TITLES, ...STYLES, ...SPECIALS, ...(SPECIALS.includes(L.HUNT) ? [] : [L.HUNT]), ...BRANDS].map((x) => x.id);
 ok('id 가 모두 하나뿐이다 (물건 · 기술 · 세트 · 수업 · 칭호 · 상표 · 스타일 · 스페셜)', twice(ids), `${ids.length}개`);
 ok('버린 id 가 없다', ['kt_tiger', 'bt_tiger', 'tt_stripe'].filter((id) => ids.includes(id) || Object.keys(NEW).some((k) => k.includes(id))));
 ok('이름이 모두 다르다', twice([...GEAR.map(G.gearName), ...ABILITIES.map((x) => x.name), ...BRANDS.map((x) => x.name), ...STYLES.map((x) => x.name)]));

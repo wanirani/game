@@ -160,6 +160,8 @@ const SHOW_IDLE = 6;
 /** 이름 → 글자표의 열쇠 (틱마다 이어 붙이지 않게) */
 const HINT = Object.create(null);
 const hintKey = (name) => HINT[name] || (HINT[name] = 'hint.' + name);
+const HINT_AB = Object.create(null);
+const hintAb = (id) => HINT_AB[id] || (HINT_AB[id] = 'hint.ab.' + id);        // 회피 단추가 기술일 때의 이름표 (data/abilities.js 의 tag)
 
 export class Touch {
   constructor(ctx, ui) {
@@ -717,8 +719,9 @@ export class Touch {
         const name = act[B.key] || 'none';
         const none = name === 'none';
         off = none && !wait;
-        label = t(!none ? hintKey(name) : wait ? B.fallback : this._offName(B, at, m, ti));
+        label = t(name === 'ab' ? hintAb(hint.ab) : !none ? hintKey(name) : wait ? B.fallback : this._offName(B, at, m, ti));
         toggle(e.el, 'tp-mash', name === 'mash');
+        if (B.key === 'c') toggle(e.el, 'tp-ab', name === 'ab');            // 기술이 나갈 자리: 단추가 켜진다
       } else {
         label = t(B.fallback);
       }

@@ -1,6 +1,6 @@
 // tools/simtest/humanplay.mjs — 키보드를 쥔 "사람 대신" 검사 (PLAY3 진단). 사람이 방향키 · S · A · W · D 로 할 때 패스 · 슛 · 크로스 · 태클 · 수비 필살기가 되는가.
 //
-//   node tools/simtest/humanplay.mjs [--only PASS,RECV,SUPPORT,SHOT,TACKLE,LOCK,CROSS,DEF,IDLE,MATCH] [--n N] [--seed S] [--json out.json]
+//   node tools/simtest/humanplay.mjs [--only PASS,RECV,SUPPORT,SHOT,TACKLE,LOCK,CROSS,DEF,IDLE,MATCH,ABIL] [--n N] [--seed S] [--json out.json]
 //                                    [--root 다른 빌드 폴더] [--frame camera|world] [--view diagonal|broadcast|close]
 //                                    [--diff easy|normal|hard|legend] [--half 60] [--cine] [--botw] [--fork] [--cross far]
 //   node tools/simtest/humanplay.mjs --ladder easy.json,normal.json,hard.json,legend.json      (G-M11: 난이도마다 따로 돌린 MATCH 의 --json 을 모아 판정)
@@ -14,6 +14,10 @@
 //   LOCK 은 TACKLE 의 한 부분(슬라이딩으로 공을 딴 직후 묶인 동안의 패스, G-P6)만 돌린다. '--cross far' 는 CROSS 의 골라인 13 m 줄(G-C6)만.
 //   보통 · '--half 120 --cine' 의 MATCH 는 사람이 게이지를 떼는 순간마다 경기를 복사해 반 · 퍼펙트 · 톡으로 바꿔 차 보고 골 비율을 견준다(G-S7). --fork 는 다른 조건에서도 한다.
 //   --setup 파일 은 경기 설정 · 사람 모형 · 판마다의 셈을 그 파일에서 받는다(도전 모드: tools/career/human_setup.mjs). 이때도 관문은 판정하지 않는다. 쓰지 않으면 아무것도 달라지지 않는다.
+//   --only ABIL [--model plain|weak] : 드리블 기술 넷을 진짜 AI 수비 앞에서 쓴다 (docs/SHOP_SPEC.md 10.2 의 S). 완벽이나 좋음의 몫: 잘하는 사람(plain) 50%, 처음 하는 사람(weak) 25%.
+//   그리고 같은 장면을 기술 없이 뛴 것과 견준다: 바뀐 단추를 누른다고 공을 더 잃거나 골이 줄지 않는다 (G-AB5 · G-AB6). 같은 틱의 같은 누름을 기술 ‖ 보통 스핀으로도 견준다 (G-AB7).
+//   --try ability [--abil ab_phantom:1,ab_cannon:1,ab_cut:1] [--hand ab_phantom:1,ab_cannon:1] [--foe ab_step:1] : MATCH 를 기술을 고른 선수로 뛰고, 단추에 기술 이름이 떴을 때 상대가 다가오면
+//   회피 단추를 누른다 (--setup tools/career/human_setup.mjs 와 함께). 드리블 기술의 성공이 경기마다 1–4번이고 완벽이 그 절반을 넘지 않는지 센다. 마주할 때마다 쓰는 사람은 --eager. --abil none = 기술 없이 같은 사람.
 //   관문의 두 단: 실패(F)와 경고(W, 다음 목표). 경고는 종료 코드를 바꾸지 않는다.
 //
 // 입력 길: 가짜 keydown / keyup → 진짜 core/input.js(createInput, 배치 'football') → sample('kb') → 카메라 요로 돌림(scenes/match.js 와 같은 식) →
@@ -69,8 +73,26 @@ export const HUMAN = Object.freeze({
   headerSd: 6,             // 크로스를 보고 누르는 때의 표준 편차
   promptSd: 5,             // 골키퍼 "막아라" 고리를 맞추는 표준 편차
   try: '',                 // 일부러 자주 하는 동작 (도전 모드의 미션을 노리는 사람): thr 스루 · slide 슬라이딩 · barge 어깨치기 · curl 감아차기 · far 중거리 슛 · one 바로 패스. 비면 모형 그대로
+  abilAt: [2.0, 3.4],      // 드리블 기술: 상대가 이만큼 다가와 보이면 누른다 (m, 사람마다 그때그때 다르다)
+  abilUse: 0.4,            // 상대를 마주할 때마다 기술을 쓰기로 마음먹는 몫 (나머지는 늘 하던 대로 패스나 슛). --eager 는 볼 때마다 (1)
+  ...(argOf('model') === 'weak' ? { reaction: [20, 32], gaugeSd: 8, steerEvery: [12, 20], abilAt: [1.6, 4.2] } : {}),
+  ...(argOf('try') ? { try: argOf('try') } : (argOf('only') || '').split(',').includes('ABIL') ? { try: 'ability' } : {}), ...(process.argv.includes('--eager') ? { abilUse: 1 } : {}),
   ...(SETUP && SETUP.HUMAN),
 });
+// 기술을 고른 선수 (--try ability): 도전 모드의 설정에 게임과 같은 칸(lineup 의 abil · abilHand)을 넣는다
+const abilOf = (s) => (!s || s === 'none' ? null : s.split(',').map((x) => { const [id, lv] = x.split(':'); return [id, Number(lv || 1)]; }));
+const { AB_HAND, abilityOf } = await imp('src/data/abilities.js');
+const handOf = (list) => { const L = (list || []).filter(([id]) => AB_HAND.cats.includes(abilityOf(id).cat)).map(([id]) => [id, AB_HAND.level]); return L.length ? L : null; };      // 내가 움직이는 동료는 내가 고른 슛 · 드리블을 1단계로 (career/ability.js 의 abilDef 와 같은 규칙)
+const MINE = abilOf(argOf('abil', 'ab_phantom:1,ab_cannon:1,ab_cut:1'));
+const WEAR = HUMAN.try === 'ability' ? { mine: MINE, hand: argOf('hand') ? abilOf(argOf('hand')) : handOf(MINE), foe: abilOf(argOf('foe', 'none')) } : null;
+function wear(cfg) {
+  if (!WEAR) return cfg;
+  const c = JSON.parse(JSON.stringify(cfg)), my = c.options && Number.isInteger(c.options.mySlot) ? c.options.mySlot : 4;
+  c.home.lineup.forEach((d, i) => { delete d.abil; delete d.abilHand; if (i === my && WEAR.mine) d.abil = WEAR.mine; else if (i > 0 && i !== my && WEAR.hand) d.abilHand = WEAR.hand; });
+  if (argOf('sp')) { const d = c.home.lineup[my]; d.specials = { ...d.specials, shot: argOf('spid', 'c_shot_blast@fire') }; d.spPow = { shot: Number(argOf('sp')) }; }          // 배운 필살기 (4.10): --sp 62|66|70
+  delete c.away.lineup[4].abil; if (WEAR.foe) c.away.lineup[4].abil = WEAR.foe;
+  return c;
+}
 
 // ── 자질구레한 것 ────────────────────────────────────────────────────────────
 const DEG = Math.PI / 180;
@@ -164,7 +186,7 @@ const NEUTRAL = { mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: fal
 
 function newMatch(r, { home, away, autoSwitch = 'assist', half = 120, mode = null, cine = false } = {}) {
   const h = home || r.pick(TEAMS); let a = away || r.pick(TEAMS); while (a === h) a = r.pick(TEAMS);
-  const m = SIM.createMatch(SETUP ? { ...SETUP.config(half, autoSwitch), headless: !cine, debug: true } : { home: h, away: a, pitch: 'grass', seed: r.i(1, 2 ** 30), headless: !cine, debug: true, difficulty: DIFF, halfSeconds: half, humans: [{ team: 0, device: 'kb' }], options: cine ? { autoSwitch, cutin: 'full', intro: false, replay: 'off' } : { autoSwitch } });
+  const m = SIM.createMatch(SETUP ? { ...wear(SETUP.config(half, autoSwitch)), headless: !cine, debug: true } : { home: h, away: a, pitch: 'grass', seed: r.i(1, 2 ** 30), headless: !cine, debug: true, difficulty: DIFF, halfSeconds: half, humans: [{ team: 0, device: 'kb' }], options: cine ? { autoSwitch, cutin: 'full', intro: false, replay: 'off' } : { autoSwitch } });
   m.cfg.controlScheme = 'football';
   if (mode) MODES.set(m, mode);
   for (let i = 0; i < (cine ? 900 : 400) && m.phase !== 'play'; i++) SIM.step(m, [NEUTRAL]);
@@ -979,7 +1001,7 @@ class Player {
   see() { const h = this.hist; return h[Math.max(0, h.length - 1 - this.lag)]; }
   tick() {
     const { m, r } = this; const T = m.teams[0]; const now = m.tick; const b = m.ball;
-    this.hist.push({ p: m.players.map((q) => ({ x: q.x, z: q.z, vx: q.vx, vz: q.vz, out: q.state === 'out', down: DOWNS.has(q.state) })), b: { x: b.x, y: b.y, z: b.z, vx: b.vx, vz: b.vz, own: b.mode === 'owned' || b.mode === 'held' ? b.owner : -1 } });
+    this.hist.push({ p: m.players.map((q) => ({ x: q.x, z: q.z, vx: q.vx, vz: q.vz, out: q.state === 'out', down: DOWNS.has(q.state) })), b: { x: b.x, y: b.y, z: b.z, vx: b.vx, vz: b.vz, own: b.mode === 'owned' || b.mode === 'held' ? b.owner : -1 }, ab: T.hint && T.hint.c === 'ab' ? T.hint.ab : '' });
     if (this.hist.length > 24) this.hist.shift();
     if (this.lag === undefined) this.lag = r.i(...HUMAN.reaction);
     if (m.clash) { const h = m.teams[0].hint; if (h && now % 8 === 0) { if (h.a === 'mash') HANDS.press('KeyS', 3); if (h.s === 'mash') HANDS.press('Space', 3); } return; }
@@ -1014,6 +1036,16 @@ class Player {
     const held = now - this.heldSince; const hint = m.teams[0].hint;
     if (hint && hint.ult && dG < 26 && r.chance(0.5)) { this.log.useTry.ultimate++; this.kick('KeyR', r.i(...HUMAN.tap), pickK(m, aG)); return; }
     if (hint && hint.s === 'spShot' && dG < 22 && off < 1.0) { this.log.useTry.shot++; this.kick('Space', r.i(...HUMAN.tap), pickK(m, aG)); return; }
+    if (HUMAN.try === 'ability' && hint && hint.c === 'ab') {
+      // 단추에 기술 이름이 떠 있다: 치고 달리기는 열린 자리에서 (이름표가 새로 뜰 때마다 한 번 정한다) 쓰고 공을 따라 그대로 달린다. 나머지는 마주 온 상대가 가까워 보일 때 누른다. 스틱은 가던 쪽 그대로. 이름표도 상대처럼 늦게(lag) 본다
+      if (hint.ab === 'ab_burst') { if (this.abAt === undefined || now - this.abSeen > 45) { this.abAt = now + r.i(0, 16); this.abGo = this.always || r.chance(HUMAN.abilUse); } this.abSeen = now;
+        if (this.abGo && s.ab && HANDS.k >= 0 && dG > 9 && now >= this.abAt) { this.abAt = undefined; this.log.abTry += 1; HANDS.press('KeyC', r.i(...HUMAN.tap)); this.busyTill = now + 34; return; } } else {
+        const w = HANDS.k >= 0 ? worldOf(m, HANDS.k) : aG; let front = 99; for (let i = 6; i < 10; i++) { const o = s.p[i]; if (!o.out && !o.down && Math.abs(wrap(Math.atan2(o.z - mz, o.x - mx) - w)) < 1.1) front = Math.min(front, hyp(o.x - mx, o.z - mz)); }
+        if (this.abAt === undefined || now - this.abSeen > 45) { this.abAt = r.f(...HUMAN.abilAt); this.abGo = this.always || r.chance(HUMAN.abilUse); }          // 이름표가 새로 뜰 때마다 한 번 정한다
+        this.abSeen = now;
+        if (this.abGo && front <= this.abAt) { this.abAt = undefined; this.log.abTry += 1; HANDS.press('KeyC', r.i(...HUMAN.tap)); this.busyTill = now + 24; return; }
+      }
+    }
     if (hint && hint.s === 'spDribble' && press < 3.5 && r.chance(0.5)) { this.log.useTry.dribble++; this.kick('Space', r.i(...HUMAN.tap), pickK(m, aG)); return; }
     if (HUMAN.try === 'far' && dG >= 12.5 && dG < 18 && off < 1.0 && (ahead > 3 || press > 1.5) && r.chance(0.7)) { const k = pickK(m, aG); this.log.shotTry.push({ dG, press, n: GC }); this.log.fork = { k, dG, press, ahead }; this.kick('KeyD', Math.max(3, Math.round(GC + r.g() * HUMAN.gaugeSd)), k); return; }
     if (dG < 17 && off < 0.95 && (ahead > 3 || dG < 10) && r.chance(dG < 12 ? 0.9 : 0.45)) {
@@ -1074,7 +1106,7 @@ class Player {
   }
 }
 
-function newLog() { return { want: null, passes: [], shotTry: [], crossTry: 0, headerPress: 0, tackles: [], switches: 0, prompts: 0, useTry: { shot: 0, dribble: 0, defense: 0, ultimate: 0 } }; }
+function newLog() { return { abTry: 0, want: null, passes: [], shotTry: [], crossTry: 0, headerPress: 0, tackles: [], switches: 0, prompts: 0, useTry: { shot: 0, dribble: 0, defense: 0, ultimate: 0 } }; }
 
 /**
  * 같은 순간에서 갈라 본 슛의 값 (G-S7): 봇이 게이지를 누르기로 한 틱의 경기를 베껴, 같은 방향으로 hold 틱 누른 결과만 끝까지 본다. 봇은 붙은 상대가 있을 때만
@@ -1109,7 +1141,7 @@ function forkShot(json, k, hold) {
 function playMatch(r, { half = HALF, through = null, cams = null, home, away, idle = false, fork = false } = {}) {
   HANDS.reset();
   const m = newMatch(r, { half, home, away, cine: CINE }); const log = newLog(); const H = new Player(m, r, log, { through });
-  const A = { spGoal: [0, 0], pass: [], poss: [[], []], own: [0, 0], play: 0, shots: [[], []], goals: [0, 0], crosses: [], specials: [{}, {}], sup: { n: 0, one: 0, two: 0, marked: 0, dist: 0, pickable: 0 }, cam: {}, def: { ticks: 0, avail: 0, now: 0, ki: 0, near: 0, nearAvail: 0 }, rob: { ticks: 0, why: {} }, time: { all: 0, cine: 0, stop: 0, slow: 0, tags: {} }, atk: { ticks: 0, avail: 0 }, winBack: [], lose: {}, denied: {}, saves: 0, gkFire: 0, taken: { pressedByAI: 0 }, fork: [], through: [0, 0] };
+  const A = { spGoal: [0, 0], pass: [], poss: [[], []], own: [0, 0], play: 0, shots: [[], []], goals: [0, 0], crosses: [], specials: [{}, {}], sup: { n: 0, one: 0, two: 0, marked: 0, dist: 0, pickable: 0 }, cam: {}, def: { ticks: 0, avail: 0, now: 0, ki: 0, near: 0, nearAvail: 0 }, rob: { ticks: 0, why: {} }, time: { all: 0, cine: 0, stop: 0, slow: 0, tags: {} }, atk: { ticks: 0, avail: 0 }, winBack: [], lose: {}, denied: {}, saves: 0, gkFire: 0, taken: { pressedByAI: 0 }, fork: [], through: [0, 0], ab: [] };
   if (cams) for (const v of Object.keys(cams)) { cams[v].resync(m); A.cam[v] = { n: 0, intended: 0, any: 0, all: 0 }; }
   let seg = null; let pend = null; let oppSince = -1; let play = 0; let cause = null;
   const endSeg = () => { if (seg) A.poss[seg.team].push({ dur: play - seg.start, passes: seg.passes }); seg = null; };
@@ -1135,6 +1167,7 @@ function playMatch(r, { half = HALF, through = null, cams = null, home, away, id
         case 'shot': { A.shots[e.team].push({ kind: e.kind, on: e.onTarget, band: e.band, human: e.by === ctrl0, dist: e.dist, by: e.by }); if (pend) done('void'); const c = A.crosses[A.crosses.length - 1]; if (c && c.team === e.team && AERIAL.has(e.kind) && play - c.t < 200 && !c.met) { c.met = e.kind; c.shot = A.shots[e.team][A.shots[e.team].length - 1]; } break; }
         case 'goal': A.goals[e.team]++; if (e.special) A.spGoal[e.team]++; done('void'); endSeg(); if (!e.special) { const c = A.shots[e.team][A.shots[e.team].length - 1]; if (c && !c.goal) c.goal = true; } break;
         case 'special': if (e.phase === 'cutin' || (e.phase === 'windup' && !m.cine)) { const p = m.players[e.by]; const o = A.specials[p.team]; const key = `${e.id}@${e.by}`; const mine = e.by === ctrl0 ? '사람 ' : p.team === 0 ? '동료 ' : ''; if (o._last !== key || play - (o._t || -999) > 200) { o[mine + e.kind] = (o[mine + e.kind] || 0) + 1; o._last = key; o._t = play; } } break;
+        case 'ability': if (e.stage === 'end') A.ab.push({ id: e.id, team: m.players[e.by].team, hum: e.hum, grade: e.grade, ok: e.ok, by: e.by }); break;
         case 'shotThrough': A.through[m.players[e.by].team]++; break;
         case 'specialDenied': if (m.players[e.by].team === 0) A.denied[e.reason] = (A.denied[e.reason] || 0) + 1; break;
         case 'possession': {
@@ -1235,7 +1268,7 @@ function printMatch(s) {
 function secMATCH() {
   const S = {}; OUT.sections.MATCH = S; const n = Math.max(4, Math.round(60 * SCALE));
   head(`MATCH — 온 경기 ${n}판 (전후반 ${HALF}초${CINE ? ' · 컷인 켬' : ''}${BOTW ? ' · 스루 · 로빙을 자주 누르는 봇' : ''}), 사람 대신 = 팀 0, 상대 AI ${DIFF}`);
-  const L = []; for (let i = 0; i < n; i++) L.push(playMatch(nextRng(), { fork: FORK })); S.all = sumMatches(L); S.per = L.map(perMatch); printMatch(S.all); if (SETUP) { S.extra = L.map((a) => a.extra); SETUP.report(S.extra); } save();
+  const L = []; for (let i = 0; i < n; i++) L.push(playMatch(nextRng(), { fork: FORK })); S.all = sumMatches(L); S.per = L.map(perMatch); printMatch(S.all); if (SETUP) { S.extra = L.map((a) => a.extra); SETUP.report(S.extra); } if (WEAR) abilGates(S, L); save();
   if (BOTW && DIFF === 'normal') for (const [id, kind, nm, need] of [['G-M10', 'through', '스루', 60], ['G-M10b', 'lob', '로빙', 55]]) { const v = S.all.byKind[kind]; gate(id, `온 경기 ${nm}를 우리 편이 받음 (목표 ${need + 15})`, v ? v.team : NaN, need, '>=', v ? v.n : 0); }
   if (LONG_COND) longGates(S.per);
   else if (!BASE_COND) say('    조건을 바꿔 돌렸다: MATCH 관문(보통 · 전후반 60초)은 판정하지 않는다');
@@ -1289,6 +1322,123 @@ function longGates(P) {
   const [bp, bh] = [a.bands.perfect || [0, 0], a.bands.half || [0, 0]]; const ob = pc(bp[1], bp[0]) / Math.max(0.01, pc(bh[1], bh[0]));
   G('G-S7b', `온 경기에서 실제로 찬 퍼펙트 슛의 골 비율 ÷ 반 단계 슛의 골 비율${bh[0] < 200 ? ' (반 단계 200번이 안 되어 값만)' : ''}`, ob, bh[0] < 200 ? null : 1.4, '>=', bp[0] + bh[0], bh[0] < 200 ? 1.4 : undefined);
 }
+/** 기술을 고른 사람의 온 경기: 드리블 기술의 성공은 경기마다 1–4번, 완벽은 그 절반까지 (SHOP_SPEC 10.4) */
+const TRICKS = ['ab_phantom', 'ab_step', 'ab_burst', 'ab_roulette'];
+function abilGates(S, L) {
+  const all = L.flatMap((a) => a.ab), mine = all.filter((e) => e.hum && TRICKS.includes(e.id)), won = mine.filter((e) => e.ok), n = L.length; const by = {};
+  for (const e of all) { const k = `${e.hum ? '사람' : e.team ? '상대' : '동료'} ${e.id}`; const q = by[k] || (by[k] = { n: 0, ok: 0, perfect: 0, good: 0, plain: 0 }); q.n++; if (e.ok) q.ok++; if (e.grade) q[e.grade]++; }
+  S.ability = { by, perMatch: won.length / n, perfect: pc(won.filter((e) => e.grade === 'perfect').length, won.length) };
+  for (const [k, q] of Object.entries(by)) say(`    ${k}: 경기마다 ${f1(q.n / n)}번, 성공 ${f1(q.ok / n)}번${q.perfect + q.good + q.plain ? ` (완벽 ${q.perfect} · 좋음 ${q.good} · 보통 ${q.plain})` : ''}`);
+  const run = mine.filter((e) => e.id === 'ab_burst'); if (run.length >= 30) gate('G-AB4', '온 경기에서 치고 달리기의 공을 다시 잡은 몫', pc(run.filter((e) => e.ok).length, run.length), 60, '>=', run.length);
+  if (WEAR.mine && mine.length) { gate('G-AB2', '드리블 기술의 성공 (경기마다)', won.length / n, [1, 4], 'in', n); if (!run.length) gate('G-AB3', '성공 가운데 완벽의 몫', S.ability.perfect, 50, '<=', won.length); }
+}
+
+/** ABIL 의 자리: 내 공격수가 공을 몰고, 수비 하나가 마주 오거나(run 이면 옆 · 뒤에서 쫓거나), 뒤에 둘, 멀리 하나 */
+function abilStage(r, c, run) {
+  const m = SIM.createMatch({ ...c, seed: r.i(1, 2 ** 30), headless: true, debug: true, humans: [{ team: 0, device: 'kb' }], controlScheme: 'football', options: { ...c.options, mySlot: 4, autoSwitch: 'off' } });
+  for (let i = 0; i < 2000 && m.phase !== 'play'; i++) SIM.step(m, [NEUTRAL]);
+  const x = r.f(-6, 5), z = r.f(-5, 5), d = run ? r.f(2.8, 4.5) : r.f(6, 9), a = run ? r.f(1.2, 2.6) * (r.chance(0.5) ? 1 : -1) : r.f(-0.25, 0.25), aG = Math.atan2(-z, FL - x);
+  stage(m, [[4, x, z, aG], [7, x + Math.cos(aG + a) * d, z + Math.sin(aG + a) * d, run ? aG : aG + Math.PI], [6, Math.min(FL - 4, x + d + r.f(5, 8)), clamp(z - r.f(3, 7), -FW + 1, FW - 1), Math.PI], [8, Math.min(FL - 4, x + d + r.f(5, 8)), clamp(z + r.f(3, 7), -FW + 1, FW - 1), Math.PI], [9, x - 9, -z, 0],
+    [0, -FL + 1.2, 0, 0], [5, FL - 1.2, 0, Math.PI], [1, x - 8, 0, 0], [2, clamp(x - 2, -FL + 2, FL - 2), clamp(z + 9, -FW + 1, FW - 1), 0], [3, clamp(x - 2, -FL + 2, FL - 2), clamp(z - 9, -FW + 1, FW - 1), 0]], 4, 4);
+  m.core.pl[4].abCd = 0;
+  return m;
+}
+
+/**
+ * 드리블 기술을 진짜 AI 수비 앞에서 (10.2 의 S). 내 공격수가 공을 몰고 골문 쪽으로 가고, 수비 하나가 6–9 m 앞에서 다가온다. 뒤에 둘, 멀리 하나. 사람 대신이 늘 하던 대로 뛰다가
+ * 단추에 기술 이름이 뜨고 상대가 가까워 보이면 회피 단추를 누른다. id 가 없으면 같은 장면을 기술 없이 (견줄 것).
+ */
+async function abilTrial(r, cfg, id, lv) {
+  HANDS.reset();
+  const c = JSON.parse(JSON.stringify(cfg)); c.home.lineup[4].abil = id ? [[id, lv]] : undefined; if (!id) delete c.home.lineup[4].abil;
+  const m = abilStage(r, c, id === 'ab_burst');                                        // 치고 달리기는 앞이 빈 자리의 기술: 수비가 옆이나 뒤에서 따라붙는다
+  const log = newLog(), H = new Player(m, r, log, {}); H.patience = 300; H.readyAt = 0; H.always = true; HANDS.stick(pickK(m, Math.atan2(-m.players[4].z, FL - m.players[4].x)));
+  const R = { grade: '', ok: false, used: false, label: false, end: '', keep: false }; let done = -1;
+  for (let t = 0; t < 330; t++) {
+    H.patience = 300; H.tick(); const evs = tick(m);
+    if (m.teams[0].hint.c === 'ab') R.label = true;
+    for (const e of evs) { if (e.type === 'ability' && e.by === 4 && e.stage === 'end' && !R.used) { R.used = true; R.grade = e.grade; R.ok = e.ok; done = t; } if (e.type === 'goal') R.end = e.team === 0 ? 'goal' : 'lost'; if ((e.type === 'pass' || e.type === 'shot') && e.by === 4 && !R.used) R.end = R.end || e.type; }
+    if (!m.players[4].hasBall && m.ball.mode === 'owned' && m.players[m.ball.owner].team === 1) { R.end = R.end || 'lost'; }
+    if (R.end && !R.used) break;
+    if (R.used && t - done >= 60) break;
+    if (m.phase !== 'play') break;
+  }
+  const o = m.ball.mode === 'owned' ? m.players[m.ball.owner] : null; R.keep = !!R.end && R.end !== 'lost' ? true : o ? o.team === 0 : m.ball.lastTouchTeam === 0;
+  return R;
+}
+/**
+ * 바뀐 단추를 늘 누르는 사람이 손해를 보지 않는가 (G-AB5 · G-AB6). 같은 씨앗의 같은 장면을 기술과 함께, 기술 없이 뛰고 1.5초 뒤 우리 공인가 · 6초 안에 골이 났는가를 견준다.
+ * run = 수비가 옆 · 뒤에서 쫓아온다, 아니면 앞에서 마주 온다.
+ */
+async function abilPair(seed, cfg, id, run) {
+  HANDS.reset(); const r = rngOf(seed);
+  const c = JSON.parse(JSON.stringify(cfg)); delete c.home.lineup[4].abil; if (id) c.home.lineup[4].abil = [[id, 1]];
+  const m = abilStage(r, c, run); const H = new Player(m, r, newLog(), {}); H.readyAt = 0; H.always = true; HANDS.stick(pickK(m, Math.atan2(-m.players[4].z, FL - m.players[4].x)));
+  const R = { used: false, keep: false, goal: false };
+  for (let t = 0; t <= 360; t++) {
+    H.tick(); const evs = tick(m);
+    for (const e of evs) { if (e.type === 'ability' && e.hum && e.stage === 'end' && e.id === id) R.used = true; if (e.type === 'goal' && e.team === 0) { R.goal = true; if (t < 90) R.keep = true; } }
+    if (t === 90) { const o = m.ball.mode === 'owned' || m.ball.mode === 'held' ? m.players[m.ball.owner].team : m.ball.lastTouchTeam; R.keep = R.keep || o === 0; }
+    if (m.phase !== 'play') break;
+  }
+  return R;
+}
+/**
+ * 같은 누름, 다른 단추 (G-AB7): 기술이 나가는 그 틱까지 똑같은 경기를 두 번 뛴다. 한 번은 기술, 한 번은 (누르는 순간 기술을 빼서) 오늘의 보통 스핀. 누른 뒤 0.9초는 둘 다 골문 쪽으로
+ * 계속 달리고(치고 달리기는 스틱을 그대로 둔다: 공을 따라 달린다) 그 뒤는 하던 대로. lost = 누른 뒤 1.5초 안에 상대가 공을 만짐, goal = 누른 뒤 6초 안의 골.
+ */
+async function abilVersus(seed, cfg, id, spin) {
+  HANDS.reset(); const r = rngOf(seed), run = id === 'ab_burst';
+  const c = JSON.parse(JSON.stringify(cfg)); c.home.lineup[4].abil = [[id, 1]];
+  const m = abilStage(r, c, run), me = m.players[4], aim = () => pickK(m, Math.atan2(-me.z, FL - me.x)); const H = new Player(m, r, newLog(), {}); H.readyAt = 0; H.always = true; HANDS.stick(aim());
+  const R = { at: -1, lost: false, goal: false };
+  for (let t = 0; t <= (R.at < 0 ? 330 : R.at + 360); t++) {
+    const n0 = H.log.abTry; H.tick();
+    if (R.at < 0 && H.log.abTry > n0) { R.at = t; H.busyTill = m.tick + 54; if (spin) me.d.ab = null; }
+    if (R.at >= 0 && !run && t > R.at && t <= R.at + 54) HANDS.stick(aim());
+    for (const e of tick(m)) if (e.type === 'goal' && e.team === 0 && R.at >= 0) R.goal = true;
+    if (R.at >= 0 && t <= R.at + 90 && !R.goal && (m.ball.mode === 'owned' || m.ball.mode === 'held' ? m.players[m.ball.owner].team : m.ball.lastTouchTeam) === 1) R.lost = true;
+    if (m.phase !== 'play') break;
+  }
+  return R;
+}
+async function secABIL() {
+  const S = {}; OUT.sections.ABIL = S; const n = Math.max(20, Math.round(120 * SCALE)); const weak = HUMAN.reaction[0] >= 20; const { careerConfig } = await imp('tools/career/ability_same.mjs');
+  head(`ABIL — 드리블 기술을 진짜 AI 수비 앞에서 (${n}번씩, ${weak ? '처음 하는 사람' : '잘하는 사람'}: 상대가 ${HUMAN.abilAt.join('–')} m 로 보이면 누름. 치고 달리기는 이름표가 보이면)`);
+  const cfgs = []; for (let i = 0; i < 6; i++) cfgs.push(await careerConfig(ROOT, i % 2, i, 120));
+  let used = 0, good = 0;
+  for (const id of ['ab_phantom', 'ab_step', 'ab_roulette', 'ab_burst']) {
+    const L = []; for (let i = 0; i < n; i++) L.push(await abilTrial(rngOf(SEED * 7919 + 9e6 + i * 104729), cfgs[i % 6], id, 1));
+    const u = L.filter((q) => q.used), g = (k) => u.filter((q) => q.grade === k).length;
+    S[id] = { n, label: L.filter((q) => q.label).length, used: u.length, perfect: g('perfect'), good: g('good'), plain: g('plain'), ok: u.filter((q) => q.ok).length, keep: pc(u.filter((q) => q.keep).length, u.length) };
+    const q = S[id]; if (id !== 'ab_burst') { used += q.used; good += q.perfect + q.good; }
+    say(`    ${id.padEnd(12)} 이름표가 뜸 ${p1(q.label, n)} · 씀 ${p1(q.used, n)} · ${id === 'ab_burst' ? `다시 잡음 ${p1(q.ok, q.used)}` : `완벽 ${p1(q.perfect, q.used)} 좋음 ${p1(q.good, q.used)} 보통 ${p1(q.plain, q.used)}`} · 1초 뒤에도 우리 공 ${f1(q.keep)}%`);
+    if (id === 'ab_burst') gate('G-AB4', '옆 · 뒤에서 쫓길 때 치고 달리기의 공을 다시 잡은 몫', pc(q.ok, q.used), weak ? 50 : 70, '>=', q.used);
+    else gate(`G-AB1 ${id}`, `${weak ? '처음 하는 사람' : '잘하는 사람'}이 쓴 것 가운데 완벽이나 좋음`, pc(q.perfect + q.good, q.used), weak ? 25 : 50, '>=', q.used);
+  }
+  S.all = pc(good, used);
+  // 짝 견주기: 단추가 바뀌면 늘 누르는 사람 ‖ 기술이 없는 같은 사람
+  const N = Math.round(n * 1.5), none = {}; let g1 = 0, g0 = 0;
+  for (const run of [false, true]) { none[run] = []; for (let i = 0; i < N; i++) none[run].push(await abilPair(SEED * 7919 + 9e6 + i * 104729, cfgs[i % 6], null, run)); }
+  for (const id of ['ab_phantom', 'ab_step', 'ab_roulette', 'ab_burst']) for (const run of [false, true]) {
+    const L = []; for (let i = 0; i < N; i++) L.push(await abilPair(SEED * 7919 + 9e6 + i * 104729, cfgs[i % 6], id, run));
+    const k1 = pc(L.filter((q) => q.keep).length, N), k0 = pc(none[run].filter((q) => q.keep).length, N), a = L.filter((q) => q.goal).length, b = none[run].filter((q) => q.goal).length; g1 += a; g0 += b;
+    say(`    ${id.padEnd(12)} ${run ? '쫓길 때  ' : '마주 올 때'}  씀 ${p1(L.filter((q) => q.used).length, N)} · 1.5초 뒤 우리 공 ${f1(k0)} → ${f1(k1)}% · 6초 안의 골 ${p1(b, N)} → ${p1(a, N)}`);
+    gate(`G-AB5 ${id} ${run ? '쫓김' : '마주'}`, '바뀐 단추를 늘 누르는 사람이 1.5초 뒤에 공을 가진 몫 (기술 없는 같은 사람과의 차이, 점)', k1 - k0, -12, '>=', N);
+  }
+  gate('G-AB6', '같은 장면의 골: 기술을 늘 쓰는 사람 ÷ 기술이 없는 사람', g1 / Math.max(1, g0), 0.95, '>=', N * 8);
+  // 같은 누름을 기술 ‖ 보통 스핀으로: 제친 뒤 계속 달리는 사람에게 길이 열리는가
+  for (const id of ['ab_phantom', 'ab_step', 'ab_roulette', 'ab_burst']) {
+    const A = [], B = []; for (let i = 0; i < N; i++) { const sd = SEED * 7919 + 9e6 + i * 104729, x = await abilVersus(sd, cfgs[i % 6], id, false); if (x.at < 0) continue; A.push(x); B.push(await abilVersus(sd, cfgs[i % 6], id, true)); }
+    const n1 = A.length, of = (L, k) => pc(L.filter((q) => q[k]).length, n1), la = of(A, 'lost'), lb = of(B, 'lost'), ga = of(A, 'goal'), gb = of(B, 'goal');
+    S[id].versus = { n: n1, lost: [la, lb], goal: [ga, gb] };
+    say(`    ${id.padEnd(12)} 같은 누름 ${n1}번: 기술 ‖ 보통 스핀 · 1.5초 안에 뺏김 ${f1(la)} ‖ ${f1(lb)}% · 6초 안의 골 ${f1(ga)} ‖ ${f1(gb)}%`);
+    gate(`G-AB7 ${id}`, '같은 누름의 골: 기술 ÷ 보통 스핀', ga / Math.max(0.1, gb), id === 'ab_burst' ? 0.95 : 1.2, '>=', n1);
+    if (id !== 'ab_burst') gate(`G-AB7 ${id} 뺏김`, '같은 누름에 1.5초 안에 뺏긴 몫: 기술 ÷ 보통 스핀', la / Math.max(0.1, lb), 0.7, '<=', n1);
+  }
+  save();
+}
+
 /** G-I1: 단추를 하나도 누르지 않는 사람 팀이 공을 얼마나 오래 지키는가 (소유 길이, 초) */
 function secIDLE() {
   const S = {}; OUT.sections.IDLE = S; const n = Math.max(3, Math.round(12 * SCALE));
@@ -1325,7 +1475,7 @@ function verdict() {
 
 // ── 돌리기 ───────────────────────────────────────────────────────────────────
 function secLOCK() { const S = {}; OUT.sections.LOCK = S; lockRows(S); }
-const SECTIONS = { PASS: secPASS, RECV: secRECV, SUPPORT: secSUPPORT, SHOT: secSHOT, TACKLE: secTACKLE, CROSS: secCROSS, DEF: secDEF, MATCH: secMATCH, IDLE: secIDLE, LOCK: secLOCK };
+const SECTIONS = { PASS: secPASS, RECV: secRECV, SUPPORT: secSUPPORT, SHOT: secSHOT, TACKLE: secTACKLE, CROSS: secCROSS, DEF: secDEF, MATCH: secMATCH, IDLE: secIDLE, LOCK: secLOCK, ABIL: secABIL };
 if (argOf('ladder')) {
   const F = argOf('ladder').split(',').map((f) => { const o = JSON.parse(readFileSync(f, 'utf8')); const a = o.sections.MATCH.all; return { diff: o.meta.diff, points: a.points, n: a.matches, goals: a.goals }; });
   const O = ['easy', 'normal', 'hard', 'legend'].map((d) => F.find((x) => x.diff === d)); if (O.some((x) => !x)) { console.error('--ladder: 네 난이도의 파일이 모두 있어야 한다'); process.exit(2); }
@@ -1343,5 +1493,5 @@ if (argOf('pool')) {
 const bad = ONLY.filter((k) => !SECTIONS[k]);
 if (bad.length) { console.error(`모르는 구역: ${bad.join(', ')} (${Object.keys(SECTIONS).join(', ')})`); process.exit(2); }
 say(`사람 대신 검사 — ${ROOT}\n스틱 기준 ${FRAME} (화면 요 ${f1(YAW_CAM / DEG)}°, 시점 ${VIEW}) · 씨앗 ${SEED} · 표본 배율 ${SCALE} · 상대 ${DIFF} · 게이지 가운데 ${GC}틱 · 사람 모형 ${JSON.stringify(HUMAN)}`);
-for (const k of (ONLY.length ? ONLY : Object.keys(SECTIONS).filter((k) => k !== 'LOCK'))) { seedSeq = Object.keys(SECTIONS).indexOf(k) * 1e6; const t = performance.now(); await SECTIONS[k](); OUT.sections[k].seconds = (performance.now() - t) / 1000; say(`  (${k} ${OUT.sections[k].seconds.toFixed(0)}초)`); save(); }
+for (const k of (ONLY.length ? ONLY : Object.keys(SECTIONS).filter((k) => k !== 'LOCK' && k !== 'ABIL'))) { seedSeq = Object.keys(SECTIONS).indexOf(k) * 1e6; const t = performance.now(); await SECTIONS[k](); OUT.sections[k].seconds = (performance.now() - t) / 1000; say(`  (${k} ${OUT.sections[k].seconds.toFixed(0)}초)`); save(); }
 verdict();

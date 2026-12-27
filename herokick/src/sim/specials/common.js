@@ -81,7 +81,7 @@ export function makeRec(match, q) {
     rid: match.spx.seq++, id: sp.id, kind: q.kind, arch: sp.archetype, element: sp.element, ult: q.kind === 'ultimate',
     summon: sp.summon || null, by: q.by, team: p.team, cost: q.cost,
     launch: ch.launch || null, guard: ch.guard || null, impact: ch.impact || null, camera: ch.camera || null,
-    phase: 'queued', charge: q.charge || 0, aimX: q.aimX || 0, aimZ: q.aimZ || 0, power: sp.power,
+    phase: 'queued', charge: q.charge || 0, aimX: q.aimX || 0, aimZ: q.aimZ || 0, power: (p.d.spPow && p.d.spPow[q.kind]) || sp.power,
     ents: [], summonEnt: -1, shotRid: q.shotRid == null ? -1 : q.shotRid, grade: q.grade || null, gk: -1, data: {},
   };
   match.spx.live.push(R);

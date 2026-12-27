@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 // tools/career/econ_sim.mjs — 16장의 표를 career_balance.js 와 규칙 모듈의 식으로 다시 계산한다 (CAREER_SPEC 15.5 · G8).
-//   node tools/career/econ_sim.mjs [--part a|b|c|e|m|s] [--base measured.jsonl] [--model]
+//   node tools/career/econ_sim.mjs [--part a|b|c|e|g|m|s] [--base measured.jsonl] [--model]
 // 바탕: docs/career/econ_sim.draft.mjs. 그 초안의 식을 여기서는 src/career/{rating,growth,quicksim}.js 가 한다 — 게임과 같은 코드를 잰다.
 // --base: measure_matches.mjs --json 을 포지션마다 한 줄씩 모은 파일. 지금 sim 의 기록으로 포지션 균형을 다시 본다(통과 판정은 하지 않고 보여 주기만).
 // 재어 둔 단계(T0 · T1)의 기록은 measured.json 에서 온다(bot.mjs 의 baseAt). m 부분은 G8 과 미션 달성률을 진짜 시뮬레이션에서 잰 값에 댄다: 범위 밖이면 실패한다. --model 은 이 부분을 뺀다.
+// g = 상점(docs/SHOP_SPEC.md 6.4): 꾸밈 · 기술 · 후원 · 수업을 모두 내보낸 판에서 게임의 규칙 그대로 사고 뛰는 사람(shop_bot.mjs)을 센다.
 // 파견 · 합성(16.2)은 CA5 에서 숫자가 들어온 뒤에 더한다.
 import fs from 'node:fs';
-import { load, BASE as BASE0, baseAt, MISSION_MUL, MISSION_MID } from './bot.mjs';
-import { gates, printGates } from './real_sim.mjs';
+import { ship } from './ship_all.mjs';
+
+ship('on');                                           // 규칙 모듈을 읽기 앞에 (bot.mjs 도 읽는다). g 말고는 상점을 보는 셈이 없다
+const { load, BASE: BASE0, baseAt, MISSION_MUL, MISSION_MID } = await import('./bot.mjs');
+const { gates, printGates } = await import('./real_sim.mjs');
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i < 0 ? def : process.argv[i + 1]; };
 const part = arg('part', null);
@@ -129,7 +133,9 @@ if (!part || part === 'c') {
     const v = ['normal', 'good'].map((sk) => { const ms = Array.from({ length: 4000 }, () => match('FW', sk, t)); return [mean(ms.map((m) => m.xp)), mean(ms.map((m) => m.coin))]; });
     const min = (T[t].half * 2 * CB.clock.play + CB.clock.extra) / 60;
     console.log(`T${t} matches ${T[t].n + T[t].cup}, ${min.toFixed(1)} min each, xp ${v[0][0].toFixed(0)} / ${v[1][0].toFixed(0)}, coins ${v[0][1].toFixed(0)} / ${v[1][1].toFixed(0)}`);
-    for (const i of [0, 1]) { near(v[i][0], wantXp[t][i], baseAt(t) === BASE0 ? 0.05 : 0.1, `T${t} xp ${i ? 'good' : 'normal'}`); near(v[i][1], wantCoin[t][i], 0.05, `T${t} coins ${i ? 'good' : 'normal'}`); }
+    for (const i of [0, 1]) { near(v[i][0], wantXp[t][i], baseAt(t) === BASE0 ? 0.05 : 0.1, `T${t} xp ${i ? 'good' : 'normal'}`); if (t !== 1) near(v[i][1], wantCoin[t][i], 0.05, `T${t} coins ${i ? 'good' : 'normal'}`); }
+    // T1 만은 표의 값(70 / 84)이 아니라 후원이 들어간 새 범위로 본다 (SHOP_SPEC 6.4): 권역 리그의 기록을 다시 잰 뒤로 잘하는 사람이 88.46 이 되어 늘 실패하던 검사다. 후원이 든 값은 아래 g 가 잰다
+    if (t === 1) { near(v[0][1], wantCoin[1][0], 0.05, 'T1 coins normal'); check(v[1][1] >= 40 && v[1][1] <= 150, `T1 coins good ${v[1][1].toFixed(2)} (40 to 150)`); }
   }
 }
 
@@ -218,6 +224,37 @@ if (!part || part === 's') {
     }
   }
   check(total === 33330, `style prices add up to ${total}`);
+}
+
+if (!part || part === 'g') {
+  const SB = await import('./shop_bot.mjs');
+  const [S, TR, LG, RG, DI] = await Promise.all(['src/career/state.js', 'src/career/transfer.js', 'src/data/career/leagues.js', 'src/career/rng.js', 'src/data/index.js'].map(load));
+  await DI.loadData();
+  check((await load('src/data/career/loop.js')).SHIP.sponsor, 'the shop is switched on for this part');
+  const N = Number(arg('careers', 160)), GAMES = 30,                 // 60명으로는 '열에 아홉' 이 1%p 쯤 흔들려 문(90%)의 여유(약 1%p)와 같았다
+    bought = (e) => e[1] === 'gear' || e[1] === 'abil' || e[1] === 'style';
+  const saves = JSON.parse(fs.readFileSync(new URL('./saves/t7.json', import.meta.url), 'utf8'));
+  const born = (role, k) => { const d = S.presetDraft({ FW: 'striker', MF: 'passer', DF: 'stopper', GK: 'keeper' }[role]); d.name = '가온'; d.nameEn = 'GAON'; return TR.joinClub(S.createCareer(d, `shop-${role}-${k}`), LG.clubsOf('kr_l6')[k % 8]).state; };
+  // 소유자의 저장과 같은 처지: 권역 리그 · 레벨 11 · 644 코인. 지어낸 시험판 7 의 저장에 그 두 수를 넣고 씨앗을 사람마다 달리한다
+  const owner = (role, k) => { const s = S.migrate(saves[role + '_mid']).doc; s.me.lv = 11; s.wallet.coin = 644; s.seed += k; return s; };
+  console.log(`== G. shop with the rules of the game, ${N} careers x ${GAMES} matches. 새것 = 산 것 · 배운 기술 · 받은 선물. 골키퍼(옛 저장)는 수업이 없어 보여 주기만`);
+  for (const [who, start, roles] of [['new', born, ['FW', 'MF', 'DF', 'GK']], ['owner', owner, ['FW', 'MF']]]) for (const role of roles) for (const sk of ['weak', 'normal', 'good']) {
+    const runs = Array.from({ length: N }, (_, k) => SB.live({ state: start(role, k), skill: sk, matches: GAMES, r: RG.hashRng('shop', who, role, sk, k) }));
+    const cnt = (a, b, f = bought) => pct(runs.map((x) => x.log.filter((e) => e[0] >= a && e[0] <= b && f(e)).length), 0.5);
+    const waits = runs.map((x) => SB.longest(x.log, GAMES)), w9 = pct(waits, 0.9);
+    const steps = runs.flatMap((x) => { const d = [0, ...new Set(x.log.map((e) => e[0]).filter(Boolean))]; return d.slice(1).map((v, i) => v - d[i]); });
+    const at = (t) => { const c = runs.flatMap((x) => x.coins.filter((y) => y[0] === t)); return c.length >= 100 ? { coin: mean(c.map((y) => y[1])), spon: mean(c.map((y) => y[2])) } : null; };
+    const by = [0, 1, 2, 3].map(at), all = runs.flatMap((x) => x.coins), share = mean(all.map((y) => y[2])) / mean(all.map((y) => y[1]));
+    const can = pct(runs.map((x) => x.early), 0.1);
+    console.log(`  ${who.padEnd(5)} ${role} ${sk.padEnd(6)} coin ${by.map((x, t) => (x ? `T${t} ${x.coin.toFixed(0)}` : '')).filter(Boolean).join(' ')} · at once ${cnt(0, 0)}, 1-7 ${cnt(1, 7)}, 8-14 ${cnt(8, 14)}, 15-21 ${cnt(15, 21)}, 22-30 ${cnt(22, 30)} · learned ${cnt(0, 30, (e) => e[1] === 'learn')} · new every ${mean(steps).toFixed(1)} (9 of 10 within ${pct(steps, 0.9)}) · longest wait ${pct(waits, 0.5)} (9 of 10: ${w9}) · sponsor ${(100 * share).toFixed(0)}% · can buy after two ${can}`);
+    if (role === 'GK') continue;
+    check(w9 <= 7, `shop ${who} ${role} ${sk}: nothing new for ${w9} matches in 9 of 10 careers (at most 7)`);
+    check(share <= 0.25, `shop ${who} ${role} ${sk}: sponsor ${(100 * share).toFixed(1)}% of the income (at most 25%)`);
+    check(can >= 1, `shop ${who} ${role} ${sk}: the first thing can be bought within two matches (${can} things in 9 of 10 careers)`);
+    if (by[1]) check(by[1].coin >= 40 && by[1].coin <= 150, `shop ${who} ${role} ${sk}: T1 coins with the sponsor ${by[1].coin.toFixed(1)} (40 to 150)`);
+    if (by[1] && by[2]) check(by[2].coin / by[1].coin >= 1.35 && by[2].coin / by[1].coin <= 1.7, `shop ${who} ${role} ${sk}: T2 pays ${(by[2].coin / by[1].coin).toFixed(2)} times T1 (1.35 to 1.7)`);
+    if (who === 'owner') { check(cnt(0, 0) >= 2, `owner ${role} ${sk}: ${cnt(0, 0)} things bought in the first minute (at least 2)`); check(pct(steps, 0.9) <= 3, `owner ${role} ${sk}: the next new thing within ${pct(steps, 0.9)} matches in 9 of 10 (at most 3)`); }
+  }
 }
 
 if ((!part && !process.argv.includes('--model')) || part === 'm') {

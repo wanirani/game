@@ -182,7 +182,7 @@ export function switchControl(match, team, id, auto, why) {
   const q = match.players[id];
   if (!q || q.team !== team || q.isGK || q.state === 'out') return false;
   const from = T.ctrl;
-  if (from >= 0) { const old = match.players[from]; old.ctrl = -1; clearPlayerInput(match, old); }
+  if (from >= 0) { const old = match.players[from]; old.ctrl = -1; clearPlayerInput(match, old); if (match.core.ab === true) match.core.pl[from].abHT = -999; }          // 놓아 준 선수의 단추 이름표도 지운다
   T.ctrl = id;
   q.ctrl = T.human;
   emit(match, 'switchPlayer', { team, human: T.human, from, to: id, auto, why: why || (auto ? 'owner' : 'button') });

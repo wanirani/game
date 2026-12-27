@@ -1,7 +1,7 @@
 // src/gfx/fx/ballfx.js — 공 이펙트 (ARCHITECTURE 12.4절). 담당 gfx-fx.
 //# allFunctionsCalledOnLoad
 // 날아가는 공의 꼬리와 지나간 길은 flightpath.js 가 킥 종류마다 그린다 (PLAY3 2.6 — 빠르기로 켜고 끄던 옛 꼬리는 없앴다). 여기 남은 것:
-//   보통 공 — 슛 단계의 빛무리와 공 잔상, 감아차기의 나선 · 무회전의 떨리는 줄(슛 종류의 둘째 줄)
+//   보통 공 — 슛 단계의 빛무리와 공 잔상, 감아차기의 나선 · 무회전의 떨리는 줄(슛 종류의 둘째 줄). 도전 모드의 슛 기술에는 둘째 줄이 없다: 길이 제 색을 입는다 (flightpath.js)
 //   필살 공 — 발동 동작(launch)의 떠오르는 기둥 빛, 비행(fly)의 빛무리와 원형의 무늬(archetypes.js), 격돌(clash)의 부푼 빛무리
 // 공중 공의 낙하지점 고리는 gfx-chars 의 공(chars/ball.js)이 이미 그린다 — 여기서는 drop 원형의 과녁 고리만 (archetypes.js).
 // 세계 시간(worldDt)으로 흐른다: 슬로모션 · 히트스톱에서 꼬리도 멈춘다.
@@ -88,7 +88,7 @@ export class BallFx {
     const sp = b.sp;
     let mode = MODE.none;
     // 슛 종류 (F-31): 날아가는 슛의 style 이 바뀌면 둘째 줄을 새로 긋는다
-    const sty = !sp && b.mode === 'free' && !b.hidden && b.shot && b.shot.style ? STYLE_TRAIL[b.shot.style] || null : null;
+    const sty = !sp && b.mode === 'free' && !b.hidden && b.shot && b.shot.style && !b.shot.ab ? STYLE_TRAIL[b.shot.style] || null : null;
     if (sty !== this.style) { this.style = sty; this.trail2.reset(); }
     this.style2 = false;
     if (sp) {
@@ -147,6 +147,7 @@ export class BallFx {
 
   /** update 안 (풀을 비운 뒤): 꼬리 · 빛무리 · 원형의 무늬 */
   draw(fx, wtime, wdt) {
+    if (fx.match) fx.feel.ability.draw(fx.match, wtime, wdt);
     const hidden = this.st.hidden && this.mode >= MODE.special;
     if (this.mode >= MODE.launch) this.trail.draw(fx.streak, fx._cam, wtime, hidden ? NaN : this.bx, this.by, this.bz);
     if (this.style2 || (this.style && this.trail2.count > 0)) this.trail2.draw(fx.streak, fx._cam, wtime, NaN, NaN, NaN);

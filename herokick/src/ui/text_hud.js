@@ -4,6 +4,7 @@
 // 화면 단추에는 글자(A · B)가 없고 하는 일의 이름만 있다. 그래서 터치 안내는 단추에 적힌 그 낱말로 부른다.
 
 import { addText } from './text.js';
+import { TEXT_ABIL } from '../data/abilities.js';
 
 const NEW = {
   'hud.chain': '연속 패스',                    // 지도 위: 큰 숫자 + 이 낱말
@@ -11,3 +12,8 @@ const NEW = {
 };
 
 addText(NEW);
+addText(TEXT_ABIL);                            // 회피 단추의 기술 이름표 'hint.ab.<기술>' (data/abilities.js 의 tag)
+
+const AB = Object.create(null);
+/** 회피 단추가 기술일 때의 이름표의 열쇠 (그림마다 묻는 자리라 글을 새로 잇지 않는다) */
+export const hintAb = (id) => AB[id] || (AB[id] = 'hint.ab.' + id);

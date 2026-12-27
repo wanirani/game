@@ -150,11 +150,15 @@
 .tp-btn.tp-now { --tp-w: 4.6; --tp-ring: #fff; }
 .tp-btn.tp-now .tp-btn-face { background: #ffc93c; color: #0b0c10; animation: tp-beat .16s ease-in-out infinite alternate; }
 
+/* 드리블 기술이 맞는 자리: 회피 단추가 켜진다 (움직이지 않는다) */
+.tp-btn.tp-ab { --tp-w: 4.6; --tp-ring: #fff; }
+.tp-btn.tp-ab .tp-btn-face { background: #b9a7ff; color: #0b0c10; }
+
 /* 격돌 연타: 금색 맥박 (20.12절, touch.pressScale) */
 .tp-btn.tp-mash { --tp-ring: #fff; --tp-w: 3.6; }
 .tp-btn.tp-mash .tp-btn-face { background: #ffc93c; color: #0b0c10; animation: tp-beat .16s ease-in-out infinite alternate; }
 @keyframes tp-beat { from { transform: scale(1); } to { transform: scale(var(--tp-press)); } }
-.tp-btn-ult.tp-full .tp-btn-label, .tp-btn.tp-now .tp-btn-label, .tp-btn.tp-mash .tp-btn-label, .tp-btn.tp-now .tp-btn-sub { text-shadow: none; }
+.tp-btn-ult.tp-full .tp-btn-label, .tp-btn.tp-now .tp-btn-label, .tp-btn.tp-mash .tp-btn-label, .tp-btn.tp-now .tp-btn-sub, .tp-btn.tp-ab .tp-btn-label { text-shadow: none; }
 
 /* 누름: 12% 커지며 흰색으로 바뀐다 (GDD 17.2). 진동은 touch.js 가 input.rumble 로 */
 .tp-btn.tp-held .tp-btn-face { transform: scale(var(--tp-press)); background: #fff !important; color: #0b0c10 !important; animation: none; transition: none; }

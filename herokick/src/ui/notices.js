@@ -20,6 +20,7 @@ import { NOTICE_TEXT } from '../data/text_notices.js';
 import { noticeTier, commentaryPick, CommentaryGate, chanceLevel, newNoticeState, humanTeamOf, endsGrade, isGrade } from './tiers.js';
 import { RESULT_NOTICE } from './cuelook.js';
 import './text_hud.js';
+import { AB_WORD, abilityWord, abilityWordNow } from '../data/ability_show.js';
 import { setText, setVar, toggle, mark, isOn } from './domset.js';
 
 addText(NOTICE_TEXT);
@@ -37,6 +38,10 @@ const POP_AT = [72, 146, 220, 294];
 const UNDER = 18;                                        // 도전 모드의 미션 줄(misline.js)이 서 있으면 칭찬은 그만큼 아래에서
 const CHAIN_NOTES = PR.chainNotes || [1, 1.26, 1.5, 2];
 const RANK = { 1: 'big', 2: 'normal' };
+/** 기술의 붓글씨('팬텀!' · '쾅!' …)가 찍힌 동안 내지 않는 말: 같은 플레이를 다시 말하는 칭찬과 해설. 나머지 작은 말은 글자가 걷힌 뒤로 미룬다 */
+const BRUSH = AB_WORD.ticks + 4;
+const SAME_PRAISE = new Set(['perfect', 'aerial', 'style', 'power', 'breakaway', 'beat', 'tackle', 'perfectTackle', 'oneTouch', 'dodge', 'combo']);
+const SAME_LINE = new Set(['beat', 'perfectShot', 'powerShot', 'volley', 'overhead', 'header', 'cleanTackle', 'breakaway', 'chance', 'chip']);
 /** '골!!' 의 아래 줄로 옮겨 적는 칭찬: 그 슛을 말하는 것만 ('골대!' · '공을 뺏었다!' 를 붙이면 '이다한 득점 골대!' 처럼 읽힌다) */
 const GOAL_WORDS = new Set(['banner.perfect', 'banner.volley', 'banner.header', 'banner.oneTouch', 'banner.breakaway']);
 
@@ -80,9 +85,10 @@ export class Notices {
     this.life = [0, 0, 0, 0, 0, 0];                // 사라질 match.tick (… 4 해설 띠 · 5 필살기 결과). 0 = 없음
     this.bufPrev = new Int32Array(BUF_KEYS.length);
     this.flash = new Int8Array(BUF_KEYS.length);
+    this.brushTo = -1;                                   // 기술의 붓글씨가 걷히는 틱
     this.chance = { level: 0, cool: -1e9, said: 0 };
     this.lateSaid = 0;
-    this.chainShown = 0;
+    this.chainShown = 0; this.chainWait = false;
     this.lastLine = null; this.goalExtra = '';
     this.lineSeed = 0;
     this.lineCount = Object.create(null);
@@ -142,9 +148,10 @@ export class Notices {
     this.life.fill(0);
     this.bufPrev.fill(0);
     this.flash.fill(0);
+    this.brushTo = -1;
     this.chance.level = 0; this.chance.cool = -1e9; this.chance.said = 0;
     this.lateSaid = 0;
-    this.chainShown = 0;
+    this.chainShown = 0; this.chainWait = false;
     this.lineSeed = (match && match.cfg && match.cfg.seed) >>> 0;
     this.lineCount = Object.create(null);
     this.practice.shots = 0; this.practice.perfect = 0;
@@ -188,11 +195,12 @@ export class Notices {
   onEvent(ev, match) {
     if (!this.st) return;
     if (endsGrade(ev)) this._endGrade(match);           // 컷인이 덮는다: 골키퍼 등급('완벽!')이 '격돌!' 과 겹쳐 찍히지 않게
-    const n = noticeTier(ev, match, this.st);
+    if (ev.type === 'ability' && abilityWord(ev, match)) this._brush(match);
+    const n = noticeTier(ev, match, this.st), hush = (match.tick | 0) < this.brushTo || abilityWordNow(match);
     if (ev.type === 'goal') this._yieldGoal(ev);        // 골의 글자를 걸기 앞: 플레이의 글자는 모두 물러난다
-    if (n) this._queue(n, match);
+    if (n && !(hush && this._sameWord(n, match))) this._queue(n, match);
     const c = commentaryPick(ev, match, this.st);
-    if (c) { const go = this.gate.offer(c, match.tick | 0); if (go) this._say(go, match); }
+    if (c && !(hush && SAME_LINE.has(c.key))) { const go = this.gate.offer(c, match.tick | 0); if (go) this._say(go, match); }
     switch (ev.type) {
       case 'passDone': this._chain(match); break;
       case 'goal': this._chainOff(); break;
@@ -203,6 +211,34 @@ export class Notices {
       case 'matchEnd': this._stash(); break;
       default: break;
     }
+  }
+
+  /** 기술의 붓글씨가 찍힌다: 떠 있던 작은 말은 물러나고, 기다리던 말은 글자가 걷힌 뒤로 간다 */
+  _brush(match) {
+    const now = match.tick | 0;
+    this.brushTo = now + BRUSH;                          // 앞 글자가 서 있는 동안 새 글자가 찍히면 조용한 때도 새 글자까지 이어진다
+    this._fadePop(1, 6); this._fadePop(2, 6);
+    if (this.chainShown > 0) { this.chainWait = true; toggle(this.chainEl, 'nt-on', false); }
+    if (this.life[3] > now + 6) this.life[3] = now + 6;
+    if (this.life[4] > now + 6) this.life[4] = now + 6;
+    for (let i = 1; i < 4; i++) { const n = this.pending[i]; if (!n) continue; if (this._sameWord(n, match)) this.pending[i] = null; }
+  }
+
+  /** 붓글씨와 같은 플레이를 말하는 작은 알림인가. 다른 일을 말하는 것이면 글자가 걷힌 뒤로 미룬다 */
+  _sameWord(n, match) {
+    if (n.tier < 3) return false;
+    if (n.icon === 'steal' || SAME_PRAISE.has(n.pk)) return true;
+    const left = Math.max(this.brushTo, (match.tick | 0) + BRUSH) - (match.tick | 0);
+    n.delay = Math.max(n.delay || 0, left);
+    n.dueAt = (match.tick | 0) + n.delay;
+    return false;
+  }
+
+  /** 조용한 띠 한 줄 (기술의 단계가 올랐다 …). 붓글씨나 큰 글자가 떠 있으면 그 뒤에 */
+  note(text, color, ticks = 72) {
+    if (!this.st || !this.root) return;
+    const now = this._now();
+    this.pending[3] = { tier: 4, text, color, ticks, delay: 1, dueAt: Math.max(now + 1, this.brushTo, this.st.center.until) };
   }
 
   /** 떠 있거나 기다리는 골키퍼 낱말('막아라!' · '완벽!' …)을 지금 끝낸다 */
@@ -226,7 +262,7 @@ export class Notices {
 
   _show(slot, n, match) {
     if (slot === 0) return this._center(n, match);
-    if (slot === 3) return this._alertShow(t(n.key, n.vars), n.color, n.ticks);
+    if (slot === 3) return this._alertShow(n.text || t(n.key, n.vars), n.color, n.ticks);
     this._popup(slot, n, match);
   }
 
@@ -295,9 +331,9 @@ export class Notices {
   }
 
   /** 떠 있는 칭찬 팝업을 지금부터 12틱에 걸쳐 거둔다 (popFrame 의 흐려지는 구간, 마지막 4분의 1만 남긴다) */
-  _fadePop(slot) {
+  _fadePop(slot, out = 12) {
     const now = this._now(), P = this.pops[slot];
-    if (P && this.life[slot] > now + 12) { P.len = 48; P.t0 = now - 36; this.life[slot] = now + 12; }
+    if (P && this.life[slot] > now + out) { P.len = 4 * out; P.t0 = now - 3 * out; this.life[slot] = now + out; }
   }
 
   /** 슛이 몸을 뚫은 자리의 글자('뚫었다!')를 앞서 뜬 '퍼펙트!' 가 덮고 있으면 팝업이 비켜 준다 */
@@ -446,7 +482,7 @@ export class Notices {
     this.chainShown = ch.n;
     setText(this.chainNum, ch.n);
     this._remeasure(4);
-    restart(this.chainEl, 'nt-on');
+    if (this._now() < this.brushTo) this.chainWait = true; else restart(this.chainEl, 'nt-on');      // 기술의 붓글씨와 함께 서지 않는다: 걷힌 뒤에 (sync)
     toggle(this.chainEl, 'nt-hot', ch.n >= (PR.chainGoal ?? 5));
     const bump = PR.chainBump || [3, 5, 8];
     const step = Math.min(CHAIN_NOTES.length - 1, Math.max(0, ch.n - (PR.chainShow ?? 3)));
@@ -455,7 +491,7 @@ export class Notices {
   }
 
   _chainOff() {
-    this.chainShown = 0;
+    this.chainShown = 0; this.chainWait = false;
     if (this.chainEl) toggle(this.chainEl, 'nt-on', false);
   }
 
@@ -515,7 +551,8 @@ export class Notices {
       if (n && n.dueAt <= tick) { this.pending[i] = null; this._show(i, n, match); }
     }
     const due = this.gate.due(tick);
-    if (due) this._say(due, match);
+    if (due && !(tick < this.brushTo && SAME_LINE.has(due.key))) this._say(due, match);
+    if (this.chainWait && tick >= this.brushTo) { this.chainWait = false; if (this.chainShown > 0) restart(this.chainEl, 'nt-on'); }
     this._skipped(match, tick);
     this._expire(tick);
     for (let i = 1; i <= 2; i++) if (this.life[i] > 0) this._animPop(this.pops[i], i, tick);

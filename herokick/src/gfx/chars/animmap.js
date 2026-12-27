@@ -891,9 +891,14 @@ export function resolveAnim(p, match, view) {
     case 'barge': bargeRow(o, p, match, view); break;
     case 'slide': slideRow(o, p, view); break;
     case 'dodge': set(o, 'roll', 'seg', 'move'); segOf(o, [0, B.combat.dodge.total], [0.05, Math.min(1.20, view.dur('roll'))]); break;
-    case 'spin': set(o, p.sub === 'R' ? 'spin_move_l' : 'spin_move', 'seg', 'move'); segOf(o, [0, B.combat.spin.total], [0, Math.min(1.03, view.dur('spin_move'))]);
+    case 'spin': {
+      const ab = p.act && p.act.ab;
+      if (ab && ab !== 'ab_roulette') { groundRow(o, p, match, view); break; }      // 산 기술: 몸은 가는 쪽을 보고 걸음 위에 자세를 얹는다 (motion.js 의 _trick)
+      const len = ab ? p.stateLen || B.combat.spin.total : B.combat.spin.total;
+      set(o, p.sub === 'R' ? 'spin_move_l' : 'spin_move', 'seg', 'move'); segOf(o, [0, len], [0, Math.min(1.03, view.dur('spin_move'))]);
       // sim 도 이 동안 방향을 한 바퀴 돌리고 클립도 한 바퀴 돈다 — 두 바퀴로 겹쳐 다리가 보이지 않던 것: 뿌리의 바퀴를 골반에서 되돌린다
-      o.yawOffset = ((p.sub === 'R' ? 1 : -1) * 2 * PI * Math.min(view.s, B.combat.spin.total)) / B.combat.spin.total; break;
+      o.yawOffset = ((p.sub === 'R' ? 1 : -1) * 2 * PI * Math.min(view.s, len)) / len; break;
+    }
     case 'stagger': staggerRow(o, p, match); break;
     case 'launched': launchedRow(o, p, view); break;
     case 'down': case 'getup': downRow(o, p, view); break;

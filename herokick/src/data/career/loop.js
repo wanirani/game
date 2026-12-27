@@ -10,13 +10,13 @@
 
 export const SHIP = Object.freeze({
   leagues: true,                                             // 떡케이크 · 핫케이크 리그
-  abil: Object.freeze([]),                                   // 내보내는 기술의 id
-  gear: Object.freeze([]),                                   // 내보내는 자리: 'bt' 'ar' 'tt' 'sk'. 모자와 유니폼은 아래의 둘이 따로 연다
-  hats: false, kits: false,
-  lessons: false,                                            // 수업
-  special: false,                                            // 첫 필살기
-  sponsor: false, sets: false,
-  hunt: false, titles: false, nearest: false,                // 모자 사냥(S21) · 칭호 · 맨 아래 한 줄의 가장 가까운 목표
+  abil: Object.freeze(['ab_phantom', 'ab_step', 'ab_burst', 'ab_roulette', 'ab_cannon', 'ab_banana', 'ab_knuckle', 'ab_long', 'ab_cut', 'ab_clean', 'ab_through', 'ab_head']),                                   // 내보내는 기술의 id
+  gear: Object.freeze(['ar', 'tt', 'sk', 'bt']),                                   // 내보내는 자리: 'bt' 'ar' 'tt' 'sk'. 모자와 유니폼은 아래의 둘이 따로 연다
+  hats: true, kits: true,
+  lessons: true,                                            // 수업
+  special: true,                                            // 첫 필살기
+  sponsor: true, sets: true,
+  hunt: true, titles: true, nearest: true,                 // 모자 사냥(S21) · 칭호 · 맨 아래 한 줄의 가장 가까운 목표
 });
 
 /** 상점의 그 자리가 이번 판에 나오는가 */
@@ -94,7 +94,7 @@ export const FOE_ABIL = deepFreeze([
 // ── 모자 사냥 (7.2): specials.js 의 S20 바로 뒤에 들어갈 한 줄. SHIP.hunt 를 켤 때 그 표로 옮긴다 ──
 // 지금 넣으면 스페셜을 고르는 차례가 바뀌어, 있는 저장의 앞으로의 스페셜이 달라진다
 
-export const HUNT = deepFreeze({ id: 'S21', tier: [0, 3], hand: true, need: [['t.cap', '=']], n: 1, by: { FW: { need: [['cap', '=']], txt: 'me' }, MF: { need: [['cap', '=']], txt: 'me' }, DF: { txt: 'team' }, GK: { txt: 'team' } }, prize: { gear: 'hd_straw', pop: 1 } });
+export const HUNT = deepFreeze({ id: 'S21', tier: [0, 3], hand: true, need: [['t.cap', '=']], n: 2, by: { FW: { n: 3, long: [4, 5], txt: 'team' }, MF: { need: [['cap', '=']], txt: 'me' }, DF: { long: [3, 4], txt: 'team' } }, prize: { gear: 'hd_straw', pop: 1 } });
 
 // ── 칭호 (7.5): 이룬 것 가운데 가장 아래의 하나가 저절로 나온다. 글은 career.title.<id>, 수는 state.gear.n 의 누적 ──
 
@@ -112,9 +112,9 @@ export const TEXT_LOOP = Object.freeze({
   'career.abil.tab': '기술',
   'career.abil.slot.shot': '슛', 'career.abil.slot.drib': '드리블', 'career.abil.slot.play': '플레이', 'career.abil.slot.sp': '필살기',
   'career.abil.empty': '비어 있음', 'career.abil.lock': '레벨 {n}부터 쓸 수 있습니다.', 'career.abil.lock.short': '레벨 {n}부터',
-  'career.abil.honest': '기술은 경기에서 정말로 달라집니다. 골라 두면 저절로 나옵니다.', 'career.abil.hand': '내가 움직이는 동료도 이 기술을 1단계로 쓸 수 있습니다.',
+  'career.abil.honest': '고른 기술은 경기에서 바로 쓸 수 있습니다.', 'career.abil.hand': '내가 움직이는 동료도 이 기술을 1단계로 쓸 수 있습니다.',
   'career.abil.buy': '{n} 코인으로 구입', 'career.abil.use': '고르기', 'career.abil.off': '빼 두기', 'career.abil.using': '쓰는 중', 'career.abil.own': '가지고 있음',
-  'career.abil.ask': '이 기술을 {n} 코인에 살까요?', 'career.abil.ask.body': '사고 나면 {m} 코인이 남습니다. 한번 산 기술은 계속 쓸 수 있습니다.', 'career.abil.cut': '수업을 들은 만큼 값이 내렸습니다.',
+  'career.abil.ask': '{name}, {n} 코인에 살까요?', 'career.abil.ask.body': '사고 나면 {m} 코인이 남습니다. 한번 산 기술은 계속 쓸 수 있습니다.', 'career.abil.cut': '수업을 들은 만큼 값이 내렸습니다.',
   'career.abil.try': '써 보기', 'career.abil.level': '{n}단계', 'career.abil.live': '{name} {n}단계', 'career.abil.next': '{n}번 더 성공하면 {k}단계가 됩니다.', 'career.abil.max': '가장 높은 단계입니다.',
   'career.abil.up': '{name} 기술이 더 좋아졌습니다. 이제 {n}단계입니다.', 'career.abil.read': '상대가 이 기술을 눈치챘습니다. 다른 기술을 섞어 보세요.',
   'career.abil.foe': '상대 에이스 {name} 선수는 {ability} 기술을 씁니다.', 'career.abil.foe.first': '상대 에이스도 기술을 배워 왔습니다.',
@@ -123,10 +123,10 @@ export const TEXT_LOOP = Object.freeze({
   'career.abil.hint.far.h': '골문에서 멀 때 금색에 맞춰 떼 보세요.', 'career.abil.hint.far.k': '골문에서 멀 때 금색에 맞춰 {B} 단추를 떼 보세요.',
 
   // 이렇게 쓰세요
-  'career.abil.how.ab_phantom.h': '상대가 다가올 때 스핀 단추를 누르세요. 상대가 발을 뻗으면 공을 빼내며 제칩니다.', 'career.abil.how.ab_phantom.k': '상대가 다가올 때 {C} 단추를 누르세요. 상대가 발을 뻗으면 공을 빼내며 제칩니다.',
-  'career.abil.how.ab_step.h': '앞에 서 있는 상대에게 다가가 스핀 단추를 누르세요. 상대가 반대쪽으로 기울어집니다.', 'career.abil.how.ab_step.k': '앞에 서 있는 상대에게 다가가 {C} 단추를 누르세요. 상대가 반대쪽으로 기울어집니다.',
-  'career.abil.how.ab_burst.h': '앞이 비었을 때 달리면서 스핀 단추를 누르세요. 공을 길게 차 놓고 달립니다.', 'career.abil.how.ab_burst.k': '앞이 비었을 때 달리면서 {C} 단추를 누르세요. 공을 길게 차 놓고 달립니다.',
-  'career.abil.how.ab_roulette.h': '상대에게 둘러싸였을 때 스핀 단추를 누르세요. 한 바퀴 돌며 빠져나갑니다.', 'career.abil.how.ab_roulette.k': '상대에게 둘러싸였을 때 {C} 단추를 누르세요. 한 바퀴 돌며 빠져나갑니다.',
+  'career.abil.how.ab_phantom.h': '상대가 다가와 스핀 단추가 "팬텀"으로 바뀌면 누르세요. 상대가 발을 뻗으면 공을 빼내며 제칩니다.', 'career.abil.how.ab_phantom.k': '상대가 다가올 때 {C} 단추를 누르세요. 상대가 발을 뻗으면 공을 빼내며 제칩니다.',
+  'career.abil.how.ab_step.h': '서 있는 상대에게 다가가 스핀 단추가 "헛다리"로 바뀌면 누르세요. 상대가 반대쪽으로 기울어집니다.', 'career.abil.how.ab_step.k': '앞에 서 있는 상대에게 다가가 {C} 단추를 누르세요. 상대가 반대쪽으로 기울어집니다.',
+  'career.abil.how.ab_burst.h': '앞이 비었을 때 달리다가 스핀 단추가 "치달"로 바뀌면 누르세요. 공을 길게 차 놓고 달립니다.', 'career.abil.how.ab_burst.k': '앞이 비었을 때 달리면서 {C} 단추를 누르세요. 공을 길게 차 놓고 달립니다.',
+  'career.abil.how.ab_roulette.h': '상대에게 둘러싸여 스핀 단추가 "룰렛"으로 바뀌면 누르세요. 한 바퀴 돌며 빠져나갑니다.', 'career.abil.how.ab_roulette.k': '상대에게 둘러싸였을 때 {C} 단추를 누르세요. 한 바퀴 돌며 빠져나갑니다.',
   'career.abil.how.ab_cannon.h': '막대가 금색일 때 슛 단추를 놓으세요. 막아선 몸도 뚫고 나갑니다.', 'career.abil.how.ab_cannon.k': '막대가 금색일 때 {B} 단추를 놓으세요. 막아선 몸도 뚫고 나갑니다.',
   'career.abil.how.ab_banana.h': '슛 단추를 누른 채 손가락을 옆으로 미세요. 공이 크게 휘어집니다.', 'career.abil.how.ab_banana.k': '{B} 단추를 누른 채 {CURL} 단추도 누르세요. 공이 크게 휘어집니다.',
   'career.abil.how.ab_knuckle.h': '골문에서 멀 때 막대가 금색이 되면 슛 단추를 놓으세요. 공이 흔들리며 날아갑니다.', 'career.abil.how.ab_knuckle.k': '골문에서 멀 때 막대가 금색이 되면 {B} 단추를 놓으세요. 공이 흔들리며 날아갑니다.',
@@ -141,7 +141,7 @@ export const TEXT_LOOP = Object.freeze({
   'career.sp.once': '다음 시즌부터는 한 시즌에 한 번 바꿀 수 있습니다.', 'career.sp.lent': '아직 고르지 않아서 {name} 필살기를 빌려 드렸습니다.',
 
   // 수업
-  'career.teach.title': '듣고 있는 수업', 'career.teach.none': '수업을 들으면 기술을 값 없이 배웁니다.', 'career.teach.pick': '고르기', 'career.teach.swap': '바꾸기', 'career.teach.best': '추천',
+  'career.teach.title': '듣고 있는 수업', 'career.teach.none': '수업을 들으면 기술을 무료로 배웁니다.', 'career.teach.pick': '고르기', 'career.teach.swap': '바꾸기', 'career.teach.best': '추천',
   'career.teach.keep': '지금까지 센 것은 그대로 남습니다.', 'career.teach.first': '첫 수업은 절반만 하면 됩니다.', 'career.teach.count': '{a} / {b}', 'career.teach.hub': '{title} 수업 {a} / {b}', 'career.teach.live': '{what} {a} / {b}',
   'career.teach.done': '새 기술을 배웠습니다: {name}', 'career.teach.all': '들을 수 있는 수업을 모두 끝냈습니다.',
   'career.teach.T01.who': '은하수 문구 사장님', 'career.teach.T01.t': '사라지는 공', 'career.teach.T01.story': '문구점 사장님은 젊을 때 마술사였대요. "공도 카드처럼 숨겼다가 꺼내면 돼요."',
@@ -151,7 +151,7 @@ export const TEXT_LOOP = Object.freeze({
   'career.teach.T04.who': '바둑 두는 할아버지', 'career.teach.T04.t': '두 수 앞', 'career.teach.T04.story': '바둑 두던 할아버지가 고개를 들어요. "공을 보지 말고 공이 갈 곳을 봐라."',
   'career.teach.T04.g': '내 선수로 공 {n}번 뺏기', 'career.teach.T04.win': '허허, 내가 한 수 배웠구나.',
   'career.teach.T05.who': '배달 기사님', 'career.teach.T05.t': '식기 전에 도착', 'career.teach.T05.story': '배달 기사님이 신발 끈을 묶어 줘요. "국물은 흘리지 말고, 발은 빠르게!"',
-  'career.teach.T05.g': '내 선수로 공을 모두 {n}초 몰기', 'career.teach.T05.win': '주문하신 골, 도착했습니다!',
+  'career.teach.T05.g': '내 선수로 공을 합쳐서 {n}초 몰기', 'career.teach.T05.win': '주문하신 골, 도착했습니다!',
   'career.teach.T06.who': '햇살 꽃집 사장님', 'career.teach.T06.t': '리본 감는 법', 'career.teach.T06.story': '꽃집 사장님이 리본을 돌돌 말아요. "끝을 살짝 감아 주면 예쁘게 휘어요."',
   'career.teach.T06.g': '감아차기 슛 {n}번 하기', 'career.teach.T06.win': '꽃다발보다 예쁘게 휘었어요!',
   'career.teach.T08.who': '까치 방앗간 사장님', 'career.teach.T08.t': '쿵덕쿵 방앗간', 'career.teach.T08.story': '방앗간 사장님이 떡메를 들어요. "눈을 감으면 안 돼. 끝까지 보고 쿵!"',

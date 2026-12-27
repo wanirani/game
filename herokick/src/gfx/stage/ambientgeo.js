@@ -4,6 +4,7 @@
 // Material patches: pitch light pools / aurora tint / lava pulse, palm sway, per-instance lantern flicker.
 
 import * as THREE from '../three.js';
+import { unseenWhen } from '../unseen.js';
 
 const FOG_V = '#include <fog_pars_vertex>\n';
 const FOG_F = '#include <fog_pars_fragment>\n';
@@ -64,6 +65,15 @@ export function createFlock(n, hex, cfg, rnd) {
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'stage:flock';
   mesh.frustumCulled = false;
+  // 새마다 지금 있는 자리(BIRD_V 의 ang · R · H)에 날개를 다 담는 상자
+  unseenWhen(mesh, (v) => {
+    const k = Math.abs(mat.uniforms.uScat.value), t = mat.uniforms.uTime.value;
+    for (let i = 0; i < n * 4; i += 4) {
+      const a = Q[i + 1] + Q[i] * t * (1 + 0.8 * k), r = P[i + 2] + 8 * k, h = P[i + 3] + 6 * k, x = P[i] + Math.cos(a) * r, z = P[i + 1] + Math.sin(a) * r;
+      if (!v.out(x - 2, h - (gull ? 7 : 2), z - 2, x + 2, h + 2, z + 2)) return false;
+    }
+    return true;
+  });
   return { mesh, uniforms: mat.uniforms, count: n };
 }
 
@@ -116,6 +126,15 @@ export function createDevils(max, hex) {
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'stage:devils';
   mesh.frustumCulled = false;
+  // 살아 있는 기둥이 모두 화면 밖일 때 (DEVIL_V 의 식: 가운데 c, 기울기 1.3, 반지름 2.95 × 크기)
+  unseenWhen(mesh, (v) => {
+    const t = mat.uniforms.uTime.value;
+    for (let i = 0; i < max * 4; i += 4) {
+      const age = t - D[i + 2], k = Math.abs(E[i + 3]), w = 1.8 + 3 * k, q = D[i + 3], x = D[i] + E[i] * age + Math.sin(age * 0.4 + q * 6) * 3, z = D[i + 1] + E[i + 1] * age + Math.cos(age * 0.33 + q * 4) * 2;
+      if (age > -0.1 && age < E[i + 2] + 0.1 && !v.out(x - w, -0.5, z - w, x + w, 9 * k + 0.5, z + w)) return false;
+    }
+    return true;
+  });
   mesh.renderOrder = 5;
   let next = 0;
   return {

@@ -83,8 +83,8 @@ export function emitBeat(match, by, victim, how) {
 }
 
 /** 도전 모드의 기술 (SHOP_SPEC 9.2). stage 'start' · 'hit' · 'end', victim 이 없으면 −1, grade 'perfect' · 'good' · 'plain' · ''. 모양은 여기 한 곳에서만 만든다 */
-export function emitAbility(match, p, id, stage, { victim = -1, grade = '', ok = false, x = p.x, z = p.z } = {}) {
-  return emit(match, 'ability', { by: p.id, id, stage, victim, grade, ok, hum: p.ctrl !== -1, x, z });
+export function emitAbility(match, p, id, stage, { victim = -1, grade = '', ok = false, hum = p.ctrl !== -1, x = p.x, z = p.z } = {}) {
+  return emit(match, 'ability', { by: p.id, id, stage, victim, grade, ok, hum, x, z });
 }
 
 export function wire(match, mods) {

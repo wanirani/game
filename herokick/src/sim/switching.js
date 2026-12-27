@@ -182,12 +182,24 @@ function carrierHandoff(match, team, cur, cmd) {
   return best;
 }
 
+const HOME_TICKS = 18;
+/** 두 번 누르면 내 선수로 (도전 모드, CAREER_SPEC S-11 · SHOP_SPEC 4.1). 이미 내 선수이거나 넘겨받을 수 없으면 거짓이고 보통의 전환이 돈다 */
+function toMine(match, team, T) {
+  const id = team * 5 + match.cfg.options.mySlot;
+  if (T.ctrl === id || !switchable(match.players[id], team)) return false;
+  if (T.lockCarrier === id) T.lockCarrier = -1;
+  if (!doSwitch(match, team, id, false, 'button')) return false;
+  T.swCd = Math.max(T.swCd, modeOf(match) === 'auto' ? SW.defCooldown.auto : SW.defCooldown.semi);
+  return true;
+}
+
 /** 전환 버튼 (§2.6). 모든 방식에서 쓴다. input.routeInputs 가 부른다 (switchCd · 연출 정지는 거기서 걸렀다). */
 export function pressSwitch(match, team, cmd) {
   const T = teamState(match.teams[team]);
   if (T.human < 0) return false;
   const cur = T.ctrl >= 0 ? match.players[T.ctrl] : null;
   const now = match.simTick;
+  if (T.swTap !== undefined) { const twice = now - T.swTap <= HOME_TICKS; T.swTap = now; if (twice && toMine(match, team, T)) return true; }
   let pick = -1;
   if (cur && cur.hasBall) {
     const q = carrierHandoff(match, team, cur, cmd);

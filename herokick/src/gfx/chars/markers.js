@@ -418,6 +418,7 @@ export class Markers {
           if (cam) {
             const v = this._v1.set(at.x, m.tag.position.y + s / 2, at.z).project(cam);
             m.tagLow = (1 - v.y) * 0.5 * S.H < (ME.topPx + (m.tagLow ? ME.backPx : 0)) * px;
+            if (m.tagLow && (p.state === 'charge' || p.state === 'kick')) m.tag.visible = false;      // 발밑의 슛 막대가 그 자리를 쓰는 동안은 비킨다
             if (m.tagLow) m.tag.position.y = -((RING.radius + ME.ringOut) * S.tilt + s * 0.6) / Math.max(0.35, Math.sqrt(1 - S.tilt * S.tilt));
             // 화면 옆 끝에 선 동안에도 이름이 다 보이게 안쪽으로 민다 (선수가 화면 밖이면 그대로 따라 나간다)
             const W = S.H * (cam.aspect || 1.6), x = (v.x + 1) * 0.5 * W, half = m.tagHalf * s * 4 * S.ppm, room = half + ME.sidePx * px;

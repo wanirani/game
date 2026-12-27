@@ -37,7 +37,7 @@ export function mul(o, a, b) {
 class Seen {
   constructor(o) {
     this.draws = !!(o.isMesh || o.isLine || o.isPoints || o.isSprite || o.isLight || o.isLOD) || o.updateMatrixWorld !== PLAIN || (!!o.isGroup && o.renderOrder !== 0);
-    this.turn = -1; this.parent = null; this.p = o.position; this.q = o.quaternion; this.s = o.scale; this.a = this.b = this.c = this.d = this.e = this.f = this.g = this.h = this.i = this.j = NaN;
+    this.turn = -1; this.notes = null; this.unseen = null; this.parent = null; this.p = o.position; this.q = o.quaternion; this.s = o.scale; this.a = this.b = this.c = this.d = this.e = this.f = this.g = this.h = this.i = this.j = NaN;
   }
   /** 달라졌으면 새 값을 적고 참 */
   take() {

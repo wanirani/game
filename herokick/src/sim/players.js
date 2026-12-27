@@ -14,6 +14,7 @@ import { emit } from './events.js';
 import { applyFeel } from './time.js';
 import { surfaceAt, pitchOf, pitchHazard } from './hazards.js';
 import { dropBallFrom, massScale } from './physics.js';
+import { AB_CORE } from './ability.js';
 
 const P = BALANCE.player;
 const F = BALANCE.field;
@@ -215,8 +216,14 @@ export function refreshInv(p) {
 
 // ── 만들기 · 자리 ───────────────────────────────────────────────────────────────
 
-/** ms = 공 무게의 차는 힘 배율 √mass (physics.massScale — 기본 공 1): 땅볼 패스 · 슛 빠르기의 상한을 나눈다 (FOOTBALL2 6.2) */
-function derived(hero, ultimate, ms) {
+/** [[id, 단계] …] → { id: 단계 }. 없으면 null */
+const abRow = (list) => (list && list.length ? Object.fromEntries(list) : null);
+
+/**
+ * ms = 공 무게의 차는 힘 배율 √mass (physics.massScale — 기본 공 1): 땅볼 패스 · 슛 빠르기의 상한을 나눈다 (FOOTBALL2 6.2).
+ * ab = 기술이 하나라도 있는 경기(match.core.ab): 열 명에게 ab · abHand · spPow 를 모두 붙인다(없으면 null). 없는 경기에는 칸이 없다.
+ */
+function derived(hero, ultimate, ms, ab) {
   const s = hero.stats;
   return {
     height: hero.height, build: hero.build, atkStyle: hero.atkStyle,
@@ -237,6 +244,7 @@ function derived(hero, ultimate, ms) {
     throughLead: statLerp(BALANCE.pass.through.lead, s.pass),
     catchSpeed: statLerp(BALANCE.gk.catchSpeed, s.defense),
     diveSpeed: statLerp(BALANCE.gk.diveSpeed, s.defense),
+    ...(ab ? { ab: abRow(hero.abil), abHand: abRow(hero.abilHand), spPow: hero.spPow || null } : null),
     cleanSteal: statLerp(BALANCE.combat.slide.cleanSteal, s.defense),
     ...(hero.ext ? { foot: feet(hero.ext) } : null),
   };
@@ -254,8 +262,8 @@ function feet(ext) {
  * (움직인 m · 풀림 · 그 패스의 틱),
  * slowT 몸싸움에 진 드리블의 느려짐(남은 틱, GDD 6.2), outZ 탈진 골키퍼가 앉은 팀 좌표 z (0 이면 아직).
  */
-export function makePlayerCore() {
-  return {
+export function makePlayerCore(ab) {
+  const pl = {
     mode: MOVE.LOCO, tvx: 0, tvz: 0, tyaw: 0, turn: P.turn.idle, alongYaw: false, relA: 0, relB: 0, relS: 0, contest: 0, airborneSelf: false, slide: false,
     otA: 0, otB: 0, assist: 0, assistOff: false, assistTick: -1, slowT: 0, outZ: 0,
     // 크로스 받을 준비 (actions.js, GAMEPLAY_SPEC §3.6): '' | 'a' | 'b', 누른 틱, 준비한 자리, 스틱으로 풂
@@ -275,6 +283,7 @@ export function makePlayerCore() {
     ptAt: -999, ptId: -1,                                                           // 패스 안내 (rules.hintFor)
     fbP: '', fbK: '', fbH: 0, fbT: 0,                                               // 전용 패스 단추 (input.js 가 두고 shoot.buttonPass 가 찬다)
   };
+  return ab ? Object.assign(pl, AB_CORE) : pl;                                     // 도전 모드의 기술 (ability.js): 기술이 있는 경기에만
 }
 
 /** 4.3절의 Player 하나. team 0 은 id 0…4, team 1 은 5…9. */
@@ -284,7 +293,7 @@ export function makePlayer(match, team, slotIndex, slot, heroId, isCaptain, ulti
   return {
     id, team, slot: slot.slot, role: slot.role, heroId, isGK: slot.slot === 'GK', isCaptain,
     stats: { speed: hero.stats.speed, power: hero.stats.power, shot: hero.stats.shot, pass: hero.stats.pass, defense: hero.stats.defense, tech: hero.stats.tech },
-    d: derived(hero, isCaptain ? ultimate : null, massScale(match)),
+    d: derived(hero, isCaptain ? ultimate : null, massScale(match), match.core.ab),
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, px: 0, py: 0, pz: 0, pyaw: 0, tp: false, grounded: true, speed: 0,
     moveX: 0, moveZ: 0, sprinting: false, stride: 0, cutback: 0, scripted: false,
     state: 'idle', sub: null, stateTick: 0, stateLen: 0, act: null,

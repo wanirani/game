@@ -134,6 +134,7 @@
 | `src/gfx/chars/markers.js` `markbatch.js` | 발밑 고리, 머리 위 화살표·갈매기 표시, 이름표, 충전 막대. 고리와 화살표는 묶음 둘로 그린다 (17.7절) |
 | `src/gfx/chars/batch.js` `rigfast.js` `posemix.js` | 배우 열 명을 한 번에 그리기, 뼈 행렬의 빠른 셈, 클립의 자세를 뼈에 쓰기 (17.7절) |
 | `src/gfx/matrix.js` `src/gfx/stage/onedraw.js` `src/gfx/dissolve.js` | 그리기 직전의 행렬 셈, 서 있는 것들을 한 번에 그리기, 장면이 바뀔 때의 겹침 (17.7절) |
+| `src/gfx/fastdraw.js` `src/gfx/unseen.js` | 이미 그려 본 물체를 다시 그리는 짧은 길, 화면에 한 점도 남기지 않는 것을 빼기 (17.7절) |
 | `src/gfx/shell.js` | `Shell`: 골 장면 · 다시 보기 · 경기의 끝이 그리는 '보기 전용 경기' 의 껍데기 (17.8절) |
 | `src/gfx/flat.js` `src/gfx/skindepth.js` | 표시들이 나눠 쓰는 재질, 몸의 그림자가 나눠 쓰는 재질 (17.7절) |
 | `src/gfx/chars/ball.js` | 공 모델·회전·찌그러짐, 그림자 점 |
@@ -1326,14 +1327,14 @@ Event { type: string, tick: int, simTick: int, …type 별 칸 }
 | `goal` | `goal` |
 | `hazard` | `hazard` (`stage: 'hit'`) |
 
-### 9.10 도전 모드의 기술 · 꾸밈 (SHOP_SPEC, 시험판 8 의 바탕)
+### 9.10 도전 모드의 기술 · 꾸밈 (SHOP_SPEC, 시험판 8)
 
 | `type` | 칸 | 언제 |
 |---|---|---|
 | `ability` | `by, id, stage: 'start'\|'hit'\|'end', victim, grade: 'perfect'\|'good'\|'plain'\|'', ok, hum, x, z` | 기술(`src/data/abilities.js`)을 쓴 틱. 한 번에 `start` 하나, 판정이 난 상대마다(등급이 없는 기술은 효과가 난 틱에) `hit` 하나, `end` 하나. `start` 의 `grade` 는 언제나 `''`. `ok` 는 `end` 에서만 참이고 세는 쪽은 그것만 센다. `hum` 은 사람이 움직이는 선수. 그림 · 소리 · 글자는 이 사건만 듣는다 |
 
-- 만드는 곳은 `sim/events.js` 의 `emitAbility(match, p, id, stage, …)` 하나이고, 모양은 `tools/schema.mjs` 가 본다. 느린 장면의 이름은 `sim/time.js` 의 `SLOW_TAG.ability` 다(길이의 표 `feel.slowRamp.ability` 는 기술을 넣는 묶음이 더한다).
-- 선수 정의(`data/playerdef.js`)의 새 칸 셋은 없어도 되고, 있으면 비어 있지 않아야 하며, 영웅에게는 없다: `abil` `[[id, 1–3] …]` 갈래마다 하나, `abilHand` 같은 모양이고 슛과 드리블의 1단계만, `gear` `{ 자리: 물건 id }`. **`gear` 는 sim 이 읽지 않는다.**
+- 만드는 곳은 `sim/events.js` 의 `emitAbility(match, p, id, stage, …)` 하나이고, 모양은 `tools/schema.mjs` 가 본다. 느린 장면의 이름은 `sim/time.js` 의 `SLOW_TAG.ability` 다(길이의 표는 `feel.slowRamp.ability`).
+- 선수 정의(`data/playerdef.js`)의 새 칸 셋은 없어도 되고, 있으면 비어 있지 않아야 하며, 영웅에게는 없다(내 선수와 상대 에이스의 첫 필살기는 있던 칸 `specials` · `spPow` 를 쓴다): `abil` `[[id, 1–3] …]` 갈래마다 하나, `abilHand` 같은 모양이고 슛과 드리블의 1단계만, `gear` `{ 자리: 물건 id }`. **`gear` 는 sim 이 읽지 않는다.**
 - 무엇이 이번 판에 나오는지는 `data/career/loop.js` 의 `SHIP` 하나가 정한다. 꺼진 것은 화면에 흔적이 없어야 한다. `SHELL = true` 를 내보내는 파일은 이름과 돌려주는 모양만 있는 껍데기이고, 껍데기의 것을 켜거나 껍데기를 들이면 `tools/career/goods_check.mjs` 가 FAIL 이다.
 - 받는 길: `data/abilities.js` 는 sim 이 읽는 표라서 데이터 예산(17.4절)에 세고, `data/career/gear.js` 와 `data/career/loop.js` 는 도전 모드만 받으며 둘을 합쳐 64 KB 이하다(`tools/check.mjs` `SHOP_FILES`). 물건의 이름만 `playerdef.js` 의 `GEAR_IDS` 에 따로 있고, 둘이 같은지는 `goods_check.mjs` 가 본다.
 
@@ -1957,7 +1958,7 @@ export default {
 | 메뉴 그림 | `ui/menu/` — `key_<바탕>` 여덟 · `night_<teamId>` 아홉 · `big/<heroId>` 열셋 · `duo/<heroId>` 마흔 · `gray/<heroId>` 여섯 · `logo` `ball` | 굽는 도구와 크기는 `tools/pipeline/ui/README.md` | 어두운 바탕, `cutins/` 의 그림 (`docs/UI_KIT.md` 6장) | ui |
 | 경기장 그림 | `ui/pitch_<pitchId>.webp` · `pitch_<pitchId>_s.webp` | 큰 것은 1280×720, 작은 것은 고르는 띠와 레이더 옆에 쓴다 | 어두운 바탕 | ui |
 | 효과음 | `audio/sfx/<name>.mp3` | 44.1 kHz 모노, 2초 이하 | 합성음 (13.6절) | audio |
-| 음악 | `audio/music/<id>.mp3` — `menu` `match_a` `match_b` `match_c` `match_d` `golden` `victory` `defeat`, 동네의 트로트 `town` `town_b`. 응원가 `song_rise` `song_scarf` `song_more` 는 파일만 남아 있고 쓰지 않는다 (13.7절) | 스테레오, 순환점 = 파일 끝 (`victory` `defeat` 는 한 번). 경기는 끝난 뒤의 곡만 받는다: `victory` `defeat`, 동네와 지역은 `town`. `match_*` 와 `golden` 은 경기에 나오지 않고 소리 시험 화면(`audiolab`)만 쓴다 | 합성 순서기 (13.6절) | audio |
+| 음악 | `audio/music/<id>.mp3` — `menu` `match_a` `match_b` `match_c` `match_d` `golden` `victory` `defeat`, 동네의 트로트 `town` `town_b`. 응원가의 파일 셋은 시험판 8 에서 지웠다: 아무도 부르지 않았다 (13.7절) | 스테레오, 순환점 = 파일 끝 (`victory` `defeat` 는 한 번). 경기는 끝난 뒤의 곡만 받는다: `victory` `defeat`, 동네와 지역은 `town`. `match_*` 와 `golden` 은 경기에 나오지 않고 소리 시험 화면(`audiolab`)만 쓴다 | 합성 순서기 (13.6절) | audio |
 | 배경음 | `audio/amb/<id>.mp3` — `pitch.ambience` 의 값 (`stadium` `village` `waves` `space` `wind_cold` `lava` `court` `desert_wind`) | 스테레오, 순환 | 걸러 낸 잡음 합성 | audio |
 | 음성 | `audio/voice/<heroId>_<shout\|goal\|hit>.mp3` | 모노, 1.5초 이하 | `hero.voice` 로 정한 합성 기합 | audio |
 | 필살기 이름 외침 | `audio/voice/sp_<specialId>.mp3` (그 경기 영웅들의 필살기만 받는다) | 모노, 2초 이하 (이미 읽음: `src/audio/index.js` 받기 · `voice.js`) | `<heroId>_shout` → 필살기 이름의 합성 기합 | audio |
@@ -2241,7 +2242,7 @@ export function heroLook(data, heroId, team)                     // → { hero, 
 
 **트로트** — 경기에는 나오지 않는다. 도전 모드의 화면(`src/ui/career.js` 가 bus `'audio:place'` `{ place, tier, result }` 를 낸다)은 동네와 지역에서 곡 전체를 스테레오로 튼다: 허브 `town`, 상점과 이긴 날 `town_b`. 둘째 곡은 첫 경기 뒤의 구단 화면이 6초 동안 조용하면 그때 받는다(`_secondSong`). 아직 받지 못한 첫 승리에는 `town` 을 후렴부터 튼다. 화면의 두 곡은 24,000 Hz 로 푼다(파일에 12 kHz 위의 소리가 없고 메모리는 26 MB 에서 14 MB 로 준다).
 
-**받기** — 동네의 첫 경기는 `sfx_play` `town` `calls` 묶음과 `music/town` 을 받고, `town_more` 는 맨 뒤다. 도전 모드에는 필살기가 없으므로 `sfx_special` 은 받지 않는다(`ONLY_SPECIAL` — 그 안의 `stun_*` 는 합성음). `music/town` 은 끝난 뒤의 기록 화면에 쓸 것이라 바이트만 받아 두었다가 막판에 푼다. 쓰지 않는 `victory` `defeat` 와 위 리그의 묶음은 받지 않고, `golden` 과 `match_*` 는 어느 경기도 받지 않는다. `song_*` 와 `support` 묶음 안의 `chant_*`(응원가의 토막)는 어느 경기도 풀지 않는다. `crowd_*` `support` `voice_ann` 는 그 단계나 영웅 경기를 처음 할 때만 온다. 응원석의 묶음은 낮은 표본율로 푼다(말 32,000, 관중 24,000 Hz): 파일에 그 위의 소리가 거의 없고 메모리는 절반이다. 타격음은 제 표본율 그대로다. 자르기는 열두 개마다 쉬어 화면이 끊기지 않는다. 끝난 뒤의 여운까지 지나면 `town_more` 의 푼 소리는 놓는다(`_dropLate`): 구단 화면의 스테레오 트로트와 함께 두면 메모리가 넘친다.
+**받기** — 동네의 첫 경기는 `sfx_play` `town` `calls` 묶음과 `music/town` 을 받고, `town_more` 는 맨 뒤다. 도전 모드에서 필살기를 든 선수가 없는 경기(레벨 5 앞)는 `sfx_special` 을 받지 않는다(`ONLY_SPECIAL` — 그 안의 `stun_*` 는 합성음). `music/town` 은 끝난 뒤의 기록 화면에 쓸 것이라 바이트만 받아 두었다가 막판에 푼다. 쓰지 않는 `victory` `defeat` 와 위 리그의 묶음은 받지 않고, `golden` 과 `match_*` 는 어느 경기도 받지 않는다. `support` 묶음 안의 `chant_*`(응원가의 토막)는 어느 경기도 풀지 않는다. `crowd_*` `support` `voice_ann` 는 그 단계나 영웅 경기를 처음 할 때만 온다. 응원석의 묶음은 낮은 표본율로 푼다(말 32,000, 관중 24,000 Hz): 파일에 그 위의 소리가 거의 없고 메모리는 절반이다. 타격음은 제 표본율 그대로다. 자르기는 열두 개마다 쉬어 화면이 끊기지 않는다. 끝난 뒤의 여운까지 지나면 `town_more` 의 푼 소리는 놓는다(`_dropLate`): 구단 화면의 스테레오 트로트와 함께 두면 메모리가 넘친다.
 
 **선수의 부름** (`calls.js`, 도전 모드만) — 우리 팀의 "여기!" · "패스!" · "뒤에 붙었어!" 와 골키퍼의 "내 공이야!", 두 팀의 신음. 우리 필드 선수들에게 남자 목소리 셋을 차례로 나누고(여자 선수는 넷째) 한 경기 동안 한 선수는 늘 같은 목소리다. 낱말이 든 부름은 6초에 하나(급한 `뒤에` · 골키퍼 · 골은 3초), 같은 녹음은 30초에 한 번, 센 타격 뒤 0.32초와 이웃의 말 위에는 시작하지 않는다. "앞으로!" 는 공을 빼앗고 0.55초 뒤, 앞 7 m 가 비었을 때만.
 
@@ -3720,6 +3721,11 @@ PerfReport {
 
 칩에 올리는 꼭짓점은 늘었다: 영웅 경기 7.1 → 12.5 MB, 동네 리그 2.0 → 4.8 MB. 킥오프 뒤에 새로 올리는 것은 소환물의 뼈 행렬을 담는 16x16 이하의 그림뿐이다. 열 팀의 필살기를 모두 쏘아 확인했다(mid 와 low).
 
+**다시 그리는 짧은 길 (시험판 8).** `Stage.render` 안에서는 three 의 `renderBufferDirect` 를 `fastdraw.js` 가 감싼다. 물체와 재질마다 쪽지(셰이더, 꼭짓점 묶음, 값의 자리)를 한 번 적고, 다음부터는 바뀐 값만 보낸다. 쪽지와 다른 것이 하나라도 있으면(재질의 `version`, 바뀐 그림 · 도형 · 표적, 화면 크기, 되찾은 칩) three 의 길로 그리고 다시 적는다. `unseen.js` 는 하늘 · 새 떼 · 먼지 기둥 · 골대 뒤 그물을 자리의 셈으로 확인해서 절대로 보이지 않을 때만 뺀다. 한 번도 그린 적이 없는 것은 빼지 않는다.
+- 새 코드의 규칙: `stage.render` 안에서 칩을 직접 부르지 않는다(부르면 `stage.fast.drop()`). 재질의 셰이더가 바뀌는 값을 고치면 `needsUpdate` 를 켠다. `onBeforeRender` 에서 바꾸는 값은 `uniforms` 에 둔다.
+- 확인: 같은 상태를 두 길로 그려 `readPixels` 로 견준다. 화면 크기를 바꾼 뒤와 칩을 잃었다 되찾은 뒤도 본다.
+- 끄기: 설정 `safeDraw` (설정 → 화면 → 끊김 기록 → '예전 방식으로 그리기'). 경기 도중에 바뀌어도 된다.
+
 ### 17.8 모양을 경기 앞에 굳힌다 (`src/scenes/shapes.js` · `src/gfx/shell.js` · `core/math.js` `real`)
 
 V8 은 물건의 **모양**(칸의 이름과 차례, 칸에 든 것이 정수인가 소수인가, 한 번도 안 바뀐 칸인가)을 믿고 빠른 코드를 짠다. 그 믿음이 경기 중에 깨지면 그 모양을 쓰던 함수가 한꺼번에 버려지고, 느린 길로 돌다가 다시 짜인다. 시험판 7 에서는 골이나 첫 필살기처럼 **가장 볼 만한 순간**에 그 일이 몰렸다. 묶음 셋을 합친 판에서 세어 보니 보통으로 뛰는 25초에 버려진 함수가 1,047번이었고, 고친 뒤 58번이다.
@@ -4563,7 +4569,7 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 무엇 | 자리 | 계약 |
 |---|---|---|
 | 타이틀까지의 받기 | `core/scenes.js` `LIGHT` · `scenes/late.js` · `ui/matchhud.js` · `ui/dom.js` | 타이틀과 메뉴는 이펙트 · 카메라 · HUD 없이 돈다: 그동안 `ctx.fx` · `ctx.camera` · `ctx.ui.hud` 는 `null` 이고, 쓰는 쪽은 있는지 보고 쓴다. 메뉴가 쉬는 동안 `ctx.loadLate()` 로 받고, 메뉴가 아닌 장면은 `scenes.go()` 가 기다린 뒤에 연다. 타이틀이 닿는 파일에서 HUD 를 정적으로 들여오면 예산(17.4절)이 바로 넘친다: 칸을 만들 때는 `hud.js` 말고 `dom.js` 를 쓴다 |
-| 쉬는 동안 받기 | `scenes/warm.js` ← `ctx.warmMatch({ tier })` ← `ui.warmMatch()` | 팀 고르기 · 경기장 고르기 · 도전 모드의 허브와 경기 전 화면이 잠깐 쉬면 부른다. 경기가 스스로도 받는 것만 두 줄로 하나씩 받고, 경기가 시작되면 멈춘다. 부르지 않아도, 실패해도 경기는 그대로다. 받는 양은 줄지 않고 기다리는 때가 옮겨 간다 |
+| 쉬는 동안 받기 | `scenes/warm.js` ← `ctx.warmMatch({ tier, special })`(special = 필살기를 쓰는 도전 모드의 경기: `sfx_special` 도) ← `ui.warmMatch()` | 팀 고르기 · 경기장 고르기 · 도전 모드의 허브와 경기 전 화면이 잠깐 쉬면 부른다. 경기가 스스로도 받는 것만 두 줄로 하나씩 받고, 경기가 시작되면 멈춘다. 부르지 않아도, 실패해도 경기는 그대로다. 받는 양은 줄지 않고 기다리는 때가 옮겨 간다 |
 | 셰이더 · 메모리 | `stage/util.js` `whiteDot` · `gltf.js` `forgetGLB` `sweepGLB` · `chars.js` `_evict` · `stage.js` `_arenas` | 그림이 없는 재질은 1×1 흰 그림을 나눠 써서 셰이더의 가짓수를 늘리지 않는다. 앞 경기의 영웅과 구장은 놓아준다. 궁극기 컷인은 쓸 수 있게 되기 한 칸 앞에서 받는다. 메뉴의 그림은 다 풀린 뒤에만 보인다 |
 | 글자 크기 | `core/textzoom.js` `fz()` | 기기의 글자 크기 설정이 px 글자에 곱해지는 브라우저가 있다. 시트는 저절로 고쳐진다. **스크립트가 `style.fontSize` 를 적는 곳은 모두 `fz(px)`** 를 거친다(캔버스의 글꼴은 상관없다) |
 | 카메라 거리 셋 | `BALANCE.camera.views.<시점>.frame.zoom` · `.least` · `camera/follow.js` `sizeZoom` · `shapeZoom` | 설정과 일시정지 메뉴의 '카메라 거리'(저장 열쇠 `camera`). `zoom` 이 가까이 0.78 · 기본 1 · 멀리 1.2 배로 거리 전부(near · mid · far · setup · cap… · distanceMax)를 키운다. `least` 는 공이 있는 곳에서 보이는 너비의 아래 끝(m)이라 몸싸움에서도 이보다 다가가지 않는다. 표의 거리는 16:9 화면의 값이고, 16:9 보다 네모난 화면은 (16/9) ÷ 화면비만큼 더 물러나(1 … 1.7) 같은 너비를 보고, 16:9 보다 긴 화면(전화)은 다가가지 않고 그만큼 더 넓게 본다. 대각 시점의 너비 중앙값은 태블릿(1000x755 · 1000x609)에서 약 20 · 25 · 29 m, 전화(844x390)에서 약 24 · 30 · 34 m 다. 멀리 설수록 조금 더 내려다보고(`pitchFrom` … `pitchTo`), 골 장면은 다가가며 그만큼을 되돌린다(`follow.steep` → `goalseq.js`: 그물의 뒤 가로대가 공을 가리지 않게). 멈춘 경기 뒤에서도 실제 시간으로 옮겨 간다(`camera.js` `_refit`) |
@@ -4603,3 +4609,20 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 소리 | `audio/matchfx.js` `FLY` · `VERDICT` · `_flightEv` · `_meet` · `_watchFlight`, `sfx_match.js` `sp_rise` | 새 파일은 없다. `sp_rise` 만 새 합성음이고 길이는 `flight{start}.ticks` 에 맞춘다 |
 
 확인하는 법: `node tools/feelprobe.mjs --only flight`(실제 카메라로 투영), `node tools/simtest/flight_ticks.mjs`(틱).
+
+### 20.23 시험판 8: 꾸미기 · 기술 · 후원 · 수업 (2026-12-27)
+
+규칙은 `docs/CAREER_SPEC.md` 23장, 값과 글의 표는 `docs/SHOP_SPEC.md`, 잰 값은 `docs/NEXT.md` '시험판 8' 에 있다. 여기는 코드의 자리와 계약만 적는다.
+
+| 무엇 | 자리 | 계약 |
+|---|---|---|
+| 스위치 | `data/career/loop.js` `SHIP` · `tools/career/ship_all.mjs` | 나오는 것은 이 표 하나가 정한다(지금은 모두 참). 시험은 `SHIP_ALL=on\|off\|on-hunt node --import ./tools/career/ship_all.mjs <도구>` 로 메모리에서만 바꾼다. 껍데기(`SHELL`)는 하나도 남지 않았다 |
+| 기술의 판정 | `sim/ability.js` `pickMove` `startMove` `tickMove` `abOf` `shotMods` | 기술을 가진 선수가 없는 경기에서는 새 칸도 새 난수도 없다: 결정성 해시와 틱마다의 `worldHash` 가 앞 판과 같다(`ability_same.mjs`). AI 의 굴림은 `rng.ai` 만 쓴다. 깨끗한 태클에 진 사람은 넘어지지 않고 휘청인다(`combat.js` 의 `noDown`) |
+| 단추의 이름 | `teams[0].hint.c === 'ab'` · `hint.ab` | 새 단추는 없다. 기술이 맞는 틱에만 이름표가 바뀐다. HUD 는 바뀔 때만 적는다 |
+| 보이는 것 | `data/ability_show.js`(표) · `gfx/fx/abilityfx.js` · `audio/matchfx.js` · `ui/notices.js` | `ability` 사건(9.10절)만 듣는다. 기술마다 넷까지(몸 · 자국 · 글자 · 소리). 글자는 한 번에 하나다: 붓글씨가 떠 있는 동안 연속 패스의 칩과 회피의 말은 물러난다. 자국은 있는 묶음(흔적 · 띠 · 땅의 표시)에 들고 새 셰이더와 버퍼가 없다. 가로채인 상대는 고개를 떨군다(`chars/motion.js` `rue`) |
+| 꾸밈의 몸 | `gfx/chars/gear.js` `fuseGear` `paintGear` · `kitlook.js` · `capfly.js` · `assets/chars/gear.glb`(85 KB) | 일반 선수의 몸 하나에 합쳐 굽는다: 그리기가 늘지 않는다. 문신과 유니폼의 무늬는 제 512×256 한 장에 칠한다. 날아가는 모자는 셋까지이고 막 뒤에서 만들어 둔다. 같은 몸인지는 `genericKey` 와 `_poolKey` 가 함께 `gear` 를 넣어 가른다 |
+| 차림의 규칙 | `career/gear.js` · `career/ability.js` · `career/loop.js` | 모두 새 state 를 돌려주는 순수 함수(`{ ok, code, state }`). `_` 로 시작하는 것은 `match.js applySummary` 안에서만 부른다. `state.rng` 를 쓰지 않는다 |
+| 경기의 셈 | `career/counter.js` `abAt` `spAt` · `ui/misline.js` `summary` | 요약에 `ab`(기술마다 성공한 횟수)와 `sp`(내가 필살기를 쓴 횟수)가 붙는다. sim 의 `rec` 에는 필살기의 횟수가 없으므로 사건 `specialResult` 를 센다. **빠지면 아무 오류 없이 단계가 오르지 않는다**: `tools/career/join_proof.mjs` 가 지킨다 |
+| 화면 | `ui/screens/career_{shop,gear,abil,spon}.js` · `ui/text_shop.js` · `css/career.css` | 이름표 셋은 `shop.<탭>` 으로 닫고 `ui/career.js` 의 `shop()` 이 다음 화면을 연다. 입어 보기는 `gfx/lookroom.js` 의 한 방이고 산 물건은 다시 굽기 한 번으로 나온다. '써 보기' 는 `practice` 화면이다 |
+| 소리의 받기 | `audio/files.js` `plain` | 필살기를 든 선수가 있는 도전 모드의 경기는 영웅 경기처럼 `sfx_special` 도 받는다 |
+| 검사 | `tools/career/` 의 `gear_proof` `ability_proof` `ability_same` `ability_feel` `kit_check` `gear_shots` `join_proof`, `flow_proof shop young news reach tries`, `real_sim --abil` | 앞의 것들은 묶음마다의 증거이고 `join_proof` 는 이어진 것의 증거다 |

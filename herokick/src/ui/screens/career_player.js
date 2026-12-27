@@ -13,7 +13,7 @@ import { nameOpen } from '../../career/state.js';
 import { attrCap, recommendAp, canSpend, drills, trainPrice, resetCost, gaugeNeed } from '../../career/growth.js';
 import { getNation } from '../../data/career/nations.js';
 import { seasonOver } from '../../career/season.js';
-import { cardOf, xpOf, myClub, attrName, popText } from '../career_view.js';
+import { cardOf, wornKit, xpOf, myClub, attrName, popText } from '../career_view.js';
 
 export default function careerPlayer(ui, { state: st, focus = null, told = null, next = false, onDrill = null }) {
   const m = st.me;
@@ -71,7 +71,7 @@ export default function careerPlayer(ui, { state: st, focus = null, told = null,
       const rl = reel(kit);
       if (told) gains(kit, rl, R, told, m, p.role);
       else {
-        shirtOf(kit, R, { club, name: p.name, no: p.no, w: kit.phone ? 90 : 150 });
+        shirtOf(kit, R, { club, gear: wornKit(st), name: p.name, no: p.no, w: kit.phone ? 90 : 150 });
         const f = el('div', 'cr-figs', R);
         ovr = fig(f, p.ovr, t('career.look.ovr'));
         fig(f, st.season.my.m ? (st.season.my.rateSum / st.season.my.m).toFixed(1) : '-', t('career.look.rating'));

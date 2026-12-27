@@ -25,6 +25,7 @@ export function defaultSettings() {
     ball: 'classic',              // 공 디자인 id (src/data/balls.js — 모르는 id 는 그림 쪽이 classic 으로)
     ballTrail: 'auto',            // 'auto' | 'off' — 휘는 공 꼬리
     introVideo: true,             // 타이틀의 인트로 영상 (끄면 로고 등장만 — ui/screens/title.js)
+    safeDraw: false,              // 예전 방식으로 그리기 (gfx/fastdraw.js 의 짧은 길을 쓰지 않는다): 기기에서 그림이 이상할 때
     reduceFlash: false,           // 번쩍임 줄이기 (FEEL F-27): 전체 화면 섬광을 절반으로, 흰 섬광은 가장자리만 (gfx/fx)
     replay: 'goal',               // 다시 보기 (FEEL F-12): 'off' | 'goal' 골만 | 'goalSave' 골과 선방 (경기 설정 options.replay · gfx/replay.js)
     recvAssist: o.recvAssist,     // 받기 도움 (PLAY3 2.1): 'full' 켬 | 'soft' 약하게 | 'off' 끔 (경기 설정 options.recvAssist)
@@ -85,6 +86,7 @@ const RULES = Object.freeze({
   ballTrail: oneOf(['auto', 'off']),
   introVideo: bool,
   reduceFlash: bool,
+  safeDraw: bool,
   replay: oneOf(['off', 'goal', 'goalSave']),
   recvAssist: oneOf(RECV_ASSISTS),
   flightSlow: oneOf(FLIGHT_SLOWS),

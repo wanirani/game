@@ -8,6 +8,8 @@ import { resolveQuality, createAutoQuality, readEnv, gpuHash, savedAuto, AUTO_RU
 import { createPost } from './post.js';
 import { disposeObject, sweepGLB } from './gltf.js';
 import { placeAll } from './matrix.js';
+import { fastDraw } from './fastdraw.js';
+import { dropUnseen } from './unseen.js';
 import { createLightRig } from './stage/lights.js';
 import { buildArena } from './stage/arena.js';
 import { loadCatalog, LAYOUTS_PATH } from './stage/props.js';
@@ -48,6 +50,7 @@ export class Stage {
     r.info.autoReset = false;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.setClearColor(0x000000, 1);
+    this.fast = fastDraw(r);                         // 다시 그리는 것은 짧은 길로 (fastdraw.js)
 
     this.scene = new THREE.Scene();
     this.scene.name = 'hk-scene';
@@ -400,8 +403,11 @@ export class Stage {
     }
     r.info.reset();
     const sc = this.scene, all = sc.children;
-    sc.children = placeAll(sc);            // 그리는 동안만: 그릴 것만 한 줄로 (matrix.js)
-    try { this.post.render(); } finally { sc.children = all; }
+    const L = placeAll(sc);
+    sc.children = uncull || (this.ctx.settings && this.ctx.settings.safeDraw) ? L : dropUnseen(L, this.camera);            // 그리는 동안만: 그릴 것만 한 줄로 (matrix.js), 안 보일 것은 빼고 (unseen.js)
+    const quick = !(this.ctx.settings && this.ctx.settings.safeDraw);         // 끄는 단추: 설정의 끊김 기록 (ui/screens/perf.js)
+    if (quick) this.fast.begin(sc, this.rig.objects.sun);
+    try { this.post.render(); } finally { sc.children = all; if (quick) this.fast.end(); }
     if (this.over) this.over.paint(r);      // 겹쳐 넘기는 지난 그림 (dissolve.js)
     if (uncull) { for (let i = 0; i < uncull.length; i++) uncull[i].frustumCulled = true; uncull.length = 0; }
     this._info.drawCalls = r.info.render.calls;

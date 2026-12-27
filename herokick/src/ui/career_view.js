@@ -10,11 +10,14 @@ import { ATTRS, ovrOf } from '../career/attrs.js';
 import { need, levelCap } from '../career/growth.js';
 import { myLeague, standings, roundCount } from '../career/season.js';
 import { scoutReport } from '../career/transfer.js';
+import { gearDef } from '../career/gear.js';
 
 /** 1234 → '1,234' */
 export const num = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 export const roundCountOf = (tier) => (CB.tiers[tier] || CB.tiers[0]).n;
 export const myClub = (st) => getClub(st.club.id);
+/** 지금 입은 산 유니폼의 id | '' (유니폼 그림에 그 무늬를 넣는다) */
+export const wornKit = (st) => (gearDef(st) || {}).kt || '';
 export const attrName = (id) => t('career.attr.' + id);
 
 /** 내 선수 카드에 넣을 값 */

@@ -37,7 +37,7 @@
 - 새로 씀: G-06 → `src/gfx/chars.js` 의 `function portraitDoor(ctx)`
 - 새로 씀: U-02 → `src/ui/hud.js` 의 `this.ctx.portraits.paint(c, heroId, team, () => this._faceCame(c))`
 - 새로 씀: G3-21 G3-22 G3-23 G3-24 G3-25 G3-26 G3-27 G3-28 G3-29 G3-31 G3-32 G3-33 G3-35 G3-36 G3-37 G3-38 G3-39 G3-40 G3-41 G3-42 G3-43 G3-44 G3-45 G3-46 G3-47 G3-48 G3-49 G3-50 G3-51 G3-53 G3-54 G3-57 G3-64 G3-66 G3-67 G3-68 G3-69 G3-70 G3-72 → `src/ui/screens/career_parts.js` 의 `ctx.portraits` `lookRoom`
-- 새로 씀: G3-34 → `src/ui/screens/career_hub.js` 의 `ui.warmMatch({ tier: st.club.tier })`
+- 새로 씀: G3-34 → `src/ui/screens/career_hub.js` 의 `ui.warmMatch({ tier: st.club.tier, special: !!spDef(st) })`
 - 새로 씀: G-12 → `src/gfx/chars.js` 의 `(e.actor.generic || e.lost ? 1 : POOL_KEEP_LOADS)`
 - 새로 씀: G5-03 → `src/gfx/replay.js` 의 `arena ? arena.goalCam : null`
 - 새로 씀: G2-16 → `src/audio/crowd.js` 의 `setPitch(pitch, sound = null)`
@@ -54,7 +54,7 @@
 - 새로 씀: S1-47 → `src/ui/tiers.js` 의 `import { BALANCE, getSpecial, whoOf } from '../data/index.js';`
 - 새로 씀: F-19 F-21 F-23 → `src/gfx/chars/markers.js` 의 `constructor(geos, team, name, colorHex, me = false, meHex = GOLD)` `this.meRing = arcMesh(this.meGeo, meHex, 3, 0.026)` `!!who && who.kind === 'custom', meHex)`
 
-세 토막(S1-54 · G2-03 · G2-19)은 소리와 관중석이 그 줄을 이어 고쳤으므로 '바꿈' 의 글을 지금의 것으로 맞췄다.
+세 토막(S1-54 · G2-03 · G2-19)은 소리와 관중석이 그 줄을 이어 고쳤으므로 '바꿈' 의 글을 지금의 것으로 맞췄다. M-11 과 G-09 는 시험판 8 의 '써 보기' 와 차림이 이어 고쳐서 같은 일을 했다.
 
 ## 한 번에 넣기 (경기 작업 PLAY3 이 들어온 뒤)
 
@@ -192,7 +192,7 @@ export { runCareer, afterCareer } from '../career.js';
 
 ```js 바꿈
 import { runCareer } from '../career.js';
-export { runCareer, afterCareer } from '../career.js';
+export { runCareer, afterCareer, afterTry } from '../career.js';
 /** 화면 실험실의 screen=career: 저장 칸부터 시작하는 흐름 그대로 */
 export default (ui) => runCareer(ui);
 ```
@@ -347,10 +347,13 @@ node tools/career/real_sim.mjs --merge $D/t0.*.jsonl $D/t1.*.jsonl --save       
 # 미션마다의 달성률: 같은 테이프와 사람 대신의 기록에서 센다. AI 가 누르지 않는 단추(감아차기 · 스루 · 미끄러지기 · 어깨치기 …)는 그 동작을 노리고 뛴 사람 대신(--try)으로 잰다
 for r in FW MF DF; do for t in 0 1; do for m in plain weak; do nice -n 10 node tools/simtest/humanplay.mjs --only MATCH --setup tools/career/human_setup.mjs --n 0.94 --seed 31 --role $r --tier $t --model $m --json $D/hum/$r.$t.$m.json; done; done; done
 # 경기 길이를 '길게' 로 둔 사람의 달성률: 위의 세 가지(테이프 · 사람 대신 · 노린 것)를 --set tiers.0.half=90,tiers.1.half=90 으로 한 번 더 뛰어 폴더를 쉼표로 더한다. 반 길이는 기록에 적혀 있다. 문은 '더 어려워지지 않는다' 이다
-#   --try thr|slide|barge|curl|far|one 을 더하고 $D/try/<동작>.<포지션>.<단계>.<plain|weak>.json 에 쓴다 (--n 0.94 = 56판). 사람 대신은 --seed 31 과 32 를 모아 112판으로 센다
-node tools/career/mission_sim.mjs --ai $D --human $D/hum --try $D/try [--all] [--save]      # --save 는 tools/career/mission_rates.json 에 쓴다
+#   --try thr|slide|barge|curl|far|one 을 더하고 $D/try/<동작>.<포지션>.<단계>.<plain|weak>.json 에 쓴다 (--n 0.94 = 56판). 사람 대신은 --seed 31 32 33 을 모아 168판으로, 노린 것은 31 과 32 의 112판으로 센다
+node tools/career/mission_sim.mjs --ai $D --human $D/hum --try $D/try [--all] [--save]      # --save 는 tools/career/mission_rates.json 에 쓴다. 이 값이 real_sim 에도 들어가니 measured.json 을 다시 쓰기 전에 먼저 저장한다
 # 떡케이크 · 핫케이크 리그(단계 2 · 3): 위의 세 가지를 --tier 2 와 --tier 3 으로 뛰고(핫케이크는 늘 반 90초) --pro 로 센다. 결과는 같은 파일의 pro 칸에만 들어간다
-node tools/career/mission_sim.mjs --pro --ai $D --human $D/hum --try $D/try [--all] [--save]   # 범위를 벗어난 줄은 data/career/missions.js 의 MISSION_SKIP 에 단계와 포지션으로 적어 뺀다. 수준마다 여덟 줄은 남긴다
+node tools/career/mission_sim.mjs --pro --ai $D --human $D/hum --try $D/try [--all] [--save]   # 범위를 벗어난 줄은 data/career/missions.js 의 MISSION_SKIP 에 단계와 포지션으로 적어 뺀다. 수준마다 여덟 줄은 남긴다. 표의 hand 는 true 이거나 사람 대신으로 잴 포지션의 목록이다
+# 기술을 든 선수: --abil none|gift|light|play|full 로 포지션 넷 × 단계 넷을 뛰고 나란히 놓는다 (docs/SHOP_SPEC.md 10.4 의 문 G9). 큰 기록은 늘 none 으로 저장한다
+node tools/career/real_sim.mjs --abil-table $D/none.*.jsonl $D/gift.*.jsonl $D/light.*.jsonl $D/play.*.jsonl $D/full.*.jsonl [--save]
+#   사람 대신이 기술을 들고 노린다: humanplay … --try ability --abil ab_phantom:1,ab_cannon:1,ab_cut:2
 node tools/career/mission_sim.mjs --gate                                                 # 표의 모든 줄이 재어졌고 범위 안인가 (표를 고치면 다시 재라고 한다). AI 로 잰 줄이 사람 대신과 25%p 넘게 다르면 hand 를 달고 횟수를 다시 맞춘다
 node tools/career/real_sim.mjs --gate; node tools/career/econ_sim.mjs; node tools/career/career_bot.mjs
 # 사람이 손쓸 수 있는지: 진짜 입력 코드로 뛰는 '사람 대신'. --n 1 = 60판. 포지션마다 한 번, model 은 plain(보통)과 weak(서툼) 둘 다
@@ -359,25 +362,29 @@ nice -n 10 node tools/simtest/humanplay.mjs --only MATCH --setup tools/career/hu
 
 순서가 중요하다. 먼저 골과 승률(G6 · G7)을 맞추고, 그다음에 `--fit` 으로 포지션 사이(G8)와 미션을 맞춘다. 골이 늘면 기록이 모두 달라지기 때문이다. `measured.json` 에는 잰 sim 과 숫자의 지문이 들어 있고, 하나라도 바뀌면 `--gate` 가 실패한다.
 
-**가장 새로운 값** (2026-12-27, 시험판 8 을 합친 뒤): 커리어 0–191 번, 포지션마다 1,344판. 동네 승률 72.9% · 2.50골 · 골 차 1.46, 권역 60.8% · 2.50골 · 1.24. 평판 차 9% · 6%, 인기도 차 5% · 9%. 떡케이크와 핫케이크는 170명과 156명씩 뛰어 62.2% · 64.9% 다. 표는 CAREER_SPEC 16.7. `measured.json` 에는 동네와 권역만 넣는다(`econ_sim` 의 A 표가 T2 를 영웅 경기의 기록으로 셈한다). 테이프를 이어 재려면 `--from 48` 처럼 번호를 이어 쓰고 함께 `--merge` 한다. 가장자리에 걸린 줄을 초록으로 만들려고 표본을 고르지 않는다.
+재면서 지킬 것 셋. `measured.json` 에는 동네와 권역만 넣는다(`econ_sim` 의 A 표가 T2 를 영웅 경기의 기록으로 셈한다). 테이프를 이어 재려면 `--from 48` 처럼 번호를 이어 쓰고 함께 `--merge` 한다. 가장자리에 걸린 줄을 초록으로 만들려고 표본을 고르지 않는다.
 
-**2026-12-25 의 값** (미션을 새로 만든 뒤의 규칙과 오늘의 sim. 커리어 1000–1047 과 2000–2047 번, 포지션마다 672판, 동네 2,688판 · 권역 2,688판. '앞' 은 2026-12-23 밤에 잰 값이다)
+**떡케이크 · 핫케이크의 `rate.tune`** (2026-12-27 18:00 넣음). 리그 묶음이 나중에 맞춘 값을 넣었다: `tune[2]` = FW [0.39, 1.09], MF [0.36, 1.3], DF [0.58, 1.42], GK [-0.36, 1.04], `tune[3]` = FW [0.3, 1.04], MF [0.4, 1.29], DF [0.54, 1.33], GK [-0.36, 1.02]. 새 미션 표로 잰 인기도의 포지션 차가 19% · 14% 에서 9% · 7% 가 되었다. 동네와 권역의 테이프로 `real_sim --merge … --save` 를 한 번 돌려 지문을 새로 썼고(sim 이 다른 나무에서는 `print.sim` 만 그 나무의 것으로 되돌린다), `real_sim --gate` 254/254, `econ_sim` 435/435, `mission_sim --gate` 1993/1993, `career_proof` 0 실패다.
+
+**지금의 값** (2026-12-27, 시험판 8. 기술 없는 선수. 동네는 커리어 1000–1047 과 2000–2047 번 2,688판, 권역은 3000–3047 번까지 4,032판. '앞' 은 시험판 7 의 값이다)
 
 | 문 | 바라는 값 | 동네: 앞 → 지금 | 권역: 앞 → 지금 | |
 |---|---|---|---|---|
-| G6 한 판 골(두 팀 합, 60초 반) | 2–5 | 2.46 → **2.56** | 2.47 → **2.55** | 통과 |
-| G6 무승부 | 35% 이하 | 20.4% → 18.5% | 24.8% → 24.6% | 통과 |
-| G6 유효 슛(슛 가운데) | 70% 이상 | 89.5% → 88.8% | 94.1% → 94.0% | 통과 |
-| G7 승률 | 55–75% | 71.7% → **74.5%** | 60.1% → 61.3% (동네만 본다) | 통과(여유 0.5%p) |
-| G7 평균 골 차 | 2 이하 | 1.43 → 1.46 | 1.22 → 1.27 | 통과 |
-| G8 시즌 평판의 포지션 차 | 15% 이하 | 8% → 9% | 9% → 8% | 통과(동네에서 골키퍼가 가장 낮다) |
-| G8 인기도의 포지션 차 | 15% 이하 | 8% → 10% | 13% → 4% | 통과(여유 5%p) |
-| G8 경험치의 포지션 차 | 15% 이하 | 4% → 3% | 6% → 1% | 통과 |
-| 미션 달성률(AI 가 모는 것) | 쉬움 55–85 · 보통 35–60 · 도전 20–40%, 흔들림 3 | 미션마다. 가장 낮은 것 23.2% | 가장 낮은 것 21% | 통과. 스페셜과 사람 대신으로 잰 것까지는 `mission_sim --gate`(반 60초와 90초, 1,287가지) |
+| G6 한 판 골(두 팀 합, 60초 반) | 2–5 | 2.56 → **2.55** | 2.55 → **2.54** | 통과 |
+| G6 무승부 | 35% 이하 | 18.5% → 18.2% | 24.6% → 23.6% | 통과 |
+| G6 유효 슛(슛 가운데) | 70% 이상 | 88.8% → 88.9% | 94.0% → 94.0% | 통과 |
+| G7 승률 | 55–75% | 74.5% → **74.5%** | 61.3% → 62.3% (동네만 본다) | 통과(여유 0.5%p) |
+| G7 평균 골 차 | 2 이하 | 1.46 → 1.46 | 1.27 → 1.27 | 통과 |
+| G8 시즌 평판의 포지션 차 | 15% 이하 | 9% → 12% | 8% → 10% | 통과(골키퍼가 가장 낮다) |
+| G8 인기도의 포지션 차 | 15% 이하 | 10% → 10% | 4% → 1% | 통과(여유 5%p). 셈하는 법을 고쳤다: 아래 |
+| G8 경험치의 포지션 차 | 15% 이하 | 3% → 4% | 1% → 4% | 통과 |
+| 미션 달성률(AI 가 모는 것) | 쉬움 55–85 · 보통 35–60 · 도전 20–40%, 흔들림 3 | 미션마다. 가장 낮은 것 22.2% | 가장 낮은 것 22.2% | 통과. 스페셜과 사람 대신으로 잰 것까지는 `mission_sim --gate`(네 리그, 1,993가지) |
 | M3 포인트를 쓴 선수와 안 쓴 선수의 승률 차(사람 대신 '보통', 권역) | 15%p 이상 | | 16.0%p | **이번에는 다시 재지 않았다**(능력치와 포인트의 규칙이 그대로다) |
-| 첫 시즌 뒤 위에서 온 제안 | | 384명에 355 → 384명에 360 | 위 리그가 아직 없어 0 | |
+| 첫 시즌 뒤 위에서 온 제안 | | 384명에 360 → 384명에 362 | 576명에 504 | |
 
-바뀐 숫자: `tiers[0].opp.speed` −1 → −0.7, `rate.tune` 두 단계 모두, `pay.mission` [0.25, 0.4, 0.7]. 까닭: 앞에서 잰 뒤로 sim 이 바뀌어(타격감과 속도 손질) 미션을 고치기 **전의** 나무도 오늘의 sim 에서 문 둘을 넘었다(동네 승률 75.3%, 동네 인기도의 포지션 차 18%. 포지션마다 336판). 그래서 여기서 정한 차례대로 승률을 먼저, 포지션을 다음에 맞췄다. 검토 뒤에 미션을 고치고 새 규칙으로 다시 뛰니 동네 인기도의 차가 15%를 살짝 넘어서, 동네의 `rate.tune` 가운데 미드필더 [0.18, 1.3] → [0.29, 1.4], 골키퍼 [−0.5, 1.02] → [−0.55, 1] 만 옮겼다(다른 표본에서도 9%).
+시험판 8 에서 바꾼 경기 숫자는 없다. 고른 미션이 AI 가 누르지 않는 단추의 것이면(`hand`) 되고 안 되고를 `mission_rates.json` 의 달성률로 정하게 했다(`real_sim.mjs` `play`). 필살기가 생긴 뒤 미드필더의 쉬운 줄에 그런 것이 셋 늘어, AI 의 손으로만 세면 동네 인기도의 차가 16% 로 나왔다.
+
+시험판 7 에서 바뀐 숫자: `tiers[0].opp.speed` −1 → −0.7, `rate.tune` 두 단계 모두, `pay.mission` [0.25, 0.4, 0.7]. 까닭: 앞에서 잰 뒤로 sim 이 바뀌어(타격감과 속도 손질) 미션을 고치기 **전의** 나무도 오늘의 sim 에서 문 둘을 넘었다(동네 승률 75.3%, 동네 인기도의 포지션 차 18%. 포지션마다 336판). 그래서 여기서 정한 차례대로 승률을 먼저, 포지션을 다음에 맞췄다. 검토 뒤에 미션을 고치고 새 규칙으로 다시 뛰니 동네 인기도의 차가 15%를 살짝 넘어서, 동네의 `rate.tune` 가운데 미드필더 [0.18, 1.3] → [0.29, 1.4], 골키퍼 [−0.5, 1.02] → [−0.55, 1] 만 옮겼다(다른 표본에서도 9%).
 
 - **권역의 기록은 같은 시드로도 똑같이 나오지 않는다.** 권역까지 올려 주는 결과 모델 봇이 `measured.json` 의 동네 값을 읽기 때문에, 그 파일을 새로 쓰면 출발하는 선수의 능력치가 조금 달라진다. 같은 sim 인지는 동네의 기록으로 견준다. 재는 동안에는 `--save` 를 하지 않는다.
 - **M3 은 표본에 민감하다.** 시드 하나(168판씩)의 차는 4–25%p 로 흩어지고, 앞에서 쓴 시드 271 · 371 만 보면 이번에는 13.1%p 였다. 여덟 시드(271 · 371 · … · 971)를 모아서 본다. `--spend yes` 와 `--spend no` 를 FW · MF · DF 로 `--tier 1 --n 0.94` 씩 돌린다. 한 번에 15초쯤, 모두 48번이다.
@@ -2197,7 +2204,7 @@ export class Chars {
 ```
 
 ```js 바꿈
-    const body = hero && hero.ext && !ph ? '|3d' + JSON.stringify([hero.no, hero.nameEn, hero.club, role === 'GK' ? colors.keeper : 0]) : '';
+    const body = hero && hero.ext && !ph ? '|3d' + JSON.stringify([hero.no, hero.nameEn, hero.club, role === 'GK' ? colors.keeper : 0, ...(hero.gear ? [hero.gear] : [])]) : '';
     const keyPh = this._poolKey(hero, colors, role, true) + body, keyGlb
 ```
 

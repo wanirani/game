@@ -10,6 +10,11 @@ import { t, addText } from './text.js';
 import { TEXT_CAREER, TEXT_LOOK } from '../data/career/text_career.js';
 import { TEXT_SCREENS } from '../data/career/text_screens.js';
 import { TEXT_MISSIONS } from '../data/career/text_missions.js';
+import { TEXT_GEAR, gearOf } from '../data/career/gear.js';
+import { TEXT_LOOP, FIRST_SP } from '../data/career/loop.js';
+import { TEXT_ABIL, abilityOf } from '../data/abilities.js';
+import { styleOf } from '../data/career/styles.js';
+import { TEXT_SHOP } from './text_shop.js';
 import { loadSheets } from '../core/sheets.js';
 import { breathe } from '../core/slice.js';
 import { gameStore } from '../core/store_wire.js';
@@ -27,6 +32,8 @@ import { myDef } from '../career/gen.js';
 import { hash } from '../career/rng.js';
 import { attrName, myClub, num } from './career_view.js';
 import { clubArt } from './career_art.js';
+import { wantAll } from '../career/gear.js';
+import { trialIntent } from './practice.js';
 import careerSlots from './screens/career_slots.js';
 import careerCreate, { careerName, clubStep } from './screens/career_create.js';
 import careerHub, { careerOptions, careerCall } from './screens/career_hub.js';
@@ -35,6 +42,10 @@ import careerPost from './screens/career_post.js';
 import careerPlayer, { careerLook } from './screens/career_player.js';
 import careerLeague from './screens/career_league.js';
 import careerStyle from './screens/career_style.js';
+import careerGear from './screens/career_gear.js';
+import careerAbil from './screens/career_abil.js';
+import careerSpon from './screens/career_spon.js';
+import { TABS as SHOP_TABS, freshIn } from './screens/career_shop.js';
 import careerSeasonEnd from './screens/career_season_end.js';
 import careerSign from './screens/career_sign.js';
 import careerNews from './screens/career_news.js';
@@ -51,6 +62,7 @@ async function open(ui) {
   addText(TEXT_SCREENS);
   addText(TEXT_LOOK);
   addText(TEXT_MISSIONS);
+  for (const x of [TEXT_GEAR, TEXT_LOOP, TEXT_ABIL, TEXT_SHOP]) addText(x);
   await Promise.all([loadSheets('menu'), loadSheets('career')]);
   askHost();                                             // 저장 파일을 내줄 수 있는지 뒤에서 물어 둔다
   let env = envs.get(ui.ctx);
@@ -140,8 +152,8 @@ async function load(ui, env, slot) {
   if (!m.ok) { await ask(ui, { title: t('career.save.broken'), body: '', rows: [['ok', 'common.ok']], back: 'ok' }); return null; }
   if (r.recovered) toast(ui, t('career.save.from.' + r.recovered), 'warn');
   env.state = m.doc;
-  const mended = (m.fixed || []).includes('style');
-  if (mended) toast(ui, t('career.style.fixed'), 'warn');
+  const fixed = m.fixed || [], mended = fixed.includes('style') || fixed.includes('gear');
+  if (mended) toast(ui, t(fixed.includes('style') ? 'career.style.fixed' : 'career.gear.fixed'), 'warn');
   const opened = (m.opened || []).length > 0;
   if (opened) toast(ui, t('career.open.new'), 'good');                                 // 옛 저장에 새 리그가 들어왔다
   if (mended || opened) saveSoft(ui, env, m.doc);                                     // 고친 것을 바로 써 두어 다음에는 알리지 않는다
@@ -201,7 +213,43 @@ async function firstClub(ui, env) {
 
 // ── 한 바퀴 ───────────────────────────────────────────────────────────────────
 
-const style = (ui, env) => (placeAt(ui, env, 'shop'), careerStyle)(ui, { state: env.state, save: (x) => saveSoft(ui, env, x) });
+/** 상점의 어느 탭부터 보일까: 새로 열린 기술이나 칸 → 살 수 있는 목표가 있는 탭 → 꾸미기 (SHOP_SPEC 5.2) */
+function shopTab(st) {
+  if (st.gear && !st.gear.first) return 'gear';
+  if (freshIn(st, 'abil')) return 'abil';
+  const w = wantAll(st);
+  return abilityOf(w) ? 'abil' : gearOf(w) ? 'gear' : styleOf(w) ? 'style' : 'gear';
+}
+/** 상점: 탭을 옮겨 다니다가 돌아가면 끝난다. → null | 써 보기 경기의 Intent */
+async function shop(ui, env, tab = '', focus = '') {
+  placeAt(ui, env, 'shop');
+  let at = tab || shopTab(env.state);
+  if (at !== 'spon' && !SHOP_TABS.includes(at)) at = 'style';
+  for (;;) {
+    const v = await { gear: careerGear, abil: careerAbil, style: careerStyle, spon: careerSpon }[at](ui, { state: env.state, save: (x) => saveSoft(ui, env, x), focus });
+    focus = '';
+    if (v && v.try) return tryOut(ui, env, v.try);
+    if (typeof v !== 'string' || !v.startsWith('shop.')) return null;
+    at = v.slice(5);
+  }
+}
+
+/** 기술이나 필살기를 30초 동안 써 보는 경기 (SHOP_SPEC 4.13). 저장에는 아무것도 적지 않고, 끝나면 afterTry 가 상점의 그 기술로 돌아온다 */
+async function tryOut(ui, env, id) {
+  const ctx = ui.ctx, st = env.state, S = ctx.settings || {}, prefs = matchPrefs(S);
+  const { intent } = kickoff(seasonOver(st) ? { ...st, season: { ...st.season, round: 0 } } : st, { device: humanDevice(ctx), cutin: prefs.cutin, ball: S.ball, controlScheme: S.controlScheme, intro: false });      // 돌아온 문서는 버린다
+  leave(ui, env);
+  return trialIntent(id, intent.config, { career: st.seed, slot: env.slot, venue: intent.context.venue, pow: FIRST_SP.pow[2] });
+}
+
+/** 써 보기가 끝났다(그만두었다) → 상점의 그 기술로, 거기서 나가면 운동장으로 → Intent */
+export async function afterTry(ui, intent, toMenu = () => runFlow(ui, 'menu')) {
+  const env = await open(ui), c = intent.context.trial;
+  if (!env.state || env.state.seed !== c.career) await load(ui, env, c.slot || 1);
+  if (!env.state) return (await runCareer(ui)) || toMenu();
+  return (await shop(ui, env, 'abil', c.id)) || (await play(ui, env, 'hub')) || (await runCareer(ui)) || toMenu();
+}
+
 const options = (ui, env) => careerOptions(ui, { state: env.state, set: (k, x) => saveSoft(ui, env, setOption(env.state, k, x)) });
 
 /** 허브에서 경기까지. at = 'hub' | 'pre' | 'end' | 'player' | 'league', then = 포인트를 쓰고 나서 갈 곳(경기 기록에서 왔을 때) → Intent | null(칸 고르기로) */
@@ -220,7 +268,7 @@ async function play(ui, env, at, then = null) {
       if (v === 'play') at = 'pre';
       else if (v === 'end') at = 'end';
       else if (v === 'options') await options(ui, env);
-      else if (v === 'style') await style(ui, env);
+      else if (v === 'shop' || (typeof v === 'string' && v.startsWith('shop.'))) { const x = await shop(ui, env, v.slice(5)); if (x) return x; }
       else if (v === 'call') {
         if ((await careerCall(ui, { state: st })) !== 'now') continue;
         const r = finishEarly(st);
@@ -272,7 +320,7 @@ async function play(ui, env, at, then = null) {
           const b = nameOpen(st) ? setName(a.state, x.name, x.nameEn) : a;
           if (b.ok) { saveSoft(ui, env, b.state); toast(ui, t('career.me.name.done'), 'good'); }
         }
-      } else if (v.act === 'style') { focus = 'style'; await style(ui, env); }
+      } else if (v.act === 'style') { focus = 'style'; const x = await shop(ui, env); if (x) return x; }
       else if (v.act === 'look') {
         const x = await careerLook(ui, { state: st });
         focus = 'look';
@@ -385,6 +433,7 @@ export async function afterCareer(ui, summary, intent, toMenu = () => runFlow(ui
         const on = r.report.ended ? 'end' : 'pre';
         if (v === 'news') await careerNews(ui, { article: env.state.news.findLast((a) => a.kind === 'special') || env.state.news[env.state.news.length - 1], me: env.state.me, next: r.report.ended ? 'career.hub.toEnd' : 'career.post.next' });      // 스페셜 미션의 기사
         at = v === 'news' ? on : v === 'next' ? 'pre' : v === 'end' ? 'end' : v === 'spend' ? 'player' : 'hub';
+        if (v === 'abil') { at = on; const x = await shop(ui, env, 'abil', r.report.teach.done); if (x) return x; }      // 방금 배운 기술 앞에 선다
         if (v === 'spend') { then = on; if (await autoAsk(ui, env)) { at = on; then = null; } }
       }
     }

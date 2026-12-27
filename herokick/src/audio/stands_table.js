@@ -12,7 +12,7 @@
  *   call    구호 LUFS   drum 북 LUFS (차분할 때)   gapCall 구호 사이 [초, 초]
  *   pa 장내 방송의 스피커   rev 울림(초)   last 막판(초)   wordless 우리말 구호를 외치지 않는 곳 (북과 박수가 대신한다)
  * 2 · 3 은 리그가 열린 2026-12-26 에 한 단계씩 키웠다: 노래가 없는 만큼 북과 외침이 더 자주, 더 크게 온다. 4 부터는 그 리그가 열릴 때 이 둘 위에서 다시 맞춘다.
- * 응원가는 없다: 경기에는 노래가 없다(소유자, 2026-12-25). 녹음 song_rise · song_scarf · song_more 와 그 토막인 낱말 없는 chant_la · chant_oh 는 받지도 부르지도 않는다.
+ * 응원가는 없다: 경기에는 노래가 없다(소유자, 2026-12-25). 응원가의 녹음은 시험판 8 에서 지웠고, 그 토막인 낱말 없는 chant_la · chant_oh 는 받지도 부르지도 않는다.
  */
 export const TIERS = Object.freeze({
   0: { people: -24.5, gap: 2.2, roar: [-23.6, 1.8], amb: -36, pa: 'mega', last: 15 },

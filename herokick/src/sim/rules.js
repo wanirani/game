@@ -14,6 +14,7 @@ import { clamp, hyp2, hyp3 } from '../core/math.js';
 import { rand } from '../core/rng.js';
 import { emit, modsOf } from './events.js';
 import { applyFeel, resetTime, clearSlow } from './time.js';
+import { abLabel } from './ability.js';
 import { setState, addKi, addKiRaw, kickoffSpot, kickoffTaker, makePlayerCore, seatOut } from './players.js';
 import { ballGive, ballFree, placeBall, inGoalMouth, goalOf } from './physics.js';
 import { quietHazards } from './hazards.js';
@@ -152,7 +153,7 @@ function alignKickoff(match) {
   for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     const pl = core.pl[p.id];
     const outZ = pl.outZ;
-    Object.assign(pl, makePlayerCore());
+    Object.assign(pl, makePlayerCore(core.ab));
     if (p.state === 'out') { pl.outZ = outZ; continue; }
     const s = kickoffSpot(match, p);
     setState(match, p, 'idle');
@@ -518,6 +519,7 @@ const S_OF_KIND = { shot: 'spShot', dribble: 'spDribble', defense: 'spDefense', 
  *   hd · hdLo · hdHi  헤딩까지 남은 틱(−1 없음)과 완벽 구간. 화면은 기력을 직접 비교하지 않고 이 칸만 읽는다
  */
 function clearHint(hint) {
+  if (hint.ab) hint.ab = null;
   hint.a = 'none'; hint.b = 'none'; hint.c = 'none'; hint.s = 'none'; hint.ult = false; hint.sw = false; hint.sId = null;
   hint.passTo = -1; hint.rv = 0; hint.rvX = 0; hint.rvZ = 0;
   hint.tk = 0; hint.tkBy = null;
@@ -550,6 +552,12 @@ function tackleHint(match, p, hint) {
   hint.tk = d <= R[hint.tkBy] && !c.inv && (p.state === 'idle' || p.state === 'move') ? 2 : 1;      // 일어난 직후의 무적은 눌러도 헛친다: '지금' 을 켜지 않는다
 }
 
+/** 회피 단추의 이름표 (SHOP_SPEC 4.4): 기술이 맞는 자리면 hint.c = 'ab', hint.ab = 기술 id */
+function labelHint(match, p, hint) {
+  const id = abLabel(match, p);
+  if (id) { hint.c = 'ab'; hint.ab = id; }
+}
+
 function hintFor(match, team, T, hint) {
   clearHint(hint);
   const c = match.cine;
@@ -570,7 +578,7 @@ function hintFor(match, team, T, hint) {
   if (p.state === 'down' || (p.state === 'stun' && p.sub === 'freeze')) { hint.a = 'mash'; hint.s = 'mash'; return; }
   if (p.state === 'launched') { hint.c = 'tech'; return; }
   const sp = modsOf(match).specials;
-  if (p.hasBall) { hint.a = 'pass'; hint.b = 'shoot'; hint.c = 'spin'; hint.passTo = passToOf(match, p); }
+  if (p.hasBall) { hint.a = 'pass'; hint.b = 'shoot'; hint.c = 'spin'; hint.passTo = passToOf(match, p); if (match.core.ab) labelHint(match, p, hint); }
   else {
     const pl = match.core.pl[p.id];
     if (pl.rvT === match.simTick) { hint.rv = 1; hint.rvX = pl.rvTX; hint.rvZ = pl.rvTZ; }
@@ -602,7 +610,7 @@ export function updateHints(match) {
   for (let team = 0; team < 2; team++) {
     const T = match.teams[team];
     if (T.human < 0) { T.hint = null; continue; }
-    if (!T.hint) T.hint = clearHint({});
+    if (!T.hint) { T.hint = clearHint({}); if (match.core.ab) T.hint.ab = null; }
     hintFor(match, team, T, T.hint);
   }
 }

@@ -349,7 +349,7 @@ const RUN = {
   async shop() {
     await seat(0, (d) => { d.wallet.coin = 5000; return d; }, '&textzoom=1.3');
     const tap = async (k, rest) => { if ((await focus(k)) < 0) throw new Error('누를 것이 없다: ' + k); await key('Enter', rest); };
-    await key('Enter'); await until('career_hub', 600); await tap('style', 0); await until('career_style', 2500);
+    await key('Enter'); await until('career_hub', 600); await tap('shop', 0); await until('career_gear', 900); await focus('tab2'); await until('career_style', 2500);      // 이름표는 초점이 닿으면 열린다
     const figure = () => page.evaluate(() => {
       const c = document.querySelector('.cr-st-view canvas'); if (!c || !c.width) return null;
       const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let y0 = 1e9, y1 = -1, sum = 0;

@@ -36,6 +36,13 @@ export default function perf(ui, params = {}) {
       const wait = el('p', '', page, t('perf.wait'));
       let list = [], box = null;
       const act = kit.act(t('perf.copy'), { key: 'copy', disabled: true, press: copy });
+      // 안전 스위치: 기기에서 그림이 깨지면 예전 방식으로 그린다 (gfx/stage.js 가 그림마다 settings.safeDraw 를 본다)
+      const safe = () => !!(ui.ctx.settings && ui.ctx.settings.safeDraw), name = () => t(safe() ? 'perf.safe.on' : 'perf.safe.off');
+      const foot = kit.subs([{ label: name(), key: 'safe', press: () => {
+        if (ui.ctx.save) ui.ctx.save.setSetting('safeDraw', !safe());
+        foot.items[0].el.textContent = name();
+      } }]);
+      el('p', '', page, t('perf.safe.what'));
 
       readPerf(ui.ctx).then((got) => {
         if (!kit.live) return;

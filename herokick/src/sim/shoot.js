@@ -65,6 +65,8 @@ import { emit, emitEdge, emitNearMiss, modsOf } from './events.js';
 import { setState, addKi } from './players.js';
 import { ballKick, ballRadius, predictPath, simulateLaunch, setWobble, ballDrag, massScale } from './physics.js';
 import { requestHitStop, requestSlow, SLOW_TAG } from './time.js';
+import { abilityOf, atLevel } from '../data/abilities.js';
+import { abOf, abLevel, abOnce, abPass, shotMods } from './ability.js';
 import { shotFx, strongShot, gkBlock, gkReach } from './keeper.js';
 import { surfaceAt, pitchOf } from './hazards.js';
 import { onHumanPass } from './switching.js';
@@ -549,7 +551,8 @@ export function releaseShot(match, p) {
   let style = a.style || groundStyle(band, a.goal ? d : 0);
   if (!a.goal && (style === 'curl' || style === 'chip')) style = 'drive';
   const tRec = a.t == null ? null : a.t;
-  if (style === 'chip') { releaseChip(match, p, tx, tz, band, g.err, tRec); return; }
+  const M = a.goal && abOf(p) ? shotMods(match, p, { style, band, dist: d }) : null;          // 도전 모드의 슛 기술 (SHOP_SPEC 4.5). 없으면 아래의 줄은 하나도 돌지 않는다
+  if (style === 'chip') { releaseChip(match, p, tx, tz, band, M ? g.err * M.error : g.err, tRec); if (M) shotDone(match, p, M); return; }
   const curl = style === 'curl';
   const fs = footScale(p, ux, uz);
   let v = g.v * fs; let h = g.h; let errScale = g.err * (2 - fs);
@@ -576,6 +579,7 @@ export function releaseShot(match, p) {
     // 일부러 깐 슛: 그 힘 그대로 낮게 (반 단계의 높이 · 회전)
     h = SH.lowHeight[1]; top = (SH.spin.low * v) / BALL_R;
   }
+  if (M) { v *= M.speed; top *= M.spin; wy *= M.spin; errScale *= M.error; }
   const y0 = Math.max(b.y, ballRadius(b));
   // 골문을 겨눈 슛만 할선법으로 푼다. 보는 방향으로 차는 슛(골문을 등짐 · 30 m 밖)은 20 m 앞을 겨눈 첫 어림 그대로
   let hi = SH.elevation.maxBase + SH.elevation.maxPerCharge * a.charge;
@@ -598,11 +602,26 @@ export function releaseShot(match, p) {
   if (style === 'knuckle') {
     const rng = match.rng.sim;
     const p1 = rand(rng) * TWO_PI; const p2 = rand(rng) * TWO_PI; const p3 = rand(rng) * TWO_PI;
-    setWobble(b, { t0: match.simTick, A0: KN.amp, p1, p2, p3 });
+    // 춤추는 무회전은 같은 세 난수를 '나갔다 돌아오는' 위상(±90°)으로 접는다: 한쪽으로 흘러 빗나가지 않고, 겨냥한 줄의 옆에서 춤춘다
+    if (M && M.shake > 0) setWobble(b, { t0: match.simTick, A0: KN.amp * M.shake, p1: fold(p1), p2: fold(p2), p3: fold(p3) });
+    else setWobble(b, { t0: match.simTick, A0: KN.amp, p1, p2, p3 });
   }
   if (bd && match.phase === 'play') { IDS[0] = p.id; requestHitStop(match, bd.hitStop, bd.scope === 'global' ? 'global' : 'local', IDS); }
   finishShot(match, p, 'normal', a.charge, a.perfect, a.over, v, tx, h, tz, { style, grade: shotGrade(band), band, t: tRec });
   if (curl) curveEvent(match, p, b);
+  if (M) shotDone(match, p, M);
+}
+
+const fold = (p) => (p < Math.PI ? 0.5 : 1.5) * Math.PI;
+
+/** 슛 기술의 나머지를 공에 싣고 사건을 낸다: read 골키퍼의 늦어짐(ai/gk.js) · thruMax · thruKeep 뚫는 몸의 수와 남는 빠르기(actions.shotThrough). ab 는 그 기술의 id */
+function shotDone(match, p, M) {
+  const s = match.ball.shot;
+  if (!s) return;
+  s.ab = M.id;
+  if (M.read > 0) s.read = M.read;
+  if (M.thru > 0) { s.thruMax = M.thru; s.thruKeep = M.keep; }
+  abOnce(match, p, M.id, -1, !!s.onTarget);
 }
 
 /** 감아차기를 찬 틱의 curve 사건 (한 슛에 한 번 — 애프터터치가 다시 내지 않는다). */
@@ -697,7 +716,7 @@ export function aftertouch(match, p) {
   if (p.state === 'kick' && p.sub === 'chip') chipStep(match, p);
   const b = match.ball;
   const s = b.shot;
-  if (!s || s.by !== p.id || b.mode !== 'free' || s.after <= 0) return;
+  if (!s || s.by !== p.id || b.mode !== 'free' || s.after <= 0 || s.ab === 'ab_knuckle') return;          // 춤추는 무회전은 스틱을 밀고 있어도 회전이 붙지 않는다: 회전이 붙으면 흔들림이 꺼진다
   const A = SH.aftertouch;
   const scale = s.over ? A.overScale : 1;
   if (!(scale > 0)) return;
@@ -769,8 +788,8 @@ function diveMeet(match, p, n, tMin) {
 }
 
 /** 이상적인 접촉 틱 t 에 대해 지금 누른 것이 정확한가 (±perfectTicks). */
-export function aerialTiming(t) {
-  return Math.abs(t - AERIAL_LEAD) <= AE.timing.perfectTicks ? 'perfect' : 'sloppy';
+export function aerialTiming(t, wide = 0) {
+  return Math.abs(t - AERIAL_LEAD) <= AE.timing.perfectTicks + wide ? 'perfect' : 'sloppy';
 }
 
 // ── 크로스 받을 준비 (GAMEPLAY_SPEC §3.6) ──────────────────────────────────────
@@ -798,8 +817,8 @@ function humanCross(match, p) {
 }
 
 /** 누른 틱에서 접촉까지 lead 틱 남았을 때의 등급 (사람 · 동료 크로스): 8–16 정확, 5–40 좋음, 5 안은 늦음. */
-function crossTiming(lead) {
-  return lead >= HC.perfect[0] && lead <= HC.perfect[1] ? 'perfect' : lead >= HC.press[0] ? 'ok' : 'sloppy';
+function crossTiming(lead, wide = 0) {
+  return lead >= HC.perfect[0] - wide && lead <= HC.perfect[1] + wide ? 'perfect' : lead >= HC.press[0] ? 'ok' : 'sloppy';
 }
 
 /** 지금 공이 p 의 동료가 찬, 날아가는 크로스인가. 그 뒤에 누가 머리 · 몸으로 건드렸으면 크로스는 끝났다 (E4 — 헤딩 고리가 남지 않게). */
@@ -879,10 +898,10 @@ export function disarm(pl) {
 }
 
 /** 준비한 누름의 타이밍: 누른 틱에서 접촉 틱까지가 AERIAL_LEAD ±perfectTicks 면 'perfect', 아니면 'ok'. 사람은 crossTiming. */
-export function armTiming(match, pl, meet, human = false) {
+export function armTiming(match, pl, meet, human = false, wide = 0) {
   const lead = match.simTick + meet.t - pl.aerArmT;
-  if (human) return crossTiming(lead);
-  return Math.abs(lead - AERIAL_LEAD) <= AE.timing.perfectTicks ? 'perfect' : 'ok';
+  if (human) return crossTiming(lead, wide);
+  return Math.abs(lead - AERIAL_LEAD) <= AE.timing.perfectTicks + wide ? 'perfect' : 'ok';
 }
 
 /** 준비한 선수: 만나는 자리가 생기면 공중 동작으로. 들어갔으면 true. 준비가 끝났으면(시간 · 공) 푼다. */
@@ -893,7 +912,7 @@ export function armedStep(match, p) {
   const meet = aerialMeet(match, p);
   if (!meet) return false;
   const shoot = pl.aerArm === 'b';
-  const timing = armTiming(match, pl, meet, p.ctrl >= 0);
+  const timing = armTiming(match, pl, meet, p.ctrl >= 0, headWide(p));
   disarm(pl);
   startAerial(match, p, meet, shoot, timing);
   return true;
@@ -1159,10 +1178,15 @@ function crossKind(p, meet) {
   return meet.y >= AE.header.yMin ? 'header' : 'volley';
 }
 
+const HEAD = abilityOf('ab_head');
+/** 떡메 헤딩이 정확한 틱을 넓히는 몫 (±틱). 없으면 0 */
+function headWide(p) { const lv = abLevel(p, 'ab_head'); return lv > 0 ? atLevel(HEAD.window, lv) - AE.timing.perfectTicks : 0; }
+
 export function startAerial(match, p, meet, shoot, timingOverride) {
   const cross = humanCross(match, p);
   const sub = shoot ? aerialKind(match, p, meet) : 'headerPass';
-  const timing = timingOverride || (cross ? crossTiming(meet.t) : aerialTiming(meet.t));
+  const wide = headWide(p);
+  const timing = timingOverride || (cross ? crossTiming(meet.t, wide) : aerialTiming(meet.t, wide));
   const jump = meet.y > AE.header.yMin;
   const dive = sub === 'diving';
   // 다이빙 헤딩은 찬 뒤 엎드렸다 일어난다 (넉다운이 아니다 — 상태는 aerial 그대로, 그동안 움직이지 못한다)
@@ -1173,7 +1197,8 @@ export function startAerial(match, p, meet, shoot, timingOverride) {
   const dist = hyp2(dx, dz);
   if (dist > 0.05) setVel(p, dx / dist, dz / dist, Math.min(dive ? DV.lungeSpeed : AE.lungeSpeed, (dist / meet.t) * 60));
   if (jump) {
-    p.vy = PL.jump.vel * pitchOf(match).jumpScale;
+    const hd = abLevel(p, 'ab_head');
+    p.vy = (hd > 0 ? atLevel(HEAD.jump, hd) : PL.jump.vel) * pitchOf(match).jumpScale;
     p.grounded = false;
     match.core.pl[p.id].airborneSelf = true;
     emit(match, 'jump', { by: p.id, kind: 'aerial', x: p.x, z: p.z });
@@ -1195,8 +1220,10 @@ export function duelScore(match, p) {
   const DU = AE.duel;
   const xr = p.x * dirOf(p.team);
   const ownBox = xr <= -(L - F.goalArea.depth) && Math.abs(p.z) <= F.goalArea.halfWidth + 1;
-  return DU.perfectBonus * (p.act && p.act.timing === 'perfect' ? 1 : 0) + DU.powerWeight * p.stats.power
+  const score = DU.perfectBonus * (p.act && p.act.timing === 'perfect' ? 1 : 0) + DU.powerWeight * p.stats.power
     + DU.defenderBonus * (ownBox ? 1 : 0) + DU.noise * rand(match.rng.sim);
+  const hd = abLevel(p, 'ab_head');
+  return hd > 0 ? score + atLevel(HEAD.duel, hd) : score;
 }
 
 /**
@@ -1285,7 +1312,8 @@ export function releaseAerial(match, p, duelDone = false) {
   const ok = a.timing === 'ok';
   const tScale = perfect ? T.perfectSpeedScale : ok ? T.okSpeedScale : T.sloppySpeedScale;
   const tErr = perfect ? 1 : ok ? T.okErrorScale : T.sloppyErrorScale;
-  if (p.sub === 'headerPass') { releaseHeaderPass(match, p); return; }
+  const hd = a.foot === 'head' ? abLevel(p, 'ab_head') : 0;                                  // 떡메 헤딩
+  if (p.sub === 'headerPass') { releaseHeaderPass(match, p); if (hd > 0) abPass(match, p, 'ab_head', -1); return; }
   const def = AE[p.sub];
   // 헤딩 · 발리 슛은 B 로 '골문으로' 무장한 것: 떨어지는 자리로 달려가느라 골문을 등졌어도 골문을 노린다 (몸이 돌아간 만큼
   // shotError 의 offBalance 가 오차를 더한다). 걷어내기처럼 보는 방향으로 날리지 않는다
@@ -1298,7 +1326,8 @@ export function releaseAerial(match, p, duelDone = false) {
   let ux = tx - b.x; let uz = tz - b.z;
   const d = hyp2(ux, uz) || 1;
   ux /= d; uz /= d;
-  const v = p.d.shotMax * def.speedScale * tScale;
+  let v = p.d.shotMax * def.speedScale * tScale;
+  if (hd > 0) v *= HEAD.speed;
   const AA = AE.aim;
   // 공이 뜬 자리에서 골라인의 aim.height 로 — 땅 슛과 같은 할선법 (FOOTBALL2 4.3: 모든 슛의 발사각)
   const th = solveElevation(match, b.x, b.y, b.z, ux, uz, d, v, 0, AA.height, AA.elMin, AA.solveMax);
@@ -1316,6 +1345,7 @@ export function releaseAerial(match, p, duelDone = false) {
   VEL.x = ux * hz; VEL.y = v * Math.sin(el); VEL.z = uz * hz;
   ballKick(match, p, VEL, null, { kind: p.sub, foot: a.foot === 'head' ? 'head' : 'R', cls, mag: 1 });
   finishShot(match, p, p.sub, 1, perfect, false, v, tx, AA.height, tz, { style: null, grade: a.timing, band: null, t: null, pre: a.slow ? 'aerial' : '' });
+  if (hd > 0) { b.shot.ab = 'ab_head'; abOnce(match, p, 'ab_head', -1, !!b.shot.onTarget); }
   b.pass = null;                                   // 골문으로 간 공은 더는 크로스 · 패스가 아니다 (E4: 헤딩 고리 · 받기 도움 · 패스 성공이 이 공을 따라가지 않게)
 }
 

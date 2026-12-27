@@ -50,6 +50,7 @@ if (navigator.getGamepads) {
 cr.pad = (b) => { fake = { index: 0, id: 'harness pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], timestamp: performance.now() }; held = b; };
 
 await ctx.assets.init();
+if (data.loadData) await data.loadData();                        // 게임에서는 첫 장면이 받는다. 상점의 필살기 칸이 이 표를 읽는다
 ctx.input = createInput(ctx);
 if (ctx.input.attach) ctx.input.attach();
 bus.on('menu:nav', (ev) => { if (ev && ev.dir === 'ok') cr.oks += 1; });
@@ -91,7 +92,7 @@ if (params.get('sound') === '1') {
   if (ctx.audio.init) ctx.audio.init();
 }
 
-const { runCareer, afterCareer } = await import('../../src/ui/screens/career.js');
+const { runCareer, afterCareer, afterTry } = await import('../../src/ui/screens/career.js');
 const { loadSheets } = await import('../../src/core/sheets.js');
 const { preview } = await import('../../src/career/match.js');
 await loadSheets('menu');
@@ -106,7 +107,9 @@ const title = () => plain('title', '시험대', undefined, [{ key: 'go', label: 
 const menu = () => plain('menu', '시험대 메뉴', undefined, [{ key: 'career', label: '도전 모드', value: 'career' }]);
 
 /** 경기 대역: 점수가 오르는 판 한 장. Esc(뒤로) = 기권 → null */
-function match(intent) {
+async function match(intent) {
+  if (intent.context.mode === 'practice') { cr.trials = (cr.trials || 0) + 1; cr.lastTry = intent; return Promise.resolve({ score: [0, 0] }); }      // 상점의 '써 보기': 수련 경기. 여기서는 바로 끝난다
+  if (cr.hook) { const h = cr.hook; cr.hook = null; await h(intent); }      // 시험이 경기 자리에 다른 화면을 끼운다 (경기 기록의 여러 소식)
   const c = intent.context.career;
   const state = cr.stateOf(intent);
   const pre = preview(state);
@@ -146,5 +149,5 @@ if (params.get('at') !== 'menu') await title();
 for (;;) {
   await menu();
   let intent = await runCareer(ui, { seed: params.get('seed') });
-  while (intent && intent.type === 'match') intent = await afterCareer(ui, await match(intent), intent, () => null);
+  while (intent && intent.type === 'match') { const sum = await match(intent); intent = intent.context.trial ? await afterTry(ui, intent, () => null) : await afterCareer(ui, sum, intent, () => null); }
 }

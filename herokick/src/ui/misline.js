@@ -7,18 +7,27 @@
 //     두 팀의 얼굴 줄 바로 아래에 한 줄씩: 왼쪽이 고른 미션, 오른쪽이 스페셜 미션. 칭찬은 그 아래에서 시작하고(notices.js), 공이 지나가면 비친다.
 //     이어 가기 미션은 지금 이어지고 있는 수를 보인다: 공을 잃으면 0 으로 떨어지고, 가장 길게 이은 수는 옆에 작게 남는다.
 //     상대 에이스를 말하는 미션이면 누가 에이스인지 네 곳에 같은 빨간 표시를 단다: 줄 안의 번호와 이름, 얼굴 줄, 머리 위, 작은 지도(hud.js 가 starNow 를 묻는다). 미션이 끝나면 걷는다.
+//     듣고 있는 수업의 수와 후원금은 1초씩 끼어든다(한 번에 하나, 후원금이 먼저). 골 장면 · 컷인 · 기술의 붓글씨가 떠 있는 동안에는 기다렸다가 한 번에 더해 보인다. 기술의 단계가 오르면 알림 띠 한 줄 (SHOP_SPEC 5.8)
 //     해낸 순간에는 그 줄이 1.8초 동안 커지며 '미션 성공!' 으로 바뀐다. 소리의 이름은 'mission.done' · 'mission.special' (missionkit.js 의 missionCue).
 
-import { t } from './text.js';
+import { t, addText } from './text.js';
+import { toggle } from './domset.js';
 import { el, anim } from './stagekit.js';
 import { rareFont } from './rarefont.js';
 import { nowText, bestText, aceText, missionCue } from './missionkit.js';
-import { newCounter, feed, countsAt, liveOf } from '../career/counter.js';
+import { newCounter, feed, countsAt, abAt, spAt, liveOf } from '../career/counter.js';
 import { missionInfo, missionStatus } from '../career/missions.js';
 import { specialLine, specialStatus } from '../career/quest.js';
+import { sponRate } from '../career/loop.js';
+import { CB } from '../data/career/career_balance.js';
+import { LESSONS, TEXT_LOOP } from '../data/career/loop.js';
+import { abilityOf, AB_GROW } from '../data/abilities.js';
 import { createStyleName } from './stylename.js';
 
+addText(TEXT_LOOP);
+
 const SHOW_TICKS = 108;                                  // '미션 성공!' 이 서 있는 동안
+const SAY_TICKS = 60;                                     // 수업의 수 · 후원금이 떠 있는 동안
 const PAD = 8;
 const OVER = new Set(['fulltime', 'ended']);
 export function missionSession(ui, intent) {
@@ -28,7 +37,8 @@ export function missionSession(ui, intent) {
   const rows = [];
   if (mis) rows.push({ info: mis, text: t(mis.key, { n: mis.n }), short: t(mis.short, { n: mis.n }), pay: C.pay, read: (v) => missionStatus(C.mission, v) });
   if (sp) rows.push({ info: sp, special: true, text: t(sp.goal, { n: sp.n }), short: t(sp.short, { n: sp.n }), pay: 0, read: (v) => specialStatus(C.special, v) });
-  if (!rows.length) return null;
+  const loop = newLoop(ui, intent);
+  if (!rows.length && !loop) return null;
   let c = null;
   function read(match) {
     const over = OVER.has(match.phase), v = { role, half, mis: c.n, period: match.period, over };
@@ -43,31 +53,65 @@ export function missionSession(ui, intent) {
     if (hit) missionCue(ctx, hit);                               // 둘이 한 번에 되면 스페셜의 소리 하나만
   }
   const session = {
-    rows, ace: C.aceWho || null, slot: C.mySlot,
+    rows, loop, ace: C.aceWho || null, slot: C.mySlot,
     /** 지금 찾아야 하는 상대 에이스의 번호, 없으면 -1 (그 미션이 아니거나 이미 정해졌다) */
     star: -1,
     starNow: () => session.star,                    // 사건이 있을 때 read 가 적는다 (그림마다 세 곳이 묻는다)
     begin(match) {
       c = newCounter({ slot: C.mySlot, half, star: Number.isInteger(C.ace) ? C.ace : -1 });
       for (const r of rows) { r.now = null; r.run = null; r.at = -1; }
+      if (loop) loop.begin();
       read(match);
     },
     step(match) {
       const quiet = match.tick === c.tick || !(match.events.length || match.phase !== c.seen);
       feed(c, match);
       c.seen = match.phase;
-      if (!quiet) read(match);
+      if (!quiet) { read(match); if (loop) loop.read(c, match); }
     },
     ended: () => false,
-    summary: (sum) => ({ ...sum, mis: countsAt(c) }),
+    summary: (sum) => ({ ...sum, mis: countsAt(c), ...(Array.isArray(C.abil) ? { ab: abAt(c) } : null), ...(C.sp ? { sp: spAt(c) } : null) }),      // ab: 기술마다 성공한 횟수, sp: 필살기를 쓴 횟수 (경기 뒤의 단계, career/match.js)
     dispose() { if (ui.mission === session) ui.mission = null; },
   };
   ui.mission = session;
   return session;
 }
 
+const levelAt = (n) => { let k = 0; for (const at of AB_GROW.at) if (n >= at) k++; return k; };
+
+/**
+ * 경기 중에 끼어드는 것 셋: 후원금 · 듣고 있는 수업의 수 · 기술의 단계 (SHOP_SPEC 5.8). 하나도 없으면 null.
+ * 킥오프 때 적은 맥락(context.career 의 spon · wear.brand · teach · abil · abilUse)만 본다. 저장은 보지 않는다.
+ *   coin 지금까지의 후원금 · shown 그 가운데 보여 준 것     teach { a, b } 센 수 · said 보여 준 수     up [띠의 글 …]
+ */
+function newLoop(ui, intent) {
+  const C = intent.context.career, V = intent.context.venue || {}, tier = CB.tiers[V.tier] || CB.tiers[0];
+  const sp = typeof C.spon === 'string' ? C.spon : C.spon && C.spon.id;
+  const pay = sp && C.wear && Array.isArray(C.wear.brand) && C.wear.brand.includes(sp) ? sponRate(sp, C.role, C.W || tier.W) : null;
+  const T = C.teach && C.teach.id ? LESSONS.find((x) => x.id === C.teach.id) : null, key = T ? (T.keyOf && T.keyOf[C.role]) || T.key : '';
+  const abil = Array.isArray(C.abil) && C.abilUse ? C.abil.filter((id) => abilityOf(id) && Number.isInteger(C.abilUse[id])) : [];
+  if (!pay && !T && !abil.length) return null;
+  const L = {
+    what: T ? 'career.near.what.' + key : '', need: T ? C.teach.need : 0, step: key === 'ball' ? 5 : 1, coin: 0, shown: 0, a: 0, said: 0, up: [], lv: abil.map(() => 0), was: 0,
+    begin() { L.coin = L.shown = pay ? pay.play : 0; L.a = L.said = T ? C.teach.have || 0 : 0; L.up.length = 0; L.was = 0; for (let i = 0; i < abil.length; i++) L.lv[i] = levelAt(C.abilUse[abil[i]]); },
+    read(c, match) {
+      if (pay) {
+        // 걸치고 뛴 값은 처음부터 든 것이고, 무실점의 값은 반이 끝나야 정해진다: 여기는 한 일의 값만 더한다 (경기 뒤의 합은 이보다 적지 않다)
+        const v = c.n[pay.key] || 0;
+        if (v !== L.was) { L.was = v; L.coin = Math.min(pay.cap, pay.play + pay.coin * v); }
+      }
+      if (T) L.a = Math.min(L.need, (C.teach.have || 0) + (key === 'ball' ? Math.floor(c.n.ball / 60) : c.n[key] || 0));
+      if (c.ab) for (let i = 0; i < abil.length; i++) {
+        const n = levelAt(C.abilUse[abil[i]] + Math.min(AB_GROW.perMatch, c.ab[abil[i]] || 0));
+        if (n > L.lv[i]) { L.lv[i] = n; L.up.push(t('career.abil.live', { name: abilityOf(abil[i]).name, n }), abilityOf(abil[i]).color); }
+      }
+    },
+  };
+  return L;
+}
+
 export function createLine(ui) {
-  let box = null, cells = [], of = null, tag = null, face = null, spot = 0, size = null;
+  let box = null, cells = [], of = null, tag = null, face = null, spot = 0, size = null, say = null, coin = null, sayTo = -1, coinTo = -1;
   const move = createStyleName(ui);                               // 산 슛 폼 · 드리블의 이름
 
   function mount(host, S) {
@@ -84,6 +128,10 @@ export function createLine(ui) {
       return { r, b, n, best, flag, state: '', txt: '', top: '', run: 0, at: -1, box: null };
     });
     size = null;
+    sayTo = coinTo = -1;
+    say = S.loop && S.loop.need ? el('div', 'hud-mis-c hud-mis-say hud-hidden', box) : null;
+    if (say) { el('b', null, say, t(S.loop.what)); el('i', null, say); }
+    coin = S.loop ? el('div', 'hud-mis-coin hud-hidden', box) : null;
     if (S.rows.some((r) => r.info.star)) tag = el('div', 'hud-ace k2-ace hud-hidden', host, t('career.mis.ace'));
   }
   /** 상대 에이스의 표시: 얼굴 줄의 작은 마름모, 머리 위의 이름표. 공을 가리면 비친다 */
@@ -114,6 +162,26 @@ export function createLine(ui) {
     }
     tag.classList.toggle('hud-hidden', !show);
   }
+  /** 후원금 · 수업의 수 · 단계의 띠: 한 번에 하나씩 1초. quiet = 큰 장면이나 붓글씨가 떠 있다 (기다렸다가 더해 보인다) */
+  function talk(match, hud, L, quiet) {
+    const now = match.tick;
+    if (now < Math.max(sayTo, coinTo) - SAY_TICKS) sayTo = coinTo = -1;                                       // 경기를 다시 시작했다
+    if (quiet || now >= coinTo) toggle(coin, 'hud-hidden', true);
+    if (say && (quiet || now >= sayTo)) { toggle(say, 'hud-hidden', true); toggle(box, 'hud-mis-talk', false); }
+    if (quiet || now < coinTo || now < sayTo) return;
+    if (L.up.length && hud.notices && hud.notices.note) { hud.notices.note(L.up[0], L.up[1]); L.up.splice(0, 2); }
+    if (L.coin > L.shown) {
+      coin.textContent = t('career.spon.live', { n: L.coin - L.shown });
+      L.shown = L.coin; coinTo = now + SAY_TICKS;
+      toggle(coin, 'hud-hidden', false);
+      anim(coin, [{ scale: '1.35' }, { scale: '1' }], { duration: 160 });
+    } else if (say && (L.a - L.said >= L.step || (L.a > L.said && L.a >= L.need)) && cells.every((x) => x.at < 0)) {
+      L.said = L.a; sayTo = now + SAY_TICKS;
+      say.lastChild.textContent = t('career.teach.count', { a: L.a, b: L.need });
+      toggle(box, 'hud-mis-talk', true); toggle(say, 'hud-hidden', false);
+      anim(say.lastChild, [{ scale: '1.5' }, { scale: '1' }], { duration: 180 });
+    }
+  }
   function flagText(r) {
     if (!r.special) return r.pay ? `${t('career.mis.hit')} ${t('career.mis.pay', { n: r.pay })}` : t('career.mis.hit');
     return t(r.info.last ? 'career.mis.hitS' : 'career.special.stepHit');
@@ -125,6 +193,9 @@ export function createLine(ui) {
       if (of !== S || !box || box.parentNode !== host) { this.end(); mount(host, S); }
       const ball = hud && hud.help && hud.help.ballBox;
       markAce(match, hud, S.starNow());
+      const A = ui.ctx.fx && ui.ctx.fx.feel && ui.ctx.fx.feel.ability, word = !!A && A.busy;
+      toggle(host, 'hud-word', word);                                           // 기술의 붓글씨가 떠 있으면 스타일의 이름은 비켜 준다 (css/hud.css)
+      if (S.loop) talk(match, hud, S.loop, word || (match.phase !== 'play' && match.phase !== 'kickoff') || !!match.cine || !!match.clash);
       move.sync(match, hud, host);
       for (const x of cells) {
         const now = x.r.now, run = x.r.run;
@@ -148,6 +219,6 @@ export function createLine(ui) {
         x.b.classList.toggle('nt-ball', !!p && p.x0 < x.box[2] && p.x1 > x.box[0] && p.y0 < x.box[3] && p.y1 > x.box[1]);
       }
     },
-    end() { move.end(); if (box) { if (box.parentNode) box.parentNode.classList.remove('hud-has-mis'); box.remove(); } if (tag) tag.remove(); if (face) face.box.classList.remove('hud-mini-ace'); box = tag = face = null; cells = []; of = null; },
+    end() { move.end(); say = coin = null; if (box) { if (box.parentNode) { box.parentNode.classList.remove('hud-has-mis'); toggle(box.parentNode, 'hud-word', false); } box.remove(); } if (tag) tag.remove(); if (face) face.box.classList.remove('hud-mini-ace'); box = tag = face = null; cells = []; of = null; },
   };
 }

@@ -49,13 +49,15 @@ export const TEXT_MISSIONS = {
   'career.mission.N58': '내가 뺏은 공을 동료에게 {n}번 패스하기', 'career.mission.N58.s': '뺏어서 패스',
   'career.mission.N58b': '내가 뺏은 공을 동료에게 {n}번 패스하기', 'career.mission.N58b.s': '뺏어서 패스',
   'career.mission.N59': '공도 뺏고, 내 패스로 동료 슛도 만들기', 'career.mission.N59.s': '뺏기, 슛 만들기',
-  'career.mission.N60': '전반에도 후반에도 내 선수로 공 뺏기', 'career.mission.N60.s': '전반 뺏기, 후반 뺏기',
+  'career.mission.N60': '지지 않고, 전반에도 후반에도 내 선수로 공 뺏기', 'career.mission.N60.s': '전반 뺏기, 후반 뺏기',
+  'career.mission.N60b': '전반에도 후반에도 내 선수로 공 뺏기', 'career.mission.N60b.s': '전반 뺏기, 후반 뺏기',
   'career.mission.N61': '공도 뺏고, 공을 몰고 상대도 제치기', 'career.mission.N61.s': '뺏기, 제치기',
   'career.mission.N26': '슬라이딩으로 공 {n}번 뺏기', 'career.mission.N26.s': '슬라이딩 뺏기',
   'career.mission.N27': '어깨치기로 공 {n}번 뺏기', 'career.mission.N27.s': '어깨치기 뺏기',
-  'career.mission.N28': '내 선수로 상대 {n}번 넘어뜨리기', 'career.mission.N28.s': '넘어뜨리기',
+  'career.mission.N28': '태클이나 몸싸움으로 상대 {n}번 넘어뜨리기', 'career.mission.N28.s': '넘어뜨리기',
   'career.mission.N29': '상대 쪽 운동장에서 내 선수로 공 뺏기', 'career.mission.N29.s': '상대 쪽 공 뺏기',
   'career.mission.N46': '상대 에이스의 공 {n}번 뺏기 (누구든)', 'career.mission.N46.s': '에이스 공 뺏기',
+  'career.mission.N46b': '지지 않고, 상대 에이스의 공 {n}번 뺏기 (누구든)', 'career.mission.N46b.s': '에이스 공 뺏기',
   // ── 제치기 ──
   'career.mission.N47': '공을 몰고 상대 {n}번 제치기', 'career.mission.N47.s': '상대 제치기',
   // ── 팀 ──
@@ -74,6 +76,7 @@ export const TEXT_MISSIONS = {
   'career.mission.N49': '후반에 우리 팀이 골 넣기', 'career.mission.N49.s': '후반에 골',
   // ── 지키기 ──
   'career.mission.N41': '전반에 한 골도 안 먹기', 'career.mission.N41.s': '전반 무실점',
+  'career.mission.N41.l': '전반에 한 골까지만 내주고 이기기', 'career.mission.N41.l.s': '전반 지키고 승리',
   'career.mission.N51': '후반에 한 골도 안 먹기', 'career.mission.N51.s': '후반 무실점',
   'career.mission.N51.l': '후반에 한 골까지만 내주고 이기기', 'career.mission.N51.l.s': '후반 지키고 승리',
   'career.mission.N42': '끝까지 한 골도 안 먹기', 'career.mission.N42.s': '무실점',
@@ -84,7 +87,7 @@ export const TEXT_MISSIONS = {
   'career.mission.N43': '전반을 앞서고 끝까지 한 골도 안 먹기', 'career.mission.N43.s': '앞서고 무실점',
   'career.mission.N43.l': '전반을 앞서고 한 골까지만 내주기', 'career.mission.N43.l.s': '앞서고 지키기',
   // ── 골키퍼 ──
-  'career.mission.N50': '내 골키퍼로 선방 {n}번 하기', 'career.mission.N50.s': '선방',
+  'career.mission.N50': '지지 않고, 내 골키퍼로 선방 {n}번 하기', 'career.mission.N50.s': '선방',
   'career.mission.N52': '날아온 슛을 두 손으로 꽉 잡기', 'career.mission.N52.s': '슛 꽉 잡기',
   'career.mission.N53': '후반에 선방하기', 'career.mission.N53.s': '후반 선방',
   'career.mission.N55': '선방을 {n}번 하고 이기기', 'career.mission.N55.s': '선방하고 승리',
@@ -124,7 +127,7 @@ export const TEXT_MISSIONS = {
   'career.special.notWon': '할 일은 다 했지만 이기지 못했어요. 잃은 건 없어요', 'career.special.chainEnd': '{n}경기까지 이어서 해냈어요. 잃은 건 없어요', 'career.special.forfeit': '스페셜 미션도 여기서 끝납니다.', 'career.special.gotLine': '받은 선물: {list}', 'career.special.news': '기사 보기', 'career.special.was': '원래 {n}',
   'career.pay.special': '스페셜 미션', 'career.look.boots.6': '금색', 'career.look.boots.7': '민트', 'career.look.boots.8': '보라',
   'career.special.p.coin': '{n} 코인', 'career.special.p.pop': '인기도 듬뿍 +{n}', 'career.special.p.popN': '인기도 +{n}', 'career.special.p.train': '훈련 {n}번',
-  'career.special.p.coupon50': '스타일 상점 반값 이용권', 'career.special.p.coupon100': '스타일 상점 무료 이용권', 'career.special.p.couponMax': '{n} 코인까지',
+  'career.special.p.coupon50': '상점 반값 이용권', 'career.special.p.coupon100': '상점 무료 이용권', 'career.special.p.couponMax': '{n} 코인까지',
   'career.special.p.boots6': '금빛 축구화', 'career.special.p.boots7': '민트 축구화', 'career.special.p.boots8': '보라 축구화', 'career.special.p.bootsNote': '상점에 없는 색',
 
   // ── 스페셜 미션: 동네 · 권역 ──
@@ -143,7 +146,7 @@ export const TEXT_MISSIONS = {
   'career.special.S05.win': '이 사진은 무조건 표지예요!',
   'career.special.S06.who': '총무님', 'career.special.S06.t': '모자 쓴 손님', 'career.special.S06.story': '모자 쓴 손님이 수첩을 들고 앉아 있어요. 윗리그에서 온 스카우트라는 소문이에요.',
   'career.special.S06.g.fw': '전반에 내 선수로 골 넣기', 'career.special.S06.s.fw': '전반에 내 골', 'career.special.S06.g.mf': '지지 않고 내 패스로 동료 슛 {n}번 만들기', 'career.special.S06.s.mf': '슛으로 이어진 패스',
-  'career.special.S06.g.df': '공도 뺏고, 공을 몰고 상대도 제치기', 'career.special.S06.s.df': '뺏기, 제치기', 'career.special.S06.g.gk': '내 골키퍼로 선방하고 이기기', 'career.special.S06.s.gk': '선방하고 승리',
+  'career.special.S06.g.df': '공을 {n}번 뺏고, 공을 몰고 상대도 제치기', 'career.special.S06.s.df': '뺏기, 제치기', 'career.special.S06.g.gk': '내 골키퍼로 선방하고 이기기', 'career.special.S06.s.gk': '선방하고 승리',
   'career.special.S06.win': '봤어? 수첩에 네 이름을 적고 갔어!',
   'career.special.S07.who': '운동장 관리 아저씨', 'career.special.S07.t': '마지막 호루라기', 'career.special.S07.story': '올해 마지막 경기예요. 호루라기가 울릴 때까지 뛰는 모습을 보여 줘요.',
   'career.special.S07.g': '마지막 20초에 우리 팀이 골 넣기', 'career.special.S07.s': '막판 20초 골', 'career.special.S07.win': '끝까지 뛰는 모습, 정말 멋졌어요!',
@@ -152,9 +155,9 @@ export const TEXT_MISSIONS = {
   'career.special.S09.who': '마을 방송실', 'career.special.S09.t': '오늘의 골 소식', 'career.special.S09.story': '골 넣은 사람 이름을 저녁 마을 방송에 내보낸대요. 두 사람은 있어야 한대요.',
   'career.special.S09.g': '{n}명이 골을 넣고 이기기', 'career.special.S09.s': '골 넣은 사람', 'career.special.S09.win': '아, 아, 주민 여러분! 기쁜 소식입니다!',
   'career.special.S10.who': '태권도 사범님', 'career.special.S10.t': '도장 아이들이 왔어요', 'career.special.S10.story': '사범님이 도장 아이들을 데려왔어요. 씩씩한 몸싸움을 보여 달래요.',
-  'career.special.S10.g': '내 선수로 상대 {n}번 넘어뜨리기', 'career.special.S10.s': '넘어뜨리기', 'career.special.S10.win': '중심을 잘 잡네요. 비법을 알려 줄게요!',
+  'career.special.S10.g': '태클이나 몸싸움으로 상대 {n}번 넘어뜨리기', 'career.special.S10.s': '넘어뜨리기', 'career.special.S10.g.team': '우리 팀이 상대 {n}번 넘어뜨리기', 'career.special.S10.s.team': '팀 넘어뜨리기', 'career.special.S10.win': '중심을 잘 잡네요. 비법을 알려 줄게요!',
   'career.special.S11.who': '유소년 팀 코치님', 'career.special.S11.t': '공 뺏기 시범', 'career.special.S11.story': '어린이 팀이 견학을 왔어요. 공은 이렇게 뺏는 거라고 보여 줘요.',
-  'career.special.S11.g.all': '내 선수로 공 {n}번 뺏기', 'career.special.S11.s.all': '공 뺏기', 'career.special.S11.g.h1': '전반에 내 선수로 공 {n}번 뺏기', 'career.special.S11.s.h1': '전반 공 뺏기',
+  'career.special.S11.g.all': '내 선수로 공 {n}번 뺏기', 'career.special.S11.s.all': '공 뺏기', 'career.special.S11.g.h1': '전반에 내 선수로 공 {n}번 뺏기', 'career.special.S11.s.h1': '전반 공 뺏기', 'career.special.S11.g.even': '지지 않고 내 선수로 공 {n}번 뺏기', 'career.special.S11.s.even': '공 뺏기',
   'career.special.S11.win': '얘들아, 방금 봤지? 저렇게 하는 거야!',
   'career.special.S12.who': '총무님', 'career.special.S12.t': '총무님 결혼식 날', 'career.special.S12.story': '오늘 저녁 총무님이 결혼해요! 꽃다발 던지듯 예쁜 패스를 선물해요.',
   'career.special.S12.g.fw': '내 크로스를 동료가 받게 하기', 'career.special.S12.s.fw': '이어진 크로스', 'career.special.S12.g.mf': '내 패스로 동료 골 돕기', 'career.special.S12.s.mf': '내 도움', 'career.special.S12.g.df': '멀리 있는 동료에게 긴 패스 하기', 'career.special.S12.s.df': '긴 패스',
@@ -200,5 +203,5 @@ export const TEXT_MISSIONS = {
   'career.special.P07.who': '지역 아동 센터', 'career.special.P07.t': '골마다 축구공 하나', 'career.special.P07.story': '우리 팀이 골을 넣을 때마다 아이들에게 축구공이 하나씩 가요.',
   'career.special.P07.g': '전반에 골을 넣고, 우리 팀이 모두 {n}골 넣기', 'career.special.P07.s': '전반 골, 모두 {n}골', 'career.special.P07.g.l': '우리 팀이 {n}골 넣고 이기기', 'career.special.P07.s.l': '넣은 골', 'career.special.P07.win': '새 공으로 운동장이 꽉 찼어요!',
   'career.special.P08.who': '감독님', 'career.special.P08.t': '지지 않는 팀', 'career.special.P08.story': '"강한 팀은 지지 않는 법을 안다." 세 경기 이어서 지지 말아 보래요.',
-  'career.special.P08.g': '{n}골까지만 내주고 지지 않기 (비겨도 돼요)', 'career.special.P08.s': '내준 골', 'career.special.P08.win': '이제 어디를 가도 겁나지 않겠군.',
+  'career.special.P08.g': '{n}골까지만 내주고 지지 않기 (비겨도 돼요)', 'career.special.P08.s': '내준 골', 'career.special.P08.g.win': '{n}골까지만 내주고 이기기 (골키퍼는 이겨야 해요)', 'career.special.P08.s.win': '내준 골', 'career.special.P08.win': '이제 어디를 가도 겁나지 않겠군.',
 };

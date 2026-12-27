@@ -168,6 +168,7 @@
 .k2-drill .k2-drill-done > i { background: var(--good); border-color: var(--good); }
 .k2-drill .k2-drill-done > :is(span, b) { color: var(--good); }
 .k2-drill .k2-drill-how { padding: calc(4 * var(--u)) calc(12 * var(--u)); background: rgba(11, 12, 16, .6); text-align: center; text-wrap: balance; word-break: keep-all; font-size: max(13px, calc(15 * var(--u))); }
+.k2-drill .k2-drill-low { position: absolute; left: calc(12 * var(--u)); top: calc(76 * var(--u)); max-width: calc(300 * var(--u)); text-align: left; } .k2-drill .k2-drill-why { background: var(--gold); color: var(--ink); }
 .k2-drill .k2-drill-quit { position: absolute; right: calc(8 * var(--u)); top: calc(10 * var(--u) + max(44px, 48 * var(--u))); padding: calc(3 * var(--u)) calc(10 * var(--u)); font-size: max(13px, calc(13 * var(--u))); color: var(--soft); background: rgba(11, 12, 16, .6); white-space: nowrap; }
 .k2-drill [hidden] { display: none; }
 .k2-drill.k2-drill-quiet :is(.k2-drill-goals, .k2-drill-how) { visibility: hidden; }

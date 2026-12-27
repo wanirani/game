@@ -8,6 +8,8 @@
 
 import { BALANCE, getSpecial, whoOf } from '../data/index.js';
 import { BALANCE_HUD } from '../data/balance_hud.js';
+import { AB_SHOW, abilityWord, abilityWordNow } from '../data/ability_show.js';
+import { gearOf } from '../data/career/gear.js';
 import { cutinVariant, cutinBeat, splitCard } from '../data/cutin_rule.js';
 import { ELEMENTS, SURFACES } from './sfx.js';
 import { clamp } from './mixer.js';
@@ -408,6 +410,55 @@ class MatchFx {
 
   // ── 사건 → 소리 ────────────────────────────────────────────────────────────
 
+  /** 이 틱에 이 선수의 기술 사건(이 때의)이 있는가: 기술의 소리와 같은 뜻의 소리를 겹쳐 내지 않는다 */
+  _abilityNow(by, stage) {
+    const evs = this.match && this.match.events;
+    if (evs) for (let i = 0; i < evs.length; i++) { const e = evs[i]; if (e.type === 'ability' && e.by === by && e.stage === stage) return true; }
+    return false;
+  }
+
+  /** 이 선수의 기술이 방금 제 소리를 냈는가: '제쳤다' 는 등급이 정해진 뒤 0.3초쯤에 나오므로 같은 돌파의 소리를 두 번 내지 않는다 */
+  _abilitySaid(by) { const a = this._ab, d = a && this.match ? this.match.tick - a.at : -1; return d >= 0 && d < 60 && a.said && a.by === by; }
+
+  /** 머리로 맞힌 공: 소리가 나는 모자(양은 냄비)를 썼으면 제 소리를 낸다. 모자의 소리는 물건 표의 clang [이름, 높이] 다 (data/career/gear.js) */
+  _hat(ev) {
+    const c = this.match && this.match.cfg && this.match.cfg[ev.by < 5 ? 'home' : 'away'], S = c && c.slots && c.slots[ev.by % 5], g = S && S.def && S.def.gear, it = g && g.hd ? gearOf(g.hd) : null;
+    if (it && it.clang) this.play(it.clang[0], { ...this._pos(ev), pitch: it.clang[1], gain: 0.55 });
+  }
+
+  _clsNow(cls) {
+    const evs = this.match && this.match.events;
+    if (evs) for (let i = 0; i < evs.length; i++) if (evs[i].cls === cls) return true;
+    return false;
+  }
+
+  /** 도전 모드의 기술 (SHOP_SPEC 4.7): 표 data/ability_show.js 의 소리와 관중. 'word' 는 글자가 처음 뜨는 틱 */
+  _ability(ev) {
+    const S = AB_SHOW[ev.id], m = this.match, a = this._ab || (this._ab = { by: -1, id: '', at: -1e9, won: 0, said: false });
+    if (!S || !m) return;
+    if (ev.stage === 'start' || a.by !== ev.by || a.id !== ev.id) { a.by = ev.by; a.id = ev.id; a.at = m.tick; a.won = 0; a.said = false; }
+    if (ev.stage === 'hit') a.won++;
+    const word = !!abilityWord(ev, m), first = word && !a.said, pos = this._pos(ev);
+    if (word) a.said = true;
+    for (const n of S.snd) {
+      if (n.on === 'start' ? ev.stage !== 'start' : !first) continue;
+      if (n.unless && this._clsNow(n.unless)) continue;
+      this.play(n.n, { x: pos.x, z: pos.z, gain: n.gain || 1, pitch: n.pitch || 1, delay: (n.at || 0) / 60 });
+    }
+    const c = S.crowd;
+    if (c && (c.on === 'start' ? ev.stage === 'start' : c.on === 'perfect' ? ev.stage === 'hit' && ev.grade === 'perfect' : c.n ? word && a.won === c.n : first)) this._abilityCrowd(c.k, (c.at || 0) / 60);
+  }
+
+  /** 관중의 짧은 반응. 녹음한 관중이 있으면 그 사람들이, 없으면 합성한 것이 낸다. '우' 가 잦지 않게 막는 일은 stands.js · crowd.js 의 'heavy' 가 한다 */
+  _abilityCrowd(kind, delay) {
+    const S = this.stands;
+    if (kind === 'clap') {
+      if (S) S._one(S.town ? 'clap_small' : 'clap_' + S.plan.size, { at: this.ac.currentTime + delay, lufs: S.town ? -32 : S.T.roar[0] - 8, pan: 0.2, sec: 2, tail: 1 });
+      else this.play('crowd_applause', { delay, gain: 0.6 });
+    } else if (S) S._in(delay, () => this.crowd.react('heavy'));
+    else if (kind === 'gasp') { this.crowd.swell(0.4, 0.8); this.play('crowd_gasp', { delay, gain: 0.8 }); } else this.crowd.react('heavy');
+  }
+
   _pos(ev) {
     if (Number.isFinite(ev.x)) return { x: ev.x, z: ev.z };
     const m = this.match;
@@ -430,6 +481,7 @@ class MatchFx {
   _feel(ev) {
     const c = BALANCE.feel.classes[ev.cls];
     if (!c || !c.sound) return;
+    if (ev.cls === 'steal_light' && this._abilityNow(ev.by, 'start')) return;      // 길목 가로채기: 같은 틱에 제 '탁' 을 낸다 (_ability)
     let name = c.sound;
     if (ev.cls === 'clash' && ev.type === 'clash') name = VERDICT[ev.result];      // 한 방은 만남에서 났다: 여기는 판정의 소리
     if (name === 'sp_launch' || name === 'sp_hit') name = elementName(name, specialElement(ev));
@@ -585,7 +637,7 @@ class MatchFx {
       case 'cutback': this.play('cutback', { ...at(), gain: 0.6 }); break;
       case 'jump': this.play('jump', { ...at(), gain: 0.7 }); break;
       case 'land': this.play(ev.hard ? 'land_hard' : 'land', at()); break;
-      case 'dodge': this.play(ev.kind === 'spin' ? 'spin' : 'dodge', at()); break;
+      case 'dodge': if (!this._abilityNow(ev.by, 'start')) this.play(ev.kind === 'spin' ? 'spin' : 'dodge', at()); break;      // 기술은 제 소리를 낸다 (_ability)
       case 'combo': if (ev.count === 3) this.play('combo_3'); else if (ev.count === 5) this.play('combo_5'); break;
       case 'stun': if (ev.kind) this.play('stun_' + ev.kind, at()); break;
       case 'stunEnd': if (ev.broken) this.play('stun_break', at()); break;
@@ -605,9 +657,11 @@ class MatchFx {
       case 'hazard': this._hazard(ev); break;
       // 슛의 기대와 결과(선방 · 골대 · 빗나감)의 관중 반응은 reactions.js → _crowdSink 가 낸다
       case 'shot':
+        if (ev.kind === 'header' || ev.kind === 'diving') this._hat(ev);
         if (ev.style === 'chip') { this.play('chip', { ...at(), gain: 0.8 }); this.crowd.react('chip'); }
-        else if (ev.style === 'knuckle') this.play('knuckle_flutter', { ...at(), delay: 0.08 });
+        else if (ev.style === 'knuckle' && !this._abilityNow(ev.by, 'start')) this.play('knuckle_flutter', { ...at(), delay: 0.08 });
         break;
+      case 'pass': if (ev.kind === 'headerPass') this._hat(ev); break;
       case 'save': if (ev.kind === 'smother') this.play('smother', { ...at(), tier: 'B' }); break;
       case 'goal': this._goal(ev); break;
       case 'kick': if (this._charge.voice && this._charge.by === ev.by) { this._charge.voice.stop(); this._charge.voice = null; } break;
@@ -615,13 +669,14 @@ class MatchFx {
       case 'net': this.play('net_swish', { ...at(), gain: 0.6 + 0.4 * clamp((ev.speed || 0) / 20, 0, 1) }); break;
       case 'gkDive': this.play('gk_dive', { ...at(), gain: 0.8 }); break;
       case 'getup': this.play('getup', { ...at(), gain: 0.6, pitch: ev.mashed ? 1.12 : 1 }); break;
-      case 'curve': this.play('curve_whistle', { ...at(), gain: 0.6 + 0.4 * clamp(Math.abs(ev.top || 0), 0, 1) }); break;
+      case 'curve': if (!this._abilityNow(ev.by, 'start')) this.play('curve_whistle', { ...at(), gain: 0.6 + 0.4 * clamp(Math.abs(ev.top || 0), 0, 1) }); break;
       case 'loose': this.play('loose_pop', at()); this.crowd.react('loose'); break;
       case 'touch': this.play('touch', { x: ev.x, z: ev.z, gain: (this._humanCtrl(ev.by) ? 1 : 0.5) * (ev.sprint ? 1.2 : 1) }); break;
       case 'edge': this.play('edge_riser', { ...at(), tier: 'A' }); break;
       case 'passAim': if (this._humanCtrl(ev.by) || this._humanSide() < 0) this.play('pass_aim', { ui: true, gain: this._humanCtrl(ev.by) ? 1 : 0.5 }); break;
       case 'oneTwo': this._oneTwoTick = ev.tick ?? (this.match ? this.match.tick : 0); this.play('one_two', { ui: true }); this.stinger('oneTwo'); break;
-      case 'beat': this.play('beat', { ...at(), tier: 'B' }); break;
+      case 'beat': if (!abilityWordNow(this.match, ev.by) && !this._abilitySaid(ev.by)) this.play('beat', { ...at(), tier: 'B' }); break;
+      case 'ability': this._ability(ev); break;
       case 'knockdown': this._voice(ev.victim, 'hit'); break;
       case 'switchPlayer': if (ev.human >= 0 && !ev.auto) this.play('ui_switch', { ui: true }); break;
       case 'matchEnd': this._matchEnd(ev); break;

@@ -51,7 +51,7 @@ export const ABILITIES = deepFreeze([
 
 /** 드리블 기술이 함께 쓰는 수 (4.3 · 4.4). plain 은 보통 스핀과 똑같아야 한다: 산 기술이 보통 스핀보다 나빠지는 자리는 없다 */
 export const AB_MOVE = deepFreeze({
-  aim: { coneDeg: 60, range: 4 },                            // 팬텀 · 헛다리가 맞는 때: 앞을 보고 왼쪽 오른쪽 60° 안, 이 거리 안의 상대 (골키퍼와 누운 사람은 뺀다)
+  aim: { coneDeg: 60, range: 3.4 },                          // 팬텀 · 헛다리가 맞는 때: 앞을 보고 왼쪽 오른쪽 60° 안, 이 거리 안의 상대 (골키퍼와 누운 사람은 뺀다)
   lunge: { reach: 1.25, closing: 1 },                        // 덤볐다: 슬라이딩 · 타격 · 어깨치기, 또는 이 거리에서 이 빠르기(m/s) 이상으로 다가옴
   near: 2.0,                                                 // 이 안으로 가까워졌으면 '좋음'
   after: 6,                                                  // 효과는 아무리 빨라도 이 틱에 들어간다
@@ -61,7 +61,7 @@ export const AB_MOVE = deepFreeze({
   turnDeg: [20, 160], land: 1.8,                             // 스틱이 이 사이의 옆을 가리키면 그쪽, 아니면 내리는 자리의 이 안에 다른 수비가 없는 쪽. 같으면 오른쪽
   again: { ticks: 1200, win: 4 },                            // 같은 상대에게 이 안에 다시 쓰면 win 이 이만큼 줄고 완벽이 좋음이 된다
   slow: { scale: 0.45, ticks: 14, gap: 300 },                // 완벽일 때의 느린 장면. gap 에 한 번
-  label: { range: 4, hold: 20 },                             // 단추의 이름표: 앞 range 안에 상대가 있을 때, 한번 바뀌면 hold 틱은 그대로
+  label: { range: 3.4, hold: 20 },                           // 단추의 이름표: 앞 range 안에 상대가 있을 때, 한번 바뀌면 hold 틱은 그대로
 });
 
 export const AB_LIMIT = deepFreeze({ read: 4, speed: 1.09 });                    // 골키퍼의 늦어짐(틱)과 슛의 빠르기(배)는 어떤 짝에서도 이것을 넘지 않는다

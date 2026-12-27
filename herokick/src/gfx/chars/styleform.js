@@ -121,6 +121,22 @@ function dribRow(f) {
   return Object.freeze({ 'drib.run': Object.freeze({ run: pack(f.run), sway: pack(f.sway), cad: f.cad, act: f.act || '', guard: !!f.guard, tap: f.tap || 0 }), 'drib.idle': pack(f.idle), 'drib.feint': pack(f.feint) });
 }
 
+/**
+ * 도전 모드의 드리블 기술 (docs/SHOP_SPEC.md 4.4): 걸음 위에 얹는 두 자세. 왼쪽으로 빠지는 것 기준이고 반대쪽은 거울상이다.
+ *   fake 반대쪽으로 보내는 몸 · go 빠지는 몸 · at [보내는 몸이 다 되는 몫, 빠지는 몸으로 넘어가는 몫 둘, 걸음으로 돌아가기 시작하는 몫] · over 다리를 공 위로 돌린다(헛다리)
+ * 룰렛은 도는 클립(spin_move)이 그대로 맡는다. 상태는 sim 의 'spin' 하나이고 act.ab 이 기술 id 다
+ */
+export const TRICKS = Object.freeze(Object.fromEntries(Object.entries({
+  ab_phantom: { at: [0.10, 0.16, 0.42, 0.80], over: false,
+    fake: { chest: [6, 26, 24], hips: [0, 10, 8], head: [0, -12, -8], armL: [0, 0, 50], armR: [0, 0, -34], dy: -0.05 },
+    go: { chest: [20, -30, -36], hips: [0, -16, -16], head: [-6, 14, 14], armL: [30, 0, 26], armR: [-34, 0, -60], forearmL: [-30, 0, 0], forearmR: [-20, 0, 0], uplegR: [16, 0, -30], uplegL: [-30, 0, 8], legL: [30, 0, 0], dy: -0.13 } },
+  ab_step: { at: [0.22, 0.34, 0.60, 0.84], over: true,
+    fake: { chest: [14, 34, 34], hips: [0, 14, 14], head: [0, -14, -12], armL: [0, 0, 76], armR: [0, 0, -40], dy: -0.09 },
+    go: { chest: [22, -26, -30], hips: [0, -12, -12], head: [-8, 12, 10], armL: [28, 0, 24], armR: [-30, 0, -70], forearmR: [-20, 0, 0], uplegR: [10, 0, -22], dy: -0.09 } },
+  ab_burst: { at: [0.02, 0.04, 0.30, 0.75], over: false,
+    fake: {}, go: { chest: [40, 0, 0], head: [-30, 0, 0], armL: [60, 0, 30], armR: [-50, 0, -24], forearmR: [-40, 0, 0], dy: -0.07 } },
+}).map(([id, f]) => [id, Object.freeze({ at: Object.freeze(f.at), over: f.over, fake: pack(f.fake), go: pack(f.go) })])));
+
 /** id → { 부분: 줄 }. 기본 둘은 줄이 없다 (부른 쪽이 지금의 동작을 쓴다) */
 export const FORMS = Object.freeze({
   sh_basic: Object.freeze({}), dr_basic: Object.freeze({}),

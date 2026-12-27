@@ -26,7 +26,7 @@ import { BALANCE } from '../data/index.js';
 import { t, tk, keyDevice, addText } from './text.js';
 import { keyCapName, PAD_GLYPHS } from './keycaps.js';
 import { HUD_TEXT } from '../data/text_hud.js';
-import './text_hud.js';
+import { hintAb } from './text_hud.js';
 import { emOf } from './hud.js';
 import { setText, setStyle, setVar, toggle, mark, isOn, moveTo, scaleTo } from './domset.js';
 import * as CUES from './cuelook_hud.js';
@@ -570,7 +570,7 @@ export class HudHelp {
       slot('a', K.a, lab(h.a) || t('hint.pass'), pad, all || gk || hot || h.a === 'mash', h.a === 'none' && !wait, hot, h.a === 'mash');
       slot('b', K.b, lab(h.b) || t('hint.shoot'), pad, all || gk, h.b === 'none' && !wait, false, false);
       slot('lob', K.lob, '', pad, false);
-      slot('c', K.c, lab(h.c) || t('hint.dodge'), pad, all, h.c === 'none' && !wait, false, false);
+      slot('c', K.c, h.c === 'ab' ? t(hintAb(h.ab)) : lab(h.c) || t('hint.dodge'), pad, all || h.c === 'ab', h.c === 'none' && !wait, h.c === 'ab', false);
     } else {
       slot('a', K.defSwitch.slice(0, 1), t('hint.switch'), pad, all, !h.sw, false, false);
       slot('b', K.b, lab(h.a) || t('hint.strike'), pad, all || hit, h.a === 'none', hit && h.a === 'strike', false);

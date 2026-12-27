@@ -57,7 +57,7 @@ const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const hex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 export const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return hex(p.map((v, i) => v + (q[i] - v) * t)); };
 export const luma = (h) => { const c = rgb(h); return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255; };
-const far = (a, b) => { const p = rgb(a), q = rgb(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+export const far = (a, b) => { const p = rgb(a), q = rgb(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 const fullHex = (c, d) => { const s = String(c || ''); return /^#[0-9a-f]{6}$/i.test(s) ? s : /^#[0-9a-f]{3}$/i.test(s) ? '#' + [...s.slice(1)].map((x) => x + x).join('') : d; };
 const BLACK = '#000000', WHITE = PAINT.white;
 /** 정수 → 0…1 (붓 자국을 흩는 데 쓴다. 늘 같은 값) */
@@ -83,7 +83,7 @@ export const keeperShorts = (c) => (luma(c) < 0.22 ? mix(c, WHITE, 0.55) : mix(c
 
 export function paintGeneric(g, uv, o) {
   const L = uv.landmarks, look = o.look, K = kitPaint(o.kit, o.gk);
-  const R = (k) => uv.regions[k].rect;
+  const R = (k) => (Array.isArray(k) ? k : uv.regions[k].rect);
   const fill = (k, c) => { g.fillStyle = c; g.fillRect(...R(k)); };
   const grad = (k, stops) => { const [x, y, w, h] = R(k), l = g.createLinearGradient(0, y, 0, y + h); for (const [t, c] of stops) l.addColorStop(t, c); g.fillStyle = l; g.fillRect(x, y, w, h); };
   const clip = (k, fn) => { g.save(); g.beginPath(); g.rect(...R(k)); g.clip(); fn(...R(k)); g.restore(); };
@@ -106,6 +106,9 @@ export function paintGeneric(g, uv, o) {
   const warm = mix(skin, deepSkin ? '#c24a30' : '#d2452f', deepSkin ? 0.30 : 0.34);         // 볼 · 코끝 · 귀 · 무릎
   const hi = mix(skin, deepSkin ? '#ffcf9c' : '#fff0d8', look.skin === 5 ? 0.42 : deepSkin ? 0.36 : 0.34);           // 빛을 받는 면. 짙은 살은 붉은 금빛으로 밝혀야 멀리서도 생김새가 읽힌다
   const stubbled = [1, 3, 10, 11].includes(look.hair);                                       // 옆이나 온 머리를 민 조각: 머리 바탕이 까슬한 두피다
+  // 꾸밈 (gear.js): 제 차례에 층의 이름으로 부른다. o.gear = null | (층, 값들) → 그 층을 대신 칠했는가
+  const tools = { skin, sh, hi, soft, long: o.gk || look.acc === ACC.longSleeve, gk: o.gk }, put = (layer, x) => !!o.gear && o.gear(layer, x ? { ...tools, ...x } : tools, K);
+  const armL = o.armL || null, side = armL ? ['arm', armL] : ['arm'];                  // 왼팔을 따로 칠하면 팔의 자리가 둘이다
   g.clearRect(0, 0, uv.size[0], uv.size[1]);
   fill('spare', '#808080');
   for (const k of ['face', 'scalp', 'neck', 'ear', 'arm', 'hand', 'leg']) fill(k, skin);
@@ -226,7 +229,7 @@ export function paintGeneric(g, uv, o) {
     if (!long) soft(x + w * 0.875, y, w * 0.13, h * 0.42, nape, 0.6);
   });
   clip('scalp', (x, y, w, h) => { soft(x + w / 2, y, w * 0.6, h * 0.8, mix(hair, skin, 0.45), 0.5); if (!long) soft(x + w / 2, y + h, w * 0.46, h * 0.95, nape, 0.9); });
-  grad('arm', [[0, mix(skin, sh, 0.42)], [0.22, skin], [0.44, mix(skin, hi, 0.35)], [0.58, mix(skin, sh, 0.2)], [0.78, skin], [1, mix(skin, warm, 0.25)]]);
+  for (const k of side) grad(k, [[0, mix(skin, sh, 0.42)], [0.22, skin], [0.44, mix(skin, hi, 0.35)], [0.58, mix(skin, sh, 0.2)], [0.78, skin], [1, mix(skin, warm, 0.25)]]);
   // 다리: 칸의 x 는 안쪽(0) → 앞(0.25) → 바깥(0.5) → 뒤(0.75) → 안쪽, y 의 0.52 가 무릎뼈. 무릎은 띠를 두르지 않고 앞에만 넓고 부드럽게 붉힌다
   grad('leg', [[0, mix(skin, sh, 0.5)], [0.26, mix(skin, sh, 0.06)], [0.78, mix(skin, sh, 0.08)], [1, mix(skin, sh, 0.4)]]);
   clip('leg', (x, y, w, h) => {
@@ -247,6 +250,7 @@ export function paintGeneric(g, uv, o) {
     }
     soft(x + w * 0.75, y + h * 0.28, 14, 8, warm, 0.35);
   });
+  put('skin');                                                            // 문신은 살 다음, 옷보다 먼저
 
   // ── 머리카락 ──
   const hLo = mix(hair, luma(hair) > 0.6 ? '#6a5a50' : BLACK, luma(hair) > 0.6 ? 0.34 : 0.42), hHi = mix(hair, luma(hair) < 0.2 ? '#9a8272' : '#fff0d0', luma(hair) < 0.2 ? 0.36 : 0.36);
@@ -337,10 +341,13 @@ export function paintGeneric(g, uv, o) {
     soft(x + w * 0.5, y + h * 0.95, w * 0.5, 7, fLo, 0.24);
     for (const s of [0, 1]) for (const [t, v, a] of [[0.0, 0.31, 0.5], [0.015, 0.25, 0.42], [0.05, 0.18, 0.26]]) soft(X(t, s), Y(v), 9, 11, fLo, a * fA);     // 진동 둘레: 소매가 붙는 솔기의 그늘. 겨드랑이가 가장 짙다
   };
+  let bought = false;                                                     // 산 무늬가 몸판을 맡았다: 구단의 무늬는 소매로 간다. 값은 글자 밑에 깔 판의 색 ('none' = 판이 없어도 읽힌다)
   const panel = (k) => {
     fill(k, P);
     clip(k, (x, y, w, h) => {
-      weave(x, y, w, h, k === 'shirt_back');
+      const own = put('panel', { x, y, w, h, back: k === 'shirt_back' });
+      bought = own || bought;
+      if (!own) weave(x, y, w, h, k === 'shirt_back');
       drape(x, y, w, h, k === 'shirt_back');
       g.fillStyle = trim; g.fillRect(x, y + h - 6, w, 2.6);
       g.fillStyle = mix(P, BLACK, 0.28); g.fillRect(x, y + h - 3.2, w, 1);
@@ -363,25 +370,27 @@ export function paintGeneric(g, uv, o) {
     g.restore();
   };
   const no = o.number || o.number === 0 ? String(o.number) : '', name = String(o.name || '').toUpperCase().slice(0, 12);
-  const A = uv.areas;
+  const A = uv.areas, plate = bought ? (bought === 'none' ? null : bought) : pattern ? P : null;
   clip('shirt_back', () => {
     // 무늬가 있으면 글자 밑에 옷 색 판을 깔아 읽히게 한다 (career_art.js shirt() 와 같다)
-    if (pattern && (no || name)) { const [x, y, w] = A.name_back, b = A.number_back; g.fillStyle = P; g.beginPath(); g.roundRect(x - 1, y - 4, w + 2, b[1] + b[3] + 6 - y, 5); g.fill(); }
+    if (plate && (no || name)) { const [x, y, w] = A.name_back, b = A.number_back; g.fillStyle = plate; g.beginPath(); g.roundRect(x - 1, y - 4, w + 2, b[1] + b[3] + 6 - y, 5); g.fill(); }
     if (name) { const [x, y, w, h] = A.name_back, nw = Math.min(w - 4, 12 + name.length * 7); letters([x + (w - nw) / 2, y - 1, nw, h], name, 1); }
     if (no) letters(no.length === 1 ? [A.number_back[0] + 11, A.number_back[1], A.number_back[2] - 22, A.number_back[3]] : A.number_back, no, 2.6);
   });
   clip('shirt_front', () => {
     if (!no) return;
     const [x, y, w, h] = A.number_front;
-    if (pattern) { g.fillStyle = P; g.beginPath(); g.roundRect(x - 2, y - 2.5, w + 4, h + 5, 4); g.fill(); }
+    if (plate) { g.fillStyle = plate; g.beginPath(); g.roundRect(x - 2, y - 2.5, w + 4, h + 5, 4); g.fill(); }
     letters(no.length === 1 ? [x + 4, y, w - 8, h] : A.number_front, no, 1.7);
   });
   if (K.crest) {                                                         // 가슴의 작은 구단 문장
     const [x, y, w, h] = A.crest_front, k = 0.158;
     clip('shirt_front', () => { g.translate(x + w / 2 - 50 * k, y + h / 2 - 56 * k); g.scale(k, k); paintCrest(g, { colors: [K.c1, K.c2], crest: K.crest }, P); });
   }
+  if (o.gear) for (const k of ['shirt_front', 'shirt_back']) clip(k, () => put('logo', { back: k === 'shirt_back' }));
   fill('sleeve', P);
   clip('sleeve', (x, y, w, h) => {
+    if (bought && (pattern === 1 || pattern === 3)) weave(x, y, w, h * 1.4, false);
     if (pattern === 2) { g.fillStyle = S; g.fillRect(x, y + h * 0.36, w, h * 0.24); }
     soft(x + w * 0.5, y + h * 0.3, 20, 16, lit, 0.45); soft(x, y + h * 0.6, 14, 26, lo, 0.6); soft(x + w, y + h * 0.6, 14, 26, lo, 0.6);
     fold(x + w * 0.05, y + h * 0.40, x + w * 0.36, y + h * 0.62, 3, 1.8, 0.9); fold(x + w * 0.95, y + h * 0.36, x + w * 0.62, y + h * 0.60, -3, 1.8, 0.85); fold(x + w * 0.40, y + h * 0.74, x + w * 0.62, y + h * 0.70, 2, 1.4, 0.6);
@@ -391,8 +400,10 @@ export function paintGeneric(g, uv, o) {
   if (o.gk || look.acc === ACC.longSleeve) {                              // 긴 소매 (gk_sleeves 조각이 팔 칸을 쓴다)
     grad('arm', [[0, mix(P, lo, 0.35)], [0.3, P], [0.5, mix(P, lit, 0.4)], [0.62, mix(P, lo, 0.4)], [0.8, P], [1, mix(P, lo, 0.2)]]);
     clip('arm', (x, y, w, h) => { for (let i = 0; i < 4; i++) soft(x + w * (0.25 + 0.17 * i), y + h * (0.5 + 0.09 * (i % 2)), 13, 2.2, lo, 0.6, 0.3 * (i % 2 ? 1 : -1)); g.fillStyle = trim; g.fillRect(x, y + h - 7, w, 7); });
-  } else if (look.acc === ACC.wristband) clip('arm', (x, y, w, h) => { g.fillStyle = trim; g.fillRect(x, y + h * 0.84, w, h * 0.13); g.fillStyle = mix(trim, BLACK, 0.25); g.fillRect(x, y + h * 0.955, w, 1.2); });
+  } else if (look.acc === ACC.wristband) for (const k of side) clip(k, (x, y, w, h) => { g.fillStyle = trim; g.fillRect(x, y + h * 0.84, w, h * 0.13); g.fillStyle = mix(trim, BLACK, 0.25); g.fillRect(x, y + h * 0.955, w, 1.2); });
+  put('arm');
   fill('collar', trim); clip('collar', (x, y, w, h) => { g.fillStyle = mix(trim, BLACK, 0.25); g.fillRect(x, y + h - 2, w, 1.4); });
+  put('collar');
   fill('lining', mix(P, BLACK, 0.55)); clip('lining', (x, y, w, h) => { g.fillStyle = mix(S, BLACK, 0.55); g.fillRect(x + w / 2, y, w / 2, h); });      // 왼쪽 반은 윗옷, 오른쪽 반은 바지의 안감
   fill('headband', far(trim, hair) > 90 ? trim : WHITE); fill('tie', far(trim, hair) > 90 ? trim : '#c9372c');
 
@@ -413,28 +424,32 @@ export function paintGeneric(g, uv, o) {
     g.globalAlpha = 1; g.fillStyle = trim; g.fillRect(x, y + 4, w, 8); g.fillRect(x, y + 15, w, 3);
     for (let i = 0; i < 3; i++) soft(x + w * (0.25 + i * 0.25), y + h * 0.9, 13, 2.2, lo, 0.7, 0.25 * (i - 1));
   });
+  put('sock');
 
-  const B = BOOTS[look.boots], bd = luma(B) > 0.5 ? mix(B, '#1a1a22', 0.78) : mix(B, WHITE, 0.82), bLo = mix(B, luma(B) > 0.8 ? '#4a5468' : BLACK, 0.36);
-  fill('boot', B);
-  clip('boot', (x, y, w, h) => {
-    const m = y + h / 2;
-    soft(x + w * 0.86, m, 22, 20, mix(B, WHITE, 0.45), 0.55); soft(x + 6, m, 16, 34, bLo, 0.9);
-    g.fillStyle = bLo; g.beginPath(); g.roundRect(x + w * 0.34, m - 6.5, w * 0.34, 13, 5); g.fill();
-    for (let i = 0; i < 6; i++) stroke(bd, 1.8, 1, (q) => { const lx = x + w * (0.375 + i * 0.055); q.moveTo(lx, m - 5.6); q.lineTo(lx + (i % 2 ? 2 : -2), m + 5.6); });
-    g.fillStyle = bd; g.fillRect(x + w * 0.80, m - 24, w * 0.14, 48);   // 앞코의 반듯한 덮개. 옆면에 휘어진 무늬를 그리지 않는다: 진짜 상표처럼 보인다
-    for (const s of [-1, 1]) {
-      stroke(bLo, 1.1, 0.8, (q) => { q.moveTo(x + w * 0.70, m + s * 5); q.quadraticCurveTo(x + w * 0.76, m + s * 17, x + w * 0.72, m + s * 28); });
-      g.fillStyle = mix(bd, B, 0.35); g.fillRect(x, s > 0 ? y + h - 5 : y, w, 5);
-    }
-  });
-  fill('sole', mix(bd, '#707880', 0.35));
-  fill('glove', '#e6e7e6');
-  clip('glove', (x, y, w, h) => {
+  if (!put('boot')) {
+    const B = BOOTS[look.boots], bd = luma(B) > 0.5 ? mix(B, '#1a1a22', 0.78) : mix(B, WHITE, 0.82), bLo = mix(B, luma(B) > 0.8 ? '#4a5468' : BLACK, 0.36);
+    fill('boot', B);
+    clip('boot', (x, y, w, h) => {
+      const m = y + h / 2;
+      soft(x + w * 0.86, m, 22, 20, mix(B, WHITE, 0.45), 0.55); soft(x + 6, m, 16, 34, bLo, 0.9);
+      g.fillStyle = bLo; g.beginPath(); g.roundRect(x + w * 0.34, m - 6.5, w * 0.34, 13, 5); g.fill();
+      for (let i = 0; i < 6; i++) stroke(bd, 1.8, 1, (q) => { const lx = x + w * (0.375 + i * 0.055); q.moveTo(lx, m - 5.6); q.lineTo(lx + (i % 2 ? 2 : -2), m + 5.6); });
+      g.fillStyle = bd; g.fillRect(x + w * 0.80, m - 24, w * 0.14, 48);   // 앞코의 반듯한 덮개. 옆면에 휘어진 무늬를 그리지 않는다: 진짜 상표처럼 보인다
+      for (const s of [-1, 1]) {
+        stroke(bLo, 1.1, 0.8, (q) => { q.moveTo(x + w * 0.70, m + s * 5); q.quadraticCurveTo(x + w * 0.76, m + s * 17, x + w * 0.72, m + s * 28); });
+        g.fillStyle = mix(bd, B, 0.35); g.fillRect(x, s > 0 ? y + h - 5 : y, w, 5);
+      }
+    });
+    fill('sole', mix(bd, '#707880', 0.35));
+  }
+  if (!o.gear || o.gk) fill('glove', '#e6e7e6');                          // 꾸민 필드 선수는 장갑 칸을 왼팔과 손목 고리가 쓴다
+  if (!o.gear || o.gk) clip('glove', (x, y, w, h) => {
     const gc = far(S, '#f1f1ec') > 90 ? S : far(P, '#f1f1ec') > 90 ? P : '#2a3040';
     g.fillStyle = gc; g.fillRect(x, y, w, h * 0.2); g.beginPath(); g.roundRect(x + 3, y + h * 0.27, w * 0.5 - 6, h * 0.25, 4); g.fill();
     g.fillStyle = '#c4c9d0'; g.fillRect(x + w * 0.5, y + h * 0.22, w * 0.5, h); g.fillStyle = mix(gc, BLACK, 0.4); g.fillRect(x, y + h * 0.19, w, 1.6);
     for (const b of [0.02, 0.52]) for (let i = 1; i < 4; i++) { const px = x + 2 + (b + 0.46 * i / 4) * (w - 4); stroke('#1c2030', 1.5, 0.6, (q) => { q.moveTo(px, y + h * 0.56); q.lineTo(px, y + h); }); }
   });
+  put('hat');
 }
 
 /** 구단 문장 하나를 100×112 자리에 그린다 (career_art.js crestInto 와 같은 표). club = { colors: [c1, c2], crest: { shape, icon } }, cloth = 깔린 옷 색 */

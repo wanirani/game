@@ -2,7 +2,7 @@
 //# allFunctionsCalledOnLoad
 // 스페셜 미션이 걸린 경기면 금색 띠와 일정의 금색 칸이 먼저 알린다.
 // 뒤 그림이 우리 동네 운동장이고 리그가 오르면 자란다. 왼쪽에 다음 상대가 가장 크고, 가운데 내 유니폼, 오른쪽에 순위표. 들어오자마자 결정 한 번이면 경기 전 화면이다.
-// params = { state, memory(저장되지 않는 곳) } → 'play' | 'end' | 'tab.player' | 'tab.league' | 'style' | 'options' | 'news' | 'keep'(저장하기) | 'call'(초대장) | 'back'
+// params = { state, memory(저장되지 않는 곳) } → 'play' | 'end' | 'tab.player' | 'tab.league' | 'shop'(상점. 'shop.spon' · 'shop.abil' 은 그 자리로) | 'options' | 'news' | 'keep'(저장하기) | 'call'(초대장) | 'back'
 
 import { t } from '../text.js';
 import { el, num, careerBar, leagueTable, shirtOf, groundOf, tint, crest, clubName, gate, cue } from './career_parts.js';
@@ -12,8 +12,14 @@ import { preview } from '../../career/match.js';
 import { fixtureAt, roundCount, seasonOver, rankOf, standings, callOf, myLeague } from '../../career/season.js';
 import { CB } from '../../data/career/career_balance.js';
 import { scoutReport } from '../../career/transfer.js';
-import { wantOf } from '../../career/style.js';
-import { cardOf, rankText, goalText, scoutLine, crowdText } from '../career_view.js';
+import { slotOpen, spDef } from '../../career/ability.js';
+import { sponList, lessonNow, titleOf } from '../../career/loop.js';
+import { SHIP, SPON_RULE, LESSONS } from '../../data/career/loop.js';
+import { AB_CATS, abilityOf } from '../../data/abilities.js';
+import { wantInfo, freshAll, brandMark, abilMark, goodsPic } from './career_shop.js';
+import { gearOf, FIRST_GIFT } from '../../data/career/gear.js';
+import { gearDef } from '../../career/gear.js';
+import { cardOf, wornKit, rankText, goalText, scoutLine, crowdText } from '../career_view.js';
 
 /** 내 이번 시즌 한 줄: 포지션마다 세는 것이 다르다 */
 export function recordLine(st) {
@@ -38,6 +44,19 @@ export function calendarStrip(parent, st) {
   return box;
 }
 
+/**
+ * 상점에서 지금 할 일 하나 (SHOP_SPEC 5.6): 후원 제안 → 열렸는데 비어 있는 필살기나 기술 칸 → 듣고 있는 수업(시즌이 끝났으면 뛸 경기가 없으므로 뺀다).
+ * → { value 누르면 갈 곳, a 큰 글, b 작은 글, mark 상표, abil 배우는 기술, bar 0…1 } | null
+ */
+function shopCall(st, over) {
+  if (SHIP.sponsor && st.me.lv >= SPON_RULE.lv && st.spon && !st.spon.id) { const x = sponList(st)[0]; if (x) return { value: 'shop.spon', a: t('career.hub.spon'), b: t('career.hub.spon.go'), mark: x.id }; }
+  if (SHIP.special && slotOpen(st, 'sp') && st.me.sp && !st.me.sp.slots.first) return { value: 'shop.abil', a: t('career.hub.sp'), b: t('career.hub.sp.go') };
+  const c = SHIP.abil.length && st.gear ? AB_CATS.find((k) => st.gear.fresh.includes('slot.' + k) && slotOpen(st, k) && !st.me.abil.wear[k]) : null;      // 한 번 들여다본 칸은 비워 두어도 다시 부르지 않는다
+  if (c) return { value: 'shop.abil', a: t('career.hub.slot', { name: t('career.abil.slot.' + c) }), b: t('career.hub.slot.go') };
+  const l = SHIP.lessons && !over ? lessonNow(st) : null;
+  return l ? { value: 'shop.abil', a: t('career.teach.hub', { title: t(`career.teach.${l.id}.t`), a: l.a, b: l.b }), b: t(st.me.role === 'DF' && l.id === 'T08' ? 'career.teach.T08.g.DF' : `career.teach.${l.id}.g`, { n: l.b }), bar: Math.min(1, l.a / l.b), abil: l.abil || LESSONS.find((x) => x.id === l.id).abil } : null;
+}
+
 /** 두 줄로 크게 적는 이름 */
 function twoLines(kit, parent, a, b) {
   const n = kit.enter(el('b', 'k2-cut cr-big', parent), 'left');
@@ -56,8 +75,8 @@ export default function careerHub(ui, { state: st, memory = false }) {
   const me = getClub(st.club.id);
   return ui.screen({
     k2: 'dense', name: 'career_hub', cls: 'cr-hub', back: 'back', focusKey: 'go', onAlt: (kit) => kit.close('options'),
-    onNav: (dir, kit) => {                                  // 아랫줄에서 위로: 초대장(없으면 감독님의 말씀)이 먼저다. 가까운 칸을 찾는 셈으로는 오른쪽 위의 '저장하기' 로 건너뛴다
-      const it = kit.at, to = dir === 'up' && it && (it === kit.main || it.g === kit.foot) && (kit.c.items.find((x) => x.key === 'call') || kit.c.items.find((x) => x.key === 'tip'));
+    onNav: (dir, kit) => {                                  // 아랫줄에서 위로: 초대장(없으면 감독님의 말씀이나 상점의 할 일)이 먼저다. 가까운 칸을 찾는 셈으로는 오른쪽 위의 '저장하기' 로 건너뛴다
+      const it = kit.at, to = dir === 'up' && it && (it === kit.main || it.g === kit.foot) && ['call', 'tip', 'todo'].map((k) => kit.c.items.find((x) => x.key === k)).find(Boolean);
       if (to) kit.focusOn(to);
       return !!to;
     },
@@ -65,7 +84,7 @@ export default function careerHub(ui, { state: st, memory = false }) {
       kit.bg(groundOf(st.club.tier)).classList.add('cr-hub-bg');
       tint(s, me);
       careerBar(kit, st, { tab: 'home', memory, keep: true });
-      if (pre) kit.after(1200, () => ui.warmMatch({ tier: st.club.tier }));      // 여기서 쉬는 동안 다음 경기의 것을
+      if (pre) kit.after(1200, () => ui.warmMatch({ tier: st.club.tier, special: !!spDef(st) }));      // 여기서 쉬는 동안 다음 경기의 것을
 
       // 다음 상대
       const L = el('div', 'cr-foe', s);
@@ -89,8 +108,8 @@ export default function careerHub(ui, { state: st, memory = false }) {
         r.appendChild(crest(me, 'cr-foe-crest'));
         el('b', null, el('div', null, r), wdl(st, st.club.id));
       }
-      // 감독님의 말씀이 있으면 그것을, 없으면 이번 시즌에 바라볼 것을 (스페셜 경기의 날에도 금색 띠 아래에 한 줄로 남는다). 시즌이 끝났으면 기다리는 제안을
-      const sp = pre && pre.special, tip = st.season.tip;
+      // 감독님의 말씀이 있으면 그것을, 다음은 상점에서 지금 할 일을, 없으면 이번 시즌에 바라볼 것을 (스페셜 경기의 날에도 금색 띠 아래에 한 줄로 남는다). 시즌이 끝났으면 기다리는 제안을
+      const sp = pre && pre.special, tip = st.season.tip, todo = sp || call || tip ? null : shopCall(st, over);
       const say = el('div', 'cr-aim' + (sp || call ? ' cr-aim-sp' : ''), L);
       if (call) {                                              // 윗리그의 초대장: 다른 말보다 먼저
         const b = el('button', 'cr-call', say);
@@ -108,6 +127,14 @@ export default function careerHub(ui, { state: st, memory = false }) {
       if (tip) {
         el('p', 'cr-tip-t', say, t('career.note.' + tip));
         kit.item(el('button', 'k2-item cr-link', say, t('career.tip.go')), { key: 'tip', value: 'options' });
+      } else if (todo) {
+        const b = el('button', 'cr-call cr-todo' + (todo.bar === undefined ? '' : ' cr-todo-lesson'), say);
+        if (todo.mark) brandMark(todo.mark, b); else if (todo.abil) abilMark(todo.abil, b);
+        const x = el('span', null, b);
+        el('b', null, x, todo.a);
+        el('i', null, x, todo.b);
+        if (todo.bar !== undefined) el('i', null, el('u', 'cr-todo-bar', x)).style.setProperty('transform', `scaleX(${todo.bar.toFixed(3)})`);
+        kit.item(b, { key: 'todo', value: todo.value });
       } else if (over) el('p', null, say, t('career.goal.wait'));
       else if (!call) {
         const sc = scoutReport(st);
@@ -119,8 +146,10 @@ export default function careerHub(ui, { state: st, memory = false }) {
       // 내 유니폼
       const p = cardOf(st, false);
       const M = kit.enter(el('div', 'cr-hub-me', s), 'fade');
-      shirtOf(kit, M, { club: me, name: p.name, no: p.no, w: kit.phone ? 200 : 236 });
+      shirtOf(kit, M, { club: me, gear: wornKit(st), name: p.name, no: p.no, w: kit.phone ? 200 : 236 });
       el('div', 'cr-hub-cap', M, t('career.look.role', { role: t('career.role.' + p.role), n: p.ovr }));
+      const badge = SHIP.titles ? titleOf(st) : null;
+      if (badge) el('div', 'cr-hub-title', M, t('career.title.line', { title: t(badge) }));
 
       // 순위
       const R = kit.enter(el('div', 'cr-hub-r k2-plate', s), 'right');
@@ -130,12 +159,18 @@ export default function careerHub(ui, { state: st, memory = false }) {
       el('b', null, ld, recordLine(st));
 
       kit.act(over ? t('career.hub.toEnd') : t('career.hub.go'), { key: 'go', value: over ? 'end' : 'play' }).el.classList.add('cr-next');
-      const g = kit.subs([{ label: t('career.style.title'), key: 'style', value: 'style' }, ...(st.news.length ? [{ label: t('career.look.news'), key: 'news', value: 'news' }] : []), { label: t('career.look.opts'), key: 'opt', value: 'options' }]);
+      const g = kit.subs([...(st.news.length ? [{ label: t('career.look.news'), key: 'news', value: 'news' }] : []), { label: t('career.look.opts'), key: 'opt', value: 'options' }]);
       g.items[g.items.length - 1].el.classList.add('cr-hub-opt');
-      const want = wantOf(st), fresh = st.style.fresh.length;      // 살 수 있는 목표가 먼저, 그다음 새로 열린 것, 없으면 목표까지 남은 코인
-      const shop = g.items[0].el, tell = want && want.ready ? t('career.style.ready') : fresh ? t('career.style.newN', { n: fresh }) : want && want.left ? t('career.style.toGo', { n: num(want.left) }) : '';
-      shop.classList.add('cr-sub', 'cr-hub-shop');
-      if (tell) el('i', fresh || (want && want.ready) ? 'cr-hot' : null, shop, tell);
+      const want = wantInfo(st), fresh = freshAll(st), hello = SHIP.hats && st.gear && !st.gear.first;      // 처음에는 받을 모자, 살 수 있는 목표가 먼저, 그다음 새로 열린 것, 없으면 목표까지 남은 코인
+      const tell = hello ? t('career.shop.free') : want && want.ready ? t('career.style.ready') : fresh ? t('career.style.newN', { n: fresh }) : want && want.left ? t('career.style.toGo', { n: num(want.left) }) : '';
+      // 상점의 판: 지금 볼 만한 물건의 그림과 함께. 새것이나 받을 것이 있으면 노란 띠가 선다
+      const hot = hello || !!fresh || !!(want && want.ready), b = kit.enter(el('button', 'cr-hub-shop' + (hot ? ' cr-hub-shop-hot' : ''), s), 'fade');
+      const has = Object.values(gearDef(st) || {}), show = [want && want.ready ? want.id : '', hello ? FIRST_GIFT.pick[0] : '', ...(st.gear ? st.gear.fresh.slice().reverse() : []), want ? want.id : '', has[has.length - 1], 'hd_rear'].find((k) => gearOf(k) || abilityOf(k));
+      if (gearOf(show)) goodsPic(kit, gearOf(show), b, me); else abilMark(show, b);
+      const x = el('span', null, b);
+      el('b', 'k2-cut', x, t('career.shop.title'));
+      el('i', null, x, tell || t('career.shop.sub'));
+      kit.item(b, { key: 'shop', value: 'shop' });
     },
   });
 }

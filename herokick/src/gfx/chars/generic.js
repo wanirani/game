@@ -13,11 +13,14 @@ import { peekGLB, canvasTexture } from '../gltf.js';
 import { buildPlaceholder, loadLooks, PH_BONE } from './placeholder.js';
 import { getClub } from '../../data/career/leagues.js';
 import { paintGeneric, normLook, markOf, FACES, ACC, SHIRT_FONT } from './generic_paint.js';
+import { loadGear, needsParts, fuseGear, paintGear, ARM_L, HAT_BONE, HAT_AT } from './gear.js';
 
 export const GENERIC_GLB = 'chars/generic.glb';
 export const GENERIC_UV = 'chars/generic_uv.json';
 /** 한 선수의 삼각형 상한 (머리 · 수염 · 머리띠 포함) */
 export const TRI_LIMIT = 3500;
+/** 차림을 다 걸친 내 선수의 상한: 화면에 크게 나오는 한 사람뿐이다 (docs/SHOP_SPEC.md 3.7) */
+export const TRI_MINE = 4000;
 /** 몸 너비: 0.86–1.22. 옛 문자열도 받는다 (placeholder.js 의 BUILD 와 같은 뜻) */
 const BUILD_WORD = Object.freeze({ slim: 0.88, normal: 1, big: 1.18 });
 const BUILD_RANGE = Object.freeze([0.86, 1.22]);
@@ -104,37 +107,56 @@ function faceShape(pos, from, n, F) {
   }
 }
 
-/** 외형 → 합친 도형 */
-function bodyGeometry(look, gk, build) {
+/**
+ * 외형 → 합친 도형. gear = { def, room } 이면 꾸밈의 조각이 함께 든다 (gear.js).
+ * 삼각형의 차례 [맨머리 머리카락 | 몸 + 모자 | 눌린 머리카락]. 모자를 쓴 몸은 geometry.userData.hat 에 두 구간(worn · bare)이 있고 쓴 구간만 그린다
+ */
+function bodyGeometry(look, gk, build, def = null) {
   const { parts, uv } = kitOfParts, P = uv.parts, F = FACES[look.face];
   let names = [...(gk ? P.keeper : P.field)];
   if (!gk && look.acc === ACC.longSleeve) names = names.map((n) => (n === 'arms' ? 'gk_sleeves' : n));
   // 머리 조각은 꼭 하나다 (빡빡머리도 1번 조각): 정수리의 살은 어느 조각에나 가려지므로 몸에 없다
   names.push(P.hair[look.hair], P.beard[look.beard], look.acc === ACC.headband ? P.headband : null);
-  const list = names.filter(Boolean).map((n) => [n, parts.get(n)]);
+  const hairName = P.hair[look.hair], tris = names.reduce((n, k) => n + (k ? parts.get(k).index.length / 3 : 0), 0);
+  const fuse = def ? fuseGear(parts, def, look, { gk, long: gk || look.acc === ACC.longSleeve, hair: hairName, room: (def.kind === 'custom' ? TRI_MINE : TRI_LIMIT) - tris }) : null;
+  if (fuse) { names = names.filter((n) => !(n === P.headband && fuse.drop.includes('headband'))); }
+  // [이름, 조각, 머리에 붙는가, 구간]: 구간 0 벗었을 때만 · 1 늘 · 2 쓰고 있을 때만
+  const list = names.filter(Boolean).map((n) => [n, parts.get(n), false, 1]);
   const onHead = new Set(['head', ...P.hair, ...P.beard, P.headband]);
+  if (fuse) {
+    const hair = list.find((x) => x[0] === hairName);
+    if (fuse.off) { hair[3] = 0; list.push([hairName, fuse.hair, true, 2]); } else if (fuse.hair) hair[1] = fuse.hair;
+    for (const [n, p, head] of fuse.parts) list.push([n, p, head, 1]);
+  }
   const mix = [build < 1 ? (1 - build) / (1 - BUILD_RANGE[0]) : 0, build > 1 ? (build - 1) / (BUILD_RANGE[1] - 1) : 0];   // slim · big
   let nv = 0, ni = 0;
   for (const [, p] of list) { nv += p.n; ni += p.index.length; }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), index = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   const first = list[0][1].share, share = {};
   for (const k of Object.keys(first)) share[k] = new first[k].array.constructor(nv * first[k].itemSize);
-  let v0 = 0, i0 = 0;
-  for (const [name, p] of list) {
+  let v0 = 0;
+  const span = [0, 0, 0], at = [0, 0, 0];
+  for (const [, p, , k] of list) span[k] += p.index.length;
+  at[1] = span[0]; at[2] = span[0] + span[1];
+  for (const [name, p, head, seg] of list) {
     pos.set(p.pos, v0 * 3); nor.set(p.nor, v0 * 3);
     p.morph.forEach((m, j) => {
       const k = mix[j];
       if (!k) return;
       for (let i = 0; i < p.n * 3; i++) { pos[v0 * 3 + i] += m.pos[i] * k; nor[v0 * 3 + i] += m.nor[i] * k; }
     });
-    if (onHead.has(name)) faceShape(pos, v0, p.n, F);
+    if (head || onHead.has(name)) faceShape(pos, v0, p.n, F);
     for (const k of Object.keys(share)) {
       const a = p.share[k], w = a.itemSize;
       if (a.isInterleavedBufferAttribute || a.array.length !== p.n * w) for (let i = 0; i < p.n; i++) for (let c = 0; c < w; c++) share[k][(v0 + i) * w + c] = a.isInterleavedBufferAttribute ? a.data.array[i * a.data.stride + a.offset + c] : a.array[i * w + c];
       else share[k].set(a.array, v0 * w);
     }
-    for (let i = 0; i < p.index.length; i++) index[i0 + i] = p.index[i] + v0;
-    v0 += p.n; i0 += p.index.length;
+    for (let i = 0; i < p.index.length; i++) index[at[seg] + i] = p.index[i] + v0;
+    if (fuse) {
+      fuse.tune(name, { uv: share.uv, color: share.color, position: pos }, v0, p.n);
+      if (head && name !== hairName) for (let i = v0; i < v0 + p.n; i++) if (share.skinWeight[i * 4] > 0) share.skinIndex[i * 4] = kitOfParts.joints.length;      // 모자는 제 뼈에
+    }
+    v0 += p.n; at[seg] += p.index.length;
   }
   for (let i = 0; i < nor.length; i += 3) { const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1; nor[i] /= l; nor[i + 1] /= l; nor[i + 2] /= l; }
   const geo = new THREE.BufferGeometry();
@@ -142,6 +164,11 @@ function bodyGeometry(look, gk, build) {
   geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   for (const k of Object.keys(share)) geo.setAttribute(k, new THREE.BufferAttribute(share[k], first[k].itemSize, first[k].normalized));
   geo.setIndex(new THREE.BufferAttribute(index, 1));
+  if (fuse) {
+    if (fuse.hat) geo.userData.hat = { id: fuse.hat.id, top: fuse.hat.top, off: fuse.off, node: null, worn: [span[0], span[1] + span[2]], bare: [0, span[0] + span[1]] };
+    if (fuse.off) geo.setDrawRange(span[0], span[1] + span[2]);
+    geo.userData.fuse = fuse;
+  }
   return geo;
 }
 
@@ -158,12 +185,13 @@ export const matteFrag = (frag) => frag.replace('outgoingLight = mix(outgoingLig
 /**
  * 일반 선수의 몸 한 벌 → { scene, skinned: SkinnedMesh, bones: Map<정규 이름, Bone> } (buildPlaceholder 와 같은 모양, 키 1.8 m).
  * look = 외형 값(8.1), kit = { primary, secondary, accent, keeper?, pattern 0–3, crest }, role = 'GK' | 'FIELD' (골키퍼는 긴 소매 · 장갑 · 제 색 keeper, 없으면 색 맞바꿈),
- * opts = { build 0.86–1.22 또는 'slim' | 'normal' | 'big', number, name(등의 로마자 이름), mark(얼굴의 작은 표시), def(파일이 없을 때 대역 인형에 넘길 선수) }
+ * opts = { build 0.86–1.22 또는 'slim' | 'normal' | 'big', number, name(등의 로마자 이름), mark(얼굴의 작은 표시), def(선수 정의: gear 칸의 차림, 그리고 파일이 없을 때 대역 인형에 넘길 선수) }
  */
 export function buildGeneric(look, kit, role, opts = {}) {
   if (!kitOfParts) return buildPlaceholder(opts.def || { build: opts.build, name: opts.name }, kit, role);
   const L = normLook(look), gk = role === 'GK';
-  const geo = bodyGeometry(L, gk, buildOf(opts.build));
+  const def = opts.def && opts.def.gear ? opts.def : null, geo = bodyGeometry(L, gk, buildOf(opts.build), def), fuse = geo.userData.fuse || null;
+  delete geo.userData.fuse;
   const scene = new THREE.Group(), byName = new Map(), list = [];
   scene.name = 'generic';
   for (const [name, parent, p] of kitOfParts.joints) {
@@ -172,8 +200,20 @@ export function buildGeneric(look, kit, role, opts = {}) {
     (parent ? byName.get(parent) : scene).add(b);
     byName.set(name, b); list.push(b);
   }
-  const [w, h] = kitOfParts.uv.size;
-  const map = canvasTexture(w, h, (g) => paintGeneric(g, kitOfParts.uv, { look: L, kit, gk, number: opts.number, name: opts.name, mark: opts.mark || 0 }));
+  // 모자의 뼈: 모두에게 있다 (뼈대가 같아야 구운 클립을 함께 쓴다). 자리는 붙박이고, 움직일 때는 CapFly 가 matrix 를 적는다
+  const cap = new THREE.Bone(), head = byName.get('Head');
+  cap.name = HAT_BONE; cap.hkLoose = true; cap.matrixAutoUpdate = false;
+  scene.updateMatrixWorld(true);
+  cap.position.set(...HAT_AT).sub(head.getWorldPosition(new THREE.Vector3())); cap.updateMatrix();
+  head.add(cap); list.push(cap);
+  if (geo.userData.hat) geo.userData.hat.node = cap;
+  // 차림이 있는 내 선수는 두 배로 칠한다 (가까이 보는 한 사람)
+  const [w, h] = fuse ? fuse.size : kitOfParts.uv.size, fine = fuse && fuse.fine ? 2 : 1;
+  const draw = fuse ? (layer, x, K) => paintGear(x.g, kitOfParts.uv, def, K, layer, x) : null;
+  const map = canvasTexture(w * fine, h * fine, (g) => {
+    if (fine !== 1) g.scale(fine, fine);
+    paintGeneric(g, kitOfParts.uv, { look: L, kit, gk, number: opts.number, name: opts.name, mark: opts.mark || 0, armL: fuse && fuse.armL ? ARM_L : null, gear: draw && ((layer, x, K) => draw(layer, { ...x, g, fuse }, K)) });
+  });
   const mat = new THREE.MeshStandardMaterial({ map, vertexColors: true, metalness: 0, roughness: 1 });
   mat.userData.matte = matteFrag;                  // outline.js 가 셰이더를 짤 때 부른다 (HOOKUP G4)
   const skinned = new THREE.SkinnedMesh(geo, mat);
@@ -202,16 +242,17 @@ export function kitFor(def, colors) {
 /** 같은 몸 · 같은 옷인지 가르는 열쇠 (배우 묶음과 초상이 함께 쓴다) */
 export function genericKey(def, colors, role) {
   const l = normLook(def.look), k = kitFor(def, colors);
-  return JSON.stringify([l.skin, l.hair, l.hairCol, l.face, l.beard, l.boots, l.acc, buildOf(def.build), role === 'GK' ? 1 : 0, k.primary, k.secondary, role === 'GK' ? k.keeper || 0 : 0, k.pattern, k.crest, def.no, def.nameEn, markOf(def)]);
+  return JSON.stringify([...(def.gear ? [def.gear, def.kind] : []), l.skin, l.hair, l.hairCol, l.face, l.beard, l.boots, l.acc, buildOf(def.build), role === 'GK' ? 1 : 0, k.primary, k.secondary, role === 'GK' ? k.keeper || 0 : 0, k.pattern, k.crest, def.no, def.nameEn, markOf(def)]);
 }
 
 /** 선수 정의 → buildModel 의 결과와 같은 모양. 파일이 없으면 null (부르는 쪽이 대역 인형으로 간다). opts = { assets, colors, slotRole, warn } */
 export async function genericModel(def, opts = {}) {
   if (!(await loadGeneric(opts.assets))) return null;
+  if (def.gear && needsParts(def.gear)) await loadGear();
   await loadLooks();
   await breathe();                                  // 몸 하나를 짓는 일은 길다: 앞의 일과 한 덩이가 되지 않게
   const b = buildGeneric(def.look, kitFor(def, opts.colors), opts.slotRole, { build: def.build, number: def.no, name: def.nameEn, mark: markOf(def), def });
-  const tris = b.skinned.geometry.index.count / 3;
-  if (tris > TRI_LIMIT && opts.warn) opts.warn('generic body over budget: ' + tris);
+  const G = b.skinned.geometry, tris = Math.min(G.index.count, G.drawRange.count) / 3;      // 실제로 그리는 구간
+  if (tris > (def.gear && def.kind === 'custom' ? TRI_MINE : TRI_LIMIT) && opts.warn) opts.warn('generic body over budget: ' + tris);
   return { model: b.scene, skinned: b.skinned, placeholder: true, generic: true, bones: b.bones, tris, reason: null, colors: opts.colors };
 }

@@ -21,7 +21,7 @@ export const WINDOW = [4, 3];
 
 const scaleOf = (half) => MISSION_SCALE.find((s) => half <= s[0])[1];
 const fits = (m, role) => (m.old ? !m.by || Boolean(m.by[role]) : Boolean(m.at[role]));
-/** 이 리그 단계에서 빼기로 한 줄인가 (위 리그에서 너무 쉽거나 너무 어려운 것) */
+/** 이 리그 단계에서 빼기로 한 줄인가 (그 리그에서 너무 쉽거나 너무 어려운 것) */
 export const skipped = (id, role, tier) => Boolean(((MISSION_SKIP[tier] || {})[role] || []).includes(id));
 const poolOf = (role, level, tier) => NEW.filter((m) => fits(m, role) && m.at[role][0] === level && !skipped(m.id, role, tier));
 
@@ -68,7 +68,7 @@ export function offerMissions({ seed = 0, season = 1, round = 0, role = 'FW', ti
 
 /**
  * 한 라운드에 한 번, 고른 칸을 같은 수준의 다른 놀이로 바꾼다.
- * 줄을 뺀 리그(MISSION_SKIP)에서는 네 라운드 안에 안 나온 것이 팀의 일뿐일 때가 있다. 그때는 세 라운드까지만 보고 내 손으로 할 일을 찾는다
+ * 한 칸을 라운드마다 바꾸면 네 라운드 안에 안 나온 것이 팀의 일뿐일 때가 있다. 그때는 세 라운드까지만 보고 내 손으로 할 일을 찾는다
  */
 export function swapFor(ids, i, { seed = 0, season = 1, round = 0, role = 'FW', tier = 0, past = [], off = [], on = null } = {}) {
   if (!Array.isArray(ids) || !BY.has(ids[i]) || BY.get(ids[i]).old) return null;
@@ -83,7 +83,7 @@ export function swapFor(ids, i, { seed = 0, season = 1, round = 0, role = 'FW', 
     }
     return best;
   };
-  const best = pick(WINDOW), near = best && MISSION_SKIP[tier] && team(best) ? pick(WINDOW.slice(1)) : null;
+  const best = pick(WINDOW), near = best && team(best) ? pick(WINDOW.slice(1)) : null;
   const m = near && !team(near) ? near : best;
   return m ? m.id : null;
 }

@@ -12,11 +12,13 @@ import * as P from '../practice.js';
 import * as D from '../dreamteam.js';
 import { el, anim, pairOf, crest } from '../stagekit.js';
 import { fz } from '../../core/textzoom.js';
-import { humanDevice, dreamSlotOf, runFlow } from '../flow.js';
+import { humanDevice, dreamSlotOf, runFlow, modeModule } from '../flow.js';
 import { sideOf } from '../sides.js';
 import { capTable } from './help_body.js';
 import { listBalls, hasBall, ballIcon, BALL_DEFAULT } from '../../data/balls.js';
 import { BALL_TEXT } from '../../data/text_ball.js';
+import { abilityOf } from '../../data/abilities.js';
+import { getSpecial } from '../../data/index.js';
 import { PRACTICE_TEXT } from '../../data/text_practice.js';
 import '../text_modes.js';
 
@@ -42,6 +44,7 @@ function teamValue(ctx, value) {
 // ── 과제의 글: 지금 조작 방식 · 장치의 단추로 ─────────────────────────────────────
 
 /** 지금 사람이 쥔 것 → { scheme, device, caps }. dev = 화면이 아는 장치(root 의 data-dev: 아직 아무것도 만지지 않은 태블릿은 터치다). 단추 이름은 늘 쓰고 있는 배치에서 온다 (바꾼 단추도 그대로) */
+const trialName = (id) => (abilityOf(id) || getSpecial(id)).name;
 function handsOf(ctx, dev) {
   const input = ctx.input || {};
   const scheme = input.scheme === 'football' ? 'football' : 'classic';
@@ -307,7 +310,7 @@ function mountPanel(host, session, hands) {
   root.style.setProperty('--c', c);
   root.style.setProperty('--on', on);
   const head = el('div', 'k2-drill-head', box);
-  el('b', 'k2-cut', head, session.lesson ? t('practice.drill.' + session.lesson) : t('practice.free'));
+  el('b', 'k2-cut', head, session.trial ? trialName(session.trial.id) : session.lesson ? t('practice.drill.' + session.lesson) : t('practice.free'));
   const v = { root, rows: [], time: null, fill: null, how: null, foot: null };
   if (session.lesson) {
     v.time = el('span', 'k2-num k2-drill-time', head);
@@ -320,7 +323,7 @@ function mountPanel(host, session, hands) {
       v.rows.push({ row, name: el('span', null, row, ''), count: el('b', 'k2-num', row, ''), n: null });
     }
     // 지금 할 일 한 줄: 아직 남은 첫 목표를 어느 단추로 이루는가
-    v.how = el('div', 'k2-drill-how', box);
+    v.how = el('div', 'k2-drill-how' + (session.trial ? ' k2-drill-low' : ''), session.trial ? root : box);      // 써 보기는 왼쪽 위 얼굴 줄 아래에: 머리 위의 붓글씨와 이름을 가리지 않는다
   } else {
     const dummy = (session.config.practice && session.config.practice.dummy) || 'still';
     el('span', 'k2-drill-dummy', head, `${t('practice.dummy')} ${t('practice.dummy.' + dummy)}`);
@@ -339,7 +342,7 @@ function mountPanel(host, session, hands) {
  */
 export function drillSession(ui, intent, sim) {
   const ctx = ui.ctx;
-  const lesson = intent.context.lesson || null;
+  const lesson = intent.context.lesson || null, trial = intent.context.trial || null;      // trial = 도전 모드 상점의 '써 보기'
   const demo = !!intent.context.demo && !!lesson;
   const home = intent.config.home;
   let match = null;
@@ -349,7 +352,7 @@ export function drillSession(ui, intent, sim) {
   let began = -1;                 // 판을 처음 그린 틱
   let hands = handsOf(ctx);
   let bound = ctx.input && ctx.input.bindings;
-  const fresh = () => (lesson ? P.createDrillRun(lesson, { home, scheme: hands.scheme, device: hands.device }) : P.createFreeRun());
+  const fresh = () => (lesson ? P.createDrillRun(lesson, { home, scheme: hands.scheme, device: hands.device, trial }) : P.createFreeRun());
   /** 조작 방식 · 장치 · 단추를 도중에 바꾸면(일시정지의 설정, 패드 잡기) 글과 판정을 맞춘다 */
   const sync = () => {
     const input = ctx.input || {};
@@ -361,7 +364,7 @@ export function drillSession(ui, intent, sim) {
     }
   };
   const s = {
-    lesson, demo, config: intent.config, run: fresh(),
+    lesson, demo, trial, config: intent.config, run: fresh(),
     begin(m) {
       match = m;
       sync();
@@ -382,7 +385,7 @@ export function drillSession(ui, intent, sim) {
       if (s.run.status !== 'running' && endAt < 0) {
         endAt = m.tick + END_DELAY_TICKS;
         const passed = s.run.status === 'passed';
-        ui.banner(t(demo ? 'practice.demoDone' : passed ? 'practice.passed' : 'practice.failed'), { rank: 'big', color: passed ? '#FFD23C' : '#FF6A4A', ticks: END_DELAY_TICKS });
+        ui.banner(t(trial ? 'practice.trialDone' : demo ? 'practice.demoDone' : passed ? 'practice.passed' : 'practice.failed'), { rank: 'big', color: passed ? '#FFD23C' : '#FF6A4A', ticks: END_DELAY_TICKS });
       }
     },
     ended(m) { return endAt >= 0 && m.tick >= endAt; },
@@ -400,8 +403,8 @@ export function drillSession(ui, intent, sim) {
       const word = host.querySelector('.hud-banner.hud-on');
       view.root.classList.toggle('k2-drill-quiet', endAt >= 0 || (!!word && !word.classList.contains('hud-banner-goal')));
       if (!lesson) return;
-      const p = P.drillProgress(s.run);
-      const key = `${p.secondsLeft}|${p.goals.map((g) => g.shown).join(',')}`;
+      const p = P.drillProgress(s.run), why = trial ? P.trialWhy(s.run, m) : '';
+      const key = `${why}|${p.secondsLeft}|${p.goals.map((g) => g.shown).join(',')}`;
       if (key === painted) return;
       painted = key;
       view.time.textContent = String(p.secondsLeft);
@@ -410,8 +413,8 @@ export function drillSession(ui, intent, sim) {
       p.goals.forEach((g, i) => {
         const r = view.rows[i];
         if (!r) return;
-        const count = g.need <= 0 ? t('practice.skipShort') : t(g.unit === 'm' ? 'practice.countM' : 'practice.count', { n: g.shown, need: g.need });
-        r.name.textContent = pick(g.key, hands);
+        const count = trial ? t('practice.count.plain', { n: g.shown }) : g.need <= 0 ? t('practice.skipShort') : t(g.unit === 'm' ? 'practice.countM' : 'practice.count', { n: g.shown, need: g.need });
+        r.name.textContent = trial ? t(g.key, { name: trialName(trial.id) }) : pick(g.key, hands);
         if (r.n !== null && g.shown > r.n && g.unit !== 'm') anim(r.count, [{ scale: 1.7 }, { scale: 1 }], { duration: 200 });
         r.n = g.shown;
         r.count.textContent = count;
@@ -419,7 +422,8 @@ export function drillSession(ui, intent, sim) {
       });
       const now = P.nextGoal(s.run);
       view.how.hidden = !now;
-      if (now) writeKeys(view.how, pick(P.drillKeys(lesson).how[now], hands), hands);
+      view.how.classList.toggle('k2-drill-why', !!why);
+      if (now) writeKeys(view.how, why ? t('career.abil.why.' + why) : trial ? t(`${abilityOf(trial.id) ? 'career.abil.how.' + trial.id : 'career.sp.how.' + trial.id.split('_')[1]}.${hands.device === 'touch' ? 'h' : 'k'}`) : pick(P.drillKeys(lesson).how[now], hands), hands);
     },
     unpaint() { if (view) { view.root.remove(); view = null; } },
   };
@@ -461,6 +465,7 @@ export async function runPractice(ui, opts = {}) {
 export async function afterPractice(ui, summary, intent) {
   const last = ui.lastDrill;
   ui.lastDrill = null;
+  if (intent && intent.context && intent.context.trial) return (await modeModule('career', ui)).afterTry(ui, intent);
   const lesson = intent && intent.context && intent.context.lesson;
   if (!lesson || !last || last.lesson !== lesson || last.run.status === 'running') {
     return (await runPractice(ui, { focus: lesson || 'free' })) || runFlow(ui, 'menu');

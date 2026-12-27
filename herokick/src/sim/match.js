@@ -17,6 +17,7 @@ import { getBall, hasBall, BALL_DEFAULT } from '../data/balls.js';
 import { playerDefOf, validateLineup } from '../data/playerdef.js';
 import { hashSeed, makeRng } from '../core/rng.js';
 import { wire } from './events.js';
+import { AB_MIND } from './ability.js';
 import { emptyTimeRequests } from './time.js';
 import { setState, makePlayer, makePlayerCore, kickoffSpot } from './players.js';
 import { makeBall } from './physics.js';
@@ -177,10 +178,21 @@ function emptyStats() {
   return { goals: 0, shots: 0, onTarget: 0, passes: 0, passesDone: 0, steals: 0, hits: 0, knockdowns: 0, specials: 0, saves: 0, perfectDodges: 0, clashWins: 0, possessionTicks: 0 };
 }
 
+const SP_KINDS = ['shot', 'dribble', 'defense', 'save', 'ultimate'];
+/** 도전 모드의 기술이나 단계가 오른 필살기를 가진 선수가 있는 경기인가 (SHOP_SPEC 9.1). 거짓이면 core · core.pl · p.d 에 새 칸이 하나도 생기지 않는다 */
+function anyAbility(cfg) {
+  for (const T of [cfg.home, cfg.away]) for (const s of T.slots) {
+    const d = s.def;
+    if (d && ((d.abil && d.abil.length) || (d.abilHand && d.abilHand.length) || (d.kind !== 'hero' && d.spPow && SP_KINDS.some((k) => d.spPow[k] > 0)))) return true;
+  }
+  return false;
+}
+
 /** sim-core 만 쓰는 칸 (매 경기 새로). */
 function makeCore(cfg) {
   const pl = [];
-  for (let i = 0; i < 10; i++) pl.push(makePlayerCore());
+  const ab = anyAbility(cfg);
+  for (let i = 0; i < 10; i++) pl.push(makePlayerCore(ab));
   return {
     pl,
     req: emptyTimeRequests(),
@@ -209,6 +221,7 @@ function makeCore(cfg) {
     ballPhys: { ...getBall(cfg.ball).phys },
     // 처음 쓰일 때 붙던 칸 (미리 두어야 경기 중에 모양이 바뀌지 않는다): 슛 연출(keeper.shotFx) · 받기 앞 터치(physics.js) · 드러난 공의 틱(combat.js) · 단추 기록(input.js)
     shotFx: null, recvFt: 0, expT: 0, hx: null,
+    ...(ab ? { ab: true, abSlowAt: -999 } : null),       // 기술의 느린 장면을 마지막으로 건 simTick (ability.js)
   };
 }
 
@@ -232,6 +245,7 @@ function makeTeam(cfg, t, resolved, colors) {
     switchCd: 0, autoSwitchCd: 0,
     // 전환 (switching.js): 버튼의 얼린 순서 · 마지막 누름 틱 · 다음 평가 틱 · 자동 전환 쿨다운 · 공 가진 채 넘긴 선수 잠금 · 1순위 미리 보기 · 방금 떠난 선수
     swOrder: [], swAt: -999, swNext: 0, swCd: 0, lockCarrier: -1, swBest: -1, swPrev: -1, swPrevAt: -999, swReq: 0, swPass: null, swHoldUntil: -999,
+    ...(t === 0 && cfg.options.mySlot > 0 ? { swTap: -999 } : null),       // 전환 단추를 마지막으로 누른 틱: 두 번 누르면 내 선수로 (도전 모드)
     hint: null,
     hasBall: false, lastHadBall: false,
     stats: emptyStats(),
@@ -262,6 +276,8 @@ const REAL = {
   'core.pl.*': 'tvx tvz tyaw turn assist slowT outZ aerX aerZ otA otB beatenT slideLock slow2T slow2 beatCd protF lkX lkZ rvX rvZ rvTX rvTZ',
   'teams.*.hint': 'rvX rvZ dDist', 'teams.*.ai': 'supX supZ s2X s2Z runZ jNx jNz jFx jFz jEx jEz',
 };
+
+const REAL_AB = { 'core.pl.*': 'abCd' };
 
 /** 8.1절. mods = { ai, specials } (18.2절의 주입). */
 export function buildMatch(config, mods) {
@@ -314,10 +330,12 @@ export function buildMatch(config, mods) {
   match.hazards = initHazards(match);
   wire(match, mods);
   mods.ai.initAI(match);
+  if (match.core.ab) for (const p of match.players) if (p.ai) Object.assign(p.ai, AB_MIND);
   mods.specials.initSpecials(match);
   updateHints(match);
   match.events = [];
   realAll(match, REAL);
+  if (match.core.ab) realAll(match, REAL_AB);
   return match;
 }
 

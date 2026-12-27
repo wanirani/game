@@ -34,7 +34,7 @@ const oneOf = (list, v, def) => (list.includes(v) ? v : def);
 /** 묶음 → 줄 이름 (차례대로). 여기 없는 줄은 화면에 나오지 않으므로 줄을 더하면 반드시 한 묶음에 넣는다. 'help' · 'about' 은 다른 화면으로 가는 줄, 'fullscreen' 은 그럴 수 있는 터치 기기에만 나온다 (main.js 의 ctx.fullscreen) */
 export const GROUPS = Object.freeze([
   ['control', ['scheme', 'autoSwitch', 'stickFrame', 'haptics', 'touchSize', 'touchOpacity', 'help']],
-  ['screen', ['quality', 'view', 'camera', 'shake', 'reduceFlash', 'introVideo', 'fullscreen', 'perf', 'about']],      // [P] perf 끊김 기록
+  ['screen', ['quality', 'perf', 'view', 'camera', 'shake', 'reduceFlash', 'introVideo', 'fullscreen', 'about']],      // [P] perf 끊김 기록: 태블릿에서 굴리지 않아도 보이는 둘째 줄
   ['sound', ['vol.music', 'vol.sfx', 'vol.crowd', 'vol.voice', 'crowdVoice', 'voiceSubtitle']],
   ['match', ['recvAssist', 'flightSlow', 'cutin', 'replay', 'radar', 'popupSize', 'commentary']],
 ]);

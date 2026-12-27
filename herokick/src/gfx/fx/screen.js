@@ -60,6 +60,7 @@ export class Screen2D {
     this.judderEl = div(this.root, 'fx2d-judder');
     this.lbTop = div(this.root, 'fx2d-bar fx2d-bar-top');
     this.lbBot = div(this.root, 'fx2d-bar fx2d-bar-bot');
+    this._solo = null;
     for (let i = 0; i < ONO_POOL; i++) this.onos.push({ el: div(this.root, 'fx2d-ono'), text: '', t: 0, life: 0, x: 0, y: 0, z: 0, rot: 0, scale: 1, seq: 0, rank: 0, frac: ONO_HEIGHT.B, side: -1 });
   }
 
@@ -137,13 +138,14 @@ export class Screen2D {
 
   ono(text, x, y, z, opts) {
     if (!this.root) return;
+    const rank = (opts && opts.rank) || 0, solo = this._solo;
+    if (solo && solo.life > 0 && rank < solo.rank) return;                       // 혼자 서는 글자(도전 모드의 기술)가 떠 있다: 다른 말은 겹치지 않는다
     // 같은 글자가 가까이에 아직 떠 있으면 그것을 다시 띄운다 — 잇단 타격에 의성어가 겹쳐 찍히지 않게
     let slot = this.onos.find((o) => o.life > 0 && o.text === text && Math.hypot(o.x - x, o.z - z) < 2.5);
     if (!slot) {
       slot = this.onos[0];
       for (const o of this.onos) { if (o.life <= 0) { slot = o; break; } if (o.t > slot.t) slot = o; }
     }
-    const rank = (opts && opts.rank) || 0;
     if (slot.life > 0 && slot.t < slot.life * 0.6 && rank < slot.rank) return;   // 더 높은 등급이 막 떴다 — 낮은 것은 버린다
     slot.text = text;
     slot.el.textContent = text;
@@ -154,7 +156,11 @@ export class Screen2D {
     slot.frac = (opts && opts.frac) || ONO_HEIGHT[(opts && opts.tier) || 'B'] || ONO_HEIGHT.B;      // 등급마다 제 크기 (BALANCE.feel.wordSize), 없으면 무게(tier)의 크기
     slot.seq = ++this.onoSeq;
     slot.side = -1;
+    if (opts && opts.solo) { this._solo = slot; for (const o of this.onos) if (o !== slot && o.life > 0) { o.life = 0; show(o.el, false); } }
   }
+
+  /** 혼자 선 글자를 0.1초 안에 걷는다 (골이 났다: 큰 글자의 자리다) */
+  hushSolo() { const o = this._solo; if (o && o.life > 0) o.life = Math.min(o.life, o.t + 0.1); }
 
   /** 지금 떠 있는 의성어의 수 (화면의 글자 수를 세는 ui 가 읽는다) */
   words() { let n = 0; for (const o of this.onos) if (o.life > 0) n++; return n; }
@@ -206,6 +212,7 @@ export class Screen2D {
     this.fl.dur = 0; this.fl.next = null; this.sl.on = false; this.sl.k = 0; this.lb.k = 0; this.lb.target = 0;
     this.pl.dur = 0; this.st.t = this.st.dur; this.sw.t = this.sw.dur; this.jd.t = this.jd.dur;
     for (const o of this.onos) o.life = 0;
+    this._solo = null;
     if (this.root) this.update(0, null, true);
   }
 

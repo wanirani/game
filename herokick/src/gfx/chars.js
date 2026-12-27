@@ -293,6 +293,17 @@ export class Chars {
     return this.pathPromise;
   }
 
+  /** 튀고 날아가는 모자 · 신발의 조각(chars/capfly.js)은 차림이 있는 선수가 뛸 때만. 실패하면 모자가 머리에 붙어 있을 뿐이다 (경고 한 번) */
+  _loadCaps() {
+    if (!this.capsPromise) {
+      this.capsPromise = again(() => import('./chars/capfly.js')).then(
+        (m) => { this.caps = new m.CapFly(this); if (this.match) this.caps.begin(this.match); },
+        (e) => { this.capsPromise = null; this.warn('hats do not fly (' + (e && e.message ? e.message : e) + ')'); },
+      );
+    }
+    return this.capsPromise;
+  }
+
   /** 길을 장면에 붙인다 (경기 중에만) */
   _pathOn() {
     const g = this.ctx.stage && this.ctx.stage.groups;
@@ -331,7 +342,7 @@ export class Chars {
       const elements = new Set();
       for (const s of (info && info.specials) || []) if (s && s.element && (s.kind === 'shot' || s.kind === 'ultimate' || !s.kind)) elements.add(s.element);
       this.ballView.pitch = (info && info.pitch) || null;
-      const ballP = Promise.all([this.ballView.load([...elements]), this._loadPath()]);
+      const ballP = Promise.all([this.ballView.load([...elements]), this._loadPath(), heroes.some((h) => h && h.gear) ? this._loadCaps() : null]);
       for (const e of this.pool) e.busy = false;
       this._evict(new Set(ids.map((x) => (x && x.id) || x)));      // 새 사람을 들이기 전에 먼저 치운다
       this.prepared = await Promise.all(ids.map((id, i) => this._acquire(heroes[i] || { id }, kits[i < 5 ? 0 : 1], i % 5 === 0 ? 'GK' : 'FIELD', i)));
@@ -353,7 +364,7 @@ export class Chars {
   /** 열쇠가 맞는 쉬는 배우를 꺼내거나 새로 만든다 */
   async _acquire(hero, colors, role, id) {
     const ph = this.forcePlaceholder();
-    const body = hero && hero.ext && !ph ? '|3d' + JSON.stringify([hero.no, hero.nameEn, hero.club, role === 'GK' ? colors.keeper : 0]) : '';
+    const body = hero && hero.ext && !ph ? '|3d' + JSON.stringify([hero.no, hero.nameEn, hero.club, role === 'GK' ? colors.keeper : 0, ...(hero.gear ? [hero.gear] : [])]) : '';
     const keyPh = this._poolKey(hero, colors, role, true) + body, keyGlb = this._poolKey(hero, colors, role, false);
     const take = (k) => this.pool.find((e) => !e.busy && !e.lost && e.key === k && e.actor.animator.src === this.src);
     let e = (!ph && take(keyGlb)) || take(keyPh);
@@ -447,6 +458,8 @@ export class Chars {
     });
     this.prepared = [];
     this._veilCold = true;
+    for (const a of this.actors) a.hatTop = this._hatTop(a);
+    if (this.caps) this.caps.begin(match);
     this.markers.begin(match, names);
     this.ballView.attach(parent, stage && stage.groups ? stage.groups.markers : null);
     this.ballView.setQuality(q);
@@ -492,6 +505,7 @@ export class Chars {
     if (this.markers.cross) this.markers.cross.clear();
     this.cines.clear();
     for (const a of this.actors) { a.animator.reset(); clearAlign(a.animator.align); }
+    if (this.caps) this.caps.reset();
     this.ballSnap.resync = true;
     this.resyncNext = true;
   }
@@ -500,6 +514,7 @@ export class Chars {
     if (!ev || !this.actors.length) return;
     if (this.path) this.path.onEvent(ev, match);
     if (CROSS_END[ev.type]) this.markers.crossStop();
+    if (this.caps) this.caps.on(ev, match);
     switch (ev.type) {
       case 'kick': this.ballView.hitSquash('kick', ev); break;
       case 'ballBounce': this.ballView.hitSquash('bounce', ev); break;
@@ -510,6 +525,7 @@ export class Chars {
       case 'crossAim': this.markers.crossAim(ev, match); this.ballView.noLanding = true; break;
       case 'special': this._onSpecial(ev, match); break;
       case 'clash': this._onClash(ev, match); break;
+      case 'ability': if (ev.id === 'ab_phantom' && ev.stage === 'start' && this.batch) this.batch.phantom(this.actors[ev.by]); else if (ev.id === 'ab_cut' && ev.stage === 'hit' && this.actors[ev.victim] && this.actors[ev.victim].animator.mo) this.actors[ev.victim].animator.mo.rue = 0.7; break;      // 떠난 자리의 옅은 모습 (SHOP_SPEC 4.7)
       default: break;
     }
   }
@@ -613,6 +629,8 @@ export class Chars {
       const a = this.actors[p.id];
       if (a) this._syncActor(a, p, match, f, alpha, B, resync);
     }
+    if (this.caps) this.caps.update(f.worldDt, match);
+    if (this.batch && f.worldDt > 0) this.batch.fade(f.worldDt * BALANCE.tickRate);
     if (f.rawDt > 0 || f.dt > 0) this._dtAvg += ((f.rawDt > 0 ? f.rawDt : f.dt) - this._dtAvg) / 8;
     const fps = 1 / Math.max(1e-3, this._dtAvg);
     this.ballView.low = this.ballView.low ? fps < FPS_OFF : fps <= BALL_LOOK.lowFpsAt;
@@ -689,10 +707,12 @@ export class Chars {
 
   _plain() { return !!this.ctx.quality && this.ctx.quality.outline === false; }
 
-  /** 비치는 몸의 셰이더를 첫 그림 때 미리 짠다: 필살기가 처음 나올 때 멈칫하지 않게. 필살기가 없는 경기(도전 모드)는 쓰지 않는다 */
+  /** 비치는 몸 · 팬텀의 옅은 모습의 셰이더를 첫 그림 때 미리 짠다: 처음 나올 때 멈칫하지 않게. 필살기가 없는 경기(도전 모드의 낮은 리그)는 비치는 몸을 쓰지 않는다 */
   _warmVeil(stage) {
     this._veilCold = false;
-    if (!stage.precompile || this._plain() || this.match.cfg.options.mySlot !== undefined) return;
+    const men = this.match.players.map((p) => this.hero(this.ctx.data.whoOf(this.match, p)));
+    if (this.batch) { const L = this.actors.filter((_, i) => men[i] && Array.isArray(men[i].abil) && men[i].abil.some((x) => (x && x[0]) === 'ab_phantom')); if (L.length) this.batch.warmPhantom(stage, L); }
+    if (!stage.precompile || this._plain() || (this.match.cfg.options.mySlot !== undefined && !men.some((h) => h && h.specials && Object.values(h.specials).some(Boolean)))) return;
     if (this.batch) this.batch.warmVeil(stage);
     const seen = new Set();
     for (const a of this.actors) {
@@ -801,8 +821,11 @@ export class Chars {
   _headTop(a) {
     const head = a.rig && a.rig.bones.head;
     if (!head) return a.root.position.y + a.height + 0.1;
-    return head.bone.matrixWorld.elements[13] + 0.25 * (a.height / HERO_H);      // 부르는 곳이 방금 모든 마디를 셈했다
+    return head.bone.matrixWorld.elements[13] + (0.25 + (a.hatTop || 0)) * (a.height / HERO_H);      // 부르는 곳이 방금 모든 마디를 셈했다
   }
+
+  /** 모자가 머리 위로 더 나온 높이 (m): 이름표가 모자를 덮지 않게 */
+  _hatTop(a) { const h = a.skinned && a.skinned.geometry.userData.hat; return h ? h.top : 0; }
 
   /**
    * 공 그림의 짧은 따라가기 (sim 은 그대로). 가진 공이 급히 도는 선수의 발 앞으로 옮겨 가거나 골키퍼가 잡아 손으로 붙을 때
@@ -936,6 +959,7 @@ export class Chars {
     this.celeOn = this.celeSel = this.celeNow.goal = this.celeNow.row = null;
     this.markers.end();
     if (this.path) this.path.reset();
+    if (this.caps) this.caps.dispose();
     if (this.batch) { this.batch.release(); this.batch.removeFromParent(); }
     for (const a of this.actors) {
       a.animator.clearCine();

@@ -18,6 +18,8 @@ import { fromLine, lineX, midX, wideZ } from '../../data/fieldmap.js';
 import { clamp, wrapAngle, hyp2 } from '../../core/math.js';
 import { groundPassSpeed } from '../actions.js';
 import { pitchOf } from '../hazards.js';
+import { AB_AI } from '../../data/abilities.js';
+import { abOf, trickOf, trickSide, trickTarget } from '../ability.js';
 import {
   AI, L, W, PR, GOAL_HALF, PLAN, ROLE, dirOf, rnd, roll, rndInt, press, pressing, canSprint, steer, stickDir,
   dist, openGoal, specialReady, specialSoon, mercyTicks, defSpecialChance, gkReaction, fakeFor, flightPath, FLIGHT,
@@ -257,7 +259,7 @@ function reflexes(match, p, D, n, dummy) {
   if (!threat) { ai.thr = -1; }
   else {
     if (ai.thr !== threat.id) { ai.thr = threat.id; ai.thrAt = n; ai.thrDo = 0; }
-    const can = p.hasBall ? p.cdSpin <= 0 : p.cdDodge <= 0;
+    const can = p.hasBall ? p.cdSpin <= 0 && !(ai.abAt > 0 && n - ai.abAt <= USE.tell + 1) : p.cdDodge <= 0;            // abAt: 기술을 쓰려고 몸을 기울이는 중 (aceTrick)
     if (can && !pressing(p) && n - ai.thrAt >= D.reactionTicks + mercyTicks(match, p.team)) {
       if (ai.thrDo === 0) ai.thrDo = roll(match, D.dodgeChance) ? (roll(match, D.perfectDodgeShare) ? 2 : 1) : 3;
       if (ai.thrDo === 1 || (ai.thrDo === 2 && eta <= 6)) {
@@ -873,12 +875,77 @@ function giantShot(p) {
   return !!sp && sp.archetype === 'giant';
 }
 
+const USE = AB_AI.use;                 // SHOP_SPEC 4.9
+const READ_ZONE = 4.2;                 // 이 안에서 마주하면 읽었는지를 정한다
+const BACK_OFF = 3.6;                  // 읽은 수비가 기술 동안 지키는 거리 (m)
+const BITE = { chance: 0.6, range: 2.7, again: 0.35 };   // 속은 수비가 막 시작한 기술에 발을 뻗을 확률 · 거리(m). 같은 기술을 방금(1200틱) 본 상대는 again 배
+
+/** 상대 에이스가 드리블 기술을 쓴다 (사람 팀의 AI 동료는 쓰지 않는다): tell 틱 동안 반대쪽으로 몸을 기울여 보여 준 뒤 누른다. 하는 중이면 true */
+function aceTrick(match, p, D, n) {
+  const ai = p.ai;
+  const id = trickOf(p);
+  if (!id || match.teams[p.team].human >= 0) return false;
+  if (match.core.pl[p.id].abCd > 0 || p.stamina < SPIN_STAMINA || pressing(p)) { ai.abAt = 0; return false; }
+  const dir = dirOf(p.team);
+  if (n - ai.abAt > USE.tell + 1) ai.abAt = 0;                    // 기울이다가 공을 잃거나 맞았다
+  if (ai.abAt > 0) {
+    const o = ai.abT >= 0 ? match.players[ai.abT] : null;
+    let ux = L * dir - p.x; let uz = -p.z * 0.6;
+    if (o && o.id !== p.id) { ux = o.x - p.x; uz = o.z - p.z; }
+    const s = ai.abS;
+    if (n - ai.abAt < USE.tell) { stickDir(p, ux + uz * s * 0.8, uz - ux * s * 0.8); return true; }          // 빠질 쪽의 반대로 기운다
+    stickDir(p, ux - uz * s * 0.6, uz + ux * s * 0.6);
+    ai.abAt = 0;
+    if (!press(p, 'c', 1)) return false;
+    ai.abGo = match.simTick + BALANCE.input.bufferTicks + 2;
+    return true;
+  }
+  if (n < ai.spT) return false;
+  if (id === 'ab_burst') stickDir(p, L * dir - p.x, -p.z * 0.6);
+  const o = trickTarget(match, p, id, USE.range, SPIN_COMMIT_SPEED);
+  if (!o) return false;
+  ai.spT = n + D.decisionTicks;
+  if (!roll(match, Math.min(USE.max, D.dodgeChance * USE.mul))) return false;
+  ai.abAt = n; ai.abT = o.id; ai.abS = o === p ? 0 : trickSide(match, p, id, o);
+  return true;
+}
+
+/** c 가 지금 드리블 기술을 하고 있는가 */
+const tricking = (c) => c.state === 'spin' && !!c.act && !!c.act.ab && c.act.ab !== 'ab_burst';
+
+/**
+ * 속은 수비는 눈앞에서 시작된 기술에 발을 뻗는다: 가까우면 치고, 달려오던 중이면 미끄러진다. 기술 한 번에 한 번만 굴린다.
+ * 이것이 있어야 기술이 통한 것이 눈에 보인다(상대가 헛발을 딛고 비틀거린다). 읽은 수비(abAns 2)는 덤비지 않고 물러선다.
+ */
+function bites(match, p, c, dc) {
+  const ai = p.ai; const core = match.core.pl;
+  const at = core[c.id].abAt;
+  if (ai.abBite === at || ai.abAns !== 1 || dc > BITE.range || c.stateTick > c.act.win - 3 || (p.state !== 'idle' && p.state !== 'move')) return false;
+  ai.abBite = at;
+  const seen = core[p.id].abSeen === c.act.ab && match.simTick - core[p.id].abSeenT < 1200;
+  if (!roll(match, BITE.chance * (seen ? BITE.again : 1))) return false;
+  stickDir(p, c.x - p.x, c.z - p.z);
+  if (dc >= DEF.slideMin && p.speed >= DEF.slideMinSpeed) return press(p, 'b', 1);
+  return strikeOk(p) && press(p, 'a', 1);
+}
+
+/** 드리블 기술을 가진 c 를 마주한 수비가 읽었는가 (4.9): 한 번의 소유에 한 번, 난이도의 '속음' 을 굴린다. 읽었으면 달려들지 않고 거리를 지킨다 */
+function readsTrick(match, p, c, D, dc) {
+  const ai = p.ai;
+  const id = trickOf(c);
+  if (!id || id === 'ab_burst' || c.state === 'charge' || (match.core.pl[c.id].abCd > 0 && !tricking(c)) || dc > READ_ZONE || idleTicks(match, c) >= IDLE.take) return false;
+  const key = c.id * 1e7 + ai.cAt;
+  if (ai.abWho !== key) { ai.abWho = key; ai.abAns = roll(match, D.fooled) ? 1 : 2; }
+  return ai.abAns === 2;
+}
+
 /**
  * 발이 닿는 앞쪽(등 뒤 120° 밖)에 선 수비를 스핀 무브로 제친다 — 결정 주기마다 (회피 확률 × BEAT_SCALE).
  * 스핀 동안은 발 뻗기가 닿지 않고(combat.pokes) 공을 2.4 m 몰고 나간다.
  */
 function beatDefender(match, p, D, n) {
   const ai = p.ai;
+  if (p.d.ab) { const did = aceTrick(match, p, D, n); if (did) return true; }
   if (p.cdSpin > 0 || p.stamina < SPIN_STAMINA || pressing(p) || n < ai.spT) return false;
   const fx = Math.sin(p.yaw); const fz = Math.cos(p.yaw);
   let o = null; let bd = BEAT_RANGE;
@@ -1219,7 +1286,7 @@ function pressMove(match, p, c) {
     const gx = -L * dirOf(p.team);
     const ux = gx - c.x; const uz = -c.z;
     const ul = Math.sqrt(ux * ux + uz * uz) || 1e-6;
-    const cd = CONTAIN_DIST + (IDLE.dist - CONTAIN_DIST) * clamp((idle - IDLE.from) / IDLE.ramp, 0, 1);
+    const cd = tricking(c) && p.ai.abAns === 2 ? BACK_OFF : CONTAIN_DIST + (IDLE.dist - CONTAIN_DIST) * clamp((idle - IDLE.from) / IDLE.ramp, 0, 1);          // 기술을 읽었으면 한 걸음 더 물러선다
     steer(p, c.x + c.vx * 0.15 + (ux / ul) * cd, c.z + c.vz * 0.15 + (uz / ul) * cd, 0.1, 99);
     return;
   }
@@ -1297,6 +1364,7 @@ function defend(match, p, C, D, n, dummy) {
   if (c && c.state === 'charge') { if (ai.chg !== c.id) { ai.chg = c.id; ai.chgAt = n; } } else ai.chg = -1;
   // 새로 공을 잡은 선수도 반응 틱 뒤에야 몸으로 덤빈다 (뺏고 곧바로 다시 빼앗기는 주고받기를 줄인다 — 소유 전환 목표 8–12/분)
   if (c) { if (ai.cSeen !== c.id) { ai.cSeen = c.id; ai.cAt = n; } } else ai.cSeen = -1;
+  if (c && tricking(c) && dummy !== 'attack' && !pressing(p) && abOf(c)) { const dt = dist(p.x, p.z, c.x, c.z); if (!readsTrick(match, p, c, D, dt) && bites(match, p, c, dt)) return true; }
   if (dummy === 'attack' || n < ai.dDec || pressing(p)) return false;
   if (c && (c.isGK || c.state === 'out')) return false;
   const react = D.reactionTicks + mercyTicks(match, p.team);
@@ -1308,6 +1376,7 @@ function defend(match, p, C, D, n, dummy) {
   if (match.core.pl[p.id].beatenT > 0) return false;                    // 막 싸움에서 졌다: 다시 다투지 않는다 (2.9절)
   // 몸으로 덤비는 것은 압박하는 선수와 바로 곁(2 m)의 선수만 — 대인 · 커버는 자리를 지킨다
   if (ROLE_OF[p.id] !== ROLE.PRESS && dc > ENGAGE_DIST) return false;
+  if (abOf(c) && readsTrick(match, p, c, D, dc)) { ai.lunge = 0; return false; }              // 도전 모드의 드리블 기술을 읽었다
   const tx = c.x - p.x; const tz = c.z - p.z;
   const cfx = Math.sin(c.yaw); const cfz = Math.cos(c.yaw);
   // 받기 보호 중인 상대에게는 정면에서만 달려든다 — 아니면 거리만 줄인다 (PLAY3 2.10)

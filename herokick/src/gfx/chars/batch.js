@@ -9,6 +9,9 @@
 // 구간이 여럿이면 첫 구간은 three 가, 나머지는 바로 뒤에서 같은 상태로 이어 그린다. 그림자는 해의 상자로 따로 고른다: 그림은 한 점도 달라지지 않는다.
 // 묶인 배우의 model 은 숨긴다 (three 가 뼈를 하나하나 돌지 않는다). 손에 든 찻잔 · 사진기나 늦게 온 무기가 보일 때만 켠다: 묶인 메시는 layers 로 빠져 있다.
 // 메뉴 · 초상 · 외형 방 · 대역 인형은 여기 들어오지 않고 예전처럼 저마다 그린다.
+// 모자를 쓴 배우의 도형은 [맨머리 머리카락 | 몸 + 모자 | 눌린 머리카락] 이다 (gear.js · capfly.js). 맨머리의 머리카락은 모두의 몸 뒤, 색인의 맨 끝에 모은다: 쓰고 있는 동안에는 이웃과 한 구간으로 이어진다.
+//   벗겨지면 그 토막만 더 그린다 (눌린 머리카락은 그 안에 묻히므로 그대로 둔다). 모자를 쓴 배우는 묶음의 뒤쪽에, 내 선수는 맨 끝에 선다: 내 모자가 날아가도 제 몸과 이어져서 호출이 늘지 않는다.
+// 팬텀의 옅은 모습(phantom): 묶음의 꼭짓점을 나눠 쓰는 한 장. 뼈 행렬 한 줄만 베껴 두므로 새로 만드는 도형 · 셰이더가 없다 (막 뒤에서 미리 짜고 한 번 그려 둔다).
 
 import * as THREE from '../three.js';
 import { FastRig } from './rigfast.js';
@@ -101,23 +104,26 @@ function joinAttr(geos, name, total, size) {
   return new THREE.BufferAttribute(out, pad, alike && first.normalized);
 }
 
-/** 도형들 → 이은 도형. 배우마다 색인의 구간을 준다 */
+/** 모자를 벗었을 때만 그리는 색인의 수 (도형의 맨 앞에 있다) */
+const bareOf = (g) => { const h = g.userData && g.userData.hat; return h && h.off ? h.worn[0] : 0; };
+/** 도형들 → 이은 도형. 배우마다 색인의 구간과, 맨 끝에 모은 맨머리 머리카락의 구간(없으면 길이 0)을 준다 */
 function join(geos, names) {
   let nv = 0, ni = 0;
   for (const g of geos) { nv += g.attributes.position.count; ni += g.index.count; }
-  const out = new THREE.BufferGeometry(), index = new (nv > 65535 ? Uint32Array : Uint16Array)(ni), who = new Uint8Array(nv * 4), spans = [];
+  const out = new THREE.BufferGeometry(), index = new (nv > 65535 ? Uint32Array : Uint16Array)(ni), who = new Uint8Array(nv * 4), spans = [], tails = [];
   for (const [name, size] of names) out.setAttribute(name, joinAttr(geos, name, nv, size));
   let v = 0, k = 0;
   geos.forEach((g, m) => {
-    const src = g.index.array, n = g.index.count, c = g.attributes.position.count;
-    for (let i = 0; i < n; i++) index[k + i] = src[i] + v;
+    const src = g.index.array, bare = bareOf(g), n = g.index.count - bare, c = g.attributes.position.count;
+    for (let i = 0; i < n; i++) index[k + i] = src[bare + i] + v;
     for (let i = v; i < v + c; i++) who[i * 4] = g.hkRow ?? m;
-    spans.push([k, n]); v += c; k += n;
+    spans.push([k, n]); tails.push([v, bare]); v += c; k += n;
   });
+  for (let m = geos.length - 1; m >= 0; m--) { const T = tails[m], src = geos[m].index.array, from = T[0]; T[0] = k; for (let i = 0; i < T[1]; i++) index[k++] = src[i] + from; }
   out.setAttribute('hkA', new THREE.BufferAttribute(who, 4));
   out.setIndex(new THREE.BufferAttribute(index, 1));
   out.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);      // 고르지도 재지도 않는다
-  return { geo: out, spans };
+  return { geo: out, spans, tails };
 }
 
 const still = (mesh, name, order = 0) => {
@@ -208,9 +214,9 @@ const frustum = new THREE.Frustum(), clip = new THREE.Matrix4();
 
 /** 메시 하나가 이번에 그릴 색인의 구간들: 이어진 배우는 한 구간으로 잇는다 */
 class Runs {
-  constructor(mesh, spans, who, slots, box) {
-    this.spans = spans; this.who = who; this.slots = slots; this.arm = box === 'armBox';
-    this.at = new Int32Array(spans.length); this.len = new Int32Array(spans.length); this.n = 0;
+  constructor(mesh, spans, who, slots, box, tails = null) {
+    this.spans = spans; this.who = who; this.slots = slots; this.arm = box === 'armBox'; this.tails = tails && tails.some((t) => t[1]) ? tails : null;
+    this.at = new Int32Array(spans.length * 2); this.len = new Int32Array(spans.length * 2); this.n = 0;
     const g = mesh.geometry, bytes = g.index.array.BYTES_PER_ELEMENT, type = bytes === 4 ? 5125 : 5123;      // UNSIGNED_INT · UNSIGNED_SHORT
     const rest = (r) => { const gl = r.getContext(); for (let i = 1; i < this.n; i++) { gl.drawElements(4, this.len[i], type, this.at[i] * bytes); r.info.update(this.len[i], 4, 1); } };
     mesh.onBeforeRender = (r, s, cam) => { this.pick(cam, true); g.setDrawRange(this.at[0], this.n ? this.len[0] : 0); };
@@ -229,6 +235,13 @@ class Runs {
       if (a === end) this.len[n - 1] += c; else { this.at[n] = a; this.len[n] = c; n += 1; }
       end = a + c;
     }
+    // 벗겨진 머리카락. 그림자는 눌린 머리카락의 것으로 넉넉하다
+    if (this.tails && seen) for (let k = this.tails.length - 1; k >= 0; k--) {
+      const s = this.slots[k], T = this.tails[k];
+      if (!s.off || s.blank || s.veiled || out(P, s.box)) continue;
+      if (T[0] === end) this.len[n - 1] += T[1]; else { this.at[n] = T[0]; this.len[n] = T[1]; n += 1; }
+      end = T[0] + T[1];
+    }
     this.n = n;
   }
 }
@@ -241,6 +254,34 @@ function out(P, b) {
   return false;
 }
 
+/** 팬텀이 남기는 옅은 모습: 색 · 처음 진하기 · 남는 틱 · 함께 남는 수 (docs/SHOP_SPEC.md 4.7) */
+const PHANTOM = Object.freeze({ color: '#B9A7FF', a: 0.72, ticks: 18, most: 2 });
+const PHANTOM_VERT = `attribute vec4 skinIndex;
+attribute vec4 skinWeight;
+uniform highp sampler2D hkPose;
+varying float vRim;
+vec4 r0, r1, r2;
+void row(float b, float w) { int x = int(b + 0.5) * 3; r0 += w * texelFetch(hkPose, ivec2(x, 0), 0); r1 += w * texelFetch(hkPose, ivec2(x + 1, 0), 0); r2 += w * texelFetch(hkPose, ivec2(x + 2, 0), 0); }
+void main() {
+  r0 = r1 = r2 = vec4(0.0);
+  row(skinIndex.x, skinWeight.x);
+  if (skinWeight.y > 0.0) row(skinIndex.y, skinWeight.y);
+  if (skinWeight.z > 0.0) row(skinIndex.z, skinWeight.z);
+  if (skinWeight.w > 0.0) row(skinIndex.w, skinWeight.w);
+  vec4 p = vec4(position, 1.0), v = viewMatrix * vec4(dot(r0, p), dot(r1, p), dot(r2, p), 1.0);
+  vec3 n = normalize(mat3(viewMatrix) * vec3(dot(r0.xyz, normal), dot(r1.xyz, normal), dot(r2.xyz, normal)));
+  vRim = 1.0 - abs(dot(n, normalize(v.xyz)));
+  gl_Position = projectionMatrix * v;
+}`;
+const PHANTOM_FRAG = `uniform vec3 uColor;
+uniform float uA;
+varying float vRim;
+void main() {
+  gl_FragColor = vec4(uColor * (0.85 + 0.75 * vRim), min(1.0, uA * (0.75 + 1.1 * vRim * vRim)));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
 /** 한 경기의 한 갈래 */
 class Group {
   constructor(kind, men, root, shadows) {
@@ -248,7 +289,7 @@ class Group {
     kind.materials(men[0]);
     const names = [['position', 3], ['normal', 3], ['uv', 2], ['skinIndex', 4], ['skinWeight', 4]];
     if (kind.generic) names.push(['color', 4]);
-    const { geo, spans } = join(men.map((a) => a.skinned.geometry), names);
+    const { geo, spans, tails } = join(men.map((a) => a.skinned.geometry), names);
     this.geo = geo;
     kind.wearMaps([kind.body, kind.veil], kind.bodyMaps, men.map((a) => a.skinned.material.map));
     this.body = still(new THREE.Mesh(geo, kind.body), 'batch_body');
@@ -283,9 +324,10 @@ class Group {
       for (const o of [a.skinned, a.outline, arm]) if (o) o.layers.mask = 0;
       a.batch = this;
       if (arm && !arm.geometry.boundingSphere) arm.geometry.computeBoundingSphere();
-      return { a, i, rig, arm, inv, far: reach(a.skinned.geometry, sk, bind), ball: arm && arm.geometry.boundingSphere, box: new Float64Array(6), armBox: new Float64Array(6), wor: sk.bones.map((b) => b.matrixWorld.elements), armW: arm && arm.matrixWorld.elements, seen: -1, blank: false, veiled: false, armOn: undefined, kin: null, extra: [a.weapon, a.rig && a.rig.cup, a.rig && a.rig.cam] };
+      return { a, i, rig, arm, inv, far: reach(a.skinned.geometry, sk, bind), ball: arm && arm.geometry.boundingSphere, box: new Float64Array(6), armBox: new Float64Array(6), wor: sk.bones.map((b) => b.matrixWorld.elements), armW: arm && arm.matrixWorld.elements, seen: -1, blank: false, veiled: false, armOn: undefined, off: false, kin: null, extra: [a.weapon, a.rig && a.rig.cup, a.rig && a.rig.cam] };
     });
-    for (const m of [this.body, this.line]) new Runs(m, spans, men.map((_, i) => i), this.slots, 'box');
+    this.spans = spans; this.tails = tails;
+    for (const m of [this.body, this.line]) new Runs(m, spans, men.map((_, i) => i), this.slots, 'box', tails);
     if (this.arm) new Runs(this.arm, this.armSpans, armed.map((a) => men.indexOf(a)), this.slots, 'armBox');
     this.fresh = true;
   }
@@ -326,6 +368,7 @@ class Group {
       if (!show) {
         if (!s.blank) { D.fill(0, base, base + ROW * 4); s.blank = true; s.seen = -1; moved = true; }
       } else {
+        this._bare(s, V.g);
         if (s.seen !== s.rig.count) { this._bones(D, base, s); this._box(D, base, s); s.seen = s.rig.count; s.blank = false; moved = true; }
         if (s.arm) {
           if (s.arm.visible) { rows(D, base + ROW_W * 4, s.armW); this._armBox(s.armW, s); s.armOn = true; moved = true; arms = true; }
@@ -342,6 +385,44 @@ class Group {
     if (moved) tex.needsUpdate = true;
     this.line.visible = lines;
     if (this.arm) this.arm.visible = arms;
+  }
+
+  /** 모자가 벗겨졌는가 · 다시 썼는가. 색인의 버퍼는 그대로다 */
+  _bare(s, veil) {
+    const T = this.tails[s.i];
+    if (!T[1]) return;
+    const off = s.a.skinned.geometry.drawRange.start === 0;
+    if (s.off !== off) { s.off = off; this._one(s, veil); }
+  }
+  /** 이 배우 하나만 그리는 구간. 맨 끝에 선 배우(내 선수)는 벗겨진 머리카락까지 한 구간이고, 다른 배우는 눌린 머리카락으로 그린다 */
+  _one(s, g) { const S = this.spans[s.i], T = this.tails[s.i]; g.setDrawRange(S[0], s.off && T[0] === S[0] + S[1] ? S[1] + T[1] : S[1]); }
+
+  /** 옅은 모습 둘을 마련한다 (팬텀을 쓰는 선수가 있는 경기에서만, 막 뒤에서) */
+  makePhantoms(root) {
+    if (this.phantoms) return this.phantoms;
+    return (this.phantoms = Array.from({ length: PHANTOM.most }, () => {
+      const tex = new THREE.DataTexture(new Float32Array(ROW * 4), ROW, 1, THREE.RGBAFormat, THREE.FloatType), g = new THREE.BufferGeometry();
+      for (const [k, v] of Object.entries(this.geo.attributes)) g.setAttribute(k, v);
+      g.setIndex(this.geo.index); g.setDrawRange(this.spans[0][0], this.spans[0][1]); g.boundingSphere = this.geo.boundingSphere;
+      const m = new THREE.ShaderMaterial({ uniforms: { hkPose: { value: tex }, uColor: { value: new THREE.Color(PHANTOM.color) }, uA: { value: 0 } }, vertexShader: PHANTOM_VERT, fragmentShader: PHANTOM_FRAG, transparent: true });
+      tex.needsUpdate = true;
+      const mesh = still(new THREE.Mesh(g, m), 'batch_phantom', -2);
+      mesh.visible = false; root.add(mesh);
+      return { mesh, g, m, tex, left: 0 };
+    }));
+  }
+  /** 배우의 지금 자세(마지막 그림)를 그 자리에 남긴다 */
+  phantom(s) {
+    const L = this.phantoms;
+    if (!L || s.blank) return false;
+    const f = L.reduce((a, b) => (b.left < a.left ? b : a)), at = s.i * ROW * 4, to = f.tex.image.data, from = this.kind.tex.image.data;
+    for (let i = 0; i < ROW * 4; i++) to[i] = from[at + i];
+    f.tex.needsUpdate = true; f.left = PHANTOM.ticks; f.m.uniforms.uA.value = PHANTOM.a; f.mesh.visible = true;
+    this._one(s, f.g);
+    return true;
+  }
+  fade(ticks) {
+    if (this.phantoms) for (const f of this.phantoms) if (f.mesh.visible) { f.left -= ticks; f.m.uniforms.uA.value = PHANTOM.a * Math.max(0, f.left / PHANTOM.ticks); if (f.left <= 0) { f.left = 0; f.mesh.visible = false; } }
   }
 
   _bones(D, o, s) {
@@ -376,6 +457,7 @@ class Group {
     }
     this.geo.dispose(); if (this.armGeo) this.armGeo.dispose();
     for (const v of this.veils) v.g.dispose();
+    if (this.phantoms) for (const f of this.phantoms) { f.g.dispose(); f.m.dispose(); f.tex.dispose(); }
   }
 }
 
@@ -397,6 +479,7 @@ export class CharBatch extends THREE.Group {
     this.release();
     for (const generic of [false, true]) {
       const men = actors.filter((a) => a && !!a.generic === generic && fits(a) && plain(a.skinned.material.map)).slice(0, MEN);
+      if (men.some((a) => bareOf(a.skinned.geometry))) { const at = new Map(men.map((a) => [a, bareOf(a.skinned.geometry) ? (a.hero && a.hero.kind === 'custom' ? 2 : 1) : 0])); men.sort((a, b) => at.get(a) - at.get(b)); }
       if (men.length < 2) continue;
       if (pause) await pause();
       const kind = this.kinds[generic] || (this.kinds[generic] = new Kind(generic));
@@ -411,6 +494,11 @@ export class CharBatch extends THREE.Group {
   updateMatrixWorld() { this.flush(); }
   /** 비치는 몸의 재질을 미리 짠다 (chars.js 의 _warmVeil) */
   warmVeil(stage) { for (const g of this.groups) { const v = g.veils[0]; for (const m of [v.b, v.l]) { const was = m.visible; m.visible = true; stage.precompile(m); m.visible = was; } } }
+  /** 팬텀의 옅은 모습: 미리 짜고 막 뒤의 첫 그림에서 투명하게 한 번 그려 둔다 (정점 묶음과 뼈 질감이 그때 올라간다) */
+  warmPhantom(stage, actors) { for (const g of this.groups) if (actors.some((a) => a.batch === g)) for (const f of g.makePhantoms(this)) { f.mesh.visible = true; f.left = 0.5; f.m.uniforms.uA.value = 0; if (stage && stage.precompile) stage.precompile(f.mesh); } }
+  phantom(actor) { const g = actor && actor.batch; return !!g && g.phantom(g.slots[g.men.indexOf(actor)]); }
+  /** 옅은 모습이 사라져 간다 (세계의 틱) */
+  fade(ticks) { for (const g of this.groups) g.fade(ticks); }
   release() { for (const g of this.groups) g.free(); this.groups = []; this.clear(); }
   dispose() { this.release(); for (const k of Object.values(this.kinds)) k.dispose(); this.kinds = {}; this.removeFromParent(); }
 }

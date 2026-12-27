@@ -5,6 +5,7 @@
 
 import { SKIN_DRAWN as SKIN, HAIR, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } from '../data/career/look_paint.js';
 import { getClub } from '../data/career/leagues.js';
+import { brandOf, gearOf, KIT_LOOK } from '../data/career/gear.js';
 import { fz } from '../core/textzoom.js';
 import { breathe } from '../core/slice.js';
 
@@ -46,7 +47,8 @@ function cloth(g, clipD, kit, box, id) {
 }
 
 const NEUTRAL = Object.freeze({ colors: [PAINT.white, PAINT.ghost], pattern: 0 });
-export const kitOf = (club) => (club ? { colors: club.colors, pattern: club.pattern, crest: club.crest } : NEUTRAL);
+/** gear = 산 유니폼의 id (없으면 구단의 옷 그대로) */
+export const kitOf = (club, gear = '') => (club ? { colors: club.colors, pattern: club.pattern, crest: club.crest, gear } : NEUTRAL);
 
 // ── 유니폼 등판 (그림): 회색 천(assets/ui/menu/shirt.webp)에 구단의 색과 무늬를 입힌다. 화면의 것은 screens/career_parts.js 의 shirtOf ────────
 const BODY = [[0.36, 0.015], [0.27, 0.075], [0.215, 0.2], [0.205, 0.42], [0.235, 0.6], [0.2, 0.8], [0.17, 1], [0.83, 1], [0.8, 0.8], [0.765, 0.6], [0.795, 0.42], [0.785, 0.2], [0.73, 0.075], [0.64, 0.015]];      // 어깨 솔기 안쪽의 몸판 (0 … 1)
@@ -72,7 +74,22 @@ function weave(g, pattern, W, H) {
   else if (pattern === 2) for (const i of [0, 3, 4]) { const y = (0.075 + i * 0.193) * H, h = 0.094 * H, d = 0.018 * H; g.moveTo(0.1 * W, y); g.quadraticCurveTo(W / 2, y + d, 0.9 * W, y); g.lineTo(0.9 * W, y + h); g.quadraticCurveTo(W / 2, y + h + d, 0.1 * W, y + h); }
   else if (pattern === 3) poly(g, W, H, [[0.2, 0.03], [0.385, 0], [0.86, 0.83], [0.86, 1.06]]);
 }
-/** 구단의 등판을 칠한 캔버스. kit = kitOf(구단), m = 회색 천 그림. 큰 그림을 여러 번 겹쳐 칠하는 일이라 한 겹마다 자리를 내준다 */
+/** 산 유니폼의 무늬를 등판에 (SHOP_SPEC 3.3. 몸에 칠하는 것은 gfx/chars/gear.js 의 shirtPanel): 몸판을 너비 112 의 눈금으로 보고 [둘째 색의 자리, 옮긴 색의 자리] 의 길을 만든다. 줄은 이름과 번호의 자리를 비켜 간다 */
+function bought(id, W, H) {
+  const u = (0.6 * W) / 112, h = H / u, A = new Path2D(), T = new Path2D();
+  const put = (to, d, x, y, sx, sy = sx, turn = 0) => to.addPath(new Path2D(d), new DOMMatrix([u, 0, 0, u, 0.2 * W, 0]).translate(x, y).rotate(turn).scale(sx, sy).translate(-12, -12));
+  const box = (to, x, y, w, k) => to.rect(0.2 * W + x * u, y * u, w * u, k * u);
+  if (id === 'kt_pop') for (let i = 0; i < 38; i++) { const x = (41 * i) % 112, y = (67 * i) % h; if (x < 22 || x > 90 || y < 42 || y > 148) put(i % 3 ? T : A, brandOf('boot_c').logo.f, x, y, 1.12, 1.12, (((i * 73) % 100) / 100 - 0.5) * 52); }
+  else if (id === 'kt_burst') put(T, brandOf('boot_b').logo.f, 56, h * 0.43, 5.5, 7.4);
+  else if (id === 'kt_grid') {
+    box(T, 0, 0, 13, h); box(T, 99, 0, 13, h);
+    for (let i = 0; i * 10 < h; i++) { const l = i > 6 && i < 15 ? 12 : i % 5 ? 17 : 27; box(A, 0, 4 + i * 10, l, 3.4); box(A, 112 - l, 4 + i * 10, l, 3.4); }
+  } else if (id === 'kt_half') { box(T, -12, 0, 68, h); box(A, 53.2, 0, 5.6, h * 0.16); box(A, 53.2, h * 0.64, 5.6, h); }
+  else if (id === 'kt_lux') for (let r = 0; r * 13.4 < h; r++) for (let c = 0; c < 8; c++) put(T, brandOf('boot_f').logo.f, 7 + c * 14 + (r % 2 ? 7 : 0), 7 + r * 13.4, 0.54);
+  return { A, T };
+}
+
+/** 구단의 등판을 칠한 캔버스. kit = kitOf(구단, 산 유니폼), m = 회색 천 그림. 큰 그림을 여러 번 겹쳐 칠하는 일이라 한 겹마다 자리를 내준다 */
 export async function dressShirt(kit, m) {
   const W = m.naturalWidth || m.width, H = m.naturalHeight || m.height;
   const [c1, c2] = kit.colors;
@@ -82,10 +99,31 @@ export async function dressShirt(kit, m) {
   await breathe(0);
   const lay = (paths) => { g.save(); for (const f of paths) { g.beginPath(); f(g); g.clip(); } g.globalCompositeOperation = 'source-over'; g.drawImage(two, 0, 0); g.restore(); };
   g.globalCompositeOperation = 'source-over';
-  if (kit.pattern) lay([(p) => poly(p, W, H, BODY), (p) => weave(p, kit.pattern, W, H)]);
+  const own = kit.gear && kit.gear !== 'kt_polo' ? bought(kit.gear, W, H) : null;      // 산 무늬는 몸판에서 구단의 무늬를 대신한다
+  if (own) {
+    const tone = dye(m, luma(c1) > 0.8 ? mix(c1, c2, 0.26) : mix(c1, luma(c1) < 0.5 ? PAINT.white : '#000000', luma(c1) < 0.5 ? 0.24 : 0.2), W, H);
+    await breathe(0);
+    for (const [path2, cloth2] of [[own.T, tone], [own.A, two]]) { g.save(); g.beginPath(); poly(g, W, H, BODY); g.clip(); g.clip(path2); g.drawImage(cloth2, 0, 0); g.restore(); }
+    if (kit.gear === 'kt_burst') { g.save(); g.beginPath(); poly(g, W, H, BODY); g.clip(); g.beginPath(); g.rect(0, 0, W, H); g.rect(W * 0.31, H * 0.19, W * 0.38, H * 0.45); g.clip('evenodd'); g.lineWidth = W * 0.008; g.strokeStyle = c2; g.stroke(own.T); g.restore(); }
+  } else if (kit.pattern) lay([(p) => poly(p, W, H, BODY), (p) => weave(p, kit.pattern, W, H)]);
   await breathe(0);
   // 목깃과 소매 끝은 둘째 색
   lay([(p) => { p.moveTo(W * 0.35, 0); p.quadraticCurveTo(W * 0.36, H * 0.028, W * 0.5, H * 0.034); p.quadraticCurveTo(W * 0.64, H * 0.028, W * 0.65, 0); p.closePath(); }]);
+  if (kit.gear === 'kt_polo') {                                                      // 접어 내린 깃
+    g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 9; g.shadowOffsetY = 5; g.fillStyle = c2; g.beginPath(); poly(g, W, H, [[0.335, 0], [0.3, 0.052], [0.5, 0.083], [0.7, 0.052], [0.665, 0]]); g.fill(); g.restore();
+    lay([(p) => poly(p, W, H, [[0.335, 0], [0.3, 0.052], [0.5, 0.083], [0.7, 0.052], [0.665, 0]])]);
+  } else if (kit.gear === 'kt_lux') { g.save(); g.beginPath(); g.moveTo(W * 0.35, 0); g.quadraticCurveTo(W * 0.36, H * 0.028, W * 0.5, H * 0.034); g.quadraticCurveTo(W * 0.64, H * 0.028, W * 0.65, 0); g.lineWidth = 9; g.strokeStyle = KIT_LOOK.gold; g.stroke(); g.restore(); }
+  if (kit.gear) {                                                                    // 목 아래의 작은 상표
+    const mark = brandOf(gearOf(kit.gear).brand).logo, k = (0.062 * W) / 24;
+    g.save(); g.translate(W / 2 - 12 * k, H * (kit.gear === 'kt_polo' ? 0.098 : 0.055)); g.scale(k, k); g.lineJoin = g.lineCap = 'round'; g.fillStyle = g.strokeStyle = kit.gear === 'kt_polo' && kit.pattern === 2 ? c1 : kit.gear === 'kt_lux' && Math.abs(luma(KIT_LOOK.gold) - luma(c1)) > 0.22 ? KIT_LOOK.gold : shirtInk(kit).ink;
+    if (mark.f) g.fill(new Path2D(mark.f));
+    if (mark.s) { g.lineWidth = mark.w || 2; g.stroke(new Path2D(mark.s)); }
+    if (mark.n) { g.lineWidth = 0.9; g.stroke(new Path2D(mark.n)); }
+    if (mark.p) g.fill(new Path2D(mark.p));
+    if (mark.cut) { g.fillStyle = c1; g.fill(new Path2D(mark.cut)); }
+    if (mark.dot) { g.fillStyle = g.strokeStyle; g.fill(new Path2D(mark.dot)); }
+    g.restore();
+  }
   for (const f of [(x) => x, (x) => 1 - x]) lay([(p) => poly(p, W, H, [[f(-0.02), 0.372], [f(0.212), 0.42], [f(0.212), 0.46], [f(-0.02), 0.41]])]);
   g.globalCompositeOperation = 'destination-in';
   g.drawImage(m, 0, 0, W, H);

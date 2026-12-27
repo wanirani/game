@@ -21,6 +21,8 @@ import { setState, canAct, addKi, stagger, launch, isHittable } from './players.
 import { ballGive, ballKick, ballRadius, simulateLaunch, ballCushion, ballLanding, ballDrag, massScale, predictPath } from './physics.js';
 import { pitchOf, pitchHazard } from './hazards.js';
 import { applyFeel } from './time.js';
+import { abilityOf, atLevel } from '../data/abilities.js';
+import { abOf, abLevel, abOnce, abPass, abChasing, chaseRun, chaserOf, pickMove, startMove, tickMove } from './ability.js';
 import { strikeDef } from './combat.js';
 import { keeperStep, keeperCapture, releaseKeeperKick } from './keeper.js';
 import { onHumanPass, modeOf } from './switching.js';
@@ -980,7 +982,9 @@ function releasePass(match, p) {
   // 원터치는 ×1.1 (GDD 6.4). 로빙은 속도를 키우면 겨냥점을 21% 넘기므로 땅볼 계열에만 곱한다.
   const perfect = oneTouch && !!a.otPerfect;
   if (oneTouch && kind !== 'lob') v0 *= perfect ? PS.oneTouch.perfect.speed : PS.oneTouch.speedScale;
-  const err = passError(match, p, ux, uz, kind, oneTouch);
+  const line = kind === 'through' ? abLevel(p, 'ab_through') : 0;                             // 낚싯줄 패스 (SHOP_SPEC 4.5)
+  let err = passError(match, p, ux, uz, kind, oneTouch);
+  if (line > 0) { err *= atLevel(LINE.error, line); v0 *= atLevel(LINE.speed, line); }
   const ang = yawOf(ux, uz) + err;
   ux = Math.sin(ang); uz = Math.cos(ang);
   if (kind === 'lob') { const bs = style === 'dink' ? DK.backspin : PS.lob.backspin; spin = { x: -uz * bs, y: 0, z: ux * bs }; }
@@ -989,9 +993,24 @@ function releasePass(match, p) {
   ballKick(match, p, { x: ux * v0, y: vy, z: uz * v0 }, spin, { kind, foot, cls: 'kick_pass', mag: null });
   b.pass = { from: p.id, to: a.to, kind, style, tick: match.simTick, oneTouch, kickX: b.x, kickZ: b.z, kickTick: match.simTick, near: nearMask(match, p.team, b.x, b.z) };
   emit(match, 'pass', { by: p.id, to: a.to, kind, x: b.x, y: b.y, z: b.z, tx, tz, speed: hyp3(b.vx, b.vy, b.vz), oneTouch, style, perfect });
+  if (line > 0) { b.pass.abTrap = atLevel(LINE.trap, line); b.pass.abLane = laneMask(match, p.team, b.x, b.z, ux, uz, hyp2(tx - b.x, tz - b.z) + 3); abPass(match, p, 'ab_through', -1); }
   match.teams[p.team].stats.passes += 1;
   p.rec.passes += 1;
   onHumanPass(match, p, q, tx, tz);
+}
+
+const LINE = abilityOf('ab_through');
+
+/** 찬 틱에 길(방향 u, 길이 len) 옆 lane m 안에 서 있던 상대의 비트: 길 위에 선 상대는 낚싯줄 패스도 그대로 막는다 */
+function laneMask(match, team, x, z, ux, uz, len) {
+  let m = 0;
+  for (let i = (1 - team) * 5, n = i + 5; i < n; i++) {
+    const o = match.players[i];
+    const rx = o.x - x; const rz = o.z - z;
+    const along = rx * ux + rz * uz;
+    if (along > 0 && along < len && Math.abs(rx * uz - rz * ux) <= LINE.lane) m |= 1 << i;
+  }
+  return m;
 }
 
 // ── 격투 행동의 시작 ───────────────────────────────────────────────────────────
@@ -1256,6 +1275,7 @@ function startFromFree(match, p) {
   if (buf.ult > 0) { buf.ult = 0; specialPress(match, p, true); if (p.state !== 'idle' && p.state !== 'move') return; }
   if (buf.s > 0) { buf.s = 0; specialPress(match, p, false); if (p.state !== 'idle' && p.state !== 'move') return; }
   if (p.hasBall) {
+    if (buf.c > 0 && abOf(p)) { const m = pickMove(match, p); if (m) { buf.c = 0; startMove(match, p, m); return; } }      // 도전 모드의 드리블 기술: 보통 스핀의 쿨다운과 따로 간다
     if (buf.c > 0 && p.cdSpin <= 0) { buf.c = 0; startSpin(match, p); return; }
     if (buf.b > 0 || (pl.lkB && p.cmd.b)) { buf.b = 0; pl.lkB = false; startShotCharge(match, p); return; }       // lkB: 묶인 동안 눌러 아직 쥐고 있는 B (input.holdRequest)
     passAimWatch(match, p, pl);
@@ -1311,6 +1331,7 @@ function expectingBall(match, p) {
   if (b.mode !== 'free') return false;
   const pass = b.pass;
   if (pass && pass.to === p.id && pass.from >= 0 && match.players[pass.from].team === p.team) return true;
+  if (match.core.ab && abChasing(match, p)) return true;
   if (b.y > TR.footMaxY) return false;
   const rx = b.x - p.x; const rz = b.z - p.z;
   const v2 = b.vx * b.vx + b.vz * b.vz;
@@ -1522,6 +1543,7 @@ function tickSlide(match, p, prev) {
     a.cut = true; a.wonAt = prev;
     a.active = Math.min(a.active, Math.max(1, Math.ceil(prev - a.startup) + S.win.active));
     p.stateLen = a.startup + a.active + S.win.recovery;
+    if (abLevel(p, 'ab_clean') > 0) p.stateLen -= abilityOf('ab_clean').up;                      // 깨끗한 태클: 먼저 일어난다
   }
   if (p.stateTick <= a.startup) {
     // 준비: 몸과 속도를 미끄럼 방향으로 고르게 돌린다 (달려온 속도가 방향을 바꾸며 이어진다)
@@ -1540,7 +1562,8 @@ function tickSlide(match, p, prev) {
   if (crossed(prev, p.stateTick, a.startup + a.active) && a.got === 'none') {
     emit(match, 'tackle', { by: p.id, result: 'whiff', victim: -1, x: p.x, z: p.z, how: 'slide', deliberate: p.ctrl >= 0 });
     p.stateLen += S.whiffRecovery - S.recovery;
-    match.core.pl[p.id].slideLock = p.stateLen - p.stateTick + S.whiffLockTicks;     // 일어선 뒤 whiffLockTicks 동안 다시 슬라이딩 불가 (2.9절)
+    const cl = abLevel(p, 'ab_clean');
+    match.core.pl[p.id].slideLock = p.stateLen - p.stateTick + (cl > 0 ? atLevel(abilityOf('ab_clean').whiff, cl) : S.whiffLockTicks);     // 일어선 뒤 whiffLockTicks 동안 다시 슬라이딩 불가 (2.9절)
     survived(match, p);
   }
   a.phase = slidePhase(a, p, S);
@@ -1549,6 +1572,7 @@ function tickSlide(match, p, prev) {
 
 function tickDodge(match, p) {
   const a = p.act;
+  if (a.ab) return tickMove(match, p);
   const D = p.state === 'dodge' ? CB.dodge : CB.spin;
   const ice = pitchHazard(match, 'slide');
   const scale = p.state === 'dodge' && ice ? ice.dodgeDistScale : 1;
@@ -1650,6 +1674,7 @@ function tickTimers(match, p) {
   if (pl.beatenT > 0) pl.beatenT = Math.max(0, pl.beatenT - ts);
   if (pl.slideLock > 0) pl.slideLock = Math.max(0, pl.slideLock - ts);
   if (pl.slow2T > 0) pl.slow2T = Math.max(0, pl.slow2T - ts);
+  if (pl.abCd > 0) pl.abCd = Math.max(0, pl.abCd - ts);
 }
 
 const FREE = { idle: 1, move: 1 };
@@ -1666,9 +1691,11 @@ function stepPlayer(match, p) {
     if (FREE[p.state]) {
       const mx = p.cmd.mx; const mz = p.cmd.mz; const sprint = p.cmd.sprint;
       const steer = !p.scripted && receiveSteer(match, p);
+      if (match.core.ab) chaseRun(match, p);
       drive(match, p, 1, 1);
+      p.cmd.sprint = sprint;
       if (steer) {
-        p.cmd.mx = mx; p.cmd.mz = mz; p.cmd.sprint = sprint;
+        p.cmd.mx = mx; p.cmd.mz = mz;
         if (pl.tvx === 0 && pl.tvz === 0) { pl.tyaw = yawOf(match.ball.x - p.x, match.ball.z - p.z); pl.turn = PL.turn.run; }      // 자리에 서서 기다리면 공을 본다
       }
       if (pl.slow2T > 0) { pl.tvx *= pl.slow2; pl.tvz *= pl.slow2; }                 // 다툼에 짐 · 헛친 어깨치기 (2.9절)
@@ -1805,21 +1832,37 @@ function capture(match) {
   const rFree = live ? IC.radiusSlow + (IC.radiusFast - IC.radiusSlow) * clamp((v - IC.speedSlow) / (IC.speedFast - IC.speedSlow), 0, 1) : TR.radius;
   const tooHigh = live && v >= IC.fastFrom && b.y > IC.fastFootMaxY;
   const lock = nearLock(match, b);
+  const ab = match.core.ab === true;
+  const foe = ab && pass && pass.from >= 0 ? match.players[pass.from].team : -1;
+  const runner = ab ? chaserOf(match) : -1;
   let best = null; let bestD = Infinity; let ties = 0;
   for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     if (!canTrap(match, p)) continue;
+    if (runner >= 0 && runner !== p.id && (runner < 5) === (p.id < 5)) continue;
     const target = !!pass && pass.to === p.id;
     if (!target && (tooHigh || (lock & (1 << p.id)))) continue;
     const d = hyp2(b.x - p.x, b.z - p.z);
-    if (d > (target ? TR.radiusTarget : rFree)) continue;
+    const cut = ab && foe >= 0 && foe !== p.team ? abLevel(p, 'ab_cut') : 0;             // 길목 가로채기 (SHOP_SPEC 4.5): 상대가 찬 패스를 더 멀리서, 더 빠른 공까지
+    if (d > (target ? TR.radiusTarget : cut > 0 ? rFree + atLevel(CUT.reach, cut) : rFree)) continue;
     const rel = hyp3(b.vx - p.vx, b.vy, b.vz - p.vz);
-    if (rel > p.d.trapMax * (target || !live ? 1 : IC.trapScale)) continue;
+    if (rel > p.d.trapMax * (target || !live ? 1 : ab ? trapScaleOf(pass, p, cut) : IC.trapScale)) continue;
     if (d < bestD - 1e-6) { best = p; bestD = d; ties = 1; }
     else if (Math.abs(d - bestD) <= 1e-6) { ties += 1; if (rand(match.rng.sim) * ties < 1) best = p; }
   }
   if (!best) return false;
+  const caught = foe >= 0 && foe !== best.team && abLevel(best, 'ab_cut') > 0 ? pass.from : -1;
   trapBall(match, best, b, oneTouchOf(match, best, b));
+  if (caught >= 0) { best.protect = Math.max(best.protect, CUT.guard); abOnce(match, best, 'ab_cut', caught, true); }
   return true;
+}
+
+const CUT = abilityOf('ab_cut');
+
+/** 기술이 있는 경기에서 날아가는 공을 옆에서 잡는 힘: 낚싯줄 패스는 길 위에 서 있지 않던 상대가 덜 잡고, 길목 가로채기는 더 잡는다 */
+function trapScaleOf(pass, p, cut) {
+  let k = IC.trapScale;
+  if (pass && pass.abTrap > 0 && !(pass.abLane & (1 << p.id)) && (pass.from < 5) !== (p.id < 5)) k *= pass.abTrap;
+  return cut > 0 ? k * atLevel(CUT.fast, cut) : k;
 }
 
 const TH = BALANCE.shot.through;
@@ -1833,14 +1876,15 @@ function shotThrough(match, b, p) {
   if (!s || s.band !== 'perfect' || s.posted || p.isGK) return false;
   const done = s.thru || 0;
   if (done & (1 << p.id)) return true;
-  if ((s.thruN || 0) >= TH.max || p.state === 'special' || !isHittable(match, p)) return false;
+  if ((s.thruN || 0) >= (s.thruMax || TH.max) || p.state === 'special' || !isHittable(match, p)) return false;
   s.thru = done | (1 << p.id); s.thruN = (s.thruN || 0) + 1;
   const v = hyp2(b.vx, b.vz) || 1; const ux = b.vx / v; const uz = b.vz / v;
   // 몸 한가운데에서 비켜 맞은 만큼 그쪽으로 조금 꺾인다 (끝에 스치면 TH.deflect rad)
   const off = clamp(((b.x - p.x) * uz - (b.z - p.z) * ux) / (PL.radius + ballRadius(b)), -1, 1) * TH.deflect;
-  const ca = Math.cos(off) * TH.keep; const sa = Math.sin(off) * TH.keep; const vx = b.vx;
-  b.vx = vx * ca + b.vz * sa; b.vy *= TH.keep; b.vz = b.vz * ca - vx * sa;
-  s.speed *= TH.keep;
+  const keep = s.thruKeep || TH.keep;                       // 무쇠 발등은 더 많이 뚫고 덜 느려진다 (ability.shotMods)
+  const ca = Math.cos(off) * keep; const sa = Math.sin(off) * keep; const vx = b.vx;
+  b.vx = vx * ca + b.vz * sa; b.vy *= keep; b.vz = b.vz * ca - vx * sa;
+  s.speed *= keep;
   if (p.state !== 'launched') {
     p.poise = Math.max(0, p.poise - BALANCE.ball.body.blockPoise);
     p.poiseDelay = CB.poise.regenDelayTicks;
@@ -1860,8 +1904,10 @@ function bodies(match) {
   const r = ballRadius(b);
   const Bd = BALANCE.ball.body;
   const lock = nearLock(match, b);
+  const runner = match.core.ab === true ? chaserOf(match) : -1;
   for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     const s = p.state;
+    if (runner >= 0 && runner !== p.id && (runner < 5) === (p.id < 5)) continue;             // 치고 달리는 동료의 공은 몸을 비켜 흘려보낸다
     if (s === 'out' || s === 'down' || s === 'getup' || s === 'launched') continue;
     // 머리 · 발을 대러 뛰어오른 선수의 몸은 접촉 틱 전까지 그 공을 막지 않는다 (PLAY3 2.5) — 제 몸에 먼저 맞아 헤딩이 사라지지 않게
     if (s === 'aerial' && p.act && !p.act.done) continue;

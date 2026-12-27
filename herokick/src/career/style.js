@@ -4,7 +4,7 @@
 //
 //   state.style = { own, wear: { cele: [셋], shot, drib }, seen, fresh, open, want, n: { st, sv, air, mis, hat, champ } }
 //     own    산 것과 받은 것 (처음부터 가진 다섯은 적지 않는다)      seen  경기에서 본 것        fresh  새로 열렸고 아직 보지 않은 것
-//     open   열렸다고 이미 알린 것      want  목표 하나 ('' 이면 없음)      n  닫힌 시즌까지의 공 뺏기 · 선방, 나머지는 통산
+//     open   열렸다고 이미 알린 것      want  목표 하나 ('' 이면 없음. 처음에는 없다: 고른 적 없는 목표를 값이 모였다고 알리지 않는다)      n  닫힌 시즌까지의 공 뺏기 · 선방, 나머지는 통산
 //
 //   freshStyle() · repairStyle(doc) → 고쳤는가          새 저장 · 읽은 저장 (제자리에서)
 //   ownsStyle · deedOf · playedOf · needOf · isOpen · priceOf · canBuy → { ok, code, miss }      code 'unknown' | 'have' | 'need' | 'coin'
@@ -17,15 +17,17 @@ import { STYLES, FREE, SHELVES, styleOf } from '../data/career/styles.js';
 import { hash } from './rng.js';
 import { MY_SLOT } from './gen.js';
 import { clone } from './growth.js';
+import { gearOf } from '../data/career/gear.js';
+import { couponFor, owned, wantAll, _champ } from './gear.js';
+import { _styleGift } from './ability.js';
 
 const ID = /^(ce|sh|dr)_[a-z]{2,16}$/;
 const OWN_MAX = 60;
 const COUNTERS = ['st', 'sv', 'air', 'mis', 'hat', 'champ'];
 const COUNT_MAX = 99999;
 const PAST_DEF = 0.6;                    // 시험판 6 에는 지난 시즌의 공 뺏기 · 선방이 남아 있지 않다: 한 경기에 이만큼 한 것으로 본다
-const FIRST_WANT = 'ce_punch';           // 처음 목표는 가장 싼 물건. 첫날부터 허브에 남은 코인이 보인다
 const SHOWY = 600;                       // 동료와 상대가 쓰는 것은 이 값부터
-const PAY = 1.56;                        // 한 경기의 보통 수입 ÷ 기본 수당 (econ_sim 의 표: 어느 단계나 거의 같다)
+export const PAY = 1.56;                        // 한 경기의 보통 수입 ÷ 기본 수당 (econ_sim 의 표: 어느 단계나 거의 같다)
 
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const isFree = (id) => id === FREE.shot || id === FREE.drib || FREE.cele.includes(id);
@@ -33,7 +35,7 @@ const shelfOf = (id) => { const x = styleOf(id); return x ? x.shelf : null; };
 
 export function freshStyle() {
   return {
-    own: [], wear: { cele: FREE.cele.slice(), shot: FREE.shot, drib: FREE.drib }, seen: [], fresh: [], open: [], want: FIRST_WANT,
+    own: [], wear: { cele: FREE.cele.slice(), shot: FREE.shot, drib: FREE.drib }, seen: [], fresh: [], open: [], want: '',
     n: { st: 0, sv: 0, air: 0, mis: 0, hat: 0, champ: 0 },
   };
 }
@@ -73,19 +75,13 @@ export function isOpen(st, id) {
   return ownsStyle(st, id) || !need || need.ok;
 }
 
-/** 이용권 한 장이 깎아 주는 코인: 값이 max 를 넘는 물건은 max 만큼만 깎는다 */
-const cutOf = (c, price) => Math.round((Math.min(c.max, price) * c.off) / 100);
 /**
- * 스페셜 미션에서 받은 이용권(state.quest.coupons)까지 넣은 값 → { full 원래 값, cut 깎인 코인, price 낼 코인, at 쓸 이용권의 자리 | -1 }
+ * 스페셜 미션에서 받은 이용권(state.quest.coupons)까지 넣은 값 → { full 원래 값, cut 깎인 코인, price 낼 코인, at 쓸 이용권의 자리 | -1 }. 스타일과 꾸밈의 물건이 함께 쓴다 (셈은 gear.js 의 couponFor)
  * 가장 많이 깎이는 것을 쓰고, 같으면 작은 것부터 쓴다. 이미 가진 물건과 값이 없는 물건에는 쓰지 않는다
  */
 export function priceOf(st, id) {
-  const x = styleOf(id), full = x ? x.price : 0;
-  const list = full && !ownsStyle(st, id) && st.quest ? st.quest.coupons : [];
-  let at = -1;
-  list.forEach((c, i) => { const d = at < 0 ? 1 : cutOf(c, full) - cutOf(list[at], full); if (d > 0 || (d === 0 && c.max < list[at].max)) at = i; });
-  const cut = at < 0 ? 0 : cutOf(list[at], full);
-  return { full, cut, price: full - cut, at };
+  const x = styleOf(id), y = x ? null : gearOf(id), full = (x || y || { price: 0 }).price;
+  return (x ? ownsStyle(st, id) : owned(st, id)) ? { full, cut: 0, price: full, at: -1 } : couponFor(st, full);
 }
 
 /** 지금 살 수 있는가 → { ok, code, miss 모자란 코인 } */
@@ -106,7 +102,7 @@ export function gamesFor(st, coins) {
 
 /** 허브의 작은 글 · 경기 뒤의 알림: 목표까지 → { id, left 모자란 코인, ready 지금 살 수 있는가 } | null */
 export function wantOf(st) {
-  const id = st.style.want;
+  const id = wantAll(st);
   if (!id || !styleOf(id) || ownsStyle(st, id)) return null;
   const c = canBuy(st, id);
   return { id, left: c.miss, ready: c.ok, open: isOpen(st, id) };
@@ -154,7 +150,7 @@ export function buyStyle(state, id, slot = 0) {
   if (pay.at >= 0) s.quest.coupons.splice(pay.at, 1);
   gain(s, id);
   put(s, x, Number.isInteger(slot) && slot >= 0 && slot < 3 ? slot : 0, -1);
-  return { ok: true, code: null, state: s, cost: pay.price };
+  return { ok: true, code: null, state: s, cost: pay.price, abil: _styleGift(s) };      // abil: 이 스타일과 함께 받은 기술 | ''
 }
 
 function gain(s, id) {
@@ -163,13 +159,14 @@ function gain(s, id) {
   s.style.fresh = s.style.fresh.filter((k) => k !== id);
 }
 
-/** 목표로 삼는다. 이미 목표거나 가진 것이면 아무 일도 하지 않는다 */
+/** 목표로 삼는다. 이미 목표거나 가진 것이면 아무 일도 하지 않는다. 목표는 상점을 통틀어 하나라서 물건이나 기술의 목표는 비운다 */
 export function wantStyle(state, id) {
   if (!styleOf(id)) return no(state, 'unknown');
   if (ownsStyle(state, id)) return no(state, 'have');
-  if (state.style.want === id) return no(state, 'using');
+  if (wantAll(state) === id) return no(state, 'using');
   const s = clone(state);
   s.style.want = id;
+  if (s.gear) { s.gear.want = ''; s.gear.unasked = ''; }
   return { ok: true, code: null, state: s };
 }
 
@@ -236,7 +233,7 @@ export function noteSeason(s, champ, raw) {
   const n = s.style.n;
   n.st += raw.st | 0;
   n.sv += raw.sv | 0;
-  if (champ) n.champ += 1;
+  if (champ) { n.champ += 1; _champ(s); }
 }
 
 // ── 경기에 넣는 것 ────────────────────────────────────────────────────────────

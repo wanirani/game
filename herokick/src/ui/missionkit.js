@@ -5,10 +5,13 @@
 import { t, addText, keyDevice } from './text.js';
 import { TEXT_CAREER } from '../data/career/text_career.js';
 import { TEXT_MISSIONS } from '../data/career/text_missions.js';
+import { TEXT_LOOP } from '../data/career/loop.js';
+import { gearOf, gearName } from '../data/career/gear.js';
 import { capTable } from './screens/help_body.js';
 
 addText(TEXT_CAREER);
 addText(TEXT_MISSIONS);
+addText(TEXT_LOOP);          // 모자 사냥(S21)의 글
 
 /** 형편 { have, need, state } → 짧은 글: '1/2' · '1/2까지' · '성공 중' · '성공'. run = 지금 이어지고 있는 수(이어 가기 미션만, 아니면 null): 공을 잃으면 0 으로 떨어진다 */
 export function nowText(now, show, run = null) {
@@ -48,6 +51,7 @@ export function missionCue(ctx, name) {
 export function prizeTexts(p) {
   const out = [];
   if (p.boots !== null && p.boots !== undefined) out.push(`${t('career.special.p.boots' + p.boots)} (${t('career.special.p.bootsNote')})`);
+  if (p.gear) out.push(t('career.special.prize.gear', { name: gearName(gearOf(p.gear)) }));      // 모자 사냥의 밀짚모자
   if (p.coupon) out.push(`${t('career.special.p.coupon' + p.coupon.off)} (${t('career.special.p.couponMax', { n: p.coupon.max })})`);
   if (p.coin) out.push(t('career.special.p.coin', { n: p.coin }));
   if (p.pop) out.push(t(p.pop >= 2 ? 'career.special.p.pop' : 'career.special.p.popN', { n: p.pop }));

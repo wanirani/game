@@ -12,6 +12,7 @@ import * as THREE from './three.js';
 import { getClub } from '../data/career/leagues.js';
 import '../data/playerdef.js';          // 골키퍼의 색(ctx.data.keeperColor)을 건다
 import { genericModel, genericKey } from './chars/generic.js';
+import { capAt } from './chars/gear.js';
 import { mix, luma } from './chars/generic_paint.js';
 
 export const BUST_SIZE = 256, CUT_SIZE = 512;
@@ -161,6 +162,7 @@ export function createPortraits(ctx) {
       S.cam.position.set(cx, cy + Math.sin(pitch) * d, cz + Math.cos(pitch) * d);
       S.cam.up.set(Math.sin(roll), Math.cos(roll), 0); S.cam.lookAt(cx, cy, cz); S.cam.updateMatrixWorld(true);
     };
+    const cap = capAt(actor), over = cap ? Math.max(0, cap.top - 0.075) : 0;      // 높은 모자(갓 · 냄비 · 안테나)는 그만큼 더 담는다
     const skel = actor.skinned.skeleton;
     let el, focus, bleed = null, src = 'body';
     if (what === 'bust') {
@@ -170,10 +172,10 @@ export function createPortraits(ctx) {
       const nk = bone('neck'), hd = bone('head');
       if (nk) nk.rotation.set(0.02, 6 * DEG, 0);
       if (hd) hd.rotation.set(-0.02, 7 * DEG, 0.02);
-      place(0, 1.6, 0, 0.56, 2 * DEG);
+      place(0, 1.6 + over / 2, 0, 0.56 + over, 2 * DEG);
       expose(S, r, root);
-      el = develop(S, BUST_SIZE, 2.6); focus = [0.5, 0.4];
-      el.hkEdges = edges(S, false);
+      el = develop(S, BUST_SIZE, 2.6); focus = [0.5, over ? (0.224 + over) / (0.56 + over) : 0.4];
+      el.hkEdges = edges(S, false); el.hkOver = (0.56 + over) / 0.56;
     } else {
       const pick = CUT_POSES[poseKind(what)], P = (mirror && pick.left) || pick, sg = mirror ? -1 : 1;
       const dur = actor.animator.src.dur ? actor.animator.src.dur(P.clip) : 1;
@@ -186,7 +188,7 @@ export function createPortraits(ctx) {
         root.updateMatrixWorld(true);
       }
       bone('hips').getWorldPosition(at); bone('head').getWorldPosition(eye);
-      place((at.x + eye.x) / 2 + sg * P.side, (at.y + eye.y) / 2 + P.up, (at.z + eye.z) / 2, P.h, P.pitch * DEG, sg * (P.roll || 0) * DEG);
+      place((at.x + eye.x) / 2 + sg * P.side, (at.y + eye.y) / 2 + P.up + over * 0.35, (at.z + eye.z) / 2, P.h + over * 0.8, P.pitch * DEG, sg * (P.roll || 0) * DEG);
       expose(S, r, root);
       eye.y += 0.09; eye.project(S.cam);
       el = develop(S, CUT_SIZE, 5, mirror); el.className = 'ci-f-art';
@@ -269,9 +271,9 @@ export function createPortraits(ctx) {
     l.addColorStop(0, mix(bg, '#FFFFFF', 0.42)); l.addColorStop(1, mix(bg, '#0B1838', 0.28));
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     g.fillStyle = l; g.fillRect(0, 0, W, H);
-    const small = W <= 130, z = small ? 1.5 : 1.22;
+    const small = W <= 130, z = small ? 1.5 * (img.hkOver || 1) : 1.22;      // 작은 칸은 얼굴이 먼저다: 높은 모자를 써도 맨머리와 같은 크기로 잡고 모자의 끝이 잘린다
     g.imageSmoothingQuality = 'high';
-    g.drawImage(img, W * (0.5 - (small ? 0.485 : 0.495) * z), H * (small ? -0.06 : -0.02), W * z, H * z);
+    g.drawImage(img, W * (0.5 - (small ? 0.485 : 0.495) * z), H * (small ? 1.44 - z : -0.02), W * z, H * z);
     if (W <= 200) {                                           // 큰 초상(VS · 카드)은 화면의 틀이 따로 있다
       g.strokeStyle = side; g.lineWidth = Math.max(2, W * 0.05);
       g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, W - g.lineWidth, H - g.lineWidth);

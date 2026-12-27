@@ -9,6 +9,7 @@ import { getClub, getLeague, clubName, clubShort, teamName } from '../data/caree
 import { WP_LEAGUES, WP_CLUBS, WP_STARS } from '../data/career/wordplay.js';
 import { getNation } from '../data/career/nations.js';
 import { TEXT_MISSIONS } from '../data/career/text_missions.js';
+import { TEXT_LOOP } from '../data/career/loop.js';
 import { draw, rand } from './rng.js';
 import { lastRank, myLeague } from './season.js';
 
@@ -86,8 +87,8 @@ export function statOf(role, raw) {
   return [n > 0 ? role : 'none', raw.m, n];
 }
 
-/** 스페셜 미션의 글자 { who, title, win } | null (모르는 id) */
-const tellOf = (id) => { const T = (k) => TEXT_MISSIONS[`career.special.${id}.${k}`]; return typeof id === 'string' && T('t') ? { who: T('who'), title: T('t'), win: T('win') } : null; };
+/** 스페셜 미션의 글자 { who, title, win } | null (모르는 id). 모자 사냥(S21)의 글은 loop.js 의 표에 있다 */
+const tellOf = (id) => { const T = (k) => TEXT_MISSIONS[`career.special.${id}.${k}`] || TEXT_LOOP[`career.special.${id}.${k}`]; return typeof id === 'string' && T('t') ? { who: T('who'), title: T('t'), win: T('win') } : null; };
 
 /** 저장된 기사를 지금의 틀로 그릴 수 있는가 (state.js 의 고치기가 쓴다) */
 export function okArticle(a) {

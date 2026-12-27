@@ -8,6 +8,7 @@
 
 import * as THREE from './three.js';
 import { UnrealBloomPass, FXAAShader } from './three.js';
+import { seeAll } from './matrix.js';
 
 export const GRADE_DEFAULT = Object.freeze({ saturation: 1, tint: '#ffffff', tintAmount: 0, vignette: 0.2, exposure: 1 });
 const BLOOM = { strength: 0.55, radius: 0.35, threshold: 1.0 };
@@ -109,7 +110,7 @@ export function createPost({ renderer, scene, camera, quality, fx2d }) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2));
   const quad = new THREE.Mesh(geo), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  quad.frustumCulled = false;
+  quad.frustumCulled = false; seeAll(quad);      // 쪽지를 적을 칸 (fastdraw.js)
   const DEPTH = [gl.DEPTH_ATTACHMENT];
 
   function flat(m) { m.depthTest = false; m.depthWrite = false; m.toneMapped = false; m.blending = THREE.NoBlending; return m; }

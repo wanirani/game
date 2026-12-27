@@ -24,6 +24,7 @@ import { hashRng, rand, weighted } from './rng.js';
 import { fixtureAt, roundCount, seasonOver } from './season.js';
 import { isWide, offerMissions, okMissions, swapFor, goalOf, statusOf, showOf, runOf, knownMission, oldMission, asksOf, missionAsks } from './missions.js';
 import { clone } from './growth.js';
+import { owned, _giveGear } from './gear.js';
 
 const Q = CB.quest;
 const BY = new Map(SPECIALS.map((x) => [x.id, x]));
@@ -108,13 +109,13 @@ export const canSwap = (state) => { const m = state.season.missions; return !Num
 
 const wage = (st) => CB.tiers[st.club.tier].W;
 
-/** 상을 실제 수로 → { coin, pop, train, coupon: { off, max 코인 } | null, boots: 색 번호 | null }. 이미 가진 축구화면 그만큼 코인을 더 준다 */
+/** 상을 실제 수로 → { coin, pop, train, coupon: { off, max 코인 } | null, boots: 색 번호 | null, gear: 물건 id (물건을 주는 상일 때만) }. 이미 가진 축구화나 물건이면 그만큼 코인을 더 준다 */
 function prizeOf(st, m) {
   const p = m.prize;
-  const owned = p.boots !== undefined && st.me.ownBoots.includes(p.boots);
+  const got = [p.boots, p.gear].filter((x) => x !== undefined).map((x) => owned(st, x)), again = got.filter(Boolean).length;
   return {
-    coin: Math.round(((p.coin || 0) + (owned ? Q.again : 0)) * wage(st)), pop: p.pop || 0, train: p.train || 0,
-    coupon: p.coupon ? { off: p.coupon.off, max: p.coupon.max * wage(st) } : null, boots: p.boots !== undefined && !owned ? p.boots : null,
+    coin: Math.round(((p.coin || 0) + again * Q.again) * wage(st)), pop: p.pop || 0, train: p.train || 0,
+    coupon: p.coupon ? { off: p.coupon.off, max: p.coupon.max * wage(st) } : null, boots: p.boots !== undefined && !owned(st, p.boots) ? p.boots : null, ...(p.gear && !owned(st, p.gear) ? { gear: p.gear } : null),
   };
 }
 
@@ -183,6 +184,7 @@ export function _judgeSpecial(s, mis, k, half) {
     out.coin = P.coin;
     if (P.coupon) q.coupons = [...q.coupons, P.coupon].slice(-Q.coupons);
     if (P.boots !== null) { s.me.ownBoots.push(P.boots); s.me.look.boots = P.boots; }      // 받자마자 신는다. 선수 화면에서 언제든 바꿔 신는다
+    if (P.gear) _giveGear(s, P.gear, { wear: 'empty' });                                   // 머리가 비어 있으면 바로 쓴다. 쓰고 있던 모자는 벗기지 않는다
     s.me.pop = Math.min(CB.pop.max, Math.round((s.me.pop + P.pop) * 100) / 100);           // 인기도 상은 적힌 만큼 그대로 (단계의 배수를 거치지 않는다)
     q.tally[1] += 1;
   }

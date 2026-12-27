@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // tools/career/career_proof.mjs — 도전 모드 규칙의 증명 (CAREER_SPEC 15.5 · CA1 수용 ②).
-//   node tools/career/career_proof.mjs [--show]
+//   node tools/career/career_proof.mjs [--show]        상점을 모두 켠 판에서도: SHIP_ALL=on node --import ./tools/career/ship_all.mjs tools/career/career_proof.mjs
 // 만들기 → 가입 → 7경기 → 시즌 끝 → 서명 → 권역 리그 첫 경기. 시드 셋 × 포지션, 가운데에서 저장(JSON)하고 다시 읽은 것과 끝까지 같은가.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +12,7 @@ const [A, G, GR, M, MI, N, NM, R, RT, S, SE, T, TB, L, NA, D, TXT, NT, CBM, PD, 
   'src/data/career/leagues.js', 'src/data/career/nations.js', 'src/data/index.js', 'src/data/career/text_career.js', 'src/data/career/news_text.js', 'src/data/career/career_balance.js', 'src/data/playerdef.js', 'src/data/career/missions.js'].map(load));
 const { CB, ATTRS } = CBM;
 const [QU, CN, SP, TXM] = await Promise.all(['src/career/quest.js', 'src/career/counter.js', 'src/data/career/specials.js', 'src/data/career/text_missions.js'].map(load));
-const TEXTS = { ...TXT.TEXT_CAREER, ...TXM.TEXT_MISSIONS };                         // 게임도 둘을 합쳐 쓴다 (ui/career.js)
+const TEXTS = { ...TXT.TEXT_CAREER, ...TXM.TEXT_MISSIONS, ...(await load('src/data/career/loop.js')).TEXT_LOOP };       // 게임도 셋을 합쳐 쓴다 (ui/career.js). 모자 사냥(S21)의 글은 loop.js 에 있다
 await D.loadData();
 
 let pass = 0;
@@ -442,7 +442,7 @@ await later('special missions: prizes come in once, chains go on across a season
     ok(s.club.id !== was && s.quest.on && s.quest.on.id === id && s.season.round === 0, `${id}: still there at the new club`); eq(QU.specialInfo(s, 60).turn, 2, `${id}: the second match of the chain`);
     ok(M.preview(s).special.id === id && M.kickoff(s).intent.context.career.special.sum === (sumKey ? 1 : 0), `${id}: on the card before the match`);
     x = play(s, true, [1, 1], sumKey ? { g: 0 } : {}); ok(x.report.special.state === 'step', `${id}: second match`);
-    x = play(x.state, true, [1, 0], sumKey ? { g: 2 } : {}); eq(x.report.special.state, 'done', `${id}: done in the third match, at the new club`);
+    x = play(x.state, true, [1, 0], sumKey ? { g: SP.SPECIALS.find((m) => m.id === id).by.FW.sum[1] - 1 } : {}); eq(x.report.special.state, 'done', `${id}: done in the third match, at the new club`);
   }
   { let x = play(start('S17'), true); x = play(x.state, false); eq([x.report.special.state, x.state.quest.on === null || x.state.quest.on.id !== 'S17'], ['fail', true], 'a chain breaks when one match fails'); }
   { const s = play(start('S17'), true).state, k = M.kickoff(s), f = M.applyForfeit(k.state, k.intent.context.career); eq([f.report.special.state, f.report.special.coin, f.state.quest.on === null || f.state.quest.on.id !== 'S17', f.report.coin.total], ['fail', 0, true, 0], 'giving up a match ends it without a prize'); }
@@ -453,13 +453,14 @@ await later('the counter: real matches. it agrees with the summary, own goals ar
   const sim = await load('src/sim/index.js'), UT = await load('src/ui/tiers.js');
   let live = 0, apart = 0;                                  // 미션 줄의 '지금 이어진 수' 와 경기의 '연속 패스' 알림이 같은 수인가
   const run = (config, slot, opt = {}) => {
-    const m = sim.createMatch(config), c = CN.newCounter({ slot, half: config.halfSeconds, star: 8 }), st = UT.newNoticeState(0); let guard = 0;
+    const m = sim.createMatch(config), c = CN.newCounter({ slot, half: config.halfSeconds, star: 8 }), st = UT.newNoticeState(0); let guard = 0, blown = 0;                 // blown 내 필살기가 날린 상대: 미션의 '넘어뜨리기' 는 세지 않는다
     while (m.phase !== 'ended' && guard++ < 60000) {
       sim.step(m, []); CN.feed(c, m); if (opt.twice) CN.feed(c, m);
+      for (const e of m.events) if (e.type === 'knockdown' && e.by === slot && e.victim > 4 && e.cause === 'special') blown += 1;
       for (const e of m.events) UT.noticeTier(e, m, st);
       if (m.phase === 'play') { live += 1; if (CN.liveOf(c, 't.run') !== (st.chain.team === 0 ? st.chain.n : 0)) apart += 1; }
     }
-    return { m, n: CN.countsAt(c), sum: sim.summarize(m) };
+    return { m, n: CN.countsAt(c), sum: sim.summarize(m), blown };
   };
   const HERO = D.listHeroes().map((h) => h.id), pick = (k) => HERO.slice(k * 5 % (HERO.length - 5)).slice(0, 5);
   let own = 0, goals = 0;
@@ -469,7 +470,7 @@ await later('the counter: real matches. it agrees with the summary, own goals ar
     const slot = 1 + (i % 4), a = run(config, slot), b = run(config, slot, { twice: true });
     eq(a.n, b.n, `match ${i}: the same match, the same counts, and a tick counts once`);
     const rec = a.sum.players[slot].rec, mine = a.sum.goals ? a.sum.goals.filter((g) => g.by === slot && g.team === 0 && !g.own) : null;
-    eq([a.n['t.g'], a.n['o.g'], a.n.st, a.n.kd, a.n['p.try'], a.n.a, a.n['t.sh'], a.n['o.sh']], [a.sum.score[0], a.sum.score[1], rec.steals, rec.knockdowns, rec.passes, rec.assists, a.sum.teams[0].shots, a.sum.teams[1].shots], `match ${i}: goals, balls won, knock-downs, passes, assists, shots of both teams`);
+    eq([a.n['t.g'], a.n['o.g'], a.n.st, a.n.kd, a.n['p.try'], a.n.a, a.n['t.sh'], a.n['o.sh']], [a.sum.score[0], a.sum.score[1], rec.steals, rec.knockdowns - a.blown, rec.passes, rec.assists, a.sum.teams[0].shots, a.sum.teams[1].shots], `match ${i}: goals, balls won, knock-downs without those of a special, passes, assists, shots of both teams`);
     eq([a.n.g, a.n.sh], [rec.goals, rec.shots], `match ${i}: my goals and shots`); ok(a.n['sh.on'] >= a.n.g && a.n['sh.on'] <= a.n.sh, `match ${i}: goals <= on target <= shots`); if (mine) eq(a.n.g, mine.length, `match ${i}: my goals in the list`);
     eq(a.n['t.g.h1'] + a.n['t.g.h2'], a.n['t.g'], `match ${i}: halves add up`); goals += a.sum.score[0] + a.sum.score[1];
     for (const g of a.m.core.goals) if (g.own) own += 1;
@@ -536,7 +537,7 @@ await later('crowd and ground: grows with rank, derby and last round; the ground
   for (let seed = 1; seed <= 24; seed++) {
     const d = S.presetDraft('striker'); d.name = '가온'; d.nameEn = 'GAON';
     let s = T.joinClub(S.createCareer(d, seed), L.clubsOf('kr_l6')[seed % 8]).state;
-    const r = R.hashRng('cr', seed);
+    const r = R.hashRng('cr', seed), step = seed % 3 === 0;         // 잘하는 봇은 동네에서 곧바로 떡케이크로 올라간다: 셋에 하나는 권역의 제안을 고르게 해서 네 단계를 모두 본다
     for (let year = 0; year < 3; year++) {
       const tier = s.club.tier;
       while (!SE.seasonOver(s)) {
@@ -552,7 +553,8 @@ await later('crowd and ground: grows with rank, derby and last round; the ground
         }
         s = M.applySummary(k.state, playBot(k.intent, p, tier ? 'normal' : 'good', r), k.intent.context.career).state;
       }
-      s = T.acceptOffer(s, s.season.end.pick).state;
+      const mid = step && tier === 0 ? s.season.end.offers.findIndex((o) => o.tier === 1) : -1;
+      s = T.acceptOffer(s, mid >= 0 ? mid : s.season.end.pick).state;
     }
   }
   const [a, b, c2] = seen.map((x) => [Math.min(...x), Math.round(mean(x)), Math.max(...x)]);
