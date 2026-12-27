@@ -82,7 +82,7 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> picking;
     private int placeId;
     private String placeText;
-    private boolean resumed, awake;
+    private boolean resumed, awake, gone;
     private long backAt = -TWICE_MS, crashAt = -CRASH_MS;
     private int crashes;
     private int keyboard;                                                 // 글쇠판의 높이 (안드로이드 11 부터 안다)
@@ -199,12 +199,12 @@ public final class MainActivity extends Activity {
             crashes = now - crashAt < CRASH_MS ? crashes + 1 : 1;
             crashAt = now;
             if (crashes >= 3) { crashes = 0; stop(R.string.stop_crash, R.string.go_again, MainActivity.this::open, 0, null); return true; }
-            if (resumed) reopen();                                        // 뒤에 있으면 돌아왔을 때 연다 (onResume)
+            if (resumed) reopen(); else gone = true;                      // 뒤에 있으면 돌아왔을 때 연다 (onResume)
             return true;
         }
     }
 
-    private void reopen() { open(); say(R.string.came_back); }
+    private void reopen() { gone = false; open(); say(R.string.came_back); }
 
     /** 웹 화면을 버린다. 대답을 기다리던 파일 고르기는 '고르지 않음' 으로 닫는다 */
     private void drop(WebView v) {
@@ -431,7 +431,7 @@ public final class MainActivity extends Activity {
         resumed = true;
         immerse();
         smooth();
-        if (web != null) { web.onResume(); web.requestFocus(); } else if (root.getChildCount() == 0) reopen();
+        if (web != null) { web.onResume(); web.requestFocus(); } else if (gone) reopen();
     }
 
     /** 가려지면 게임이 멈추고(visibilitychange) 소리가 잔다. 타이머는 세우지 않는다: 저장이 마저 적힌다 */
