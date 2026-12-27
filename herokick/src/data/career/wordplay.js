@@ -291,7 +291,7 @@ export const WP_AWARDS = [
 
 /** 신문 이름. 칸은 news_text.js 의 PAPERS 와 같고 N0 · N1 은 거기에 있다. {city} 에는 구단의 town 을 넣는다 */
 export const WP_PAPERS = {
-  N2: ['{city} 매일', '새벽 일보'],
+  N2: ['{city} 매일매일', '새벽 일보'],
   N3: ['일간 스포일러', '스포츠 종아리'],
   N4: ['마를까말까', '스카이 스포이트', '빌드업 신문'],
 };

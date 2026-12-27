@@ -7,7 +7,7 @@
 import { t } from '../text.js';
 import { el, num, careerBar, leagueTable, shirtOf, groundOf, tint, crest, clubName, gate, cue } from './career_parts.js';
 import { s as svg } from '../career_art.js';
-import { getClub, clubLines, clubShort, leagueOfTier } from '../../data/career/leagues.js';
+import { getClub, clubLines, clubShort, leagueOfTier, leagueTag } from '../../data/career/leagues.js';
 import { preview } from '../../career/match.js';
 import { fixtureAt, roundCount, seasonOver, rankOf, standings, callOf, myLeague } from '../../career/season.js';
 import { CB } from '../../data/career/career_balance.js';
@@ -56,6 +56,11 @@ export default function careerHub(ui, { state: st, memory = false }) {
   const me = getClub(st.club.id);
   return ui.screen({
     k2: 'dense', name: 'career_hub', cls: 'cr-hub', back: 'back', focusKey: 'go', onAlt: (kit) => kit.close('options'),
+    onNav: (dir, kit) => {                                  // 아랫줄에서 위로: 초대장(없으면 감독님의 말씀)이 먼저다. 가까운 칸을 찾는 셈으로는 오른쪽 위의 '저장하기' 로 건너뛴다
+      const it = kit.at, to = dir === 'up' && it && (it === kit.main || it.g === kit.foot) && (kit.c.items.find((x) => x.key === 'call') || kit.c.items.find((x) => x.key === 'tip'));
+      if (to) kit.focusOn(to);
+      return !!to;
+    },
     build(s, kit) {
       kit.bg(groundOf(st.club.tier)).classList.add('cr-hub-bg');
       tint(s, me);
@@ -68,7 +73,7 @@ export default function careerHub(ui, { state: st, memory = false }) {
         const opp = getClub(pre.opp);
         const last = pre.round + 1 === roundCount(st);
         const eye = el('div', 'cr-foe-eye', L);
-        el('span', null, eye, `${last ? `${t('career.hub.season', { n: st.season.n })} ${t('career.hub.last')}` : t('career.hub.season.now', { season: st.season.n, round: pre.round + 1 })}, ${t(pre.home ? 'career.look.homeGame' : 'career.look.awayGame')}`);
+        el('span', null, eye, `${leagueTag(myLeague(st))} ${last ? `${t('career.hub.season', { n: st.season.n })} ${t('career.hub.last')}` : t('career.hub.season.now', { season: st.season.n, round: pre.round + 1 })}, ${t(pre.home ? 'career.look.homeGame' : 'career.look.awayGame')}`);
         if (pre.rival) el('b', 'cr-hot', eye, t('career.pre.rival'));
         twoLines(kit, L, ...clubLines(opp));
         const r = el('div', 'cr-foe-row', L);
@@ -78,13 +83,13 @@ export default function careerHub(ui, { state: st, memory = false }) {
         el('b', null, tx, rankText(st, pre.ranks[1]) + (rec ? ', ' + rec : ''));
         el('span', 'k2-sm', tx, crowdText(st, pre));
       } else {
-        el('div', 'cr-foe-eye', L, t('career.hub.season', { n: st.season.n }));
+        el('div', 'cr-foe-eye', L, `${leagueTag(myLeague(st))} ${t('career.hub.season', { n: st.season.n })}`);
         twoLines(kit, L, t('career.look.final'), t('career.post.rank', { n: rankOf(st, st.club.id) }));
         const r = el('div', 'cr-foe-row', L);
         r.appendChild(crest(me, 'cr-foe-crest'));
         el('b', null, el('div', null, r), wdl(st, st.club.id));
       }
-      // 감독님의 말씀이 있으면 그것을, 없으면 이번 시즌에 바라볼 것을
+      // 감독님의 말씀이 있으면 그것을, 없으면 이번 시즌에 바라볼 것을 (스페셜 경기의 날에도 금색 띠 아래에 한 줄로 남는다). 시즌이 끝났으면 기다리는 제안을
       const sp = pre && pre.special, tip = st.season.tip;
       const say = el('div', 'cr-aim' + (sp || call ? ' cr-aim-sp' : ''), L);
       if (call) {                                              // 윗리그의 초대장: 다른 말보다 먼저
@@ -103,9 +108,10 @@ export default function careerHub(ui, { state: st, memory = false }) {
       if (tip) {
         el('p', 'cr-tip-t', say, t('career.note.' + tip));
         kit.item(el('button', 'k2-item cr-link', say, t('career.tip.go')), { key: 'tip', value: 'options' });
-      } else if (!sp && !call) {
+      } else if (over) el('p', null, say, t('career.goal.wait'));
+      else if (!call) {
         const sc = scoutReport(st);
-        el('span', 'k2-sm', say, t('career.goal.head'));
+        if (!sp) el('span', 'k2-sm', say, t('career.goal.head'));
         el('p', null, say, sc.open ? scoutLine(sc) : goalText(st)[0]);
       }
       calendarStrip(L, st);

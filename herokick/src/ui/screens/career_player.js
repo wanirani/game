@@ -53,7 +53,7 @@ export default function careerPlayer(ui, { state: st, focus = null, told = null,
       for (const i of order) {                                // 지금 경기에 쓰이는 능력치 먼저
         const a = ATTRS[i];
         rows[i] = attrRow(kit, g, {
-          key: 'a.' + a, label: attrName(a), value: m.attr[i], max: 99, locked: isLocked(i), tag: isLocked(i) ? t('career.look.later') : null, onFocus: () => explain(i),
+          key: 'a.' + a, label: attrName(a), value: m.attr[i], max: 99, locked: isLocked(i), tag: isLocked(i) ? t('career.attr.soon') : null, onFocus: () => explain(i),
           step: can ? (d) => { add[i] += d; if (add[i] < 0 || (d > 0 && !canSpend(st, add))) { add[i] -= d; return false; } paint(true); return true; } : null,
         });
       }

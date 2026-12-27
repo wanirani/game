@@ -3,7 +3,7 @@
 // 규칙은 src/career/** 에 있다. 여기는 그 값을 화면의 말로 옮길 뿐이고 문서를 바꾸지 않는다.
 
 import { t } from './text.js';
-import { getClub } from '../data/career/leagues.js';
+import { getClub, leagueTag } from '../data/career/leagues.js';
 export { clubName } from '../data/career/leagues.js';
 import { CB } from '../data/career/career_balance.js';
 import { ATTRS, ovrOf } from '../career/attrs.js';
@@ -52,7 +52,7 @@ export const scoutLine = (sc) => (sc.call ? t('career.scout.soon') : !sc.ready |
 export function goalText(st) {
   let n = 0;
   for (let i = st.history.length - 1; i >= 0 && st.history[i].rank === 1 && st.history[i].tier === st.club.tier; i--) n++;
-  return [n ? t('career.goal.again', { n: n + 1 }) : t('career.goal.title', { league: myLeague(st).short }), t(st.me.role === 'FW' || st.me.role === 'MF' ? 'career.goal.scorer' : 'career.goal.mvp')];
+  return [n ? t('career.goal.again', { n: n + 1 }) : t('career.goal.title', { league: leagueTag(myLeague(st)) }), t(st.me.role === 'FW' || st.me.role === 'MF' ? 'career.goal.scorer' : 'career.goal.mvp')];
 }
 
 /** 순위표에서 내 둘레 n 줄 (내 줄이 늘 보이게) */

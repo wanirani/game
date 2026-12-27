@@ -169,6 +169,45 @@ for (const [name, d] of MID) {
 }
 check('초대장이 있는 표본과 없는 표본이 모두 있다', MID.some(([, d]) => G.callOf(open(d).doc)) && MID.some(([, d]) => d.club.tier === 1 && !G.callOf(open(d).doc)));
 
+part('추천: 새 리그를 모르고 건너뛰지 않는다. 초대를 받았으면 그 리그, 아니면 바로 위의 리그, 떡케이크부터 꼴찌 둘레로 마쳤으면 남는 줄');
+{
+  // 끝난 시즌 하나가 추천의 규칙(transfer.js 의 recommend)을 지키는가 → 어긋난 말 | null
+  const wrong = (s) => {
+    const e = s.season.end, o = e.offers[e.pick], tier = s.club.tier, call = G.callOf(s), up = e.offers.some((x) => x.tier === tier + 1), low = tier >= 2 && e.rank >= 7;
+    if (!o) return '고른 줄이 없다';
+    if (e.offers.some((x) => x.tier === tier + 2) && !up) return '두 단계 위의 제안뿐이다';
+    if (call) return o.tier === call.tier ? null : '초대한 리그가 추천이 아니다';
+    if (low) return o.tier === tier ? null : '꼴찌 둘레인데 위의 리그를 권한다';
+    return o.tier === (up ? tier + 1 : tier) ? null : '바로 위의 리그가 추천이 아니다';
+  };
+  let bad = [], skips = 0, n = 0;
+  const see = (tag, s) => { const w = wrong(s), e = s.season.end; n++; if (e.offers.some((o) => o.kind === 'skip')) skips++; if (w) bad.push(`${tag}: ${w} ${J([e.rank, e.pick, e.offers.map((o) => [o.kind, o.tier])])}`); };
+  for (const [name, d] of MID) for (let i = 0; i < 60; i++) {
+    const c = cp(d); c.seed = (c.seed + i * 7919) >>> 0;
+    const s = open(c).doc; if (!G.callOf(s)) break;
+    see(name + ' 지금 가기 ' + i, G.finishEarly(s).state);
+    if (i < 12) { let y = s; const r = G.hashRng('rec', i); while (!G.seasonOver(y)) y = bySkill(G, y, 'normal', r); see(name + ' 다 뛰기 ' + i, y); }
+  }
+  check(`초대장을 받은 저장: 골라져 있는 줄은 늘 떡케이크 리그다 (${n}번, 그 가운데 핫케이크의 제안도 온 것 ${skips}번)`, n > 200 && skips > 100 && !bad.length, bad[0]);
+  bad = [];
+  for (const [name, d] of Object.entries(ALL).filter(([, d]) => d.club && d.season.end)) see(name, open(d).doc);
+  check('시즌이 끝난 화면에서 저장한 것도 같다', !bad.length, bad[0]);
+  // 여러 시즌을 추천대로만 옮긴다: 한 번에 한 단계씩만 오르고, 떡케이크 · 핫케이크에서 낮은 순위로 마치면 위의 제안이 있어도 이 리그가 골라져 있다
+  bad = []; n = 0; skips = 0;
+  let jumped = 0, kept = 0, top = 0;
+  for (let k = 0; k < 24; k++) {
+    const skill = ['good', 'normal', 'weak'][k % 3], r = G.hashRng('climb', k), names = ['t7.FW_mid', 't7.MF_mid', 't7.DF_title', 't7.GK_mid'];
+    let s = open(ALL[names[k % 4]]).doc;
+    for (let y = 0; y < 5; y++) {
+      while (!G.seasonOver(s)) s = bySkill(G, s, s.club.tier < 2 ? 'good' : skill, r);
+      const e = s.season.end, was = s.club.tier; see(`${skill} ${k}.${y}`, s);
+      if (was >= 2 && e.rank >= 7 && e.offers.some((o) => o.tier > was && o.kind !== 'promo')) kept++;
+      s = G.acceptOffer(s, e.pick).state; if (s.club.tier > was + 1) jumped++; top = Math.max(top, s.club.tier);
+    }
+  }
+  check(`추천대로만 옮긴 스물네 커리어 다섯 시즌씩: 규칙이 맞고 한 번에 한 단계만 오른다 (건너뛰는 제안 ${skips}번, 낮은 순위에 온 위의 제안 ${kept}번)`, !bad.length && jumped === 0 && top === 3 && skips > 0 && kept > 0, bad[0] || J([jumped, top, skips, kept]));
+}
+
 part('미션: 위 리그에서 재어 보니 너무 쉽거나 너무 어려운 줄은 나오지 않는다. 동네와 권역은 그대로다');
 {
   const { offerMissions, swapFor, skipped } = await import(pathToFileURL(path.join(ROOT, 'src/career/missions.js')).href);

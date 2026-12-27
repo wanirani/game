@@ -16,7 +16,7 @@ export function playTime(min) {
   const m = Math.max(0, Math.round(min || 0));
   return m >= 60 ? t('career.slot.time', { h: Math.floor(m / 60), m: m % 60 }) : t('career.slot.time0', { m });
 }
-export const slotLine = (x) => (x.round >= roundCountOf(x.tier) ? t('career.slot.end', { season: x.season, lv: x.lv }) : t('career.slot.line', { season: x.season, round: x.round + 1, lv: x.lv }));
+export const slotLine = (x) => (!x.season ? t('career.slot.noclub') : x.round >= roundCountOf(x.tier) ? t('career.slot.end', { season: x.season, lv: x.lv }) : t('career.slot.line', { season: x.season, round: x.round + 1, lv: x.lv }));
 
 export default function careerSlots(ui, { slots = {}, bad = {}, more = null, backend = 'local', focus = 1, last = 0 } = {}) {
   let at = focus;

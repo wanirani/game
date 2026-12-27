@@ -15,6 +15,8 @@ import { noteSeason } from './style.js';
 import { _openRound } from './quest.js';
 
 const R = CB.rep;
+/** 추천(recommend)이 보는 낮은 순위: 이 단계부터 끝에서 몇 자리까지인가. 경기를 정하지 않는 값이라 CB 가 아니라 여기 있다 (CB 가 바뀌면 진짜 경기를 다시 재야 한다) */
+const LOW = { tier: 2, last: 2 };
 
 /** 순위 점수: 1위 12 · 2위 8 · 3위 5 · 위쪽 절반 2 */
 export function rankScore(rank, size) { return rank >= 1 && rank <= R.rank.length ? R.rank[rank - 1] : rank <= size / 2 ? R.rankHalf : 0; }
@@ -95,8 +97,9 @@ function _drawOffers(state, rep, mvp, own = null) {
   if (skip) fromLeague('skip', tier + 2);
   if (!out.length && CB.tiers[tier + 1] && rep >= repNeed(state) && P >= CB.tiers[tier + 1].pneed) fromLeague('up', tier + 1);
   out.splice(3);
-  const call = callOf(state);
-  if (call && !promoted && !out.some((o) => o.tier === call.tier)) out.splice(2, 1, ...calledOffer(state, call.tier, goingUp, goingDown));      // 한 단계 건너뛴 제안이 와도 초대한 리그의 제안은 있다
+  // 두 단계 위의 제안만 온 시즌에도 바로 위의 리그(초대장이 있으면 그 리그)의 제안이 하나 있다: 새 리그를 모르고 건너뛰는 일이 없다
+  const call = callOf(state), next = call ? call.tier : out.length ? tier + 1 : 0;
+  if (next && !promoted && !out.some((o) => o.tier === next)) out.splice(2, 1, ...calledOffer(state, next, goingUp, goingDown));
 
   if (!promoted && rep >= R.same) {              // 같은 리그의 더 좋은 구단 한 곳
     const better = table.filter((x) => x.rank < my.rank && !goingUp.has(x.club));
@@ -114,7 +117,7 @@ function _drawOffers(state, rep, mvp, own = null) {
   return out;
 }
 
-/** 초대장을 받아 둔 시즌의 끝에는 그 리그의 제안이 반드시 하나 있다: 아래쪽 절반의 구단 가운데 하나. 난수 흐름은 쓰지 않는다 → [제안] */
+/** 초대한 리그(또는 건너뛸 뻔한 바로 위의 리그)의 제안 하나: 아래쪽 절반의 구단 가운데 하나. 난수 흐름은 쓰지 않는다 → [제안] */
 function calledOffer(state, tier, goingUp, goingDown) {
   const l = leagueOfTier(tier).find((x) => state.leagues[x.id]);
   const rows = standings(state, l.id), half = rows.length / 2;
@@ -123,12 +126,17 @@ function calledOffer(state, tier, goingUp, goingDown) {
   return [offerRow(state, 'up', c.club, tier, c.rank, 0, feeOf(tier))];
 }
 
-/** 추천 줄 (6.3): 가장 높은 단계의 제안 가운데 수당이 가장 큰 것. 제안이 없으면 내 팀에 남는 줄(승격 · 잔류 · 같은 리그의 손길) */
-function recommend(offers, tier) {
-  const up = offers.filter((o) => o.tier > tier && o.kind !== 'promo');
-  if (!up.length) return Math.max(0, offers.findIndex((o) => o.kind === 'promo' || o.kind === 'stay' || o.kind === 'safe'));
-  const best = up.reduce((a, b) => (b.tier > a.tier || (b.tier === a.tier && b.wage > a.wage) ? b : a));
-  return offers.indexOf(best);
+/**
+ * 추천 줄 (6.3): 바로 위의 리그(초대장이 있으면 초대한 리그)의 제안 가운데 수당이 가장 큰 것. 그런 제안이 없고 우리 팀이 올라가면 그 팀과 함께, 그것도 없으면 이 리그의 줄.
+ *   두 단계 위의 제안은 저절로 골라지지 않는다: 새 리그를 모르고 건너뛰지 않게, 스스로 고르는 용감한 길로 둔다
+ *   떡케이크(LOW.tier)부터는 끝에서 둘째(LOW.last) 안으로 마쳤으면 위의 제안이 있어도 이 리그의 줄이다: 위에서는 더 크게 진다. 초대장은 그보다 먼저다
+ */
+function recommend(state, offers, rank) {
+  const tier = state.club.tier, call = callOf(state), to = call ? call.tier : tier + 1;
+  const here = offers.find((o) => o.kind === 'stay' || o.kind === 'safe') || offers.find((o) => o.tier === tier);
+  const low = !call && tier >= LOW.tier && rank > state.leagues[myLeague(state).id].clubs.length - LOW.last;
+  const up = offers.filter((o) => o.tier === to && o.kind !== 'promo').reduce((a, b) => (a && a.wage >= b.wage ? a : b), null) || offers.find((o) => o.kind === 'promo');
+  return Math.max(0, offers.indexOf((low && here) || up || here));
 }
 
 /** 마지막 경기 뒤: 순위 · 상금 · 인기도 · 제안을 모두 정해 season.end 에 적는다. 결과는 여기서 저장되므로 다시 열어도 같다 */
@@ -150,7 +158,7 @@ export function _closeSeason(state) {
   if (champ && myLeague(state).up === null) _makeArticle(state, 'champ', { stat: statOf(state.me.role, raw) });      // 더 올라갈 곳이 없는 우승은 기사로 남긴다 (승격은 재계약 기사가 있다)
   const offers = _drawOffers(state, rep, mvp);
   state.season.end = {
-    rank, champ, mvp, rep, rate: Math.round(avgRate(state) * 100) / 100, prize, pop: [popFrom, state.me.pop], moves: swaps(state), offers, pick: recommend(offers, tier),
+    rank, champ, mvp, rep, rate: Math.round(avgRate(state) * 100) / 100, prize, pop: [popFrom, state.me.pop], moves: swaps(state), offers, pick: recommend(state, offers, rank),
   };
   return state.season.end;
 }
@@ -176,7 +184,7 @@ export function _inviteNow(d, opened) {
   const own = hashRng('offer2', d.seed, d.season.n);
   end.moves = swaps(d);
   end.offers = _drawOffers(d, end.rep, end.mvp, own);
-  end.pick = recommend(end.offers, d.club.tier);
+  end.pick = recommend(d, end.offers, end.rank);
   return end.offers.some((o) => o.tier >= to);
 }
 

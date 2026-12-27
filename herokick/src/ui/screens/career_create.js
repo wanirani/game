@@ -524,7 +524,8 @@ function cardStep(ui, d, env) {
 
 // ── 8. 첫 팀 ─────────────────────────────────────────────────────────────────────
 
-function clubStep(ui, d, clubs, pick) {
+/** 첫 팀 고르기 → { go: 'next', club } | { go: 'back' }. 구단이 없는 저장을 열 때는 이 걸음만 쓴다 (../career.js 의 firstClub). d 에서는 이름과 등 번호만 본다 */
+export function clubStep(ui, d, clubs, pick) {
   let now = clubs.some((c) => c.id === pick) ? pick : clubs[0].id;
   const done = () => ({ go: 'next', club: now });
   return ui.screen({

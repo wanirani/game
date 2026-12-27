@@ -5,7 +5,7 @@
 
 import { CB } from '../data/career/career_balance.js';
 import { HEADLINES, BODIES, JOSA, PAPERS, SIDES, STATS, POS, CALL } from '../data/career/news_text.js';
-import { getClub, getLeague, clubName, clubShort } from '../data/career/leagues.js';
+import { getClub, getLeague, clubName, clubShort, teamName } from '../data/career/leagues.js';
 import { WP_LEAGUES, WP_CLUBS, WP_STARS } from '../data/career/wordplay.js';
 import { getNation } from '../data/career/nations.js';
 import { TEXT_MISSIONS } from '../data/career/text_missions.js';
@@ -109,7 +109,7 @@ export function renderArticle(a) {
   const c = getClub(a.slots.club);
   const f = a.slots.from ? getClub(a.slots.from) : null;
   const vars = {
-    name: a.slots.name, club: clubName(c), city: c.city, nick: c.name ? clubShort(c) : c.nick, aka: c.name ? c.nick : '', dong: c.dong || c.city, pos: POS[a.slots.pos], age: a.slots.age,
+    name: a.slots.name, club: clubName(c), team: teamName(c), city: c.city, nick: c.name ? clubShort(c) : c.nick, aka: c.name ? c.nick : '', dong: c.dong || c.city, pos: POS[a.slots.pos], age: a.slots.age,
     nation: (getNation(a.slots.nation) || { ko: '' }).ko, league: getLeague(a.slots.league).ko, from: clubName(f), stat: statText(a.slots.stat),
     no: a.slots.no, wage: a.slots.wage, rank: a.slots.rank, ...(a.slots.sp ? tellOf(a.slots.sp) : {}),
   };

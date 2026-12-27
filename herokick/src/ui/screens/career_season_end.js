@@ -5,7 +5,7 @@
 
 import { t } from '../text.js';
 import { el, careerBar, crest, tint, groundOf, fig, pf, reel, pop, strike, gate, cue, num, clubName } from './career_parts.js';
-import { getClub, LEAGUES, clubLines } from '../../data/career/leagues.js';
+import { getClub, LEAGUES, clubLines, leagueTag } from '../../data/career/leagues.js';
 import { standings, myLeague } from '../../career/season.js';
 import { needText, goalText } from '../career_view.js';
 
@@ -69,7 +69,7 @@ export default function careerSeasonEnd(ui, { state: st, fresh = true }) {
         if (i === E.pick) el('em', 'cr-offer-pick', head, t('career.offer.pick'));
         for (const x of clubLines(c)) el('b', 'k2-cut', b, x);
         el('span', 'cr-offer-kind', b, t('career.offer.' + o.kind));
-        el('span', 'cr-offer-lg', b, lg ? lg.short : '');
+        el('span', 'cr-offer-lg', b, leagueTag(lg));
         el('span', 'cr-gap', b);
         pf(b, t('career.look.pay'), t('career.hub.coin', { n: num(o.wage * o.games) }));
         pf(b, t('career.look.fee'), o.fee ? t('career.hub.coin', { n: num(o.fee) }) : t('career.look.nofee'));

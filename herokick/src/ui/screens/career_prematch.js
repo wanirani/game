@@ -6,8 +6,9 @@
 
 import { t } from '../text.js';
 import { el, careerBar, shirtOf, tint, crest, reel, groundOf, cue, pop } from './career_parts.js';
-import { getClub, clubLines } from '../../data/career/leagues.js';
+import { getClub, clubLines, leagueTag } from '../../data/career/leagues.js';
 import { preview } from '../../career/match.js';
+import { myLeague } from '../../career/season.js';
 import { SLOT_ROLES } from '../../career/gen.js';
 import { cardOf, rankText, crowdText } from '../career_view.js';
 import { rareFont } from '../rarefont.js';
@@ -48,7 +49,7 @@ export default function careerPrematch(ui, { state: st, swap = null }) {
       // 상대와 두 팀의 힘
       const L = kit.enter(el('div', 'cr-pre-l', s), 'left');
       const eye = el('div', 'cr-foe-eye', L);
-      el('span', null, eye, t(p.home ? 'career.look.homeGame' : 'career.look.awayGame'));
+      el('span', null, eye, `${leagueTag(myLeague(st))}, ${t(p.home ? 'career.look.homeGame' : 'career.look.awayGame')}`);
       if (p.rival) el('b', 'cr-hot', eye, t('career.pre.rival'));
       const o = el('div', 'cr-pre-foe', L);
       o.appendChild(crest(opp, 'cr-pre-crest'));

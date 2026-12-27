@@ -31,7 +31,7 @@ export const TEXT_SCREENS = {
   'career.post.grow': '성장', 'career.post.train': '훈련', 'career.post.train.bar': '막대가 차면 +1', 'career.post.first': '첫 순위',
 
   // 순위표
-  'career.table.rank': '순위', 'career.table.club': '팀', 'career.table.p': '경기', 'career.table.w': '승', 'career.table.d': '무', 'career.table.l': '패', 'career.table.gd': '득실', 'career.table.pts': '승점',
+  'career.table.rank': '순위', 'career.table.p': '경기', 'career.table.w': '승', 'career.table.d': '무', 'career.table.l': '패', 'career.table.gd': '득실', 'career.table.pts': '승점',
   'career.league.lead': '득점과 도움', 'career.league.none': '아직 기록이 없습니다', 'career.league.last': '{n}라운드 결과',
 
   // 선수

@@ -13,7 +13,7 @@ export const TEXT_CAREER = {
   'career.slot.new': '새로 시작',
   'career.slot.go': '이어 하기',
   'career.slot.line': '{season}시즌 {round}라운드, 레벨 {lv}',
-  'career.slot.end': '{season}시즌 끝, 레벨 {lv}',
+  'career.slot.end': '{season}시즌 끝, 레벨 {lv}', 'career.slot.noclub': '첫 팀을 고를 차례입니다',
   'career.slot.time': '뛴 시간 {h}시간 {m}분',
   'career.slot.time0': '뛴 시간 {m}분',
   'career.slot.delete': '이 칸을 지울까요?',
@@ -78,7 +78,7 @@ export const TEXT_CAREER = {
   'career.attr.footR': '오른발', 'career.attr.footL': '왼발', 'career.attr.dribble': '드리블', 'career.attr.shotPower': '슛 강도', 'career.attr.shotAcc': '슛 정확도',
   'career.attr.heading': '헤딩', 'career.attr.pass': '패스', 'career.attr.speed': '속도', 'career.attr.stamina': '지구력', 'career.attr.tackle': '태클', 'career.attr.strength': '힘',
   'career.attr.keeper': '골키퍼', 'career.attr.touch': '볼 터치',
-  'career.attr.soon': '준비 중', 'career.attr.soon.note': '이 능력치는 아직 올릴 수 없습니다', 'career.attr.part.note': '지금은 경기에 조금만 반영됩니다',
+  'career.attr.soon': '체격대로', 'career.attr.soon.note': '포지션과 체격으로 정해지는 능력치입니다', 'career.attr.part.note': '지금은 경기에 조금만 반영됩니다',
   'career.attr.cap': '지금은 {n}까지',
   'career.ovr': '종합',
 
@@ -130,14 +130,14 @@ export const TEXT_CAREER = {
   'career.scout.lead': '한 단계 위 팀들이 보는 것', 'career.scout.rep': '평판', 'career.scout.pop': '인기도', 'career.scout.need': '{n} 필요', 'career.scout.ok': '충분합니다',
   'career.scout.early': '세 경기를 뛰면 평판이 보입니다', 'career.scout.skip': '두 단계를 한 번에 오르려면 평판 {n}과 리그 1위 또는 시즌 최우수 선수가 필요합니다',
   'career.scout.title': '우리 팀이 우승하면 팀과 함께 올라갑니다', 'career.scout.end': '지금은 핫케이크 리그가 가장 높은 무대입니다. 그 위의 리그는 준비하고 있습니다', 'career.scout.goal': '평판을 {n}까지 올리면 위 리그에서 제안이 옵니다', 'career.scout.fans': '인기도를 {n}까지 올리면 위 리그에서 제안이 옵니다', 'career.scout.soon': '이대로 마치면 위 리그에서 제안이 옵니다',
-  'career.goal.head': '이번 시즌 목표', 'career.goal.next': '다음 시즌 목표', 'career.goal.title': '{league} 우승', 'career.goal.again': '{n}년 연속 우승', 'career.goal.scorer': '득점왕', 'career.goal.mvp': '시즌 최우수 선수',
+  'career.goal.head': '이번 시즌 목표', 'career.goal.wait': '다음 시즌의 제안이 기다리고 있습니다', 'career.goal.next': '다음 시즌 목표', 'career.goal.title': '{league} 우승', 'career.goal.again': '{n}년 연속 우승', 'career.goal.scorer': '득점왕', 'career.goal.mvp': '시즌 최우수 선수',
 
   // 윗리그의 초대장 (SHOP_SPEC 7.1): 새 리그가 열리기 전에 이미 자격을 보인 저장이 받는다. {league} 그 리그 · {place} 그 무대 · {from} 지금의 리그
   'career.open.new': '새 리그가 열렸습니다: 떡케이크 리그, 핫케이크 리그',
   'career.call.line': '{league}에서 초대장이 왔습니다', 'career.call.go': '초대장 보기', 'career.call.title': '{league}의 초대장',
   'career.call.body': '{from}에서 보여 준 활약을 보고 {place}의 구단이 자리를 비워 두었습니다. 남은 {n}경기는 어떻게 할까요?',
   'career.call.stay': '남은 경기를 다 뛰기', 'career.call.keep': '초대장은 그대로 남습니다. 시즌이 끝나면 {league}의 제안이 옵니다',
-  'career.call.now': '지금 시즌을 마치고 가기', 'career.call.now.body': '남은 경기는 동료들이 대신 뛰고 수당은 그대로 받습니다. 내 선수의 기록은 늘지 않습니다',
+  'career.call.now': '지금 시즌을 마치고 가기', 'career.call.now.body': '남은 경기는 동료들이 대신 뛰고 수당은 그대로 받습니다. 내 선수의 기록은 늘지 않고, 팀 순위는 달라질 수 있습니다',
   'career.call.clubs': '{league}의 구단', 'career.call.ok': '이렇게 하기',
   'career.call.done': '동료들이 남은 {n}경기를 {w}승 {d}무 {l}패로 마쳤습니다. 수당 {c} 코인을 받았습니다',
 
@@ -169,7 +169,7 @@ export const TEXT_LOOK = {
   'career.look.rate': '평점 {n}', 'career.look.rec.none': '아직 뛴 경기가 없습니다', 'career.look.role': '{role}, 종합 {n}', 'career.look.final': '최종',
   'career.look.clear.d': '이 칸의 선수를 지웁니다',
   'career.look.copied': '복사했습니다',
-  'career.look.later': '준비 중', 'career.look.ovr': '종합', 'career.look.rating': '평점', 'career.look.total': '통산', 'career.look.auto': '추천대로', 'career.look.train': '특별 훈련', 'career.look.done': '마쳤습니다',
+  'career.look.ovr': '종합', 'career.look.rating': '평점', 'career.look.total': '통산', 'career.look.auto': '추천대로', 'career.look.train': '특별 훈련', 'career.look.done': '마쳤습니다',
   'career.look.coin': '{n} 코인', 'career.look.tag': '이름표', 'career.look.reset': '되돌려받기', 'career.look.free': '무료',
   'career.look.win': '{n}승', 'career.look.games': '{n}경기', 'career.look.prize': '상금 코인',
   'career.look.pay': '연봉', 'career.look.fee': '계약금', 'career.look.nofee': '없음', 'career.look.last': '지난 시즌', 'career.look.cap': '성장 한도',

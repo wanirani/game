@@ -2,6 +2,7 @@
 //# allFunctionsCalledOnLoad
 // 자리: {name} {club} {city} {nick} {dong} {pos} {age} {nation} {league} {from} {stat} {no} {wage} {rank} {m}
 //   {aka} 구단의 별칭: 이름이 한 덩이인 구단(leagues_later.js)에만 있다. 그런 구단의 {nick} 은 짧은 이름이고 {dong} 은 도시다
+//   {team} 구단의 이름 뒤에 '구단' 을 붙인 것. 이름이 이미 선수단 · 비빔단 · FC 로 끝나면 이름 그대로다 (leagues.js 의 teamName)
 //   스페셜 미션(kind special)에만: {who} 부탁한 사람 {title} 그 미션의 제목 {win} 그 사람의 한마디
 // 조사는 {name|을} 처럼 적는다. news.js 가 받침을 보고 을/를 · 이/가 · 은/는 · 과/와 · 으로/로 를 고른다.
 // 칸: t 글 · roles 이 포지션만 · kin 'home'(한국 선수만) 'abroad'(다른 나라 선수만) · kind 쓰는 때(없으면 join: 새 구단에 들어감)
@@ -64,7 +65,7 @@ export const HEADLINES = {
     { t: '"{title}" 주인공은 {nick} {name}', kind: 'special' },
     { t: '{city} 화제의 선수 {name} "약속은 지켜야죠"', kind: 'special' },
   ],
-  // 떡케이크 리그부터 (지방 일간지의 스포츠면). 구단의 이름이 말장난이라 뒤에 '구단' 을 붙이거나 조사 없이 쓴다. {aka} 는 구단의 별칭
+  // 떡케이크 리그부터 (지방 일간지의 스포츠면). 구단의 이름이 말장난이라 {team} 으로 적거나 조사 없이 쓴다. {aka} 는 구단의 별칭
   N2: [
     { t: '{club}, 우승의 꿈 안고 {name} 품었다' },
     { t: '{name} "{club} 팬들 앞에서 뛰고 싶었다"' },
@@ -114,12 +115,12 @@ export const BODIES = {
   ],
   N1: [
     { t: '{club|이} {from}에서 뛰던 {age}세 {pos} {name|을} 데려왔다. 지난 시즌 기록은 {stat}. 구단은 다음 경기부터 바로 내보낼 계획이다.' },
-    { t: '지난 시즌 {rank}위 {club|이} 전력 보강에 나섰다. 새 얼굴 {name|은} {from}에서 {stat|을} 올렸다.' },
+    { t: '지난 시즌 {rank}위 {club|이} 전력 보강에 나섰다. 새 얼굴 {name|은} {from}에서 {stat|을} 기록했다.' },
     { t: '{name|은} 등 번호 {no}번을 받았다. "{from}에서 배운 대로 뛰겠다"는 말로 각오를 대신했다.' },
     { t: '{from} 운동장에서 새벽마다 공을 차던 {name|이} {league|으로} 올라왔다. {nick} 팬들은 첫 경기를 손꼽아 기다린다.', climb: true },
     { t: '{club|이} 우승과 함께 한 단계 위 무대로 올라간다. {name|은} {stat|으로} 힘을 보탰고 재계약에도 서명했다.', kind: 'up' },
     { t: '승격이 정해진 날, {dong}에는 늦게까지 불이 켜져 있었다. {name|은} "이 팀으로 더 올라가고 싶다"고 했다.', kind: 'up' },
-    { t: '{name|이} {club}에 남는다. 지난 시즌 {stat|을} 올린 {age}세 {pos|은} "아직 할 일이 있다"고 말했다.', kind: 'stay' },
+    { t: '{name|이} {club}에 남는다. 지난 시즌 {stat|을} 기록한 {age}세 {pos|은} "아직 할 일이 있다"고 말했다.', kind: 'stay' },
     { t: '{nick|이} {name|과} 재계약했다. 지난 시즌 순위는 {rank}위. 새 시즌의 목표는 우승이다.', kind: 'stay' },
     { t: '{club|이} {league} 우승을 차지했다. {name|은} {stat|으로} 힘을 보탰다. 구단은 다음 시즌에도 우승컵을 지키겠다고 밝혔다.', kind: 'champ' },
     { t: '우승이 정해지자 {dong} 운동장에 꽃가루가 날렸다. {name|은} "응원해 준 이웃들 덕분"이라며 고개를 숙였다.', kind: 'champ' },
@@ -128,15 +129,15 @@ export const BODIES = {
     { t: '이번 주 {city} 운동장의 주인공은 {name}, 바로 그 선수였다. {who}의 부탁을 그대로 해냈기 때문이다. "{win}" 관중석에서는 박수가 이어졌다.', kind: 'special' },
   ],
   N2: [
-    { t: '{club} 구단이 {from}에서 뛰던 {age}세 {pos} {name|을} 데려왔다. 지난 시즌 기록은 {stat}. 다음 경기부터 바로 나선다.' },
-    { t: '지난 시즌 {rank}위 {club} 구단은 우승을 목표로 잡았다. {from}에서 {stat|을} 올린 {name|이} 그 열쇠다.' },
+    { t: '{team|이} {from}에서 뛰던 {age}세 {pos} {name|을} 데려왔다. 지난 시즌 기록은 {stat}. 다음 경기부터 바로 나선다.' },
+    { t: '지난 시즌 {rank}위 {team|은} 우승을 목표로 잡았다. {from}에서 {stat|을} 기록한 {name|이} 그 열쇠다.' },
     { t: '등 번호 {no}번을 받은 {name|은} "{city} 팬들의 함성을 빨리 듣고 싶다"고 말했다. 첫 홈경기 표는 벌써 많이 팔렸다.' },
     { t: '{from}에서 이름을 알린 {name|이} {league|으로} 올라왔다. 상대는 더 빠르고 관중은 더 많다. {name|은} "그래서 더 설렌다"며 웃었다.', climb: true },
-    { t: '{club} 구단이 우승과 함께 {league|으로} 올라간다. {name|은} {stat|으로} 힘을 보탰고 재계약에도 서명했다.', kind: 'up' },
+    { t: '{team|이} 우승과 함께 {league|으로} 올라간다. {name|은} {stat|으로} 힘을 보탰고 재계약에도 서명했다.', kind: 'up' },
     { t: '승격이 정해진 날, {city} 거리에는 늦게까지 북소리가 울렸다. {name|은} "이 팀으로 더 올라가고 싶다"고 했다.', kind: 'up' },
-    { t: '{name|이} {club} 구단에 남는다. 지난 시즌 {stat|을} 올린 {age}세 {pos|은} "아직 할 일이 있다"고 말했다.', kind: 'stay' },
-    { t: '{club} 구단이 {name|과} 재계약했다. 지난 시즌 순위는 {rank}위. 새 시즌의 목표는 우승이다.', kind: 'stay' },
-    { t: '{club} 구단이 {league} 우승을 차지했다. {name|은} {stat|으로} 힘을 보탰다. 구단은 다음 시즌에도 우승컵을 지키겠다고 밝혔다.', kind: 'champ' },
+    { t: '{name|이} {team}에 남는다. 지난 시즌 {stat|을} 기록한 {age}세 {pos|은} "아직 할 일이 있다"고 말했다.', kind: 'stay' },
+    { t: '{team|이} {name|과} 재계약했다. 지난 시즌 순위는 {rank}위. 새 시즌의 목표는 우승이다.', kind: 'stay' },
+    { t: '{team|이} {league} 우승을 차지했다. {name|은} {stat|으로} 힘을 보탰다. 구단은 다음 시즌에도 우승컵을 지키겠다고 밝혔다.', kind: 'champ' },
     { t: '우승이 정해지자 {city} 하늘에 꽃가루가 날렸다. {name|은} "끝까지 응원해 준 팬들 덕분"이라며 고개를 숙였다.', kind: 'champ' },
     { t: '{club} 선수들은 운동장을 한 바퀴 돌며 인사했다. {age}세 {pos} {name|은} "내년에도 이 자리에 서겠다"고 말했다.', kind: 'champ' },
     { t: '{who}의 부탁에 {age}세 {pos} {name|이} 경기로 답했다. {who|은} "{win}"라고 말했다. {club} 팬들은 다음 이야기를 기다린다.', kind: 'special' },

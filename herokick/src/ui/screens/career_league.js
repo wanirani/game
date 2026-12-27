@@ -53,7 +53,7 @@ function fixturesPage(box, st) {
 function scoutPage(kit, box, st) {
   const s = scoutReport(st);
   const L = el('div', 'cr-sc-l', box), R = el('div', 'cr-sc-r', box);
-  el('p', 'cr-sc-lead', L, s.ready ? scoutLine(s) : t('career.scout.early'));
+  el('p', 'cr-sc-lead', L, seasonOver(st) ? t('career.goal.wait') : s.ready ? scoutLine(s) : t('career.scout.early'));
   const row = (label, v, need, ready, fmt = (x) => String(Math.floor(x))) => {
     const r = el('div', 'cr-sc-row', L), h = el('div', 'cr-sc-h', r), fine = ready && v >= need;
     el('span', null, h, label);

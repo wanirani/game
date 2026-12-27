@@ -466,7 +466,8 @@ async function playMatch(w, n, { sec = 60, goals = 2, after = 'result' } = {}) {
     await order(w, { type: 'goal', team: i % 2 }); await w.phase(['goal']); await w.play();
     await wait(500);
   }
-  await w.sec(n + ':뛰기2', 'play'); await hands(w, sec * 500, n + 10);
+  // 첫 빠른 대전은 반이 60초다: 시계를 되돌려 두지 않으면 빠른 기계에서 하프타임이 저절로 먼저 오고, 아래의 '1초 남음' 이 후반을 끝내 버린다
+  await w.sec(n + ':뛰기2', 'play'); await order(w, { type: 'clock', secondsLeft: sec }); await hands(w, sec * 500, n + 10);
   await inPlay(w); await w.sec(n + ':하프타임', 'play');
   await order(w, { type: 'clock', secondsLeft: 1 }); await w.phase(['halftime']); await w.play(); await wait(1500);
   await inPlay(w); await order(w, { type: 'goal', team: 0 }); await w.phase(['goal']); await w.play(); await inPlay(w);

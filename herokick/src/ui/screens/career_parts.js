@@ -11,9 +11,10 @@ import { fz } from '../../core/textzoom.js';
 import { breathe } from '../../core/slice.js';
 import { s as svg, crest, kitOf, dressShirt, shirtInk, swatch } from '../career_art.js';
 import { CB } from '../../data/career/career_balance.js';
-import { getClub, clubShort } from '../../data/career/leagues.js';
+import { getClub, clubShort, leagueTag } from '../../data/career/leagues.js';
 import { num, clubName, signed } from '../career_view.js';
 import { buildOf } from '../../career/attrs.js';
+import { myLeague } from '../../career/season.js';
 
 export { el, num, clubName };
 
@@ -108,10 +109,10 @@ export function careerBar(kit, st, o = {}) {
 
 // ── 표 · 숫자 칸 · 줄 ───────────────────────────────────────────────────────────
 
-/** 순위표. 우리 팀 줄만 구단 색이다. full = 승 무 패까지 */
+/** 순위표. 우리 팀 줄만 구단 색이고, 팀 이름 위의 머리글이 리그의 이름이다. full = 승 무 패까지 */
 export function leagueTable(kit, parent, st, rows, full) {
   const begun = st.season.round > 0;                         // 아직 한 경기도 없으면 순위가 없다
-  const cols = [{ w: 30 }, { label: t('career.table.club'), left: true }, { label: t('career.table.p') }, ...(full ? ['w', 'd', 'l'].map((k) => ({ label: t('career.table.' + k) })) : []), { label: t('career.table.gd') }, { label: t('career.table.pts') }];
+  const cols = [{ w: 30 }, { label: leagueTag(myLeague(st)), left: true }, { label: t('career.table.p') }, ...(full ? ['w', 'd', 'l'].map((k) => ({ label: t('career.table.' + k) })) : []), { label: t('career.table.gd') }, { label: t('career.table.pts') }];
   return kit.table(parent, cols, rows.map((r) => {
     const c = getClub(r.club), n = el('span', 'cr-tc', null);
     n.appendChild(crest(c, 'cr-tc-crest'));

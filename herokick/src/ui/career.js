@@ -28,7 +28,7 @@ import { hash } from '../career/rng.js';
 import { attrName, myClub, num } from './career_view.js';
 import { clubArt } from './career_art.js';
 import careerSlots from './screens/career_slots.js';
-import careerCreate, { careerName } from './screens/career_create.js';
+import careerCreate, { careerName, clubStep } from './screens/career_create.js';
 import careerHub, { careerOptions, careerCall } from './screens/career_hub.js';
 import careerPrematch from './screens/career_prematch.js';
 import careerPost from './screens/career_post.js';
@@ -70,7 +70,7 @@ async function open(ui) {
 function leave(ui, env) { env.live = false; clearLayer(ui); }
 
 /** 소리에게 지금 자리를 알린다 (audio/index.js _homeTrack): 동네와 지역의 화면에는 트로트가 흐른다. place 가 없으면 메뉴 곡으로 */
-const placeAt = (ui, env, place, result) => { const S = env.state; if (ui.ctx.bus) ui.ctx.bus.emit('audio:place', { place: S ? place : null, tier: S ? S.club.tier : 0, result }); };
+const placeAt = (ui, env, place, result) => { const S = env.state; if (ui.ctx.bus) ui.ctx.bus.emit('audio:place', { place: S && S.club ? place : null, tier: S && S.club ? S.club.tier : 0, result }); };
 
 // ── 저장 ─────────────────────────────────────────────────────────────────────
 
@@ -150,6 +150,9 @@ async function load(ui, env, slot) {
 
 // ── 만들기 ────────────────────────────────────────────────────────────────────
 
+/** 처음 들어갈 수 있는 팀들 [{ id, rank: 지난 시즌의 순위 }] */
+const firstClubs = ({ kr_l6: low }) => low.clubs.map((id) => ({ id, rank: low.last.indexOf(id) + 1 }));
+
 /** 새 선수 → 첫 팀 → 서명 → 전단 → true | 'open'(그 칸에 있던 선수로) | false(그만둠) */
 async function create(ui, env, slot, fixed) {
   const id = idOf(slot);
@@ -164,8 +167,7 @@ async function create(ui, env, slot, fixed) {
   }
   env.slot = slot;
   const seed = `${fixed || freshSeed()}.${slot}`;
-  const low = initLeagues(hash('career', seed)).kr_l6;
-  const clubs = low.clubs.map((id) => ({ id, rank: low.last.indexOf(id) + 1 }));
+  const clubs = firstClubs(initLeagues(hash('career', seed)));
   let from = null;
   for (;;) {
     const made = await careerCreate(ui, { seed, clubs, from });
@@ -176,6 +178,22 @@ async function create(ui, env, slot, fixed) {
     if (v !== 'ok') { from = made; continue; }
     await wrote;
     env.askAuto = !!made.quick;
+    await careerNews(ui, { article: x.article, me: x.state.me });
+    return true;
+  }
+}
+
+/** 선수는 있는데 구단이 없는 저장: 구단 화면에 그릴 것이 없으므로 첫 팀 고르기부터 이어 간다 → 팀에 들어갔는가 */
+async function firstClub(ui, env) {
+  const st = env.state;
+  for (let pick = null; ;) {
+    const v = await clubStep(ui, st.me, firstClubs(st.leagues), pick);
+    if (!v || v.go !== 'next') return false;
+    pick = v.club;
+    const x = joinClub(st, pick);
+    let wrote = null;
+    if ((await careerSign(ui, { me: x.state.me, sign: x.sign, canBack: true, onStamp: () => { wrote = save(ui, env, x.state, 'season'); } })) !== 'ok') continue;
+    await wrote;
     await careerNews(ui, { article: x.article, me: x.state.me });
     return true;
   }
@@ -319,6 +337,7 @@ export async function runCareer(ui, { seed = null } = {}) {
       if (made === 'open') act = 'open'; else at = 'pre';
     }
     if (act === 'open' && !(await load(ui, env, v.slot))) continue;
+    if (act === 'open' && !env.state.club) { if (!(await firstClub(ui, env))) continue; at = 'pre'; }
     const intent = await play(ui, env, at);
     if (intent) return intent;
   }

@@ -237,6 +237,7 @@
 .k2-sub.cr-navb.k2-on { color: #fff; }
 .k2-sub.cr-navb.k2-on::after { content: ""; position: absolute; left: calc(12 * var(--u)); right: calc(12 * var(--u)); bottom: calc(10 * var(--u)); height: calc(4 * var(--u)); background: var(--c); }
 .cr-lg-l { position: absolute; left: 0; top: 0; width: calc(560 * var(--u)); }
+.cr-table.k2-tb th.k2-l { color: #fff; }
 .cr-table-full.k2-tb td { height: calc(50 * var(--u)); font-size: max(13px, calc(18 * var(--u))); }
 .cr-table-full .cr-tc-crest { height: calc(32 * var(--u)); }
 .cr-lg-r { position: absolute; right: 0; top: 0; width: calc(312 * var(--u)); }
@@ -310,11 +311,11 @@
 /* 허브: 스페셜 경기의 날 */
 .cr-spday { width: fit-content; max-width: 100%; padding: calc(7 * var(--u)) calc(26 * var(--u)) calc(8 * var(--u)) calc(12 * var(--u)); background: var(--gold); color: var(--ink); clip-path: polygon(0 0, 100% 0, calc(100% - 14 * var(--u)) 100%, 0 100%); }
 .cr-spday > b { display: block; font-size: calc(23 * var(--u)); line-height: 1.15; } .cr-spday > span { font-size: max(13px, calc(15 * var(--u))); }
-.cr-aim-sp { border-top-color: transparent; padding-top: 0; } .cr-aim-sp > .cr-tip-t { margin-top: calc(8 * var(--u)); }
+.cr-aim-sp { border-top-color: transparent; padding-top: 0; } .cr-aim-sp > .cr-tip-t, .cr-spday + p { margin-top: calc(8 * var(--u)); }
 .cr-cd-now.cr-cd-sp { background: var(--gold); box-shadow: none; }
 /* 허브: 윗리그의 초대장. 누르면 두 답이 있는 창 */
 .cr-call { display: flex; align-items: center; gap: calc(12 * var(--u)); width: 100%; min-height: max(48px, calc(58 * var(--u))); padding: calc(7 * var(--u)) calc(14 * var(--u)) calc(7 * var(--u)) calc(12 * var(--u)); background: var(--gold); color: var(--ink); text-align: left; }
-.cr-call.k2-on { background: #fff; } .cr-call:active { background: #fff; }
+.k2:is([data-dev="kb"], [data-dev="pad"]) .cr-call.k2-focus { outline: calc(4 * var(--u)) solid #fff; } .cr-call:active { background: #fff; }
 .cr-call-env { flex: none; width: calc(42 * var(--u)); height: auto; color: #9a6a12; }
 .cr-call b { display: block; font-weight: 400; font-size: max(14px, calc(17.5 * var(--u))); line-height: 1.2; word-break: keep-all; } .cr-call i { display: block; font-style: normal; font-size: max(13px, calc(15 * var(--u))); line-height: 1.25; margin-top: calc(2 * var(--u)); text-decoration: underline; text-underline-offset: 3px; }
 .cr-call + .cr-spday { margin-top: calc(8 * var(--u)); } .cr-aim-sp > .cr-call { width: calc(390 * var(--u)); }
