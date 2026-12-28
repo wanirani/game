@@ -7,6 +7,10 @@
 //                               빠른 일반 슛의 "!" (사람 버튼 · AI 판단).
 //   pressPrompt(match, team)    사람의 S → 등급 · gkPrompt{press} · 세이브 요청.
 //
+// 맨손의 고리 (POLISH_SPEC 2.2, 숫자는 BALANCE.drama.bare): 사람 팀 골키퍼에게 필살 세이브가 없거나 기력이 모자랄 때 컴퓨터의 필살 슛 앞에 같은 고리를
+// kind 'bare' 로 띄운다. 맞는 때 · 창 · 느림 · 고정은 필살 세이브의 고리와 같다. 누르면 그 슛의 기록에 등급(R.data.bare)만 적고, clash.resolveClash 가 골 확률을
+// 그만큼 줄인다. 기력도 필살기도 쓰지 않고, 골키퍼가 스스로 눌러 주지도 않으며, 고리가 뜨는 것만으로는 난수를 하나도 뽑지 않는다.
+//
 // 딱 맞는 순간(ideal, PLAY3 2.8): 필살 슛은 공이 판정면에 닿기 early 틱 앞(공이 커 보이는 때), 일반 슛은 골키퍼 앞 reach m —
 // 손이 닿는 면 — 에 공이 오는 틱. 남은 세계 틱은 슬로를 구간마다 따져 실제 틱으로 바꾼다(shot.planeReal). 매 틱 다시 재고,
 // 남은 틱이 lock 이하이면 고정한다. 사람이 끝까지 누르지 않으면 골키퍼가 상대 난이도의 확률(auto)로 '보통' 등급의 세이브를 건다.
@@ -14,6 +18,7 @@
 import { rand } from '../../core/rng.js';
 import { emit, modsOf } from '../events.js';
 import { clearSlow } from '../time.js';
+import { dramaOf, standing } from '../drama.js';
 import { shotOnGoal } from '../keeper.js';
 import { SP, KI, specialIdOf, expirePrompt, recById } from './common.js';
 import { defGk, planeEta, planeReal, slowNow } from './shot.js';
@@ -38,18 +43,39 @@ export function gkCanSave(match, gk) {
 
 function isHumanTeam(match, team) { return match.teams[team].human >= 0; }
 
+/** 필살 슛 앞에 서는 고리인가 (필살 세이브 'special' · 맨손 'bare'). 나머지 하나는 빠른 일반 슛 'normal' */
+const facesSpecial = (pr) => pr.kind === 'special' || pr.kind === 'bare';
+
+/** 맨손의 고리를 띄울 자리인가: 컴퓨터가 쏘고 사람 팀의 서 있는 골키퍼가 막는다. 골든골 2단계에는 골키퍼가 없다 */
+function bareHands(match, SR, gk) {
+  return !!gk && isHumanTeam(match, gk.team) && !isHumanTeam(match, SR.team) && standing(gk) && match.golden.stage < 2 && !!dramaOf(match, 'bare');
+}
+
+/** 고리를 띄운다 (필살 슛의 준비 동작이 시작된 틱) */
+function showPrompt(match, SR, gk, kind) {
+  const ideal = match.simTick + idealFor(match, SR);
+  match.prompt = { team: gk.team, gk: gk.id, kind, by: SR.by, shotId: SR.id, start: match.simTick, ideal, pressed: -1, grade: null, slow: false, lock: false };
+  SR.data.promptRid = SR.rid;
+  emit(match, 'gkPrompt', { stage: 'show', team: gk.team, gk: gk.id, kind, by: SR.by, ideal, grade: null });
+}
+
 export function gkOnShotWindup(match, SR) {
   const gk = defGk(match, SR.team);
   const core = match.core;
   const forced = core.dbgSave === gk.id;
-  if (!gkCanSave(match, gk)) { if (forced) core.dbgSave = -1; return; }
+  if (!gkCanSave(match, gk)) {
+    if (forced) core.dbgSave = -1;
+    else if (bareHands(match, SR, gk)) {
+      if (match.prompt) expirePrompt(match);
+      SR.data.auto = false;
+      showPrompt(match, SR, gk, 'bare');
+    }
+    return;
+  }
   if (isHumanTeam(match, gk.team) && !forced) {
     if (match.prompt) expirePrompt(match);
-    const ideal = match.simTick + idealFor(match, SR);
     SR.data.auto = match.teams[SR.team].human < 0 && rand(match.rng.sim) < PR.auto[match.cfg.difficulty[SR.team]];
-    match.prompt = { team: gk.team, gk: gk.id, kind: 'special', by: SR.by, shotId: SR.id, start: match.simTick, ideal, pressed: -1, grade: null, slow: false, lock: false };
-    SR.data.promptRid = SR.rid;
-    emit(match, 'gkPrompt', { stage: 'show', team: gk.team, gk: gk.id, kind: 'special', by: SR.by, ideal, grade: null });
+    showPrompt(match, SR, gk, 'special');
     return;
   }
   const dec = modsOf(match).ai.aiGkSpecial(match, gk.id, { kind: 'special', shotId: SR.id, ultimate: SR.ult }) || { use: false, grade: 'ok' };
@@ -85,7 +111,10 @@ export function pressPrompt(match, team) {
   clearSlow(match, 'prompt');
   pr.slow = false;
   const gk = match.players[pr.gk];
-  if (pr.kind === 'special') {
+  if (pr.kind === 'bare') {
+    const SR = findShot(match, pr);
+    if (SR) SR.data.bare = grade;                       // 맨손: 등급만 적어 둔다. 공이 닿는 때 resolveClash 가 읽는다
+  } else if (pr.kind === 'special') {
     const SR = findShot(match, pr);
     if (SR) SR.data.pressed = true;
     // 아직 차기도 전에 눌렀다: 누름은 받아 두고 세이브는 공이 떠날 때 건다 (차는 모습을 우리 골키퍼의 띠와 벽이 덮지 않게)
@@ -117,7 +146,7 @@ export function tickPrompts(match) {
     requestInternal(match, defGk(match, flying.team), 'save', { shotRid: flying.rid, grade, deny: true });
   }
   if (pr && pr.pressed < 0) {
-    if (pr.kind === 'special') {
+    if (facesSpecial(pr)) {
       const SR = findShot(match, pr);
       if (!SR) expirePrompt(match);
       else {

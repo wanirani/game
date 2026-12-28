@@ -145,11 +145,11 @@ class Frame {
 // 큰 순간의 겉모양 (클래스 머리말 rp- 다시 보기 · mm- 박자). 이 모듈과 함께 경기 장면에서 처음 받는다 — 타이틀의 받기에 들지 않게.
 //  ① 다시 보기의 위아래 먹색 띠, '다시 보기', 아래 한 줄(넣은 선수의 흰 판 · 슛 종류 · 빠르기). HUD 의 '득점' 판과 한 벌이다 (크기와 색의 변수는 css/k2.css 의 k2-vars)
 //  ② 점수 꼬리표와 점수판 숫자의 뜀 (F-12 ⑤, F-38 ②). 결과 화면의 박자(F-38 ③)는 ui/resultfx.js 의 몫이다 — 여기서 걸지 않는다
-// 띠의 높이(--rp-h) · 열림(--rp-k 0…1) · 꼬리표의 크기(--rp-s)는 아래 코드가 준다.
+// 띠의 높이(--rp-h) · 꼬리표의 크기(--rp-s)는 아래 코드가 준다. 열림(0…1)은 띠 둘에 바로 적는다(_bars): 뿌리의 변수로 두면 여닫는 그림마다 안의 글자까지 열두 칸을 다시 맞춘다.
 // 페이지의 CSP(style-src 'self')는 <style> 을 막는다 → 만들어 붙이는 시트(adoptedStyleSheets)로 넣는다. 못 쓰는 브라우저는 띠 없이 다시 보기만 돈다.
 const CSS = `
-.rp-root{position:absolute;inset:0;pointer-events:none;overflow:hidden;color:#fff;font-family:var(--cut);letter-spacing:-.02em;white-space:nowrap;--rp-k:0}
-.rp-bar{position:absolute;left:0;width:100%;height:calc(var(--rp-h, 8%) * var(--rp-k));background:#0b0c10;display:flex;align-items:center;overflow:hidden}
+.rp-root{position:absolute;inset:0;pointer-events:none;overflow:hidden;color:#fff;font-family:var(--cut);letter-spacing:-.02em;white-space:nowrap}
+.rp-bar{position:absolute;left:0;width:100%;height:0;background:#0b0c10;display:flex;align-items:center;overflow:hidden}
 .rp-top{top:0}
 .rp-bot{bottom:0;justify-content:center}
 .rp-label{margin-left:var(--edge);display:flex;align-items:baseline;gap:.7em;font-size:max(15px, calc(24 * var(--u)))}
@@ -267,7 +267,7 @@ export class Replay {
     const v = Math.round(clamp(k, 0, 1) * 100) / 100;
     if (v === this._k) return;
     this._k = v;
-    d.root.style.setProperty('--rp-k', String(v));
+    d.top.style.height = d.bot.style.height = `calc(var(--rp-h, 8%) * ${v})`;
     const on = v > 0;
     if (d.top.__on !== on) { d.top.__on = on; d.top.style.display = on ? 'flex' : 'none'; d.bot.style.display = on ? 'flex' : 'none'; }
   }
@@ -400,6 +400,7 @@ export class Replay {
       if (mine === other + 1 && T[t]) key = 'notice.lead';                // 뒤지던 팀이 뒤집었다 (0:0 의 첫 골 · 앞서던 팀의 추가골은 그냥 골)
       T[t] = false; T[1 - t] = true;
     } else T[t] = true;
+    if (!key && ev.rebound) key = 'notice.rebound';                      // 튀어나온 공을 넣은 골 (POLISH_SPEC 4.1): 동점 · 역전의 말이 먼저다
     if (!key) return;
     const text = this._t(key);
     if (!text) return;

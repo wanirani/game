@@ -12,7 +12,7 @@
 //           of its first floor above the last row below, led: false = no light strip on its edge
 //   roof    { id?, spans? [[from, to]] }       4 m bays; no spans = the whole run
 //   cloth   { seq, flags: [every, from], z }   seq: a letter per block of seats, L long banner · s short ones · - none; flags on the back rail; z = in front of the parapet
-//   board   [rail, frame]   colours of the sponsor boards' frame
+//   board   [rail, frame]   colours of the sponsor boards' frame · ads 'cloth' = painted cloth boards whatever the pitch is (venue.js groundPlan)
 //   tone    { prop: factor }   a landmark that burns out white in this light, darker on its upward faces
 //   move / drop   props of layouts.json placed anew / taken away; whatever else lies in the footprint goes by itself
 //   loose   [module, x, z, yaw, scale, y]      single pieces in world metres (yaw 0 looks at +z, π/2 at +x)
@@ -154,7 +154,7 @@ export const PLANS = Object.freeze({
   },
 });
 
-// ── career grounds V2–V7 (docs/CAREER_SPEC.md 11): laid out and looked at, not wired yet. How to wire and vary them: tools/stands/README.md
+// ── career grounds V2–V7 (docs/CAREER_SPEC.md 11): V3 is the ground of the third league (venue.js groundPlan), the others are laid out and looked at. How to wire and vary them: tools/stands/README.md
 const CLUB = { row: 'row_chair', para: 'para_panel', back: 'back_low', roof: 'roof_steel', roofTop: 4.6, dugoutTint: [0.5, 0.78, 1.5], gateTint: [1.0, 1.05, 1.18] };
 const CLOSE = { x: 27, z: 17, r: 3 };
 const MASTS = both([['mast', 34, -23.5, -0.95, 1], ['mast', 34, 21, -2.2, 1]]);
@@ -168,7 +168,7 @@ export const VENUE_PLANS = Object.freeze({
     cloth: { seq: 's--' }, board: ['#E8ECF2', '#5A6A5E'], move: WORK,
     loose: [...bench(-19.5), ['photo_kneel', 7.4, -16.15, -0.15], ['ballkid', 25.6, -9.4, -H], ['steward', -22.2, -16.3, 0.4], ...MASTS], glow: 0.6 },
   // V3 town stadium: the stands stand back behind a running track, a roof over the main stand only
-  V3: { trim: 'grass', style: { ...CLUB, back: 'back_low' }, front: { x: 35, z: 23, r: 9, apron: 7 },
+  V3: { trim: 'track', style: { ...CLUB, back: 'back_low', apron: 'aisle' }, front: { x: 35, z: 23, r: 9, apron: 7 },
     far: [{ at: -26, cols: 'ASSSASSSASDSAPASDSASSSASSSA', rows: 7, roof: { spans: [[12, 40]] } }],
     end: { cols: 'ASSSASSSSSSASSSA', rows: 7 }, corner: { rows: 7 },
     cloth: { seq: 's-L-' }, board: RED, move: WORK, drop: ['grass_bush'], loose: [...PRESS, ...MASTS.map(([id, x, z, ...r]) => [id, x * 1.28, z * 1.36, ...r])], glow: 0.7 },

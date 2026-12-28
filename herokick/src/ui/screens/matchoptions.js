@@ -2,7 +2,7 @@
 //# allFunctionsCalledOnLoad
 // 왼쪽에 일곱 줄: 경기 시간 · 난이도 · 경기 공 · 위험 요소 · 기력 속도 · 기력 가득 시작 · 관전. 오른쪽에 두 팀 · 경기장 · 고른 줄의 설명 한 마디.
 // 좌우로 값을 바꾸고, 정하기(Enter · J · A)는 어느 줄에서나 다음으로 간다: 거듭 눌러 넘어가는 사람이 값을 모르고 바꾸지 않는다.
-// params = { pick, dreams, n, total }. pick 을 그 자리에서 고친다. → 'next' | '' (뒤로)
+// params = { pick, dreams, n, total, alone(대결 화면에서 이것만 열었다) }. pick 을 그 자리에서 고친다. → 'next' | '' (뒤로)
 
 import { again } from '../../core/retry.js';
 import { t, clean } from '../text.js';
@@ -52,7 +52,7 @@ export default async function matchoptions(ui, params = {}) {
       row('kiSpeed', t('opt.kiSpeed'), pick.kiSpeed === 'fast' ? 'fast' : 'normal', ['normal', 'fast'].map((v) => ({ value: v, label: t('opt.kiSpeed.' + v) })), (v) => { pick.kiSpeed = v; }, 'opt.desc.kiSpeed');
       row('kiFull', t('opt.kiFull'), !!pick.kiFull, onOff, (v) => { pick.kiFull = v; }, 'opt.desc.kiFull');
       row('watch', t('menu.watch'), !!pick.watch, onOff, (v) => { pick.watch = v; }, 'menu.desc.watch');
-      kit.act(t('common.start'), { value: 'next' });
+      kit.act(t(params.alone ? 'pick.select' : 'common.start'), { value: 'next' });
       kit.enter(side, 'right');
     },
   });

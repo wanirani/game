@@ -56,7 +56,7 @@
 @keyframes nt-sp-in { from { transform: translateX(-50%) scale(1.7); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
 @keyframes nt-sp-fail { from { transform: translateX(-50%) translateY(-22%); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
 /* 결과가 서 있는 동안 같은 자리의 낱말은 그 아래로, 작은 줄은 물러난다. 낱말이 서 있을 때의 작은 줄도 같다 */
-.nt-has-sp .nt-alert, .hud-worded .nt-alert { visibility: hidden; }
+.nt-has-sp .nt-alert, .nt-has-mid .nt-alert, .hud-worded .nt-alert { visibility: hidden; }
 .nt-has-sp .hud-banner-normal, .nt-has-sp .hud-banner-small { top: calc(146 * var(--u)); }
 
 /* ── 한 줄 알림 (T4): 점수판 아래. 왼쪽 세로 줄의 색이 뜻이다 (금 = 내가 따냄, 붉음 = 빼앗김, 주황 = 조심) ── */
@@ -79,13 +79,9 @@
 /* 수련: 위 가운데에 과제 판이 있다 (이름 · 목표 · 할 일 세 줄) → 그 아래에 */
 .hud-practice .nt-alert, .hud-practice .nt-sp { top: calc(126 * var(--u)); }
 .hud-practice .nt-pop { top: calc(126 * var(--u)); }      /* 오른쪽 위에 그만두는 길 한 줄, 왼쪽 위에 써 보기의 할 일 두 줄이 있다 */
-.nt-alert.nt-on { animation: nt-alert .8s linear both; }
-@keyframes nt-alert {
-  0% { opacity: 0; transform: translateX(-50%) scale(1.25); }
-  14% { opacity: 1; transform: translateX(-50%); }
-  82% { opacity: 1; transform: translateX(-50%); }
-  100% { opacity: 0; transform: translateX(-50%); }
-}
+.nt-alert.nt-on { animation: nt-alert-in .11s linear both, nt-alert-out .14s linear var(--nt-d, .66s) forwards; }      /* 걷히는 때(--nt-d)는 그 알림의 길이에서 온다 (ui/notices.js _alertShow) */
+@keyframes nt-alert-in { 0% { opacity: 0; transform: translateX(-50%) scale(1.25); } 100% { opacity: 1; transform: translateX(-50%); } }
+@keyframes nt-alert-out { 0% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ── 연속 패스: 지도 바로 위, 큰 숫자와 두 낱말 ── */
 .nt-chain {
@@ -113,7 +109,7 @@
 .nt-comm {
   position: absolute;
   left: 50%;
-  bottom: calc(136 * var(--u));
+  bottom: calc(136 * var(--u) + var(--nt-up, 0px));      /* --nt-up: 대사 자막이 떠 있을 때 그 위로 (notices.js) */
   transform: translateX(-50%);
   box-sizing: border-box;
   width: max-content;

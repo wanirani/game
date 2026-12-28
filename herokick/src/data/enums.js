@@ -55,6 +55,8 @@ export const EVENTS = freezeList([
   'shotThrough',
   // SHOP_SPEC 9.2: 도전 모드의 기술. 그림 · 소리 · 글자가 읽는다. 규칙에 쓰지 않는다
   'ability',
+  // POLISH_SPEC 9.2: 골키퍼가 아닌 수비가 자기 골라인에서 걷어냄. 그림 · 소리 · 글자가 읽는다. 규칙에 쓰지 않는다
+  'lineClear',
 ]);
 
 // ── 3.4절 밖의 덧붙인 목록 (계약 본문의 다른 곳에서 그대로 옮김) ──
@@ -93,6 +95,13 @@ export const ABILITY_GRADES = freezeList(['perfect', 'good', 'plain', '']);
 // 경기 설정 cfg.options (PLAY3 2.1 · 2.7): 받기 도움 · 필살 슛 비행 길이
 export const RECV_ASSISTS = freezeList(['full', 'soft', 'off']);
 export const FLIGHT_SLOWS = freezeList(['long', 'normal', 'short']);
+// POLISH_SPEC 9.1: 상대의 색깔 cfg.options.foeStyle (들이대기 · 잠그고 역습 · 짧은 패스 · 먼 슛 · 몸싸움 · 재주꾼). 모르는 이름은 색깔이 없는 것과 같다
+export const FOE_STYLES = freezeList(['press', 'counter', 'short', 'long', 'body', 'trick']);
+// POLISH_SPEC 9.2: gkPrompt.kind = match.prompt.kind ('bare' 맨손) · 슛이 밀려난 까닭 ballPost.why · nearMiss.why · 튀어나온 공의 갈래 shot.rebound · goal.rebound · lineClear.how
+export const PROMPT_KINDS = freezeList(['special', 'normal', 'bare']);
+export const MISS_WHYS = freezeList(['over', 'tap', 'press', 'far', 'late']);
+export const REBOUNDS = freezeList(['spill', 'post', 'block']);
+export const LINE_HOWS = freezeList(['body', 'kick']);
 // 3.2절 Hero.build
 export const BUILDS = freezeList(['slim', 'normal', 'big']);
 

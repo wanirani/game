@@ -2152,6 +2152,7 @@ async function browserProof(R, { half = 60 } = {}) {
     if (kind === 'pad') await page.evaluate(() => window.__pad.connect());
     await page.waitForFunction(() => window.__hk.match.phase === 'play', null, { timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(2500);   // 킥오프 띠가 지나간 뒤 (작은 알림은 큰 띠 밑에 깔린다)
+    await page.waitForFunction(() => !document.querySelector('.hud-banner.hud-on'), null, { timeout: 20000 }).catch(() => {});   // 바쁜 기계에서는 2.5초 뒤에도 띠가 서 있다: 정말 사라질 때까지
     const scheme = await page.evaluate(() => ({ cfg: window.__hk.match.cfg.controlScheme, dev: window.__hk.ctx.input.scheme }));
     // 시점 단추 한 번 (키보드 V · 패드 Back): 설정이 바뀌고 알림 띠가 뜬다
     const v0 = await page.evaluate(() => window.__hk.ctx.settings.cameraView);

@@ -1,10 +1,11 @@
 // src/ui/flow.js — 메뉴 흐름 (ARCHITECTURE 1.10 · 12.6절, GDD 16.1). 담당 ui.
 //# allFunctionsCalledOnLoad
 // 타이틀 → 메인 메뉴 → 빠른 대전 | 관전: 내 팀 → 상대 팀(무작위 가능) → 경기장(무작위 가능) → 경기 설정 → VS → Intent{match}.
+// 한 번 고른 사람의 빠른 대전은 VS 에서 시작한다(메뉴에서 두 번 누르면 킥오프). 바꿀 것이 있으면 그 화면의 작은 단추 넷으로 하나만 연다 (POLISH_SPEC 7.1).
 // 컵 대회 · 드림팀 · 수련은 그 화면 모듈(screens/cup.js · dream.js · practice.js)이 자기 흐름을 가진다 — 처음 열 때 import() 로 받는다.
 // 경기 뒤(after): 모드마다 결과 화면 → 다시 하기 | 메뉴, 컵이면 대진표로, 수련이면 과제 결과로. 뒤로 가기는 늘 앞 단계로 간다.
 
-import { BALANCE } from '../data/index.js';
+import { BALANCE, listTeams } from '../data/index.js';
 import { makeRng, randPick } from '../core/rng.js';
 import { cleanSetting } from '../core/save.js';
 import { loadSheets } from '../core/sheets.js';
@@ -110,10 +111,10 @@ function withReplay(ui, intent) {
 /** 경기 시드: 메뉴에서 연 경기는 그때의 시계로 (같은 시드 → 같은 경기는 시험이 주소의 seed 로 본다) */
 export function freshSeed() { return (Date.now() % 2147483647) >>> 0; }
 
-/** 지난번에 고른 것(save 'last')을 데이터에 맞게 거른 고르기 */
 /** 아직 고른 적이 없는 사람의 첫 경기: 쉬움, 전후반 1분씩. 한 번 고르면 그 뒤로는 고른 것이 앞선다 (규칙의 기본값은 balance.js 그대로다) */
 export const FIRST = Object.freeze({ diff: 'easy', half: 60 });
 
+/** 지난번에 고른 것(save 'last')을 데이터에 맞게 거른 고르기 */
 export function initialPick(data, last) {
   const teams = data.listTeams().map((x) => x.id);
   const pitches = data.listPitches().map((x) => x.id);
@@ -135,6 +136,13 @@ export function initialPick(data, last) {
   if (pick.home === pick.away) pick.away = teams.find((id) => id !== pick.home);
   return pick;
 }
+
+/**
+ * save 'last' = 지난번에 고른 것(home · away · pitch …) + mode(마지막으로 한 모드) + why(바로 전에 보인 코치의 까닭). 바꾸는 칸만 고쳐 적고 나머지는 그대로 옮긴다:
+ * 새 객체로 적으면 다른 쪽이 적은 칸이 한 경기 뒤에 사라진다
+ */
+export const keepLast = (save, more) => (save ? save.update('last', (old) => ({ ...(old && typeof old === 'object' ? old : null), ...more })) : false);
+const lastOf = (save) => { const l = save ? save.get('last', null) : null; return l && typeof l === 'object' ? l : {}; };
 
 /** 'dreamN' → N | -1 */
 export function dreamSlotOf(value) {
@@ -191,21 +199,42 @@ export function buildQuickIntent(ctx, pick, seed, dream) {
   return { type: 'match', config, context: { mode: 'quick', cup: null, lesson: null, watch: !!pick.watch } };
 }
 
+/** 대결 화면의 작은 단추 하나 (내 팀 · 상대 · 경기장 · 설정): 그 화면만 열고 pick 을 고친다 → 바꾸었는가. 뒤로 나오면 그대로다 */
+async function changeOne(ui, pick, what, dreams) {
+  if (what === 'team') {
+    const v = await ui.show('teamselect', { side: 0, watch: pick.watch, value: pick.home, dreams });
+    if (!v) return false;
+    if (v === pick.away) pick.away = pick.home;                            // 지금 상대인 팀을 골랐다: 두 팀이 자리를 바꾼다
+    pick.home = v;
+    return true;
+  }
+  if (what === 'foe') {
+    const v = await ui.show('teamselect', { side: 1, watch: pick.watch, value: pick.away, taken: pick.home, dreams, random: true });
+    if (v) pick.away = v;
+    return !!v;
+  }
+  const draft = { ...pick };
+  if (await ui.show(what === 'pitch' ? 'pitchselect' : 'matchoptions', { pick: draft, dreams, alone: true }) !== 'next') return false;
+  Object.assign(pick, draft);
+  return true;
+}
+
 /**
  * 빠른 대전 | 관전의 고르기: 팀 둘 → 경기장 → 경기 설정 → VS. 뒤로 가면 앞 단계, 첫 단계에서 뒤로 가면 null.
  * startStep: 0 내 팀 · 1 상대 팀 · 2 경기장 · 3 경기 설정 · 4 VS. preset = 고르기의 일부를 미리 정한 것(드림팀 화면의 { home: 'dream0' })
+ * 4 에서 시작하면(지난번에 고른 것 그대로) VS 는 저절로 시작하지 않고, 뒤로 가면 메뉴다. 다섯 화면을 지나 온 때에는 5초 뒤에 저절로 시작한다.
  */
 export async function pickMatch(ui, watch, startStep = 0, preset = null) {
   const ctx = ui.ctx;
   const dream = await again(() => import('./dreamteam.js'));
   const dreams = dream.listDreams(ctx.save);
-  const pick = initialPick(ctx.data, ctx.save ? ctx.save.get('last', null) : null);
+  const pick = initialPick(ctx.data, lastOf(ctx.save));
   pick.watch = !!watch;
   if (preset) Object.assign(pick, preset);
   for (const k of ['home', 'away']) if (dreamSlotOf(pick[k]) >= 0 && !dreams[dreamSlotOf(pick[k])]) pick[k] = k === 'home' ? 'kor' : 'fra';
   if (pick.home === pick.away) pick.away = 'random';
-  const total = 5;
-  let step = startStep;
+  const total = 5, direct = startStep === 4;
+  let step = startStep, seed = null, calm = direct;
   for (;;) {
     if (step === 0) {
       const v = await ui.show('teamselect', { side: 0, watch: pick.watch, value: pick.home, dreams, n: 1, total });
@@ -228,11 +257,17 @@ export async function pickMatch(ui, watch, startStep = 0, preset = null) {
       if (v !== 'next') { step = 2; continue; }
       step = 4;
     } else {
-      const seed = freshSeed();
+      if (seed === null) seed = freshSeed();
       const intent = buildQuickIntent(ctx, pick, seed, dream);
-      const v = await ui.show('vs', { intent, n: 5, total });
-      if (v !== 'go') { step = 3; continue; }
-      if (ctx.save) ctx.save.set('last', { home: pick.home, away: pick.away, pitch: pick.pitch, half: pick.half, diff: pick.diff, hazards: pick.hazards, kiSpeed: pick.kiSpeed, kiFull: pick.kiFull, ball: pick.ball });
+      const v = await ui.show('vs', { intent, chips: true, auto: !calm, ...(direct ? null : { n: 5, total }) });
+      if (v === 'team' || v === 'foe' || v === 'pitch' || v === 'opts') {
+        calm = true;                                                       // 바꾸려고 들어간 사람을 재촉하지 않는다
+        // 무작위 상대 · 경기장은 하나를 바꾸는 동안 그대로 있고, 무작위를 다시 고르면 새로 뽑는다
+        if (await changeOne(ui, pick, v, dreams) && ((v === 'foe' && pick.away === 'random') || (v === 'pitch' && pick.pitch === 'random'))) seed = null;
+        continue;
+      }
+      if (v !== 'go') { if (direct) return null; seed = null; step = 3; continue; }
+      keepLast(ctx.save, { home: pick.home, away: pick.away, pitch: pick.pitch, half: pick.half, diff: pick.diff, hazards: pick.hazards, kiSpeed: pick.kiSpeed, kiFull: pick.kiFull, ball: pick.ball, mode: pick.watch ? 'watch' : 'quick' });
       return intent;
     }
   }
@@ -242,11 +277,12 @@ export async function pickMatch(ui, watch, startStep = 0, preset = null) {
 export async function runFlow(ui, start = 'title') {
   ui.loading(null);
   let next = start || 'title';
-  let last = 'quick';
+  let last = lastOf(ui.ctx.save).mode || 'quick';                          // 메뉴는 마지막으로 한 모드에 선다. 이 자리에서 다녀온 화면이 있으면 그것이 앞선다
   for (let guard = 0; guard < 100000; guard++) {
     if (next !== 'menu' && next !== 'title') last = next;
     if (next === 'quick' || next === 'watch' || next === 'teamselect') {
-      const intent = await pickMatch(ui, next === 'watch', 0);
+      // 한 번이라도 고른 사람의 빠른 대전은 지난번의 두 팀으로 대결 화면에서 바로
+      const intent = await pickMatch(ui, next === 'watch', next === 'quick' && lastOf(ui.ctx.save).home ? 4 : 0);
       if (intent) return intent;
       next = 'menu';
     } else if (next === 'pitchselect' || next === 'matchoptions' || next === 'vs') {
@@ -257,7 +293,7 @@ export async function runFlow(ui, start = 'title') {
       const mod = await modeModule(next, ui);
       const run = next === 'cup' ? mod.runCup : next === 'dream' ? mod.runDream : next === 'career' ? mod.runCareer : mod.runPractice;
       const intent = await run(ui);
-      if (intent) return withReplay(ui, intent);
+      if (intent) { keepLast(ui.ctx.save, { mode: next }); return withReplay(ui, intent); }
       next = 'menu';
     } else if (next === 'settings' || next === 'help') {
       const r = await ui.show(next);
@@ -276,23 +312,99 @@ export async function runFlow(ui, start = 'title') {
   return { type: 'menu' };
 }
 
-/** 전적: herokick.records 의 나라 팀 승 · 패 (빠른 대전 · 컵. 관전 · 수련 · 드림팀은 세지 않는다) */
+// ── 경기 뒤 ───────────────────────────────────────────────────────────────────
+
+/** 사람 혼자 한 경기면 그 사람의 팀 0 | 1. 관전 · 두 사람이면 -1 */
+export const soloTeam = (cfg) => { const h = (cfg && cfg.humans) || []; return h.length === 1 ? h[0].team : -1; };
+
+/** 상대 쪽의 난이도 0 ~ 3 (balance.js ai.difficulty 의 차례). 컵은 [홈, 원정] 둘을 준다 */
+const levelOf = (cfg, foe) => Math.max(0, DIFFICULTIES.indexOf(Array.isArray(cfg.difficulty) ? cfg.difficulty[foe] : cfg.difficulty));
+
+/**
+ * 전적: herokick.records 의 나라 팀 승 · 패 (빠른 대전 · 컵. 관전 · 수련 · 드림팀은 세지 않는다).
+ * 두 쪽이 모두 여덟 나라면 이긴 상대도 적는다: beat = { 상대 나라: 이겨 본 가장 높은 난이도 0 ~ 3 } (POLISH_SPEC 7.4). 같은 칸의 다른 값은 그대로 옮긴다
+ */
 export function recordResult(save, summary, intent) {
   const cfg = intent && intent.config;
   const mode = (intent && intent.context && intent.context.mode) || (cfg && cfg.mode);
   if (!save || !summary || !cfg || (mode !== 'quick' && mode !== 'cup')) return false;
-  const humans = cfg.humans || [];
-  if (humans.length !== 1 || summary.winner === -1) return false;
-  const team = humans[0].team;
-  const side = team === 0 ? cfg.home : cfg.away;
+  const team = soloTeam(cfg);
+  if (team < 0 || summary.winner === -1) return false;
+  const side = team === 0 ? cfg.home : cfg.away, foe = team === 0 ? cfg.away : cfg.home;
   if (typeof side !== 'string') return false;
-  const won = summary.winner === team;
+  const won = summary.winner === team, ids = listTeams().map((x) => x.id);
   return save.update('records', (old) => {
     const teams = old && old.teams && typeof old.teams === 'object' ? { ...old.teams } : {};
     const cur = teams[side] && typeof teams[side] === 'object' ? teams[side] : {};
-    teams[side] = { w: (cur.w | 0) + (won ? 1 : 0), l: (cur.l | 0) + (won ? 0 : 1), cups: cur.cups | 0 };
+    const row = { ...cur, w: (cur.w | 0) + (won ? 1 : 0), l: (cur.l | 0) + (won ? 0 : 1), cups: cur.cups | 0 };
+    if (won && ids.includes(side) && ids.includes(foe)) {
+      const beat = cur.beat && typeof cur.beat === 'object' ? cur.beat : {}, lv = levelOf(cfg, 1 - team);
+      row.beat = { ...beat, [foe]: Math.max(lv, Number.isInteger(beat[foe]) ? beat[foe] : 0) };
+    }
+    teams[side] = row;
     return { v: 1, teams };
   });
+}
+
+/** 다음 상대: 아직 못 이긴 나라 가운데 하나, 다 이겼으면 남은 나라 가운데 하나 (씨앗으로). 내 팀과 방금 만난 상대는 빼고, 여덟 나라 밖으로 나가지 않는다 */
+export function nextFoe(save, cfg, seed) {
+  const me = Math.max(0, soloTeam(cfg)), mine = me ? cfg.away : cfg.home, met = me ? cfg.home : cfg.away;
+  const rec = save ? save.get('records', null) : null, row = rec && rec.teams && typeof mine === 'string' ? rec.teams[mine] : null, beat = (row && row.beat) || {};
+  const all = listTeams().map((x) => x.id).filter((id) => id !== mine && id !== met), fresh = all.filter((id) => !(id in beat));
+  return randPick(makeRng(seed >>> 0, 'quick.next'), fresh.length ? fresh : all);
+}
+
+/** 코치의 한마디: 사람 혼자 한 경기에서 졌을 때만 { text, drill, key }. 같은 까닭이 잇달아 나오지 않게 key 를 last.why 에 적는다 (이기면 지운다) */
+export async function coachOf(ui, summary, intent) {
+  const save = ui.ctx.save, me = soloTeam(intent && intent.config);
+  if (me < 0 || !summary || summary.winner < 0) return null;
+  const was = lastOf(save).why || '';
+  if (summary.winner === me) { if (was) keepLast(save, { why: '' }); return null; }
+  const m = await again(() => import('./coach.js')).catch(() => null);
+  const line = m ? m.coachLine(summary, me, false, { last: was, mem: m.SAID }) : null;
+  if (line) keepLast(save, { why: line.key });
+  return line;
+}
+
+/**
+ * 코치의 '30초 해 보기' (POLISH_SPEC 7.5) → 짧은 과제의 Intent. 방금 뛴 팀으로 방금 만난 상대에게 해 보고, 끝나면 떠나온 결과 화면으로 돌아온다(backToResult).
+ * 전적도 과제의 기록도 다시 적지 않는다. 과제를 받지 못하면 그 화면을 다시 연다
+ */
+export async function tryDrill(ui, summary, intent, coach) {
+  const P = await again(() => import('./practice.js')).catch(() => null), back = { summary, intent, coach }, cfg = intent.config, me = soloTeam(cfg);
+  if (!P) return backToResult(ui, back);
+  const it = P.drillIntent(coach.drill, { home: me ? cfg.away : cfg.home, away: me ? cfg.home : cfg.away, device: humanDevice(ui.ctx), cutin: matchPrefs(ui.ctx.settings).cutin, ball: cfg.ball, short: true });
+  it.context.back = back;
+  return withReplay(ui, it);
+}
+
+/** 이미 적은 경기의 결과 화면을 다시 연다. back = { summary, intent, coach } */
+export async function backToResult(ui, { summary, intent, coach }) {
+  if (intent.context && intent.context.cup) return (await modeModule('cup', ui)).afterCup(ui, summary, intent, { coach });
+  return quickResult(ui, summary, intent, coach, true);
+}
+
+/** 빠른 대전의 결과 화면과 그다음: 한 판 더 · 다음 상대 · 한 칸 쉽게 · 한 칸 어렵게 · 메뉴 → Intent */
+async function quickResult(ui, summary, intent, coach, plainly = false) {
+  const save = ui.ctx.save, choice = await ui.show('result', { summary, intent, coach, plainly });
+  const cfg = intent && intent.config, context = (intent && intent.context) || { mode: 'quick', cup: null, lesson: null };
+  if (!cfg) return runFlow(ui, 'menu');
+  const seed = ((cfg.seed | 0) + 1) >>> 0;
+  // 한 판 더 (F-38): 입장 없이 바로 킥오프. 한 칸 바꿔 다시도 같은 경기다: 난이도만 바뀌고 그 값이 last 에 남는다
+  const same = (over) => ({ type: 'match', config: { ...cfg, seed, options: { ...cfg.options, intro: false }, ...over }, context });
+  if (choice === 'try') return tryDrill(ui, summary, intent, coach);
+  if (choice === 'again') return same(null);
+  if (choice === 'easier' || choice === 'harder') {
+    const k = levelOf(cfg, 1 - Math.max(0, soloTeam(cfg))) + (choice === 'easier' ? -1 : 1), difficulty = DIFFICULTIES[Math.min(DIFFICULTIES.length - 1, Math.max(0, k))];
+    keepLast(save, { diff: difficulty });
+    return same({ difficulty });
+  }
+  if (choice === 'next') {
+    const foe = nextFoe(save, cfg, seed), side = soloTeam(cfg) === 1 ? 'home' : 'away';
+    keepLast(save, { [side]: foe });
+    return same({ [side]: foe, options: { ...cfg.options, intro: true } });      // 처음 보는 상대다: 입장부터
+  }
+  return runFlow(ui, 'menu');
 }
 
 /** ui.after(summary, intent) → Intent. summary = null 이면 일시정지의 "메뉴로" 로 나온 것 */
@@ -303,11 +415,5 @@ export async function afterMatch(ui, summary, intent) {
   if (mode === 'practice') return withReplay(ui, await (await modeModule('practice', ui)).afterPractice(ui, summary, intent));
   if (mode === 'career') return withReplay(ui, await (await modeModule('career', ui)).afterCareer(ui, summary, intent));
   if (!summary) return runFlow(ui, 'menu');
-  const choice = await ui.show('result', { summary, intent });
-  if (choice === 'again' && intent && intent.config) {
-    // 한 판 더 (F-38): 입장 없이 바로 킥오프
-    const config = { ...intent.config, seed: ((intent.config.seed | 0) + 1) >>> 0, options: { ...intent.config.options, intro: false } };
-    return { type: 'match', config, context: intent.context || { mode: config.mode, cup: null, lesson: null } };
-  }
-  return runFlow(ui, 'menu');
+  return quickResult(ui, summary, intent, await coachOf(ui, summary, intent));
 }

@@ -16,7 +16,7 @@ import {
   HAZARD_TYPES, HAZARD_PASSIVE, HAZARD_STAGES, BALL_MODES, SHOT_KINDS, SP_STAGES, PROMPT_GRADES, CLASH_STAGES,
   CLASH_RESULTS, CINE_KINDS, SPECIAL_PHASES, HINT_A, HINT_B, HINT_C, HINT_S, BUILDS, STATE_SUBS, STATES_NO_ACT,
   GK_ONLY_STATES, DIFFICULTIES, TACKLE_HOW, DENY_REASONS, SPECIAL_RESULTS, FLIGHT_PHASES, RECV_ASSISTS, FLIGHT_SLOWS,
-  ABILITY_STAGES, ABILITY_GRADES,
+  ABILITY_STAGES, ABILITY_GRADES, FOE_STYLES, PROMPT_KINDS, MISS_WHYS, REBOUNDS, LINE_HOWS,
 } from '../src/data/enums.js';
 
 // ── 형 (작은 말) ───────────────────────────────────────────────────────────────
@@ -84,7 +84,7 @@ const EVENT_SPEC = {
   phase: `phase:e:${en(PHASES)} prev:e:${en(PHASES)}? period:n:1|2|3`,
   whistle: 'kind:e:kickoff|goal|half|full|drop',
   kickoff: 'team:team period:n:1|2|3',
-  clock: 'kind:e:count|zero|buzzer secondsLeft:num+',
+  clock: 'kind:e:count|zero|buzzer|last secondsLeft:num+ team:team',
   golden: 'stage:n:0|1|2|3|4',
   dropBall: XYZ,
   skip: `phase:e:${en(PHASES)}`,
@@ -93,19 +93,19 @@ const EVENT_SPEC = {
   kick: `by:pid+ team:team kind:e:${en(KICK_KINDS)} foot:e:L|R|hand|head ${XYZ} vx:num vy:num vz:num speed:num+ cls:cls mag:unit? band:e:${SHOT_BANDS}?`,
   pass: `by:pid+ to:pid kind:str ${XYZ} tx:num tz:num speed:num+ oneTouch:bool`,
   passDone: `by:pid+ to:pid+ kind:str long:bool oneTouch:bool ${XYZ}`,
-  shot: `by:pid+ team:team kind:e:${en(SHOT_KINDS)} charge:unit perfect:bool over:bool speed:num+ ${XYZ} tx:num ty:num tz:num onTarget:bool dist:num+ style:e:${SHOT_STYLES}? grade:e:${SHOT_GRADES} band:e:${SHOT_BANDS}? t:int+? pf:int+? pt:int+? power:num+`,
+  shot: `by:pid+ team:team kind:e:${en(SHOT_KINDS)} charge:unit perfect:bool over:bool speed:num+ ${XYZ} tx:num ty:num tz:num onTarget:bool dist:num+ style:e:${SHOT_STYLES}? grade:e:${SHOT_GRADES} band:e:${SHOT_BANDS}? t:int+? pf:int+? pt:int+? power:num+ rebound:e:${en(REBOUNDS)}`,
   shotCharged: 'by:pid+ stage:e:start|perfect|over|auto|cancel pf:int+ pt:int+',
   curve: 'by:pid+ side:n:1|-1 top:scalar',
-  trap: `by:pid+ kind:e:foot|chest ${XYZ} speed:num+ cls:cls`,
+  trap: `by:pid+ kind:e:foot|chest ${XYZ} speed:num+ cls:cls press:bool`,
   possession: 'team:team player:pid+ prevTeam:team? prevPlayer:pid how:e:trap|steal|intercept|loose|kickoff|gk|special|drop',
   loose: `by:pid+ cause:e:hit|tackle|lost|special|hazard ${XYZ}`,
   ballBounce: `${XYZ} speed:num+ surface:str n:int+ plug:bool cls:cls mag:unit?`,
   ballWall: `${XYZ} nx:num nz:num speed:num+ part:e:fence|upper|roof cls:cls`,
-  ballPost: `${XYZ} goal:team part:e:post|bar speed:num+ cls:cls`,
+  ballPost: `${XYZ} goal:team part:e:post|bar speed:num+ cls:cls why:e:${en(MISS_WHYS)} mine:bool`,
   ballBody: `victim:pid+ by:pid ${XYZ} speed:num+ block:bool cls:cls`,
   shotThrough: `by:pid+ body:pid+ ${XYZ} speed:num+ cls:cls`,
   net: `goal:team ${XYZ} vx:num vy:num vz:num speed:num+`,
-  goal: `team:team scorer:pid assist:pid own:bool special:str? score:score golden:bool period:n:1|2|3 ${XYZ} speed:num+ cls:cls replayTicks:int+`,
+  goal: `team:team scorer:pid assist:pid own:bool special:str? score:score golden:bool period:n:1|2|3 ${XYZ} speed:num+ cls:cls replayTicks:int+ rebound:e:${en(REBOUNDS)}`,
   // 9.4 이동
   step: 'by:pid+ foot:e:L|R x:num z:num speed:num+ sprint:bool surface:str',
   cutback: 'by:pid+ x:num z:num',
@@ -134,31 +134,33 @@ const EVENT_SPEC = {
   specialDenied: `by:pid+ kind:e:${en(KINDS)}? reason:e:${en(DENY_REASONS)}`,
   summon: `by:pid+ specialId:str summon:str stage:e:appear|act|leave ${XYZ} yaw:num ent:int`,
   duel: 'stage:e:start|result atk:pid+ def:pid+ atkId:str defId:str winner:e:atk|def? len:int+ split:int+ x:num z:num',
-  gkPrompt: `stage:e:show|press|expire team:team gk:pid+ kind:e:special|normal by:pid ideal:int grade:e:${en(PROMPT_GRADES)}? lock:bool?`,
-  clash: `stage:e:start|result shooter:pid+ gk:pid+ shotId:str saveId:str? struggle:bool len:int+ split:int+? result:e:${en(CLASH_RESULTS)}? delta:num? mash:pair? ${XYZ} cls:cls`,
+  gkPrompt: `stage:e:show|press|expire team:team gk:pid+ kind:e:${en(PROMPT_KINDS)} by:pid ideal:int grade:e:${en(PROMPT_GRADES)}? lock:bool?`,
+  clash: `stage:e:start|result shooter:pid+ gk:pid+ shotId:str saveId:str? struggle:bool len:int+ split:int+? result:e:${en(CLASH_RESULTS)}? delta:num? mash:pair? ${XYZ} cls:cls bare:bool`,
   clashMash: 'side:e:atk|def count:int+ bar:num',
   entSpawn: `ent:int+ type:str owner:pid team:team specialId:str? element:str? summon:str? ${XYZ} yaw:num`,
   entEnd: `ent:int+ type:str reason:e:expire|broken|cancel|done ${XYZ}`,
   // 9.7 골키퍼
   gkDive: 'gk:pid+ side:e:L|R|C h:e:low|mid|high ty:num tz:num',
-  save: `gk:pid+ kind:e:catch|parry|fingertip|smother|special|block by:pid special:str? ${XYZ} speed:num+ super:bool`,
+  save: `gk:pid+ kind:e:catch|parry|fingertip|smother|special|block by:pid special:str? ${XYZ} speed:num+ super:bool lone:bool twice:bool`,
   catch: `gk:pid+ from:e:shot|pass|loose|special ${XYZ} speed:num+ cls:cls`,
-  parry: `gk:pid+ ${XYZ} vx:num vy:num vz:num speed:num+ cls:cls`,
+  parry: `gk:pid+ ${XYZ} vx:num vy:num vz:num speed:num+ cls:cls spill:bool`,
   // 9.8 해저드
   hazard: `kind:e:${en(HAZARD_TYPES)} idx:int+ stage:e:warn|start|hit|end x:num z:num r:num+ dx:num dz:num ticks:num+ victims:ints ball:bool cls:cls`,
   // football-2 0단계 C (FEEL S0): 감지 · 연출용 사건
   touch: 'by:pid+ x:num z:num sprint:bool',
   passAim: 'by:pid+ to:pid kind:str',
   edge: `by:pid+ ${XYZ}`,
-  nearMiss: `by:pid+ part:e:wide|over dist:num+ ${XYZ} cls:cls`,
+  nearMiss: `by:pid+ part:e:wide|over dist:num+ ${XYZ} cls:cls why:e:${en(MISS_WHYS)} mine:bool`,
   oneTwo: 'a:pid+ b:pid+ x:num z:num',
-  beat: 'by:pid+ victim:pid+ how:str',
+  beat: 'by:pid+ victim:pid+ how:str real:bool',
   // PLAY3 4.2
   specialResult: `by:pid+ team:team kind:e:${en(KINDS)} id:str archetype:str element:e:${en(ELEMENTS)} ok:bool result:e:${en(SPECIAL_RESULTS)} victim:pid ${XYZ}`,
   flight: `phase:e:${en(FLIGHT_PHASES)} by:pid+ id:str archetype:str element:e:${en(ELEMENTS)} ultimate:bool ${XYZ} tx:num ty:num tz:num scale:num ticks:int+`,
   crossAim: 'by:pid+ to:pid x:num z:num ticks:int+',
   // SHOP_SPEC 9.2: 도전 모드의 기술. grade 의 '' 는 등급이 없음 (start 는 언제나 '')
   ability: `by:pid+ id:str stage:e:${en(ABILITY_STAGES)} victim:pid grade:e:${en(ABILITY_GRADES)} ok:bool hum:bool x:num z:num`,
+  // POLISH_SPEC 9.2: 골라인에서 걷어냄 (cls 는 없다)
+  lineClear: `by:pid+ team:team how:e:${en(LINE_HOWS)} ${XYZ}`,
 };
 
 // special 의 phase 별로 덧붙는 칸 (9.6절의 둘째 표)
@@ -172,13 +174,16 @@ const SPECIAL_PHASE_SPEC = {
 
 // 빠져도 되는 칸: 그 자리가 아니면 붙지 않는 것 (9.6 clash · 9.8 hazard · 9.8 해저드의 hit)
 const OPTIONAL_FIELDS = {
-  clash: new Set(['result', 'delta', 'cls', 'mash', 'split']),
+  clash: new Set(['result', 'delta', 'cls', 'mash', 'split', 'bare']),
   hazard: new Set(['cls']),
   hit: new Set(['cls']),
   // PLAY3 4.2 의 선택 칸: 아는 자리에서만 붙인다
   tackle: new Set(['how', 'deliberate', 'ang']),
   steal: new Set(['deliberate']),
   gkPrompt: new Set(['lock']),
+  // POLISH_SPEC 9.2 의 선택 칸 (clash.bare 는 위에)
+  clock: new Set(['team']), shot: new Set(['rebound']), goal: new Set(['rebound']), trap: new Set(['press']), beat: new Set(['real']),
+  ballPost: new Set(['why', 'mine']), nearMiss: new Set(['why', 'mine']), save: new Set(['lone', 'twice']), parry: new Set(['spill']),
 };
 const OPTIONAL_SPECIAL = { windup: new Set(['radius', 'range']) };   // 예고 모양을 그릴 크기 (m)
 
@@ -302,6 +307,8 @@ export function checkEvent(ev, match) {
     if (ev.stage === 'start' && ev.grade !== '') out.push('ability{start} 에 등급이 있음 — 판정은 누른 뒤에 난다');
     if (ev.stage !== 'end' && ev.ok !== false) out.push(`ability{${ev.stage}} 의 ok 가 거짓이 아님 — 성공은 end 에서 한 번만 센다`);
   }
+  if (ev.type === 'clock' && (ev.kind === 'last') !== (ev.team !== undefined)) out.push("clock.team 은 마지막 공격(kind 'last')에만, 그리고 꼭 붙는다");
+  if (ev.type === 'clash' && ev.stage !== 'result' && ev.bare !== undefined) out.push('clash{start} 에 bare 가 있음 — 결과가 정해진 뒤에만 싣는다');
   checkCls(ev, out);
   checkEventIds(ev, out);
   return out;
@@ -380,6 +387,11 @@ function checkTop(K, m) {
     K.int('clock.limit', m.clock.limit, 0);
     K.bool('clock.running', m.clock.running);
     K.int('clock.buzzer', m.clock.buzzer, 0, B.match.buzzer.maxExtendTicks);
+    if (m.clock.last !== undefined || !isMock(m)) {                                       // POLISH_SPEC 9.3: 마지막 공격
+      K.oneOf('clock.last', m.clock.last, [-1, 0, 1]);
+      K.bool('clock.lastUsed', m.clock.lastUsed);
+      K.bool('clock.buzzed', m.clock.buzzed);
+    }
     if (m.period === 3 && m.clock.limit !== 0) K.fail('clock.limit', m.clock.limit, '골든골(period 3)은 0 이어야 함');
   }
   if (K.arr('score', m.score, 2)) { K.int('score[0]', m.score[0], 0); K.int('score[1]', m.score[1], 0); }
@@ -450,6 +462,11 @@ function checkCfg(K, cfg, mock) {
     if (cfg.options.saveReplay !== undefined || !mock) K.bool('cfg.options.saveReplay', cfg.options.saveReplay);
     if (cfg.options.recvAssist !== undefined || !mock) K.oneOf('cfg.options.recvAssist', cfg.options.recvAssist, RECV_ASSISTS);
     if (cfg.options.flightSlow !== undefined || !mock) K.oneOf('cfg.options.flightSlow', cfg.options.flightSlow, FLIGHT_SLOWS);
+    if (cfg.options.drama !== undefined || !mock) {                                       // POLISH_SPEC 9.1: 참 · 거짓 · 켤 토막의 목록
+      const d = cfg.options.drama;
+      if (typeof d !== 'boolean' && !(Array.isArray(d) && d.every((k) => BALANCE.drama[k] && typeof BALANCE.drama[k].on === 'boolean'))) K.fail('cfg.options.drama', d, 'boolean 이나 BALANCE.drama 의 토막 이름들이 아님');
+    }
+    if (cfg.options.foeStyle !== undefined) K.oneOf('cfg.options.foeStyle', cfg.options.foeStyle, FOE_STYLES);
   }
   K.bool('cfg.headless', cfg.headless);
   K.bool('cfg.debug', cfg.debug);
@@ -652,6 +669,8 @@ function checkShot(K, s) {
   if (s.style !== null) K.oneOf('ball.shot.style', s.style, SHOT_STYLES.split('|'));
   K.bool('ball.shot.knuckle', s.knuckle);
   K.range('ball.shot.wobble', s.wobble, 0, 1);
+  if (s.rebound) K.oneOf('ball.shot.rebound', s.rebound, REBOUNDS);                       // POLISH_SPEC 9.2: 없거나 '' · null 이면 튀어나온 공이 아니다
+  if (s.why) K.oneOf('ball.shot.why', s.why, MISS_WHYS);
 }
 
 function checkSpecialBall(K, sp) {
@@ -815,7 +834,7 @@ function checkPromptClash(K, m) {
   if (pr !== null && K.obj('prompt', pr)) {
     K.team('prompt.team', pr.team);
     if (K.pidReq('prompt.gk', pr.gk) && (pr.gk % 5 !== 0 || (pr.team === 0) !== (pr.gk < 5))) K.fail('prompt.gk', pr.gk, `팀 ${pr.team} 의 골키퍼가 아님`);
-    K.oneOf('prompt.kind', pr.kind, ['special', 'normal']);
+    K.oneOf('prompt.kind', pr.kind, PROMPT_KINDS);
     K.pid('prompt.by', pr.by);
     K.strOrNull('prompt.shotId', pr.shotId);
     K.int('prompt.start', pr.start, 0);

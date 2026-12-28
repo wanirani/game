@@ -2,9 +2,15 @@
 // tools/career/ability_same.mjs — '기술이 없는 경기는 한 틱도 달라지지 않는다' 의 재료 (docs/SHOP_SPEC.md 9.3). 담당 sim.
 //
 //   node tools/career/ability_same.mjs [--root 다른 나무] [--part hero,drill,cup,career]      경기마다 틱별 worldHash 를 모두 이은 지문을 한 줄씩
+//     --drama 0|1|thud,bare   골문 앞과 막판의 규칙(options.drama, docs/POLISH_SPEC.md 2.1)을 모두 끄거나 모두 켜거나, 적은 토막만 켠다. 적지 않으면 그 나무의 처음 값이다
+//     --nohuman        사람을 뺀다 (가짜 사람은 틱마다 단추를 누르므로 멈춤이 낀 경기를 견줄 수 없다)
+//     --by sim         틱이 아니라 simTick 마다 한 번 본다. 모두의 멈춤은 틱의 수만 늘리고 세계는 그대로 두므로, 멈춤을 더한 나무도 같게 나온다
+//     --base <나무>    그 나무와 바로 견준다: 처음 달라진 자리를 적고, 하나라도 다르면 종료 코드 1
+//   켠 규칙이 멈춤뿐인지 보는 줄: node tools/career/ability_same.mjs --part career --drama thud,bare --nohuman --by sim --base <시험판 8 의 나무>      (시험판 9.1 부터 도전 모드의 처음 값은 모든 토막이다)
 //
 // 영웅 경기 12 (절반은 아무 단추나 누르는 가짜 사람: 두 조작 방식), 연습 10, 컵 2, 드림팀 2, 기술 없는 도전 모드 12 (동네 6 · 권역 6).
 // ability_proof.mjs 가 적어 둔 지문과 견주고, --base 가 있으면 그 나무를 바로 돌려 견준다.
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -34,25 +40,39 @@ export function monkey(seed, apart = 0) {          // apart: 전환 단추를 �
   };
 }
 
-/** 나무 하나에서 경기 하나씩: each({ name, hash, score, ticks }) */
-export async function sameSet(root, parts, each, dress = (c) => c) {        // dress: 도전 모드의 설정을 손보는 함수 (물건 입히기)
+/**
+ * 나무 하나에서 경기 하나씩: each({ name, hash, score, ticks, m, line }). dress: 도전 모드의 설정을 손보는 함수 (물건 입히기).
+ * opt = { drama 0 | 1 | [토막] | 없음, nohuman, by 'tick' | 'sim' }. line = 본 자리마다의 [세계의 해시, 그 자리에 단계가 바뀌었나, 걸린 멈춤] (by 'sim' 일 때만)
+ */
+export async function sameSet(root, parts, each, dress = (c) => c, opt = {}) {
   const load = (p) => import(pathToFileURL(path.join(root, p)).href);
+  // 규칙이 없던 나무(시험판 8 까지)는 options.drama 를 모른다: 끈 것과 같으므로 그냥 뺀다. 켤 수는 없다
+  const knows = fs.existsSync(path.join(root, 'src/data/balance_drama.js'));
+  if (opt.drama === 1 && !knows) throw new Error(`${root} 에는 켤 규칙이 없다 (src/data/balance_drama.js)`);
+  const bySim = opt.by === 'sim';
   const D = await load('src/data/index.js');
   await D.loadData();
   const sim = await load('src/sim/index.js');
   const { worldHash } = await load('src/sim/debug.js');
   const TEAMS = D.listTeams().map((t) => t.id);
-  const run = (name, config, seed) => {
+  const run = (name, given, seed) => {
+    const config = { ...given, ...(opt.nohuman ? { humans: [] } : null), ...(knows && opt.drama !== undefined ? { options: { ...given.options, drama: Array.isArray(opt.drama) ? opt.drama : opt.drama === 1 } } : null) };
     const m = sim.createMatch(config);
     const hand = (config.humans || []).length ? monkey(seed * 7919 + 13, config.options && config.options.mySlot >= 0 ? 40 : 0) : null;
-    let h = 0x811c9dc5;
+    let h = 0x811c9dc5, at = -1, phase = m.phase;
+    const line = [];
     for (let i = 0; i < 40000 && m.phase !== 'ended'; i++) {
       sim.step(m, hand ? [hand()] : []);
-      const w = worldHash(m);
-      for (let k = 0; k < w.length; k++) h = Math.imul(h ^ w.charCodeAt(k), 0x01000193) >>> 0;
+      if (!bySim || m.simTick !== at) {
+        at = m.simTick;
+        const w = worldHash(m);
+        for (let k = 0; k < w.length; k++) h = Math.imul(h ^ w.charCodeAt(k), 0x01000193) >>> 0;
+        if (bySim) line.push([w, m.phase !== phase, m.time.hitStop]);
+        phase = m.phase;
+      }
       if (config.practice && m.tick >= 3600) break;
     }
-    each({ name, hash: h.toString(16).padStart(8, '0'), score: m.score.join(':'), ticks: m.tick, m });
+    each({ name, hash: h.toString(16).padStart(8, '0'), score: m.score.join(':'), ticks: m.tick, m, line });
   };
   const DIFF = ['easy', 'normal', 'hard', 'legend'];
   if (parts.includes('hero')) for (let i = 0; i < 12; i++) {
@@ -91,8 +111,38 @@ export async function careerConfig(root, tier, k, half = 40) {
   return { ...cfg, halfSeconds: half, headless: true, controlScheme: k % 2 ? 'classic' : 'football' };
 }
 
+/**
+ * simTick 마다 적은 두 줄을 견준다 → { ok, seen 같은 자리의 수, off 처음 달라진 자리 | −1, cut 그 뒤를 견주지 않은 자리 | −1 }.
+ * 멈춤이 걸린 바로 그 자리에 단계가 바뀌면(반이 끝남) 단계의 길이는 틱으로 세므로 그 뒤의 simTick 이 어긋난다: 거기까지만 견준다.
+ */
+export function sameLine(a, b) {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i], y = b[i];
+    if (!x || !y || x[0] !== y[0]) return { ok: false, seen: i, off: i, cut: -1 };
+    if ((x[1] || y[1]) && x[2] !== y[2]) return { ok: true, seen: i + 1, off: -1, cut: i };
+  }
+  return { ok: true, seen: a.length, off: -1, cut: -1 };
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const t0 = process.hrtime.bigint();
-  await sameSet(path.resolve(arg('root', HERE)), arg('part', 'hero,drill,cup,career').split(','), (r) => console.log(`${r.name} ${r.hash} ${r.score} ${r.ticks}`));
+  const drama = arg('drama', undefined), by = arg('by', 'tick'), base = arg('base', '');
+  if (drama === '' || !['tick', 'sim'].includes(by)) { console.error('--drama 는 0 이나 1 이나 토막의 이름들, --by 는 tick 이나 sim 이다'); process.exit(2); }
+  const opt = { drama: drama === undefined ? undefined : /^[01]$/.test(drama) ? Number(drama) : drama.split(','), nohuman: process.argv.includes('--nohuman'), by };
+  const root = path.resolve(arg('root', HERE)), parts = arg('part', 'hero,drill,cup,career').split(',');
+  if (!base) await sameSet(root, parts, (r) => console.log(`${r.name} ${r.hash} ${r.score} ${r.ticks}`), undefined, opt);
+  else {
+    const old = {};
+    let bad = 0, n = 0;
+    await sameSet(path.resolve(base), parts, (r) => { old[r.name] = { hash: r.hash, line: r.line, ticks: r.ticks }; }, undefined, { ...opt, drama: opt.drama === 1 ? undefined : opt.drama });
+    await sameSet(root, parts, (r) => {
+      const o = old[r.name], s = by === 'sim' ? sameLine(o.line, r.line) : { ok: o.hash === r.hash };
+      n += 1; if (!s.ok) bad += 1;
+      const what = by !== 'sim' ? (s.ok ? `${r.hash}` : `${o.hash} → ${r.hash}`) : !s.ok ? `simTick ${s.off} 에서 처음 다르다` : s.cut >= 0 ? `simTick ${s.seen} 까지 같다 (그 자리에 멈춤과 함께 단계가 바뀌어 뒤는 견주지 않는다)` : `simTick ${s.seen} 모두 같다`;
+      console.log(`${s.ok ? 'ok  ' : 'FAIL'} ${r.name} ${r.score} ${what}${o.ticks === r.ticks ? '' : `, 틱 ${o.ticks} → ${r.ticks}`}`);
+    }, undefined, opt);
+    console.log(`ability_same: ${n - bad} of ${n} 같음${by === 'sim' ? ' (simTick 마다)' : ' (틱마다)'}`);
+    process.exitCode = bad ? 1 : 0;
+  }
   console.error(`${(Number(process.hrtime.bigint() - t0) / 1e9).toFixed(0)}초`);
 }

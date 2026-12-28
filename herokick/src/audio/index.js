@@ -95,6 +95,7 @@ export class AudioSys {
     this._charge = { by: -1, pf: 0, done: true, voice: null };   // 슛 게이지의 음 (F-04)
     this._bufPrev = new Int16Array(10);                          // 두 팀 × 선입력 다섯 칸 (F-37 — matchfx.js 의 BUF_KEYS)
     this._bigUntil = 0;          // 큰 순간 뒤 작은 소리를 낮추는 끝 시각
+    this._mo = { line: -9999, press: -9999, alive: -9999, clap: -9999, big: -9999, barge: -9999, left: 0, buzz: false, rally: -1, rallyN: 0, rallyAt: -1 };      // 골문 앞의 큰 순간들 (matchfx.js _clearMoments)
     this._late = 0;              // 막판(한 골 차 이내의 마지막 60초)이면 1
     this._heartAt = 0;
     this._trail = [false, false]; // 그 팀이 뒤진 적이 있다 (역전골 스팅어)
@@ -387,6 +388,7 @@ export class AudioSys {
     this._late = 0;
     this._trail[0] = this._trail[1] = false;
     this._oneTwoTick = -1000;
+    if (this._clearMoments) this._clearMoments();
   }
 
   resync(match) {
@@ -429,7 +431,7 @@ export class AudioSys {
     if (this._standDown) this._standDown(true);            // 끝까지 간 경기면 응원석은 기록 화면 아래에서 마저 난다
     if (this._ready) this.crowd.stop();
     this._vis = 1;
-    if (this.crowd) this.crowd.setLate(false);
+    if (this.crowd) { this.crowd.setLate(false); this.crowd.setRally(false); }
     this._late = 0;
     this._dir.golden = -1;
     this._played = true;         // 한 경기는 했다

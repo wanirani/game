@@ -355,7 +355,7 @@ const parts = {
     check('versions: 두 사슬이 나란하다 (store_migrate.js 의 career 와 career/state.js)', SCHEMA.career.v === ST.VERSION, `${SCHEMA.career.v} · ${ST.VERSION}`);
     for (const [k, S] of Object.entries(SCHEMA)) check(`versions: ${k} 의 1판부터 ${S.v}판까지 올리는 함수가 모두 있다`, Array.from({ length: S.v - 1 }, (_, i) => S.steps[i + 1]).every((f) => typeof f === 'function'));
     const files = fs.readdirSync(DIR).filter((x) => /^file_.*\.txt$/.test(x)).sort();
-    check('versions: 시험판 6 과 7 의 저장 파일이 있다', files.includes('file_t6.txt') && files.includes('file_t7.txt'), files.join());
+    check('versions: 시험판 6 · 7 · 8 의 저장 파일이 있다', ['file_t6.txt', 'file_t7.txt', 'file_t8.txt'].every((f) => files.includes(f)), files.join());
     for (const f of files) {
       const text = fs.readFileSync(path.join(DIR, f), 'utf8'), tag = 'versions: ' + f;
       // 게임의 코드를 쓰지 않고 적힌 그대로 꺼낸다

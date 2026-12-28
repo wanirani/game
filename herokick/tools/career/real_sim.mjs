@@ -14,6 +14,7 @@
 //   gift   기술은 없고 첫 필살기(힘 62)만: 아무것도 사지 않은 사람이 레벨 5 부터 받는 것. 상대 에이스는 그대로다
 //   light  기술 셋, 단계는 1 · 1 · 2          play  light 에 첫 필살기(힘 62)까지          full  기술 셋 모두 3단계와 다 키운 필살기
 //   견주기  node tools/career/real_sim.mjs --abil-table a.jsonl … [--save]      단계마다 네 묶음을 나란히 놓고 G9 를 본다. --save 는 measured.json 의 abil 칸에만 쓴다
+// --drama 0|1 은 골문 앞과 막판의 규칙(options.drama, docs/POLISH_SPEC.md 2.1)을 모두 끄거나 모두 켠다. 적지 않으면 게임이 도전 모드에 주는 처음 값이다. 기록의 첫 줄에 적히고, 서로 다른 기록은 합치지 않는다
 // --spend no 는 포인트를 하나도 쓰지 않은 선수(만들 때의 60점까지)로 뛴다. 쓴 선수와의 승률 차이가 '크면 이긴다' 의 잣대다. --save 할 값에는 쓰지 않는다.
 // 선수 정의를 싣는 S-1 이 없어도 돈다: 자리만 잡아 둔 영웅 열 명의 능력치를 이 과정 안에서 판마다 바꿔 끼운다(파일은 고치지 않는다).
 // 규칙(kickoff · applySummary · spendAp · acceptOffer)은 게임과 같은 코드다.
@@ -30,6 +31,9 @@ const load = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
 const FILE = arg('file', path.join(HERE, 'measured.json'));
 const ROLES = ['FW', 'MF', 'DF', 'GK'];
 
+const DRAMA = arg('drama', null);                                               // null = 게임의 처음 값
+if (![null, '0', '1'].includes(DRAMA)) { console.error('--drama 는 0 이나 1 이다'); process.exit(2); }
+
 const { CB } = await load('src/data/career/career_balance.js');
 const { BALANCE } = await load('src/data/balance.js');
 
@@ -42,8 +46,9 @@ function printOf() {
   const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name.endsWith('.js') ? [`${dir}/${e.name}`] : []));
   const sum = (files) => { const x = crypto.createHash('sha1'); for (const f of files) x.update(f).update(fs.readFileSync(path.join(ROOT, f))); return x.digest('hex').slice(0, 10); };
   // balance.js 는 파일이 아니라 값으로 잰다: 화면에만 쓰이는 값(카메라의 시점과 필살기 구도, 골 장면의 순서, 골 다시 보기)이 바뀌었다고 다시 잴 까닭은 없다. src/sim 과 src/career 는 이 넷을 읽지 않는다
+  // abilities.js 는 BALANCE 밖의 표다: 기술이 맞는 거리를 바꾸면 기술 표(G9)를 다시 재야 하는데 지문이 몰랐다
   const { views, special, ...camera } = BALANCE.camera, { goalSeq, replay, ...feel } = BALANCE.feel || {};
-  out.sim = crypto.createHash('sha1').update(sum([...walk('src/sim'), 'src/data/pitches.js'])).update(JSON.stringify({ ...BALANCE, camera, feel })).digest('hex').slice(0, 10);
+  out.sim = crypto.createHash('sha1').update(sum([...walk('src/sim'), 'src/data/pitches.js', 'src/data/abilities.js'])).update(JSON.stringify({ ...BALANCE, camera, feel })).digest('hex').slice(0, 10);
   out.career = sum(['src/data/career/career_balance.js', 'src/data/career/missions.js', 'src/career/attrs.js', 'src/career/gen.js', 'src/career/match.js', 'src/career/rating.js', 'src/career/missions.js', 'src/career/counter.js', 'src/career/quest.js', 'src/data/career/specials.js']);
   h.update(out.sim).update(out.career);
   return { ...out, all: h.digest('hex').slice(0, 10) };
@@ -120,6 +125,7 @@ async function play({ role, careers, seasons, drive, tier = 0, tape = null, spen
 
   function run(cfg, ctx) {
     let c = { ...cfg, humans: [], headless: true, difficulty: [drive, cfg.difficulty[1]] };
+    if (DRAMA !== null) c.options = { ...c.options, drama: DRAMA === '1' };
     if (!hooked) {
       const seat = (d, i) => {
         const h = data.getHero('live_' + i);
@@ -250,6 +256,7 @@ function abilRows(files) {
   for (const f of files) {
     const rows = fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)), h = rows.find((x) => x.t === 'h');
     if (h.sim !== printOf().sim) throw new Error(`${f}: 지금의 sim 에서 잰 기록이 아니다`);
+    if ((h.drama ?? null) !== DRAMA) throw new Error(`${f}: --drama ${h.drama ?? '없이'} 로 잰 기록이다`);
     for (const m of rows.filter((x) => x.t === 'm')) ((out[m.start] = out[m.start] || {})[h.abil || 'none'] = out[m.start][h.abil || 'none'] || []).push(m);
   }
   const res = {};
@@ -380,6 +387,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const from = [...new Set(old.filter((x) => x.t === 'h').map((x) => x.sim))];
     if (from.length > 1) { console.error(`서로 다른 sim 에서 잰 기록이 섞였다: ${from.join(', ')}`); process.exit(2); }
     if (from.length) [simPrint] = from;
+    if (old.some((x) => x.t === 'h' && (x.drama ?? null) !== DRAMA)) { console.error('--drama 가 다른 기록이다: 잴 때와 같은 값을 적어 준다'); process.exit(2); }
     if (old.some((x) => x.t === 'h' && (x.abil || 'none') !== 'none')) { console.error('기술을 들고 뛴 기록은 합치지 않는다: --abil-table 로 본다'); process.exit(2); }
     rows = [];
     for (const tier of [0, 1, 2, 3, 4, 5, 6, 7, 8]) for (const role of ROLES) {
@@ -390,12 +398,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   } else {
     const from = Number(arg('from', 0));
     rows = await play({ role: arg('role', 'FW'), careers: Array.from({ length: Number(arg('careers', 8)) }, (_, i) => from + i), seasons: Number(arg('seasons', 1)), drive, tier: Number(arg('tier', 0)), spend, abil });
-    if (arg('out', null)) fs.writeFileSync(arg('out'), [{ t: 'h', sim: simPrint, drive, abil }, ...rows].map((x) => JSON.stringify(x)).join('\n') + '\n');
+    if (arg('out', null)) fs.writeFileSync(arg('out'), [{ t: 'h', sim: simPrint, drive, abil, ...(DRAMA === null ? null : { drama: DRAMA }) }, ...rows].map((x) => JSON.stringify(x)).join('\n') + '\n');
   }
   const x = tally(rows);
   show(x);
   if (has('fit')) fit(rows);
   if (has('gate-now')) printGates(judge(x));
+  if (has('save') && DRAMA !== null) { console.error('--drama 로 잰 값은 저장하지 않는다: measured.json 은 게임의 처음 값으로 잰 것이다'); process.exit(2); }
   if (has('save')) {
     const was = fs.existsSync(FILE) && JSON.parse(fs.readFileSync(FILE, 'utf8')).abil;      // 기술 묶음의 값은 --abil-table --save 만 고친다
     fs.writeFileSync(FILE, JSON.stringify({ date: new Date().toISOString().slice(0, 10), print: { sim: simPrint, career: printOf().career }, drive, ...x, ...(was ? { abil: was } : null) }, null, 1) + '\n');

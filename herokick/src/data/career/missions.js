@@ -29,14 +29,14 @@ export const MISSION_SCALE = [[75, 1], [105, 1.5], [9999, 2]];
  * 빼기만 한다: 저장에 이미 걸린 셋은 그대로 끝까지 센다. 적히지 않은 단계는 아무것도 빼지 않는다
  */
 export const MISSION_SKIP = Object.freeze({
-  0: { MF: ['N27', 'N57b'] },                                // 동네에서만 너무 쉽다: 어깨로 밀쳐 뺏기는 노리면 셋에 둘, 후반의 세 번 뺏기는 열에 넷 반
+  0: { FW: ['N08'], MF: ['N27', 'N57b'], DF: ['N47'], GK: ['N71'] },                                // 동네에서만 너무 쉽다: 어깨로 밀쳐 뺏기는 노리면 셋에 둘, 후반의 세 번 뺏기는 열에 넷 반
   1: { DF: ['N23', 'N28'] },                                        // 필살기로도 공을 뺏는다: '한 번 뺏기' 는 열에 아홉이 해내서, 같은 수준의 전반 · 후반 뺏기(N24 · N57)에 자리를 내준다. N28 은 다섯에 하나가 안 된다
-  2: { FW: ['N09', 'N09b', 'N27', 'N34'], MF: ['N17', 'N33b', 'N34'], DF: ['N04', 'N16', 'N17', 'N28', 'N33b'] },
+  2: { FW: ['N09', 'N09b', 'N15', 'N27', 'N34'], MF: ['N17', 'N33b', 'N34'], DF: ['N04', 'N16', 'N17', 'N28', 'N33b'] },
   3: {
-    FW: ['N25', 'N31', 'N33b', 'N42'],
+    FW: ['N24', 'N25', 'N31', 'N33b', 'N42'],
     MF: ['N15', 'N16b', 'N17', 'N20', 'N22b', 'N27', 'N34', 'N42', 'N48'],
-    DF: ['N05', 'N15', 'N23', 'N23b', 'N27', 'N29', 'N34', 'N42', 'N58', 'N61'],
-    GK: ['N05', 'N31', 'N32', 'N42', 'N46'],
+    DF: ['N05', 'N15', 'N23', 'N23b', 'N27', 'N29', 'N34', 'N42', 'N58', 'N59', 'N61'],
+    GK: ['N05', 'N31', 'N32', 'N42', 'N46', 'N50'],
   },
 });
 
@@ -63,6 +63,7 @@ export const MATCH_MISSIONS = [
   { id: 'N12', kind: 'goal', need: [['g.first', '=']], at: { FW: [3] } },
   { id: 'N13', kind: 'goal', need: [['g', '=']], at: { MF: [3] } },
   { id: 'N14', kind: 'goal', need: [['a', '=']], at: { MF: [3] } },
+  { id: 'N70', kind: 'goal', need: [['t.g.re', '=']], at: ALL([3]) },          // 튀어나온 공으로 넣은 골 (시험판 9.1: 도전 모드에서도 골키퍼가 공을 흘린다)
   // ── 패스 ──
   { id: 'N15', kind: 'pass', need: [['p.run', '=']], at: { FW: [2, 3], MF: [2, 3], DF: [1, 2] }, hand: ['MF'] },
   { id: 'N62', kind: 'pass', need: [['p', '=']], at: { MF: [1, 10, 15], DF: [2, 7, 10] }, hand: true, scale: true },
@@ -78,7 +79,7 @@ export const MATCH_MISSIONS = [
   { id: 'N21', kind: 'feed', need: [['p.long', '=']], at: { FW: [3] } },
   { id: 'N21b', kind: 'feed', need: [['p.long', '=']], at: { MF: [2], DF: [3] }, hand: true },
   { id: 'N22', kind: 'pass', need: [['p.onetwo', '=']], at: { FW: [1, 3, 4], MF: [2, 4], DF: [1] }, hand: true, scale: true },
-  { id: 'N22b', kind: 'pass', need: [['p.onetwo', '=']], at: { MF: [3, 5], DF: [2, 2] }, hand: true, scale: true },
+  { id: 'N22b', kind: 'pass', need: [['p.onetwo', '=']], at: { MF: [3, 5, 7], DF: [2, 2] }, hand: true, scale: true },
   // ── 뺏기 ──
   { id: 'N23', kind: 'steal', need: [['st', '=']], at: { FW: [2, 2], MF: [1, 3, 4], DF: [1] }, hand: true, scale: true },
   { id: 'N23b', kind: 'steal', need: [['st', '=']], at: { DF: [2, 2] }, hand: true, scale: true },
@@ -104,7 +105,7 @@ export const MATCH_MISSIONS = [
   { id: 'N31', kind: 'team', need: [['t.men', '=']], at: ALL([2, 2]) },
   { id: 'N32', kind: 'team', need: [['t.run', '=']], at: { ...ALL([2, 9, 11]), FW: [2, 10, 11], DF: [2, 9, 10] } },
   { id: 'N33', kind: 'team', need: [['t.g.pass', '=']], at: ALL([1]) },
-  { id: 'N33b', kind: 'team', need: [['t.g.pass', '=']], at: { ...ALL([3, 2]), FW: [3, 2, 3] } },
+  { id: 'N33b', kind: 'team', need: [['t.g.pass', '=']], at: ALL([3, 2]) },
   { id: 'N34', kind: 'team', need: [['t.g', '=']], at: ALL([3, 3]), long: [4, 5] },
   { id: 'N35', kind: 'team', need: [['t.best', '=']], at: ALL([2, 2]) },
   // ── 때 ──
@@ -118,15 +119,16 @@ export const MATCH_MISSIONS = [
   { id: 'N51', kind: 'guard', most: ['o.g.h2', 0], at: { GK: [1] }, wide: { most: ['o.g.h2', 1], win: true } },
   { id: 'N42', kind: 'guard', most: ['o.g', 0], at: ALL([2]), wide: { most: ['o.g', 1] } },
   { id: 'N44', kind: 'guard', need: [['t.g', '=']], most: ['o.g', 1], at: ALL([2, 2]) },
-  { id: 'N45', kind: 'guard', most: ['o.sh', 2], at: ALL([2]), long: [3, 4] },
-  { id: 'N48', kind: 'guard', most: ['o.star.sh', 0], at: ALL([1]) },
+  { id: 'N45', kind: 'guard', most: ['o.sh', 2], at: ALL([2]), long: [4, 5] },          // 흘린 공을 다시 차는 슛이 생겨 긴 경기에서는 한 번 더 봐준다 (시험판 9.1. N48 · N56 · S13 도 같다)
+  { id: 'N48', kind: 'guard', most: ['o.star.sh', 0], at: ALL([1]), wide: { most: ['o.star.sh', 1] } },
   { id: 'N43', kind: 'guard', need: [['t.lead1', '=']], most: ['o.g', 0], at: { DF: [3], GK: [3] }, wide: { most: ['o.g', 1] } },
   // ── 골키퍼 ──
   { id: 'N50', kind: 'save', need: [['sv', '=']], even: true, at: { GK: [2, 1, 1] }, scale: true },
+  { id: 'N71', kind: 'save', need: [['sv', '=']], at: { GK: [2, 1, 2] } },               // 반이 90초인 핫케이크에서 N50 이 너무 쉬워 그 자리를 채운다 (시험판 9.1)
   { id: 'N52', kind: 'save', need: [['sv.catch', '=']], at: { GK: [2] } },
   { id: 'N53', kind: 'save', need: [['sv.h2', '=']], at: { GK: [3] } },
   { id: 'N55', kind: 'save', need: [['sv', '=']], win: true, at: { GK: [3, 1, 1] }, scale: true },
-  { id: 'N56', kind: 'guard', most: ['o.sh', 1], at: { GK: [3] }, scale: true },
+  { id: 'N56', kind: 'guard', most: ['o.sh', 1], at: { GK: [3] }, long: [3, 4] },
   { id: 'N54', kind: 'pass', need: [['p', '=']], at: { GK: [3] } },
   // ── 시험판 6 까지의 미션: 새로 나오지 않지만 저장에 남은 것은 그때와 같게 끝까지 센다 ──
   // 수준은 그때의 '도전'(M02 · M10 · M21)만 3 이다. 그때는 이어지지 않은 패스도 셌다 (p.try)

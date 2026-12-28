@@ -20,7 +20,7 @@ export const TEXT = Object.freeze({
   'error.title': '문제가 생겼습니다',
   'error.body': '다시 불러오면 처음 화면부터 시작합니다.',
   'error.reload': '다시 불러오기',
-  'error.lost.title': '불러오지 못했어요',
+  'error.lost.title': '불러오지 못했습니다',
   'error.lost.body': '인터넷 연결을 확인하고 다시 불러와 주세요.',
 
   // ── 첫 화면 ──
@@ -30,11 +30,11 @@ export const TEXT = Object.freeze({
   // 타이틀 등장 연출 (screens/title.js · intro.js): 시작 문 · 깜빡이는 안내 · 네 귀퉁이 · 시연 띠
   'title.gate.kb': '아무 키나 누르면 막이 오릅니다',
   'title.gate.touch': '화면을 누르면 막이 오릅니다',
-  'title.gate.pad': '아무 버튼이나 누르면 막이 오릅니다',
+  'title.gate.pad': '아무 단추나 누르면 막이 오릅니다',
   'title.gate.sound': '소리를 켜려면 화면을 한 번 눌러 주세요',
   'title.go.kb': '아무 키나 눌러 출전!',
   'title.go.touch': '화면을 눌러 출전!',
-  'title.go.pad': '아무 버튼이나 눌러 출전!',
+  'title.go.pad': '아무 단추나 눌러 출전!',
   'title.tag': 'HERO KICK LEAGUE',
   'title.p1': '1P 준비 완료',
   'title.roster': '{n}개국 영웅 {h}명 출전',
@@ -122,6 +122,7 @@ export const TEXT = Object.freeze({
   'hud.ult': '궁극기',
   'hud.switch': '전환',
   'hud.mash': '연타!',
+  'hud.surge': '기세 x{n}',
   'hud.halftime': '하프타임',
 
   'hint.pass': '패스',
@@ -142,11 +143,12 @@ export const TEXT = Object.freeze({
   'hint.spDribble': '필살 돌파',
   'hint.spDefense': '필살 수비',
   'hint.gkSave': '필살 세이브',
+  'hint.gkBare': '막기',
   'hint.none': '',
   'hint.chip': '칩슛',
   'hint.curl': '감아차기',
   'hint.overhead': '오버헤드',
-  'tip.gauge': '금색에서 떼면 강슛',
+  'tip.gauge': '금색에서 떼면 퍼펙트 슛',
   'help.tips': '처음 안내 다시 보기',
   'help.tips.done': '다음 경기에서 안내를 다시 보여 줍니다',
   'help.viewScheme': '보기',
@@ -173,12 +175,14 @@ export const TEXT = Object.freeze({
   'banner.golden.4': '판정으로 결판!',
   'banner.buzzer': '버저비터!',
   'banner.prompt': '{key} 막아라!',
+  'banner.prompt.bare': '{key} 맨손으로 막아라!',
+  'banner.bare': '맨손으로 막았다!',
   'banner.grade.perfect': '완벽!',
   'banner.grade.good': '좋아!',
   'banner.grade.ok': '보통',
   'banner.grade.early': '조금 빨랐다!',
   'banner.grade.slow': '조금 늦었다!',
-  'banner.grade.late': '늦었다!',
+  'banner.grade.bare': '딱 맞췄다!',
   'banner.hazard.meteor': '운석 주의!',
   'banner.hazard.vent': '분출 주의!',
   'banner.hazard.tide': '밀물이 든다!',
@@ -225,11 +229,11 @@ export const TEXT = Object.freeze({
   'ono.scissor': '가위차기!',
   // 다시 보기 · 점수 꼬리표 (FEEL F-12 — gfx/replay.js)
   'replay.label': '다시 보기',
-  'replay.skip': '아무 버튼이나 눌러 넘기기',
+  'replay.skip': '아무 단추나 눌러 넘기기',
   'replay.skipTouch': '화면을 눌러 넘기기',
   'replay.kmh': '{v} km/h',
   'replay.type.normal': '슛',
-  'replay.type.perfect': '강슛',
+  'replay.type.perfect': '퍼펙트 슛',
   'replay.type.header': '헤딩슛',
   'replay.type.diving': '다이빙 헤딩',
   'replay.type.overhead': '오버헤드킥',
@@ -243,6 +247,7 @@ export const TEXT = Object.freeze({
   'replay.type.own': '자책골',
   'notice.equal': '동점!',
   'notice.lead': '역전!',
+  'notice.rebound': '리바운드 골!',
 
   // ── 컷인 (기본판의 이름 띠) ──
   'cutin.ultimate': '궁극기',
@@ -337,7 +342,7 @@ export const TEXT = Object.freeze({
   'opt.desc.half': '전반과 후반의 길이입니다. 동점이면 골든골 연장으로 이어집니다.',
   'opt.desc.diff': '상대 CPU의 반응과 판단, 필살기를 쓰는 솜씨가 달라집니다.',
   'opt.desc.hazards': '운석, 분출구, 밀물, 모래바람 같은 경기장의 위험 요소를 켜거나 끕니다.',
-  'opt.desc.kiSpeed': '빠름이면 기력이 1.5배 빨리 차서 필살기를 자주 씁니다.',
+  'opt.desc.kiSpeed': '빠름을 고르면 기력이 1.5배 빨리 차서 필살기를 자주 씁니다.',
   'opt.desc.kiFull': '모든 선수가 기력 3칸을 채운 채 시작합니다.',
   'common.next': '다음',
   'common.yes': '예',
@@ -353,14 +358,14 @@ export const TEXT = Object.freeze({
   // ── 로딩 ──
   'loading.tip.0': '공을 가진 상대에게 붙어 {HIT}를 누르면 공을 빼앗고, 세 번 이으면 3연타가 됩니다.',
   'loading.tip.1': '맞기 바로 전에 {C}로 피하면 절묘한 회피가 됩니다. 곧바로 {HIT}로 반격할 수 있습니다.',
-  'loading.tip.2': '슛을 누르고 있다가 게이지의 금색 칸에서 떼면 강슛이 됩니다.',
+  'loading.tip.2': '슛을 누르고 있다가 게이지의 금색 칸에서 떼면 퍼펙트 슛이 됩니다.',
   'loading.tip.3': '상대 필살 슛에는 고리가 맞을 때 {S}를 눌러 골키퍼 필살 세이브로 맞섭니다.',
   'loading.tip.4': '주장의 기력이 3칸이면 {ULT}로 궁극기를 씁니다.',
   'loading.tip.5': '경기장마다 공이 구르고 튀는 모습이 다릅니다. 달에서는 공이 높이, 오래 뜹니다.',
 
   // ── 하프타임 ──
   'half.title': '전반 종료',
-  'half.hint': '아무 버튼이나 누르면 후반을 시작합니다',
+  'half.hint': '아무 단추나 누르면 후반을 시작합니다',
   'half.wait': '잠시 뒤 후반이 시작됩니다',
 
   // ── 컵 대회 ──
@@ -490,8 +495,8 @@ export const TEXT = Object.freeze({
   'set.camera.normal': '기본',
   'set.camera.far': '멀리',
   'set.shake.1.5': '강하게',
-  'set.touchSize': '터치 버튼 크기',
-  'set.touchOpacity': '터치 버튼 불투명도',
+  'set.touchSize': '화면 단추 크기',
+  'set.touchOpacity': '화면 단추 진하기',
   'set.controls': '조작법 보기',
   'pause.view': '시점',
 
@@ -545,7 +550,7 @@ export function keyDevice(ctx) {
 /** t 와 같되 {A} {S} … 를 그 장치의 단추 이름으로 채운다. {HIT} = 공 없을 때의 타격 단추 (축구게임식 B 자리 · WASD 이동식 A 자리) */
 export function tk(key, device, vars) {
   const n = KEY_NAMES[device] || KEY_NAMES.kb;
-  return t(key, { HIT: keyScheme === 'football' ? n.B : n.A, ...n, ...vars });
+  return t(key, { HIT: keyScheme === 'football' ? n.B : n.A, ...n, ...vars }).replace(/(^|[^A-Za-z])L를/g, '$1L을');      // 옛 방식의 L(엘)만 받침이 있다
 }
 
 /** 데이터 글자(이름 · 설명)를 화면 글꼴이 가진 글자로: 가운뎃점 · 줄표 · 말줄임 · 낫표를 ASCII 로 바꾼다 */

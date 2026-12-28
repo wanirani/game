@@ -20,7 +20,7 @@
 // 끝 코드: FAIL 이 있으면 1, 준비 실패는 2.
 import path from 'node:path';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -628,6 +628,41 @@ if (want.includes('party')) {
     }
   }
   check(new Set(own).size === 4 && same === 0 && moved === 0 && wobble === 0, '400골에서 이어진 같은 축하 0', `같은 것 ${same} · 까닭 없이 바뀐 것 ${moved} · 도중에 바뀐 것 ${wobble} · 골 ${n} · 가짓수 ${new Set(own).size}`);
+  // 걷거나 미끄러지는 산 세리머니 (stylecele.js 의 travel · slide): 두 골 장면이 같은 길을 가고, 주인공은 화면을 벗어나지 않고, 동료와 몸이 겹치지 않는다 (POLISH_SPEC 4.5)
+  const url = (f) => pathToFileURL(path.join(ROOT, f)).href, at = (f) => import(url(f));
+  registerHooks({ resolve: (q, c, next) => (q === 'three' ? { url: url('vendor/three/three.module.js'), shortCircuit: true } : q.startsWith('three/addons/') ? { url: url('vendor/three/addons/' + q.slice(13)), shortCircuit: true } : next(q, c)) });
+  const { GoalView } = await at('src/gfx/goalview.js'), { goalPlan } = await at('src/gfx/goalplan.js'), { CELE } = await at('src/gfx/chars/stylecele.js'), { createGoalStage } = await at('src/gfx/stage/venuecam.js'), S = await at('src/sim/index.js');
+  const m = S.createMatch({ home: 'kor', away: 'fra', pitch: 'grass', seed: 5, headless: true, humans: [] });
+  for (let i = 0; i < 600; i++) S.step(m, []);
+  const R = {};
+  for (const [name, half] of [['1000x609', 0.518], ['1000x755', 0.418], ['844x390', 0.682]]) for (const cele of ['ce_stroll', 'ce_slide']) for (const where of ['stadium', 'venue']) {
+    const r = R[`${where} ${cele} ${name}`] = { way: 0, off: 0, near: 9, step: 0, legs: 1 };
+    for (let g = 0; g < 12; g++) {
+      const star = 1 + (g % 4), x = 13 + (g % 3) * 3, z = -7 + g * 1.3;
+      m.players.forEach((p, k) => { p.x = p.px = k === star ? x : x - 4 - ((k * 3 + g) % 9); p.z = p.pz = k === star ? z : -8 + ((k * 5 + g * 2) % 16); p.yaw = p.pyaw = g * 0.5; p.state = 'emote'; p.sub = 'celebrate1'; p.act = { lead: k === star }; });
+      m.goal = { tick: 5000 + g, team: 0, scorer: star, own: false, x: F.halfLength, y: 0.5, z: 1 };
+      const plan = goalPlan(m, m.goal, { x: 0.44, z: -0.9 }, null, { half, isFar: () => g % 2 === 0 });
+      plan.tick = m.goal.tick; plan.move = CELE[cele];
+      const V = where === 'stadium' ? new GoalView({ camera: { goalPlan: plan } }) : createGoalStage([[30, 0, 3], [0, 20, 1]]);
+      let q0 = null, sx = 0, sz = 0, fx = 0, fz = 0;
+      for (let pt = 1; pt <= NET + CELEB; pt++) {
+        m.phaseTick = pt;
+        if (where === 'venue' && pt < NET) continue;
+        const out = where === 'stadium' ? V.frame(m, { alpha: 1 }) : V.view(m, { alpha: 1 }, pt, plan), q = out.match.players[star];
+        if (pt < NET) continue;
+        if (!q0) { q0 = [q.x, q.z]; const C = where === 'stadium' ? [plan.x, plan.z, plan.yaw] : [V.shot.C.x, V.shot.C.z, Math.atan2(V.shot.f.x, V.shot.f.z)]; [sx, sz] = C; fx = C[2]; r.last = [q.x, q.z]; }
+        const k = (pt - NET) / CELEB, a = fx + ((10 * Math.PI) / 180) * (k - 0.35) * (V.shot ? V.shot.arc : 1), D = 4.6 * (1.05 - 0.08 * k), dx = q.x - sx, dz = q.z - sz;
+        const fwd = D - (dx * Math.sin(a) + dz * Math.cos(a)), lat = dx * Math.cos(a) - dz * Math.sin(a);
+        r.off = Math.max(r.off, Math.abs(lat) / (fwd * half));
+        const st = Math.hypot(q.x - r.last[0], q.z - r.last[1]); r.step = Math.max(r.step, st); r.last = [q.x, q.z];
+        if (CELE[cele].travel && Math.abs(q.speed / 60 - st) > 0.004) r.legs = 0;
+        r.way = Math.max(r.way, Math.hypot(q.x - q0[0], q.z - q0[1]));
+        for (const o of out.match.players) if (o.id !== star && o.team === m.players[star].team && !o.isGK && pt > NET + 24) r.near = Math.min(r.near, Math.hypot(o.x - q.x, o.z - q.z));
+      }
+    }
+    const lim = where === 'stadium' ? 0.86 : 1;
+    check(r.way > 1.2 && r.off <= lim && r.step < 0.12 && r.legs === 1 && r.near >= 0.9, `${where === 'stadium' ? '경기장' : '동네 구장'} ${cele} ${name}: 걸어가고, 화면 안이고, 동료와 떨어져 있다`, `간 거리 ${r.way.toFixed(2)} m · 화면 절반의 ${(r.off * 100).toFixed(0)}% · 동료와 ${r.near.toFixed(2)} m · 한 틱 ${(r.step * 100).toFixed(1)} cm${r.legs ? '' : ' · 다리의 빠르기가 다름'}`);
+  }
 }
 await run('special', '앞서 다른 동료가 슛한 뒤, 필살 슛으로 넣은 골의 다시 보기', { device: 'touch', scene: 'special', max: 440 }, (M) => {
   const r = M.A.filter((x) => x.cur === 'replay'), far = Math.max(0, ...r.slice(1).map((b, i) => Math.hypot(b.pos[0] - r[i].pos[0], b.pos[1] - r[i].pos[1], b.pos[2] - r[i].pos[2])));

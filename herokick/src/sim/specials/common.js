@@ -52,9 +52,11 @@ export function initState(match) {
 /** 쉬는 시간을 지운다: 경기를 시작할 때와 play 를 떠날 때 (골 장면의 길이는 화면이 있을 때와 없을 때가 다르므로 넘겨서 세지 않는다). */
 export function clearCalm(match) { match.spx.calm = { at: -1e6, own: [-1e6, -1e6] }; }
 
-/** GDD 11.6: 사람 팀은 '보통', AI 팀은 고른 난이도. */
+/** GDD 11.6: 사람 팀은 '보통', AI 팀은 고른 난이도 (색깔을 입힌 줄, ai/util.diffOf 와 같은 규칙). */
 export function diffOf(match, team) {
   if (match.teams[team].human >= 0) return DIFF.normal;
+  const R = match.core.diffRow;
+  if (R) return R[team];
   const d = match.cfg.difficulty;
   return DIFF[Array.isArray(d) ? d[team] : d] || DIFF.normal;
 }

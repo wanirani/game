@@ -19,7 +19,7 @@
 // 난수 흐름(state.rng)은 쓰지 않는다: 씨앗 + 라운드 번호의 hash 로만 정한다. 상은 경기 결과와 함께 한 번에 들어가고, 못 해도 잃는 것은 없다.
 
 import { CB } from '../data/career/career_balance.js';
-import { SPECIALS } from '../data/career/specials.js';
+import { SPECIALS, SPECIAL_SKIP } from '../data/career/specials.js';
 import { hashRng, rand, weighted } from './rng.js';
 import { fixtureAt, roundCount, seasonOver } from './season.js';
 import { isWide, offerMissions, okMissions, swapFor, goalOf, statusOf, showOf, runOf, knownMission, oldMission, asksOf, missionAsks } from './missions.js';
@@ -43,6 +43,8 @@ export function clockOf(st) {
 /** 이 포지션의 줄. 없으면 null */
 const rowOf = (m, role) => (!m ? null : m.by ? (m.by[role] ? { ...m, ...m.by[role], by: null } : null) : m);
 const lenOf = (m) => m.len || 1;
+/** 이 리그의 이 포지션에게는 새로 내지 않는 스페셜인가 */
+export const skippedSpecial = (id, role, tier) => Boolean(((SPECIAL_SKIP[tier] || {})[role] || []).includes(id));
 
 // ── 라운드 열기 ────────────────────────────────────────────────────────────────
 
@@ -52,7 +54,7 @@ const where = (s) => ({ seed: s.seed, season: s.season.n, round: s.season.round,
 function drawSpecial(s, k) {
   const f = fixtureAt(s, s.season.round);
   const last = s.season.round === roundCount(s) - 1;
-  const fit = SPECIALS.filter((m) => s.club.tier >= m.tier[0] && s.club.tier <= m.tier[1] && (!m.by || m.by[s.me.role])
+  const fit = SPECIALS.filter((m) => s.club.tier >= m.tier[0] && s.club.tier <= m.tier[1] && (!m.by || m.by[s.me.role]) && !skippedSpecial(m.id, s.me.role, s.club.tier)
     && (!m.when || { rival: f.rival, last, home: f.home, away: !f.home }[m.when]));
   const taken = new Set(s.season.missions.match.flatMap(missionAsks));
   for (const back of [Q.fresh, Math.floor(Q.fresh / 2), 1]) {

@@ -11,6 +11,7 @@ const NEW = {
   'team.next.later': '다음에 고릅니다',
   'team.next.cup': '대진표에서 정해집니다',
   'team.random.sub': '여덟 나라 가운데 하나',
+  'team.beat': '{n} / 7',                       // 그 나라로 이긴 나라의 수 (POLISH_SPEC 7.4)
   // 경기장 고르기
   'pitch.s.grass': '잔디',
   'pitch.s.dirt': '흙',
@@ -49,6 +50,10 @@ const NEW = {
   // VS
   'vs.captain': '{name}, {title}',
   'vs.info': '{half}, {diff}',
+  'vs.chip.team': '내 팀',
+  'vs.chip.foe': '상대',
+  'vs.chip.pitch': '경기장',
+  'vs.chip.opts': '설정',
   // 하프타임
   'half.hint.touch': '화면을 누르면 후반을 시작합니다',
   // 결과
@@ -57,6 +62,9 @@ const NEW = {
   'result.saves': '선방 {n}개',
   'result.steals': '공 뺏기 {n}개',
   'result.hits': '타격 {n}개',
+  'result.next': '다음 상대',
+  'result.easier': '한 칸 쉽게 다시',
+  'result.harder': '한 칸 어렵게',
 };
 
 addText(NEW);

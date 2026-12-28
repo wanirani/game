@@ -251,7 +251,7 @@ function runMatch(mods, i, o) {
           }
           break; }
         case 'oneTwo': M.oneTwoEvents++; break;
-        case 'beat': M.beat++; M.beatSeen = true; break;
+        case 'beat': if (ev.real !== false) M.beat++; M.beatSeen = true; break;      // P7 은 화면과 소리가 말하는 제침만 센다 (POLISH_SPEC 3.4)
         case 'knockdown': M.kd++; downWatch.set(ev.victim, t); break;
         default: break;
       }

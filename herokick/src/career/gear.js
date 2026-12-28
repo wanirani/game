@@ -30,7 +30,7 @@ import { abilityOf } from '../data/abilities.js';
 import { FREE, styleOf } from '../data/career/styles.js';
 import { hashRng, rand } from './rng.js';
 import { CB } from '../data/career/career_balance.js';
-import { squadOf } from './gen.js';
+import { squadOf, boostOf, isSoft } from './gen.js';
 import { clone } from './growth.js';
 
 /** 누적해서 세는 칸 (7.4) */
@@ -295,9 +295,10 @@ export function gearDef(st) {
   return Object.keys(out).length ? out : null;
 }
 
-/** 상대 에이스의 칸: 필드 선수 가운데 종합 능력이 가장 높은 선수 (같으면 앞 칸). 경기 앞 화면(match.js 의 preview)과 같은 선수단에서 고른다 */
+/** 상대 에이스의 칸: 필드 선수 가운데 종합 능력이 가장 높은 선수 (같으면 앞 칸). 경기 앞 화면(match.js 의 preview)과 같은 선수단에서 고른다.
+ *  '조금 쉽게' 는 보통의 선수단에서 고른다: 세기만 낮췄는데 반올림 때문에 에이스가 다른 사람으로 바뀌지 않게 (100번에 3번쯤, 종합 능력 1 – 2 의 차이) */
 export const starOf = (squad) => squad.reduce((best, d, i) => (i && (!best || d.ovr > squad[best].ovr) ? i : best), 0);
-export const starSlot = (st, clubId) => starOf(squadOf(st, clubId, st.opts.difficulty * CB.opts.diffOvr));
+export const starSlot = (st, clubId) => starOf(squadOf(st, clubId, isSoft(st) ? 0 : boostOf(st)));
 
 export function foeGear(st, clubId, ace = 0) {
   const out = [null, null, null, null, null];

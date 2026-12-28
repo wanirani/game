@@ -23,13 +23,15 @@ import { hash } from './rng.js';
 import { clamp, teamBars, playerBars } from './attrs.js';
 import { clone, _addXp, _grant, levelCap } from './growth.js';
 import { countsOf, ratingOf, contribOf } from './rating.js';
-import { SLOT_ROLES, MY_SLOT, mySquad, squadOf, teamOvr } from './gen.js';
+import { SLOT_ROLES, MY_SLOT, mySquad, squadOf, boostOf, isSoft, softOf, DIFFS, teamOvr } from './gen.js';
 import { currentFixture, rankOf, crowdAt, lastRank, _playRound, seasonOver, callOf, earlyResult } from './season.js';
 import { missionInfo, judgeMission, levelOf } from './missions.js';
 import { countsFrom } from './counter.js';
 import { specialInfo, _judgeSpecial, _turnRound, _dropDaySpecial, clockOf, canSwap } from './quest.js';
 import { _closeSeason } from './transfer.js';
 import { _makeArticle } from './news.js';
+import { styleOfClub } from '../data/career/club_style.js';
+import { bookMatch, storyOf } from './book.js';
 import { dressSquads, noteMatch, giveGifts } from './style.js';
 import { gearOf } from '../data/career/gear.js';
 import { gearDef, foeGear, _tally, _remember, _gifts, _tellGift, _sets, _wares } from './gear.js';
@@ -54,15 +56,13 @@ export function aiOf(state) {
 /** 상대 에이스: 필드 선수 가운데 종합 능력이 가장 높은 선수의 칸 (같으면 앞 칸). '에이스의 공 뺏기' 미션이 본다 */
 const aceOf = (squad) => squad.reduce((best, d, i) => (i && (!best || d.ovr > squad[best].ovr) ? i : best), 0);
 
-const boostOf = (state) => state.opts.difficulty * CB.opts.diffOvr;
-
 /**
- * 상대 선수단. 단계의 tiers[].opp 와 (난이도 '쉬움'이면) opts.easyOpp 만큼 sim 능력치를 옮긴다 — 종합 능력 숫자가 아니라 경기에 들어가는 값이라
+ * 상대 선수단. 단계의 tiers[].opp 와 난이도의 몫('쉬움' 은 opts.easyOpp, '조금 쉽게' 는 opts.soft)만큼 sim 능력치를 옮긴다 — 종합 능력 숫자가 아니라 경기에 들어가는 값이라
  * 경기 전 화면의 막대에도 그대로 보인다. 순위표를 굴리는 어림 계산(quicksim)은 종합 능력만 본다.
  */
 export function oppSquad(state, clubId) {
   const list = squadOf(state, clubId, boostOf(state));
-  const cut = [CB.tiers[state.club.tier].opp, state.opts.difficulty < 0 ? CB.opts.easyOpp : null].filter(Boolean);
+  const cut = [CB.tiers[state.club.tier].opp, state.opts.difficulty < 0 ? CB.opts.easyOpp : isSoft(state) ? softOf(state).opp : null].filter(Boolean);
   if (!cut.length) return list;
   return list.map((d, i) => {
     const stats = { ...d.stats };
@@ -71,13 +71,23 @@ export function oppSquad(state, clubId) {
   });
 }
 
-/** 난이도 · 길이 · 편의 선택지를 바꾼다. 모르는 값은 버린다 */
+/**
+ * 난이도 · 길이 · 편의 선택지를 바꾼다. 모르는 값은 버린다. 난이도는 'level' 로 바꾼다: -1 | 'soft' | 0 | 1 (gen.js 의 diffOf 가 돌려주는 값 그대로, 되돌릴 때도 이 함수).
+ * 'difficulty' 는 옛 이름이다: 세 칸만 알고, 고르면 '조금 쉽게' 는 풀린다.
+ */
 export function setOption(state, key, value) {
-  const ok = { difficulty: [-1, 0, 1], lengthMul: CB.opts.lengths, lock: [true, false], autoAp: [true, false] }[key];
+  if (key === 'level' || key === 'difficulty') {
+    if (!DIFFS.includes(value) || (value === 'soft' && key !== 'level')) return state;
+    const s = clone(state);
+    s.opts.difficulty = value === 'soft' ? 0 : value;
+    if (value === 'soft') s.opts.soft = true; else delete s.opts.soft;      // 쓰지 않는 저장에는 칸이 없다
+    if (s.season) delete s.season.tip;      // 난이도를 만졌으면 조언은 할 일을 다 했다
+    return s;
+  }
+  const ok = { lengthMul: CB.opts.lengths, lock: [true, false], autoAp: [true, false] }[key];
   if (!ok || !ok.includes(value)) return state;
   const s = clone(state);
   s.opts[key] = value;
-  if (key === 'difficulty' && s.season) delete s.season.tip;      // 난이도를 만졌으면 조언은 할 일을 다 했다
   return s;
 }
 
@@ -102,11 +112,12 @@ function equip(state, mine, opp, oppId, ace) {
 export function preview(state) {
   const f = currentFixture(state);
   if (!f) return null;
-  const plain = [mySquad(state), oppSquad(state, f.opp)], ace = aceOf(plain[1]);
+  const plain = [mySquad(state), oppSquad(state, f.opp)], ace = aceOf(isSoft(state) ? squadOf(state, f.opp) : plain[1]);      // 조금 쉽게 해도 에이스는 그 사람이다 (gear.js 의 starSlot 과 같은 규칙)
   const [mine, opp] = equip(state, plain[0], plain[1], f.opp, ace);
   const half = halfOf(state);
   const T = CB.tiers[state.club.tier];
   return {
+    foeStyle: state.club.tier >= CB.styleFrom ? styleOfClub(f.opp) : null,      // 구단의 색깔 (6.3): 떡케이크부터. 내려온 구단을 권역에서 만나면 색깔이 없다
     season: state.season.n, round: f.round, home: f.home, rival: f.rival, opp: f.opp, half, ai: aiOf(state), pitch: T.pitch || CB.venue.pitch, crowd: crowdAt(state, f.round),
     venue: venueName(state.club.tier, getClub(f.home ? state.club.id : f.opp)),
     ranks: state.season.round ? [rankOf(state, state.club.id), rankOf(state, f.opp)] : [lastRank(state, state.club.id), lastRank(state, f.opp)],
@@ -136,6 +147,7 @@ export function kickoff(state, opts = {}) {
   const p = preview(s);
   s.season.bars = { team: p.bars[0], mine: p.mine };       // 다음 경기 전 화면이 '지난 경기 때보다 얼마나 올랐나' 를 보인다
   const options = { hazards: false, golden: false, intro: opts.intro !== false, mySlot: p.mySlot };
+  if (p.foeStyle) options.foeStyle = p.foeStyle;           // 색깔이 있는 상대만: 없으면 칸도 없다
   if (opts.cutin) options.cutin = opts.cutin;
   if (opts.autoSwitch) options.autoSwitch = opts.autoSwitch;
   const [mine, opp] = dressSquads(s, p.squads[0], p.squads[1], f.opp);      // 스타일은 보이는 동작의 이름표일 뿐이다. 씨앗 · 능력치는 그대로
@@ -171,13 +183,13 @@ function shopCtx(s, p) {
 
 const stale = (state, ctx) => !state.club || !state.season || seasonOver(state) || !ctx || ctx.seed !== state.seed || ctx.season !== state.season.n || ctx.round !== state.season.round;
 
-/** 열 명의 평점 [{ id, team, slot, rate }] 과 경기 최우수 선수의 id (평점이 같으면 이긴 팀, 그다음 앞 번호) */
-export function rateAll(summary, half, tier) {
+/** 열 명의 평점 [{ id, team, slot, rate }] 과 경기 최우수 선수의 id (평점이 같으면 이긴 팀, 그다음 앞 번호). myId = 내 선수: 셈(summary.mis)에 적힌 큰 장면까지 넣는다 */
+export function rateAll(summary, half, tier, myId = -1) {
   const s = summary.score;
   const list = summary.players.map((p) => {
     const slot = p.id % 5;
     const res = s[p.team] > s[1 - p.team] ? 'W' : s[p.team] < s[1 - p.team] ? 'L' : 'D';
-    return { id: p.id, team: p.team, slot, res, rate: ratingOf(SLOT_ROLES[slot], countsOf(p.rec, s[1 - p.team], half), res, tier) };
+    return { id: p.id, team: p.team, slot, res, rate: ratingOf(SLOT_ROLES[slot], countsOf(p.rec, s[1 - p.team], half, p.id === myId ? summary.mis : null), res, tier) };
   });
   const order = { W: 0, D: 1, L: 2 };
   const best = list.slice().sort((a, b) => b.rate - a.rate || order[a.res] - order[b.res] || a.id - b.id)[0];
@@ -230,8 +242,8 @@ export function applySummary(state, summary, ctx) {
   const myId = MY_SLOT[s.me.role];
   const mine = summary.players.find((p) => p.id === myId) || { rec: {} };
   const rec = mine.rec || {};
-  const c = countsOf(rec, ga, half);
-  const rated = rateAll(summary, half, s.club.tier);
+  const c = countsOf(rec, ga, half, summary.mis);
+  const rated = rateAll(summary, half, s.club.tier, myId);
   const rate = ratingOf(s.me.role, c, res, s.club.tier);
   const contrib = contribOf(s.me.role, c, s.club.tier);
   const mvp = rated.mvp === myId;
@@ -283,7 +295,7 @@ export function applySummary(state, summary, ctx) {
     season: ctx.season, round: f.round, res, score: [gf, ga], home: f.home, opp: f.opp, half, forfeit: false, rate, contrib, mvp, mvpId: rated.mvp,
     players: rated.list.map(({ id, rate: v }) => ({ id, rate: v })), rec: raw, mission, special, xp, train, coin, pop, rank: { from: rankFrom, to: rankOf(s, s.club.id) }, others,
     goals: myGoals(summary, myId), notes: [], ended: false,
-    teach, spon: paid.coin ? { id: ctx.spon, coin: paid.coin, parts: paid.parts } : null,
+    story: storyOf(mis), teach, spon: paid.coin ? { id: ctx.spon, coin: paid.coin, parts: paid.parts } : null,
   };
   return finish(s, report, { firstWin, hadCap, summary, ctx, title: titleOf(state), spUsed: Number.isInteger(summary.sp) ? summary.sp : rec.specials | 0 });      // sim 의 기록에는 필살기를 쓴 횟수가 없다: 경기 화면이 센 것(counter.js spAt)을 본다
 }
@@ -310,7 +322,7 @@ export function applyForfeit(state, ctx) {
     season: ctx.season, round: f.round, res: 'L', score: [0, F.goals], home: f.home, opp: f.opp, half: ctx.half, forfeit: true, rate: F.rate, contrib: 0, mvp: false, mvpId: -1, players: [],
     rec: { g: 0, a: 0, p: 0, st: 0, kd: 0, sv: 0 }, mission: { id: ctx.mission, done: false, have: 0, need: 0 }, special,
     xp: { gain: 0, from: same, to: same, levels: [], banked: 0, capped: false }, train: [], coin: { total: 0, parts: [] }, pop: { from: s.me.pop, to: s.me.pop, gain: 0 },
-    rank: { from: rankFrom, to: rankOf(s, s.club.id) }, others, goals: null, notes: [], ended: false, teach: null, spon: null,
+    rank: { from: rankFrom, to: rankOf(s, s.club.id) }, others, goals: null, notes: [], ended: false, story: null, teach: null, spon: null,
   };
   return finish(s, report, { title: titleOf(state) });
 }
@@ -342,6 +354,30 @@ export function finishEarly(state) {
   return { ok: true, state: s, report: { early: true, season: s.season.n, games, coin: games.length * s.club.wage, ended: true, style, gear, title: titleOf(s) !== title ? titleOf(s) : null } };
 }
 
+/**
+ * 경기 앞에서 '다음 경기는 조금 쉽게' 단추를 권할 때의 말 → 글의 열쇠 | ''. 감독님의 말씀(season.tip)이 먼저고, 없으면 새 무대의 첫 경기 앞(그 단계를 뛴 시즌이 없고, 지난 시즌보다 위로 올라왔을 때).
+ * 이미 '조금 쉽게' 나 '쉬움' 이면 권하지 않는다: 더 쉬운 칸은 스스로 고르게 둔다
+ */
+export function softWord(state) {
+  const S = state.season, H = state.history;
+  if (!S || state.opts.difficulty < 0 || isSoft(state)) return '';
+  if (S.tip === 'easier') return 'career.note.easier';
+  const tier = state.club ? state.club.tier : 0;
+  return S.round === 0 && H.length && tier > H[H.length - 1].tier && !H.some((h) => h.tier === tier) ? 'career.tip.stage' : '';
+}
+
+/**
+ * '조금 쉽게 해도 괜찮다' 를 말할 때인가. 두 번 잇달아 졌거나(기권도 센다), 뛴 경기 하나를 크게 졌을 때. 말한 뒤에는 그 뒤로 두 번 더 잇달아 져야 다시 말한다: 같은 말이 두 경기 이어서 나오지 않는다.
+ * 말한 라운드는 season.advisedAt 에 적는다(없으면 아직). season.advised 는 옛 판이 읽는 칸이라 함께 남긴다. 더 쉬운 칸(조금 쉽게 · 쉬움)에서는 말하지 않는다.
+ */
+function easierNow(s, report) {
+  const O = CB.opts, S = s.season, at = Number.isInteger(S.advisedAt) ? S.advisedAt : -1;
+  if (s.opts.difficulty < 0 || isSoft(s) || report.res !== 'L') return false;
+  if (at < 0 && !report.forfeit && report.score[1] - report.score[0] >= O.lossBig) return true;
+  const run = S.results.slice(Math.max(at + 1, 0)).slice(-O.lossAdvice);
+  return run.length === O.lossAdvice && run.every((x) => x[0] === 'L');
+}
+
 /** 알림 띠에 쓸 쪽지(코드)를 모으고, 마지막 라운드였으면 시즌을 닫는다 */
 function finish(s, report, { firstWin = false, hadCap = false, summary = null, ctx = null, title = null, spUsed = 0 }) {
   const note = (key, vars) => report.notes.push({ key: `career.note.${key}`, vars: vars || {} });
@@ -350,12 +386,12 @@ function finish(s, report, { firstWin = false, hadCap = false, summary = null, c
   if (report.xp.levels.length) note('lv', { n: s.me.lv, ap: report.xp.levels.reduce((a, x) => a + x.ap, 0) });
   for (const t of report.train) if (t.up > 0) note('attr', { attr: t.attr });
   if (report.xp.capped && !hadCap && !report.forfeit) note('cap');
-  const run = s.season.results.slice(-CB.opts.lossAdvice);
-  if (!s.season.advised && s.opts.difficulty > -1 && run.length === CB.opts.lossAdvice && run.every((x) => x[0] === 'L')) { s.season.advised = true; s.season.tip = 'easier'; note('easier'); }
+  if (easierNow(s, report)) { s.season.advised = true; s.season.advisedAt = report.round; s.season.tip = 'easier'; note('easier'); }
   const W = CB.opts.winAdvice;
   const good = s.season.results.slice(-W.run);
   if (!s.season.advisedUp && s.opts.difficulty < 1 && good.length === W.run && good.every((x) => { const [a, b] = x.slice(1).split('-').map(Number); return x[0] === 'W' && a - b >= W.by; })) { s.season.advisedUp = true; s.season.tip = 'harder'; note('harder'); }
   if (report.special && report.special.state === 'done') _makeArticle(s, 'special', { sp: report.special.id });
+  report.fresh = bookMatch(s, summary, report.opp);           // 이 경기로 넘은 내 최고 (화면의 '신기록')
   if (seasonOver(s)) { _closeSeason(s); report.ended = true; }
   _turnRound(s, report.special);
   if (report.forfeit) report.style = { gift: giveGifts(s), open: [], seen: [] };      // 기권으로 시즌이 끝나도 우승 선물은 받는다

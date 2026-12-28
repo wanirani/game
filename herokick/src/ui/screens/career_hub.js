@@ -2,13 +2,14 @@
 //# allFunctionsCalledOnLoad
 // 스페셜 미션이 걸린 경기면 금색 띠와 일정의 금색 칸이 먼저 알린다.
 // 뒤 그림이 우리 동네 운동장이고 리그가 오르면 자란다. 왼쪽에 다음 상대가 가장 크고, 가운데 내 유니폼, 오른쪽에 순위표. 들어오자마자 결정 한 번이면 경기 전 화면이다.
-// params = { state, memory(저장되지 않는 곳) } → 'play' | 'end' | 'tab.player' | 'tab.league' | 'shop'(상점. 'shop.spon' · 'shop.abil' 은 그 자리로) | 'options' | 'news' | 'keep'(저장하기) | 'call'(초대장) | 'back'
+// params = { state, memory(저장되지 않는 곳), level(난이도의 칸) → 새 state } → 'play' | 'end' | 'tab.player' | 'tab.league' | 'shop'(상점. 'shop.spon' · 'shop.abil' 은 그 자리로) | 'options' | 'news' | 'keep'(저장하기) | 'call'(초대장) | 'back'
 
 import { t } from '../text.js';
-import { el, num, careerBar, leagueTable, shirtOf, groundOf, tint, crest, clubName, gate, cue } from './career_parts.js';
+import { el, num, careerBar, leagueTable, shirtOf, groundOf, tint, crest, clubName, gate, cue, softTip } from './career_parts.js';
 import { s as svg } from '../career_art.js';
 import { getClub, clubLines, clubShort, leagueOfTier, leagueTag } from '../../data/career/leagues.js';
-import { preview } from '../../career/match.js';
+import { preview, softWord } from '../../career/match.js';
+import { diffOf, DIFFS } from '../../career/gen.js';
 import { fixtureAt, roundCount, seasonOver, rankOf, standings, callOf, myLeague } from '../../career/season.js';
 import { CB } from '../../data/career/career_balance.js';
 import { scoutReport } from '../../career/transfer.js';
@@ -68,7 +69,7 @@ function twoLines(kit, parent, a, b) {
 /** 상대의 승 무 패 */
 const wdl = (st, id) => { const r = standings(st).find((x) => x.club === id); return r && r.p ? t('career.look.wdl', { w: r.w, d: r.d, l: r.l }) : ''; };
 
-export default function careerHub(ui, { state: st, memory = false }) {
+export default function careerHub(ui, { state: st, memory = false, level = null }) {
   const over = seasonOver(st);
   const pre = over ? null : preview(st);
   const call = over ? null : callOf(st);
@@ -124,7 +125,8 @@ export default function careerHub(ui, { state: st, memory = false }) {
         el('b', 'k2-cut', r, t('career.special.hub'));
         el('span', null, r, `${t(sp.key + '.who')}: ${t(sp.key + '.t')}`);
       }
-      if (tip) {
+      if (tip === 'easier' && level && softWord(st)) softTip(kit, say, { say: softWord(st), was: diffOf(st), set: level, open: gate(300) });
+      else if (tip) {
         el('p', 'cr-tip-t', say, t('career.note.' + tip));
         kit.item(el('button', 'k2-item cr-link', say, t('career.tip.go')), { key: 'tip', value: 'options' });
       } else if (todo) {
@@ -225,17 +227,17 @@ export function careerCall(ui, { state: st }) {
 /** 도전 모드 설정: 난이도 · 길이 · 자동 포인트. set(key, value) 은 바로 저장한다 */
 export function careerOptions(ui, { state: st, set }) {
   return ui.screen({
-    k2: 'dense', name: 'career_options', cls: 'cr-opts', back: 'back', focusKey: 'difficulty', onAlt: (kit) => kit.close('back', 'back'),
+    k2: 'dense', name: 'career_options', cls: 'cr-opts', back: 'back', focusKey: 'level', onAlt: (kit) => kit.close('back', 'back'),
     build(s, kit) {
       kit.bg(groundOf(st.club.tier), 'deep');
       tint(s, getClub(st.club.id));
       kit.bar(t('career.opt.title'), { note: clubName(getClub(st.club.id)) }).querySelector('.k2-back').classList.add('cr-back');
       const list = kit.list('cr-opts-list');
-      const row = (key, label, options) => {
-        const it = kit.row(list, { key, label, choice: { options, at: Math.max(0, options.findIndex((o) => o.value === st.opts[key])), as: 'cells', onChange: (v) => set(key, v) } });
+      const row = (key, label, options, now = st.opts[key]) => {
+        const it = kit.row(list, { key, label, choice: { options, at: Math.max(0, options.findIndex((o) => o.value === now)), as: 'cells', onChange: (v) => set(key, v) } });
         for (const c of it.el.querySelectorAll('.k2-cell')) c.classList.add('cr-seg-cell');
       };
-      row('difficulty', t('career.opt.diff'), [-1, 0, 1].map((v) => ({ value: v, label: t('career.opt.diff.' + v) })));
+      row('level', t('career.opt.diff'), DIFFS.map((v) => ({ value: v, label: t('career.opt.diff.' + v) })), diffOf(st));
       row('lengthMul', t('career.opt.len'), CB.opts.lengths.map((v) => ({ value: v, label: t('career.opt.len.' + v) })));
       row('autoAp', t('career.opt.autoAp'), [{ value: true, label: t('common.on') }, { value: false, label: t('common.off') }]);
       const n = el('div', 'cr-opts-note', s);

@@ -58,6 +58,15 @@
 .k2-team-own .k2-clash-flash { display: none; }
 .k2-team-own :is(.k2-team-chip1, .k2-team-chip1 ~ b) { visibility: hidden; }
 .k2-team-own .k2-team-id1 b { color: var(--dim); }
+/* 여덟 나라의 표: 상대의 문장 아래에 이겨 본 난이도만큼 켜지는 점 넷, 내 팀 이름 아래에 이긴 나라의 수, 일곱을 다 이긴 나라의 금색 테 */
+.k2-team-dots { position: relative; display: flex; gap: calc(4 * var(--u)); height: max(4px, calc(5 * var(--u))); }
+.k2-team-dots > i { width: max(4px, calc(5 * var(--u))); height: 100%; border-radius: 50%; background: rgba(255, 255, 255, .2); }
+.k2-team-dots > .k2-f { background: var(--gold); }
+.k2-tile.k2-on > .k2-team-dots > i { background: rgba(11, 12, 16, .2); }
+.k2-tile.k2-on > .k2-team-dots > .k2-f { background: #b57a00; }
+.k2-tile.k2-mine > .k2-team-dots { visibility: hidden; }
+.k2-team-wins { margin-left: calc(10 * var(--u)); font-size: max(14px, calc(17 * var(--u))); font-weight: inherit; color: var(--gold); }
+.k2-tile.k2-team-full > .k2-tile-pic > img, .k2-team-mark.k2-team-full > img { border-radius: 50%; box-shadow: 0 0 0 max(2px, calc(2.5 * var(--u))) var(--gold), 0 0 calc(12 * var(--u)) rgba(255, 201, 60, .55); }
 
 /* ── VS ── */
 .k2-vs { --band: calc(118 * var(--u)); }
@@ -89,6 +98,10 @@
 .k2-vs-mid > b { display: block; font-size: var(--t4); line-height: 1.2; }
 .k2-vs-mid > span { display: block; font-size: var(--t6); line-height: 1.25; color: var(--dim); }
 .k2-vs-mid > p { font-size: max(13px, calc(14 * var(--u))); color: var(--soft); white-space: normal; width: calc(262 * var(--u)); min-width: 236px; line-height: 1.2; margin-top: calc(3 * var(--u)); word-break: keep-all; text-wrap: balance; }
+/* 띠 위에 얹힌 작은 단추 넷. 화면 전체 단추(z 4)보다 위에 있고, 단추 사이의 틈도 넷의 자리라서 빗누른 손가락이 경기를 시작하지 않는다 */
+.k2-vs-chips { position: absolute; left: 0; right: 0; width: max-content; margin: 0 auto; bottom: var(--band); z-index: 6; display: flex; gap: 2px; height: max(46px, calc(52 * var(--u))); }
+.k2-vs-chips > .k2-sub { min-width: max(78px, calc(108 * var(--u))); padding: 0 calc(12 * var(--u)); text-align: center; color: var(--paper); background: rgba(11, 12, 16, .84); }
+.k2-vs-chips > :is(.k2-sub:active, .k2-sub.k2-down) { background: var(--c); color: var(--on); }
 .k2-vs-fuse { position: absolute; top: 0; height: calc(5 * var(--u)); width: 50%; background: var(--c0); }
 .k2-vs-fuse0 { left: 0; transform-origin: 100% 50%; }
 .k2-vs-fuse1 { right: 0; transform-origin: 0 50%; background: var(--c1); }
@@ -215,6 +228,11 @@
 .k2-result-top { position: absolute; left: var(--edge); top: calc(20 * var(--u)); height: calc(100 * var(--u)); display: flex; align-items: center; gap: calc(18 * var(--u)); transform-origin: 0 60%; z-index: 3; }
 .k2-result-top > h1 { font-size: calc(88 * var(--u)); line-height: 1.1; white-space: nowrap; }
 .k2-result-note > span { display: block; font-size: max(13px, calc(17 * var(--u))); line-height: 1.35; color: var(--soft); white-space: nowrap; }
+.k2-result-coach { font-size: max(15px, calc(22 * var(--u))); line-height: 1.3; color: #fff; }
+.k2-result-coach > span { display: block; white-space: nowrap; }
+.k2-result-small { position: absolute; left: calc(var(--edge) + 436 * var(--u)); top: calc(128 * var(--u)); z-index: 5; display: grid; gap: 2px; }
+.k2-result-small > .k2-sub { height: max(44px, calc(46 * var(--u))); min-width: calc(132 * var(--u)); padding: 0 calc(12 * var(--u)); text-align: center; color: var(--paper); background: var(--plate2); }
+.k2-result-small > .k2-sub:active, .k2-result-small > .k2-sub.k2-down { background: var(--c); color: var(--on); }
 .k2-result .k2-score { position: absolute; left: var(--edge); top: calc(130 * var(--u)); }
 .k2-result .k2-stats { position: absolute; left: var(--edge); top: calc(256 * var(--u)); }
 .k2-result .k2-hero-foot { height: 54%; background: linear-gradient(180deg, rgba(11, 12, 16, 0), rgba(11, 12, 16, .62) 34%, rgba(11, 12, 16, .9) 62%, rgba(11, 12, 16, .96)); }
@@ -237,6 +255,12 @@
   .k2-stats-row { height: calc(27 * var(--u)); }
   .k2-result-top { top: calc(6 * var(--u)); height: calc(62 * var(--u)); }
   .k2-result-top > h1 { font-size: calc(54 * var(--u)); }
+  /* 점수까지 62 칸뿐이다: 대회 이름과 골든골 · 판정은 한 줄에 잇고, 코치의 두 줄까지 셋이 그 안에 든다 */
+  .k2-result-note > span { display: inline; font-size: max(13px, calc(15 * var(--u))); line-height: 1.2; }
+  .k2-result-note > span + span::before { content: ', '; }
+  .k2-result-coach { font-size: max(15px, calc(18 * var(--u))); line-height: 1.2; }
+  .k2-result-small { left: calc(var(--edge) + 424 * var(--u)); top: calc(68 * var(--u)); }
+  .k2-result-small > .k2-sub { min-width: 0; padding: 0 calc(9 * var(--u)); }
   .k2-result .k2-score { top: calc(70 * var(--u)); }
   .k2-result .k2-stats { top: calc(150 * var(--u)); }
   .k2-result .k2-hero-foot { height: 66%; }
@@ -275,6 +299,8 @@
 .k2-half .k2-stats { position: absolute; left: var(--edge); top: calc(256 * var(--u)); }
 .k2-half-hint { position: absolute; left: var(--edge); bottom: calc(26 * var(--u) + var(--safe-b)); font-size: max(14px, calc(18 * var(--u))); color: var(--dim); white-space: nowrap; }
 .k2-half-go { color: #fff; }
+.k2-half-coach { position: absolute; left: var(--edge); bottom: calc(46 * var(--u) + var(--safe-b)); font-size: max(14px, calc(18 * var(--u))); color: var(--gold); white-space: nowrap; }
+.k2-half-coach:not(:empty) + .k2-half-hint { bottom: calc(16 * var(--u) + var(--safe-b)); }
 .k2-half-on > :not(.k2-half) > :not(.k2-half-keep) { opacity: 0; }
 @media (max-height: 480px) {
   .k2-pause-title { bottom: calc(100% - 56 * var(--u)); }
@@ -285,4 +311,6 @@
   .k2-half .k2-score { top: calc(70 * var(--u)); }
   .k2-half .k2-stats { top: calc(150 * var(--u)); }
   .k2-half-hint { bottom: calc(18 * var(--u)); }
+  .k2-half-coach { bottom: calc(10 * var(--u) + 24px); }
+  .k2-half-coach:not(:empty) + .k2-half-hint { bottom: calc(10 * var(--u)); }
 }

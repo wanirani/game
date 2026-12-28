@@ -36,7 +36,7 @@ const MAX_FLOOR_SCALE = 3;                // 크기 하한으로 키우는 배�
 /** 의성어 순위: feel.popupFrom 의 순위부터 뜬다. 여기 없는 등급은 의성어가 없다 */
 export const ONO_RANK = Object.freeze({
   light: 1, medium: 2, heavy: 3, counter: 4, kick_perfect: 4, post: 3,
-  defense_result: 6, dribble_hit: 3, steal_strike: 3, tackle_clean: 3, slide_body: 3, body_block: 3, kick_shot: 3,
+  defense_result: 6, dribble_hit: 3, steal_strike: 3, tackle_clean: 3, tackle_perfect: 3, slide_body: 3, body_block: 3, kick_shot: 3,
   special_hit: 5, special_release: 5, clash: 6,
   // 큰 순간의 말 (v2 — F-08 · F-09 · F-13): 선방 · 아까운 슛 · 공중 마무리
   gk_catch: 3, gk_parry: 3, gk_block: 3, near_miss: 3, overhead: 4, header_shot: 3, volley: 3, shot_through: 4,
@@ -84,6 +84,9 @@ export const FEEL_FX = Object.freeze({
   header_shot: 'header_shot',
   steal_light: 'steal_light',
   tackle_clean: 'tackle_clean',
+  tackle_perfect: 'tackle_perfect',
+  line_clear: 'line_clear',
+  trap_press: 'trap_press',
   gk_block: 'gk_block',
   near_miss: 'near_miss',
 });
@@ -91,6 +94,10 @@ export const FEEL_FX = Object.freeze({
 /** 슛 단계 → 불꽃 묶음 (shotfx.js). perfect 는 kick_perfect 등급이 맡는다 */
 /** 다이빙 뒤 이만큼의 틱 안에 막은 것이 '몸을 던진 선방'이다 */
 const SAVE_DIVE_TICKS = 60;
+/** 같은 그림이 다시 나오기까지의 틱 (POLISH_SPEC 4.2) */
+const LIMIT = Object.freeze({ line: 600, press: 240, barge: 180 });
+/** 어깨로 밀어 공을 떨어뜨린 순간 (POLISH_SPEC 4.4): 카메라는 아무 쪽으로 떠는 대신 미는 쪽으로 밀린다 { kick px, shakePx 이보다 크게 떨지 않는다 } */
+const BARGE = Object.freeze({ kick: 7, shakePx: 8 });
 
 export const BAND_FX = Object.freeze({ tap: 'shot_tap', half: 'shot_half', full: 'shot_full', over: 'shot_over' });
 
@@ -102,12 +109,12 @@ const ONO_COLOR = Object.freeze({ kick_perfect: '#FFD23C', post: '#E8F4FF', coun
  * 한 접촉에 불꽃은 하나 (rank 가 높은 것). 뺏는 순간에는 hit · tackle · steal 이 같은 틱 같은 자리에서 오고, 더하기로 섞이는 불꽃이 다섯까지 겹치면
  * 멈춘 화면이 두 사람 대신 흰 공이 된다. 여기 없는 등급(슛 · 선방 · 필살기 발동)은 그대로 낸다. 진 쪽은 팀 색 고리만 남긴다
  */
-const SPARK_RANK = Object.freeze({ light: 1, steal: 1, steal_light: 1, medium: 2, slide_body: 3, dribble_hit: 3, tackle_clean: 4, steal_strike: 3, heavy: 4, counter: 5, special_hit: 5 });
+const SPARK_RANK = Object.freeze({ light: 1, steal: 1, steal_light: 1, medium: 2, slide_body: 3, dribble_hit: 3, tackle_clean: 4, tackle_perfect: 4, steal_strike: 3, heavy: 4, counter: 5, special_hit: 5 });
 const SPARK_NEAR = 2.2;                   // 이 거리(m) 안이면 같은 접촉
 const NOMINAL_M = Object.freeze({
   steal_strike: 0.9, slide_body: 0.9, dribble_hit: 0.9,
   kick_pass: 0.5, trap: 0.45, bounce: 0.5, fence: 0.6, header: 0.7, steal_light: 0.5, kick_clear: 0.6, knockdown: 1.8,
-  gk_catch: 1.0, gk_parry: 1.1, gk_block: 1.0, steal: 0.9, tackle_clean: 1.2, body_block: 0.9, header_shot: 0.9, volley: 1.0,
+  gk_catch: 1.0, gk_parry: 1.1, gk_block: 1.0, steal: 0.9, tackle_clean: 1.2, tackle_perfect: 1.2, line_clear: 1.0, trap_press: 0.5, body_block: 0.9, header_shot: 0.9, volley: 1.0,
   shot_through: 2.0, kick_perfect: 2.0, overhead: 1.8, post: 1.1, near_miss: 1.0, special_release: 2.5, special_hit: 1.8, clash: 3, goal: 3.5,
 });
 
@@ -192,6 +199,8 @@ export function createFeel(fx, ctx) {
   const QUIET = FEEL.quietAfterBig ?? 0.7;        // A · S 등급 뒤 이 시간(초) 동안 C 등급 흔들림을 재운다 (큰 순간을 흐리지 않게)
   let bigAt = -9;
   let tackleTick = -9;
+  let lineTick = -9999, pressTick = -9999, bargeTick = -9999;           // 골라인에서 걷어냄 · 등지고 받기 · 어깨로 떼어 냄의 마지막 틱 (POLISH_SPEC 4.2 · 4.4 의 한도)
+  const push = { on: false, mine: false, dx: 0, dz: 0 };      // 이번 그림의 어깨 밀치기: 같은 틱의 hit(heavy) 후보를 flush 가 이 쪽으로 돌린다
   const dive = { gk: -1, tick: -9999 };              // 마지막 다이빙 ('선방' 글자는 몸을 던진 선방에만)
   // 아까운 슛 (F-09): sim 의 nearMiss 사건이 먼저. 슛 표시가 없는 빠른 공(빗맞은 공 · 걷어낸 공)이 골문 곁으로 나가면 여기서 같은 반응을 낸다
   const NEAR = (FEEL.crowdFx && FEEL.crowdFx.nearMiss) || { wide: 1.5, over: 0.9 };
@@ -202,6 +211,9 @@ export function createFeel(fx, ctx) {
   const defEv = { type: 'defenseResult', cls: 'defense_result', by: -1, victim: undefined, team: 0, result: '', solo: false, x: 0, y: 0, z: 0 };
   const nearEv = { type: 'nearMiss', cls: 'near_miss', by: -1, part: 'wide', dist: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
   const tackleEv = { type: 'steal', cls: 'tackle_clean', by: -1, from: -1, how: 'slide', x: 0, y: 0, z: 0, dx: 0, dz: 0, team: undefined };
+  // 골문 앞의 큰 순간들 (POLISH_SPEC 4.1): 사건에는 cls 가 없고 그림의 등급은 여기서 고른다
+  const lineEv = { type: 'lineClear', cls: 'line_clear', by: -1, team: 0, how: 'body', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
+  const pressEv = { type: 'trap', cls: 'trap_press', by: -1, x: 0, y: 0, z: 0, dx: 0, dz: 0 };
   const throughEv = { type: 'shotThrough', cls: 'shot_through', by: -1, victim: -1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
   // 서서 뺏기: 제 크기의 줄(steal_strike)로 낸다 — 어깨치기(heavy)보다 한 단계 작게 (jab 자체는 light 라 글자도 고리도 없다)
   const strikeEv = { type: 'steal', cls: 'steal_strike', by: -1, victim: -1, x: 0, y: 0, z: 0, dx: 0, dz: 0 };
@@ -209,7 +221,7 @@ export function createFeel(fx, ctx) {
   const P = {
     on: false, score: -1, cls: '', tier: 'C', px: 0, sec: 0, x: 0, y: 0, z: 0, defer: false,
     zoom: null, zoomDeg: 0, zoomOk: false, zoomHold: 0, ride: false, add: false, cine: false, free: false, kick: 0, kdx: 0, kdz: 0,
-    flash: null, flashColor: WHITE, hap: 0, hapCls: '', hapMine: false, hapStrong: false, ono: '', onoColor: null, onoRank: 0, onoTier: '', onoFrac: 0, onoLife: 0,
+    flash: null, flashColor: WHITE, hap: 0, hapCls: '', hapTier: 'C', hapMine: false, hapStrong: false, ono: '', onoColor: null, onoRank: 0, onoTier: '', onoFrac: 0, onoLife: 0,
   };
   const onoAt = { x: 0, y: 0, z: 0 };
   const onoOpts = { color: null, tier: 'B', rank: 0, frac: 0, life: 0 };
@@ -315,7 +327,7 @@ export function createFeel(fx, ctx) {
     for (const s of sparks) {
       if (!s.on) { slot = slot || s; continue; }
       if (Math.hypot(s.x - p.x, s.z - p.z) > SPARK_NEAR) continue;
-      if (rank <= s.rank) { if (cls === 'steal' || cls === 'tackle_clean') teamRing(ev, match, p); return; }
+      if (rank <= s.rank) { if (cls === 'steal' || cls === 'tackle_clean' || cls === 'tackle_perfect') teamRing(ev, match, p); return; }
       if (s.cls === 'steal') teamRing(s.ev, match, p);
       slot = s; break;
     }
@@ -360,7 +372,7 @@ export function createFeel(fx, ctx) {
     o.look = look;
     o.by = typeof ev.by === 'number' ? ev.by : -1;
     if (colors) { o.color = colors.c1; o.color2 = colors.c2; o.element = colors.element; }
-    else if (cls === 'goal' || cls === 'steal' || cls === 'tackle_clean' || cls === 'steal_light') o.color = flashColor({ color: 'team' }, teamOf(ev, match), match, null);
+    else if (cls === 'goal' || cls === 'steal' || cls === 'tackle_clean' || cls === 'tackle_perfect' || cls === 'steal_light') o.color = flashColor({ color: 'team' }, teamOf(ev, match), match, null);
     else if (SAVE_CLS[cls] && (ev.super || ev.strong)) o.color = SAVE_LOOK.superColor || '#FFD23C';
     // 필살 슛의 골: 별은 공 뒤(그물 쪽)에서 터진다. 그물에 꽂히는 공이 그 순간 안 보이면 골인지 알 수 없다
     if (cls === 'goal' && fx.ctx.camera && fx.ctx.camera.way) { const c = fx._cam, k = GOAL_STAR_BACK / (Math.hypot(p.x - c.x, p.z - c.z) || 1); fx.burst(name, p.x + (p.x - c.x) * k, p.y, p.z + (p.z - c.z) * k, o); return; }
@@ -410,17 +422,37 @@ export function createFeel(fx, ctx) {
       return sh && anyHuman(m) && !(m.teams[sh.team] && m.teams[sh.team].human >= 0) ? '' : 'ono.shot_through';
     }
     if (cls === 'near_miss') {
-      // '아깝다!'는 우리 슛에만 (상대의 아까운 슛에 아깝다고 하지 않는다). 찬 선수를 모르거나 관전이면 낸다
-      const m = fx.match, sh = m && m.players ? m.players[ev.by] : null;
-      if (sh && anyHuman(m) && !(m.teams[sh.team] && m.teams[sh.team].human >= 0)) return '';
+      // '아깝다!'는 우리가 넣으려는 골문에서만 (우리 골문 곁으로 나간 공에 아깝다고 하지 않는다). 팀 0 은 +x 로 공격한다. 관전이면 낸다
+      const m = fx.match, tm = m && m.teams ? m.teams[ev.x > 0 ? 0 : 1] : null;
+      if (tm && anyHuman(m) && !(tm.human >= 0)) return '';
     }
+    if (cls === 'tackle_perfect') return anyHuman(fx.match) && myTeams(ev) ? '' : 'ono.tackle_clean';      // 우리 팀의 완벽한 태클은 그 선수 곁의 '완벽한 태클!' 하나가 말한다 (ui/notices.js)
     return 'ono.' + cls;
+  }
+
+  /** 이 틱에 규칙의 nearMiss 사건이 있는가 (ballWall 보다 뒤에 온다) */
+  function realNear(match) {
+    const E = match.events;
+    for (let i = E ? E.length - 1 : -1; i >= 0; i--) if (E[i].type === 'nearMiss') return true;
+    return false;
   }
 
   /** 사람 팀의 선수가 한 일인가 (관전이면 언제나 그렇다) */
   function myTeams(ev) {
     const m = fx.match, p = m && m.players ? m.players[ev.by] : null;
     return !p || !anyHuman(m) || !!(m.teams[p.team] && m.teams[p.team].human >= 0);
+  }
+
+  /** 어깨로 밀어 공 가진 선수를 떨어뜨림 (tackle.how 'barge'): 미는 쪽으로 낮게 퍼지는 먼지와 공이 풀려난 자리의 고리. 맞은 몸의 그림은 같은 틱의 hit 이 낸다 */
+  function bargeWin(ev, match) {
+    const a = match && match.players && match.players[ev.by], v = a && match.players[ev.victim];
+    if (!v || !match.ball || match.tick - bargeTick < LIMIT.barge) return;
+    bargeTick = match.tick;
+    const x = v.x - a.x, z = v.z - a.z, l = Math.sqrt(x * x + z * z) || 1;
+    push.on = true; push.mine = isHuman(match, ev.by); push.dx = x / l; push.dz = z / l;
+    const o = fx.opts();
+    o.scale = 1; o.dx = push.dx; o.dz = push.dz; o.match = match;
+    fx.burst('barge_win', a.x, 0, a.z, o);
   }
 
   function onEvent(ev, match) {
@@ -433,16 +465,36 @@ export function createFeel(fx, ctx) {
     if (ev.type === 'tackle' && !ev.cls) {
       // 슬라이딩이 공만 따냄 (tackle.result 'clean' · 'ball') = tackle_clean (FEEL F-15). 공 자리에서 낸다
       if ((ev.result === 'clean' || ev.result === 'ball') && (ev.how === undefined || ev.how === 'slide') && match && match.ball && match.tick !== tackleTick) {
+        // 완벽한 태클의 큰 그림은 사람의 선수가 태클했거나 당했을 때만 (4.2). 컴퓨터끼리는 여느 태클
+        tackleEv.cls = ev.perfect && ev.result === 'clean' && (ev.deliberate || isHuman(match, ev.by) || isHuman(match, ev.victim)) ? 'tackle_perfect' : 'tackle_clean';
         tackleEv.by = ev.by; tackleEv.how = ev.how || 'slide'; tackleEv.from = typeof ev.victim === 'number' ? ev.victim : -1;
         const tk = match.players && match.players[ev.by], tv = tk ? Math.hypot(tk.vx, tk.vz) : 0;
         tackleEv.dx = tv > 0.5 ? tk.vx / tv : 0; tackleEv.dz = tv > 0.5 ? tk.vz / tv : 0;      // 흙과 잔디는 미끄러지는 쪽으로 튄다
         tackleEv.x = match.ball.x; tackleEv.y = match.ball.y; tackleEv.z = match.ball.z;
         onEvent(tackleEv, match);
         tackleTick = match.tick;
-      }
+      } else if (ev.how === 'barge' && (ev.result === 'clean' || ev.result === 'ball')) bargeWin(ev, match);
       return;
     }
     if (ev.cls === 'tackle_clean' && ev !== tackleEv && match && match.tick === tackleTick) return;   // 같은 태클의 steal 사건 (이미 냈다)
+    if (ev.type === 'lineClear' && ev !== lineEv) {
+      if (!match || match.tick - lineTick < LIMIT.line) return;
+      lineTick = match.tick;
+      const b = match.ball, fast = b && Math.hypot(b.vx, b.vz) > 1;
+      lineEv.by = ev.by; lineEv.team = ev.team; lineEv.how = ev.how; lineEv.x = ev.x; lineEv.y = ev.y; lineEv.z = ev.z;
+      lineEv.vx = fast ? b.vx : -Math.sign(ev.x); lineEv.vy = 0; lineEv.vz = fast ? b.vz : 0;       // 잔디와 카메라는 공을 걷어낸 쪽으로
+      onEvent(lineEv, match);
+      return;
+    }
+    if (ev.type === 'trap' && ev.press && ev !== pressEv && match && match.players && match.tick - pressTick >= LIMIT.press) {
+      const t = match.players[ev.by];
+      if (t && typeof ev.x === 'number') {
+        pressTick = match.tick;
+        pressEv.by = ev.by; pressEv.x = ev.x; pressEv.y = ev.y; pressEv.z = ev.z; pressEv.dx = Math.sin(t.yaw); pressEv.dz = Math.cos(t.yaw);      // 돌아선 쪽
+        onEvent(pressEv, match);
+        return;
+      }
+    }
     if (ev.type === 'nearMiss' && ev !== nearEv && match) {
       if (match.tick - nearTick < 45) return;
       nearTick = match.tick;
@@ -453,6 +505,7 @@ export function createFeel(fx, ctx) {
       const wide = Math.abs(ev.z) - FIELD.goal.halfWidth;
       const over = (typeof ev.y === 'number' ? ev.y : 0) - FIELD.goal.height;
       if (wide <= NEAR.wide && over <= NEAR.over) {
+        if (realNear(match)) return;                   // 슛이었다: 같은 틱의 뒤에 규칙의 nearMiss 가 온다 (찬 사람과 까닭을 아는 것은 그 사건이다: 내 슛의 진동이 거기 있다)
         nearTick = match.tick;
         nearEv.part = over > 0 ? 'over' : 'wide'; nearEv.dist = Math.max(0, wide, over);
         nearEv.x = ev.x; nearEv.y = typeof ev.y === 'number' ? ev.y : 0; nearEv.z = ev.z;
@@ -582,8 +635,11 @@ export function createFeel(fx, ctx) {
     else { P.kdx = 0; P.kdz = 0; }
     P.flash = fl && fl.target === 'screen' ? fl : null;
     P.flashColor = P.flash ? flashColor(fl, ev, match, colors) : WHITE;
-    P.hap = (c.scope === 'global' || involved) ? r.haptic : 0;
-    P.hapCls = cls === 'kick_shot' && ev.band ? 'shot_' + ev.band : cls; P.hapMine = involved || !anyHuman(match);
+    const own = involved || ev.mine === true;                 // 내가 찬 공이 골대를 맞거나 빗나갈 때는 조종이 이미 다른 선수에게 가 있다: 사건의 mine 이 말해 준다
+    P.hap = (c.scope === 'global' || own) ? r.haptic : 0;
+    if (cls === 'near_miss' ? !ev.mine : cls === 'line_clear' && !isHuman(match, ev.by)) P.hap = 0;      // 아까운 슛은 내 슛만, 걷어내기는 내 선수가 했을 때만
+    P.hapTier = c.hapTier || r.tier;
+    P.hapCls = cls === 'kick_shot' && ev.band ? 'shot_' + ev.band : cls; P.hapMine = own || !anyHuman(match);
     P.hapStrong = c.scope === 'global';
     const orank = ONO_RANK[cls];
     P.ono = '';
@@ -611,6 +667,11 @@ export function createFeel(fx, ctx) {
     ability.flush(P);                              // 기술의 화면 반응은 같은 자리에 합치고, 기술의 글자가 떠 있는 동안 다른 붓글씨는 뜨지 않는다
     if (!P.on) { if (rideEnd) endRide(); return; }
     P.on = false; P.score = -1;
+    if (push.on && P.cls === 'heavy') {
+      P.px = Math.min(P.px, BARGE.shakePx); P.kick = Math.max(P.kick, BARGE.kick); P.kdx = push.dx; P.kdz = push.dz;
+      if (push.mine) P.hapCls = 'barge_win';
+    }
+    push.on = false;
     const cam = ctx.camera;
     const k = shakeScale();
     // 흔들림 (화면 px)
@@ -634,7 +695,7 @@ export function createFeel(fx, ctx) {
     if (P.flash) fx.screenFlash(P.flashColor, P.flash.alpha, P.flash.frames);
     // 진동 — 사람이 조종하는 선수가 낀 일이거나 전체 등급일 때. 키보드에는 진동이 없다
     // 등급별 모습(패드의 두 모터 · 길이 범위, 폰은 A 등급부터)은 haptics.js (F-28)
-    if (P.hap) haptic(ctx, P.hap, P.tier, P.hapCls, P.hapMine);
+    if (P.hap) haptic(ctx, P.hap, P.hapTier, P.hapCls, P.hapMine);
     // 붓글씨 의성어 — 한 번에 하나, 높은 등급 먼저 (F-27)
     // 알림이 이미 둘이면 내지 않는다 (한 화면에 글자 둘 — PLAY3 4.4). 공을 가리지 않게 비키는 것은 글자 층(screen.js)이 프레임마다 한다
     const help = P.ono && ctx.ui && ctx.ui.hud && ctx.ui.hud.help;
@@ -682,7 +743,7 @@ export function createFeel(fx, ctx) {
     onEvent, flush, shiver, ability,
     /** 다시 보기 동안: 접촉 자리의 불꽃만 낸다 (gfx/replay.js) */
     setQuiet(on) { quiet = !!on; if (quiet) { P.on = false; P.score = -1; } },
-    reset() { ability.reset(); quiet = false; P.on = false; P.score = -1; for (const j of jits) j.id = -1; for (const s of sparks) s.on = false; shot.tick = -9999; lastShot = -9999; lastClear = -9999; lastSave = -9999; bigAt = -9; tackleTick = -9; dive.gk = -1; nearTick = -9999; riding = false; rideEnd = false; },
+    reset() { ability.reset(); quiet = false; P.on = false; P.score = -1; for (const j of jits) j.id = -1; for (const s of sparks) s.on = false; shot.tick = -9999; lastShot = -9999; lastClear = -9999; lastSave = -9999; bigAt = -9; tackleTick = -9; lineTick = pressTick = bargeTick = -9999; push.on = false; dive.gk = -1; nearTick = -9999; riding = false; rideEnd = false; },
   };
 }
 

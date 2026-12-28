@@ -44,6 +44,17 @@ export function moveTo(e, x, y, tail = '') {
   e.style.transform = 'translate(' + (x / R).toFixed(2) + 'px, ' + (y / R).toFixed(2) + 'px)' + tail;
 }
 
+const KI = ['', 'hud-k1', 'hud-k2', 'hud-k3'];
+/** 기력 칸 셋 0–3 (한 칸에 steps 걸음): 다 찬 칸의 수는 반(칸을 넘을 때만 바뀐다), 차오르는 한 칸은 안의 b 의 변형 */
+export function kiTo(e, v, steps) {
+  v = Math.round(v * steps);
+  if (e.__f === v) return;
+  e.__f = v;
+  const n = Math.floor(v / steps);
+  for (let k = 1; k < 4; k++) toggle(e, KI[k], n === k);
+  scaleTo(e.firstChild, v / steps - n, steps);
+}
+
 /** 가로 막대의 길이 0–1: 1/steps 칸으로 맞춘다 (화면의 한 화소보다 잘게 고치지 않는다) */
 export function scaleTo(e, f, steps = 100) {
   f = Math.round(f * steps);

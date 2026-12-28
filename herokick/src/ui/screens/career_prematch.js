@@ -2,15 +2,15 @@
 //# allFunctionsCalledOnLoad
 // 왼쪽에 상대와 두 팀의 힘, 가운데 미션 셋, 오른쪽에 내 유니폼과 오늘의 다섯. 미션은 미리 골라져 있고 초점은 킥오프에 있다: 결정 한 번에 시작.
 // 미션 줄은 머물면 골라지고, 누르면 초점을 킥오프로 돌려준다. '다른 미션으로' 는 고른 줄을 그 자리에서 바꾼다 (한 경기에 한 번).
-// 스페셜 미션이 걸린 날은 미션 셋 위에 금색 띠를 두른 카드가 선다: 누가, 왜, 무엇을, 무엇을 주는가. params = { state, swap(칸) → 새 state | null } → { act: 'go' | 'back' | 'options', mission }
+// 스페셜 미션이 걸린 날은 미션 셋 위에 금색 띠를 두른 카드가 선다: 누가, 왜, 무엇을, 무엇을 주는가. params = { state, swap(칸) → 새 state | null, level(난이도의 칸) → 새 state } → { act: 'go' | 'back' | 'options', mission }
 
 import { t } from '../text.js';
-import { el, careerBar, shirtOf, tint, crest, reel, groundOf, cue, pop } from './career_parts.js';
+import { el, careerBar, shirtOf, tint, crest, reel, groundOf, cue, pop, gate, softTip } from './career_parts.js';
 import { getClub, clubLines, leagueTag } from '../../data/career/leagues.js';
-import { preview } from '../../career/match.js';
+import { preview, softWord } from '../../career/match.js';
 import { myLeague } from '../../career/season.js';
-import { SLOT_ROLES } from '../../career/gen.js';
-import { cardOf, wornKit, rankText, crowdText } from '../career_view.js';
+import { SLOT_ROLES, diffOf } from '../../career/gen.js';
+import { cardOf, wornKit, rankText, crowdText, vsText } from '../career_view.js';
 import { rareFont } from '../rarefont.js';
 import { howText, prizeTexts, aceText } from '../missionkit.js';
 import { sponList } from '../../career/loop.js';
@@ -48,7 +48,7 @@ function specialCard(ui, kit, parent, x) {
 
 const BARS = ['attack', 'defense', 'speed', 'tech', 'special'];
 
-export default function careerPrematch(ui, { state: st, swap = null }) {
+export default function careerPrematch(ui, { state: st, swap = null, level = null }) {
   let p = preview(st);
   const me = getClub(st.club.id), opp = getClub(p.opp);
   let list = null;
@@ -66,30 +66,40 @@ export default function careerPrematch(ui, { state: st, swap = null }) {
       const eye = el('div', 'cr-foe-eye', L);
       el('span', null, eye, `${leagueTag(myLeague(st))}, ${t(p.home ? 'career.look.homeGame' : 'career.look.awayGame')}`);
       if (p.rival) el('b', 'cr-hot', eye, t('career.pre.rival'));
+      const diff = el('span', 'cr-pre-diff', eye), putDiff = () => { diff.textContent = t('career.pre.diff', { name: t('career.opt.diff.' + diffOf(st)) }); };
+      putDiff();
       const o = el('div', 'cr-pre-foe', L);
       o.appendChild(crest(opp, 'cr-pre-crest'));
       const nm = el('div', null, o);
       for (const x of clubLines(opp)) if (x) el('b', 'k2-cut', nm, x);
       el('p', 'cr-pre-sub', L, `${rankText(st, p.ranks[1])}, ${crowdText(st, p)}`);
-      const news = newsLines(st, p);
-      if (news.length) {
-        const n = el('div', 'cr-pre-news', L), P = ui.ctx.portraits;
+      const vs = vsText(st, p.opp, p.rival);
+      if (vs) el('p', 'cr-pre-sub cr-pre-vs', L, vs);
+      const n = el('div', 'cr-pre-news', L), putNews = () => {
+        const news = newsLines(st, p), P = ui.ctx.portraits;
+        n.textContent = '';
+        n.hidden = !news.length;
+        if (n.hidden) return;
         if (P && P.paint) { const c = el('canvas', 'cr-pre-ace', n); c.width = c.height = 128; P.paint(c, p.squads[1][p.ace], opp); }      // 오늘의 모자를 쓴 상대 에이스. 경기에 쓰는 그 초상이라 여기서 찍어 두면 경기에서 다시 찍지 않는다
         const tx = el('div', null, n);
         for (const x of news) { const q = el('p', null, tx), say = Array.isArray(x) ? x[1] : x; if (say !== x) brandMark(x[0], q); q.append(say); rareFont(ui.ctx, say); }
-      }
-      const cmp = el('div', 'cr-cmp', L), rl = reel(kit);
-      const row = (name, a, b, mine, up) => {
+      };
+      putNews();
+      // 상대의 색깔 (6.3): 늘 제자리에 선다. 아래의 한 줄은 난이도의 제안과 감독님의 말씀이 쓰는데, 그것이 서는 날(진 다음)이 이 말이 가장 필요한 날이다
+      if (p.foeStyle) el('p', 'cr-pre-style', p.special && kit.phone ? s : L, t('career.foe.' + p.foeStyle).replace('. ', '.\n'));      // 두 문장을 한 줄씩. 전화의 스페셜 미션 날에는 왼쪽을 그 카드가 쓴다: 카드 아래에
+      const cmp = el('div', 'cr-cmp', L), rl = reel(kit), theirs = {};
+      const row = (key, a, b, mine, up) => {
         const r = el('div', 'cr-cmp-r', cmp), x = el('b', 'k2-num' + (a >= b ? '' : ' cr-cmp-less'), r, String(a));
         const ma = kit.meter(r, 0, 0, 'k2-meter-r cr-cmp-a');
-        el('span', null, r, name);
+        el('span', null, r, t('career.bar.' + key));
         const mb = kit.meter(r, 0, 0, 'cr-cmp-b');
-        el('b', 'k2-num' + (b >= a ? '' : ' cr-cmp-less'), r, String(b));
+        const y = el('b', 'k2-num' + (b >= a ? '' : ' cr-cmp-less'), r, String(b));
+        theirs[key] = (v) => { if (v === b) return; const was = b; b = v; y.textContent = String(v); x.classList.toggle('cr-cmp-less', a < v); y.classList.toggle('cr-cmp-less', v < a); pop(y, 1.3); rl.sweep(260, (k) => mb.set((was + (v - was) * k) / 99)); };      // 난이도를 바꾸면 상대의 막대만 움직인다
         if (mine !== undefined) el('u', null, ma.el).style.setProperty('right', `${(mine / 99 * 100).toFixed(1)}%`);      // 내 선수의 자리
         if (up > 0) { el('i', 'k2-num cr-cmp-up', r, '+' + up); x.classList.add('cr-cmp-rose'); }
         rl.at(120, () => rl.sweep(320, (k) => { ma.set(a / 99 * k); mb.set(b / 99 * k); }));
       };
-      for (const k of BARS) if (p.bars[0][k] || p.bars[1][k]) row(t('career.bar.' + k), p.bars[0][k], p.bars[1][k], p.mine[k], p.was ? p.bars[0][k] - p.was.team[k] : 0);
+      for (const k of BARS) if (p.bars[0][k] || p.bars[1][k]) row(k, p.bars[0][k], p.bars[1][k], p.mine[k], p.was ? p.bars[0][k] - p.was.team[k] : 0);
 
       // 스페셜 미션, 그리고 미션 셋
       if (p.special) specialCard(ui, kit, s, p.special);
@@ -132,10 +142,11 @@ export default function careerPrematch(ui, { state: st, swap = null }) {
         rareFont(ui.ctx, d.name);
       });
 
-      // 감독님의 말씀, 없으면 막대의 하얀 금이 무엇인지
+      // 난이도의 제안이나 감독님의 말씀, 없으면 막대의 하얀 금이 무엇인지
       const rise = p.was ? Object.keys(p.mine).reduce((n, k) => n + Math.max(0, p.mine[k] - p.was.mine[k]), 0) : 0;
-      const say = el('div', 'cr-pre-say', s), tip = st.season.tip;
-      if (tip) { el('p', 'cr-tip-t', say, t('career.note.' + tip)); kit.item(el('button', 'k2-item cr-link', say, t('career.tip.go')), { key: 'tip', value: { act: 'options' } }); }
+      const say = el('div', 'cr-pre-say', s), tip = st.season.tip, word = level ? softWord(st) : '';
+      if (word) softTip(kit, say, { say: word, was: diffOf(st), set: level, open: gate(300), changed: (x) => { st = x; p = preview(st); putDiff(); pop(diff, 1.2); putNews(); for (const k of Object.keys(theirs)) theirs[k](p.bars[1][k]); rows.forEach((o) => o.put()); } });
+      else if (tip) { el('p', 'cr-tip-t', say, t('career.note.' + tip)); kit.item(el('button', 'k2-item cr-link', say, t('career.tip.go')), { key: 'tip', value: { act: 'options' } }); }
       else { el('u', null, say); el('p', null, say, t(rise ? 'career.pre.key.up' : 'career.pre.key')); }
       const go = kit.act(t('career.pre.go'), { key: 'go', press: () => ({ act: 'go', mission: list.at }), sfx: 'ui_start' });
       go.el.classList.add('cr-kick');

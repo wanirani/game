@@ -234,6 +234,7 @@ export class Fx {
     this.time = 0;
     this.wtime = 0;
     this.dustHex = '#C8B48A';
+    this.bladeHex = '#E2D9C4';      // 그 구장의 색을 밝힌 것: 큰 순간에 튀는 조각이 바닥에 묻히지 않는다 (shotfx.js)
     this.earthHex = '#D9CCA6';
     this.dustColor = col(this.dustHex);
     this._o = makeOpts();
@@ -285,6 +286,7 @@ export class Fx {
       const kick = info && info.pitch && info.pitch.look && info.pitch.look.kickUp;
       this.kick = kick && typeof kick === 'object' ? kick : { type: 'dust_puff', color: typeof kick === 'string' ? kick : '#C8B48A', amount: 1 };
       this.dustHex = this.kick.color || '#C8B48A';
+      this.bladeHex = '#' + new THREE.Color(this.dustHex).lerp(new THREE.Color('#F4FFD8'), 0.5).getHexString();
       this.earthHex = '#' + new THREE.Color(this.dustHex).lerp(new THREE.Color('#EFE2BE'), 0.62).getHexString();      // 타격의 흙먼지: 잔디 색 먼지는 잔디 위에서 보이지 않는다
       this.dustColor = col(this.dustHex);
       if (info && info.pitch) await this.decals.setPitch(info.pitch);   // 바닥 자국 + 땅에서 튀는 것 (STADIUM_SPEC 7장)

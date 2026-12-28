@@ -4,6 +4,7 @@
 // 맨 아래의 문장 띠에서 좌우로 바꾸고 결정 판(Enter · A · 누름)으로 정한다. 내 팀을 고를 때 오른쪽 절반은 어둡다.
 // params = { side: 0|1, watch, value, taken, dreams: [Dream|null ×3], random, n, total, title } → 팀 값('kor' · 'dream0' · 'random') | '' (뒤로).
 // 이미 고른 팀(taken)은 띠에 흐리게 남고, 글쇠로는 건너뛰며, 누르면 거절하고 까닭을 말한다.
+// 여덟 나라의 표(records.teams[내 나라].beat, POLISH_SPEC 7.4): 상대를 고를 때 문장 아래의 점 넷이 이겨 본 난이도만큼 켜지고, 내 팀을 고를 때 이긴 나라의 수가 보인다. 일곱을 다 이긴 나라의 문장에는 금색 테가 선다.
 // teamInfo · lineupOf · titleKeyFor 는 다른 화면도 쓴다.
 
 import { t, clean as cleanText } from '../text.js';
@@ -46,12 +47,20 @@ export function lineupOf(data, team) {
 
 const STATS = ['speed', 'power', 'shot', 'pass', 'defense', 'tech'];
 const SAY_MS = 1700;                 // 거절하는 까닭이 떠 있는 시간
+const LEVELS = 4;                    // 난이도의 수: 쉬움 · 보통 · 어려움 · 전설
 const NATION_IDS = (data) => data.listTeams().map((x) => x.id);
 
 /** '이탈리아(로마)' → ['이탈리아', '로마'] */
 export function nameParts(name) {
   const m = /^(.+?)\((.+)\)$/.exec(name);
   return m ? [m[1], m[2]] : [name, ''];
+}
+
+/** 그 나라로 이긴 나라들 → { 상대 나라: 난이도 0 ~ 3 }. 모르는 나라와 틀린 값은 버린다 */
+export function beatOf(save, data, id) {
+  const rec = save ? save.get('records', null) : null, row = rec && rec.teams && rec.teams[id], beat = (row && row.beat) || {}, out = {};
+  for (const x of NATION_IDS(data)) if (x !== id && Number.isInteger(beat[x]) && beat[x] >= 0) out[x] = Math.min(LEVELS - 1, beat[x]);
+  return out;
 }
 
 /** 다섯 사람의 평균 능력치 { speed: '6.4', … }. 무작위면 null */
@@ -77,6 +86,9 @@ export default function teamselect(ui, params = {}) {
     return { face, captain: info.captain, mates: info.lineup.filter((id) => id !== info.captain) };
   };
   const idOf = (info) => (info.kind === 'nation' ? info.value : null);
+  /** 관전이 아니면 나라마다의 표. 아무 나라도 이겨 본 적이 없으면 표를 보이지 않는다 */
+  const table = params.watch ? {} : Object.fromEntries(NATION_IDS(data).map((id) => [id, beatOf(ui.ctx.save, data, id)]));
+  const wins = (id) => (table[id] ? Object.keys(table[id]).length : 0), full = (id) => !!table[id] && wins(id) >= NATION_IDS(data).length - 1, any = NATION_IDS(data).some(wins);
   /** 경기 설정에 들어갈 값: 나라 id 또는 드림팀. 두 팀의 색이 겹치면 상대가 갈아입을 옷까지 여기서 본다 (VS · 경기와 같은 색) */
   const sideOf = (info) => (info.kind === 'nation' ? info.value : info.kind === 'dream' ? dreams[Number(String(info.value).slice(5))] || info : null);
   const mine = side === 1 ? teamInfo(data, params.taken || 'kor', dreams) : null;
@@ -132,6 +144,9 @@ export default function teamselect(ui, params = {}) {
         else if (info.kind === 'dream') dreamMark(crest(ui.ctx, x.mark, null), face);
         else el('b', 'k2-cut', x.mark, '?');
         x.name.textContent = name; x.more.textContent = more; x.tag.textContent = tag;
+        if (side || i) return;
+        x.mark.classList.toggle('k2-team-full', full(idOf(info)));
+        if (any && idOf(info)) el('b', 'k2-num k2-team-wins', x.tag, t('team.beat', { n: wins(idOf(info)) }));
       };
       /** 팀 이름은 문장과 능력치 사이에 든다 (직접 지은 드림팀의 이름은 열 글자까지) */
       const layId = (i) => { const a = ids[i].name.parentNode.getBoundingClientRect(), b = tb.getBoundingClientRect(); fitText(ids[i].name, (i ? a.right - b.right : b.left - a.left) - 14 * kit.U, 16); };
@@ -249,6 +264,15 @@ export default function teamselect(ui, params = {}) {
           else el('b', 'k2-cut k2-team-q', c, '?');
         },
       })), at, pick);
+      const mark = side === 1 && table[params.taken] && wins(params.taken) ? table[params.taken] : null;
+      list.forEach((x, i) => {
+        const tile = strip.items[i].el, id = idOf(x);
+        if (side === 0) { tile.classList.toggle('k2-team-full', full(id)); return; }
+        if (!mark || !id) return;
+        const dots = el('span', 'k2-team-dots');
+        for (let k = 0; k < LEVELS; k++) el('i', id in mark && k <= mark[id] ? 'k2-f' : null, dots);
+        tile.insertBefore(dots, tile.querySelector('.k2-tile-name'));
+      });
       kit.act(t('pick.select'), { press: () => list[at].value });
       draw = { clash, strip };
       const lay = () => { clash.lay(); layNames(0); layNames(1); layId(0); layId(1); layTiles(); };

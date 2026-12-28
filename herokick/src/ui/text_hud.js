@@ -9,6 +9,7 @@ import { TEXT_ABIL } from '../data/abilities.js';
 const NEW = {
   'hud.chain': '연속 패스',                    // 지도 위: 큰 숫자 + 이 낱말
   'banner.prompt.touch': '필살기로 막아라!',      // 골키퍼 타이밍 (터치)
+  'banner.prompt.bare.touch': '맨손으로 막아라!', // 기력이 없는 골키퍼의 고리 (터치)
 };
 
 addText(NEW);

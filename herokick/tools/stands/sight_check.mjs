@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { startServer } from '../serve.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const ALL = ['grass', 'dirt', 'beach', 'moon', 'ice', 'volcano', 'palace', 'desert'];
+const ALL = ['grass', 'dirt', 'beach', 'moon', 'ice', 'volcano', 'palace', 'desert', 'V3'];      // V3 = the ground of the third career league (venue.js groundPlan)
 const list = !process.argv[2] || process.argv[2] === 'all' ? ALL : process.argv[2].split(',');
 let bad = 0;
 {
@@ -43,11 +43,17 @@ const srv = await startServer({ port: 0, root: ROOT, quiet: true });
 const br = await playwright.chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
   const page = await br.newPage({ viewport: { width: 640, height: 360 } });
-  await page.goto(`http://127.0.0.1:${srv.port}/index.html?scene=stagelab&quality=mid&pitch=${list[0]}&mute=1`, { timeout: 120000 });
+  await page.goto(`http://127.0.0.1:${srv.port}/index.html?scene=stagelab&quality=mid&pitch=${list[0] === 'V3' ? 'grass' : list[0]}&mute=1`, { timeout: 120000 });
   await page.waitForFunction(() => window.__hk && window.__hk.stagelab && window.__hk.stage && window.__hk.stage.active, null, { timeout: 240000 });
   await page.evaluate(() => window.__hk.stagelab.pause(true));
   for (const pitch of list) {
-    await page.evaluate((x) => window.__hk.stagelab.show(x, { night: false }), pitch);
+    if (pitch === 'V3') await page.evaluate(async () => {
+      const { getPitch } = await import('/src/data/index.js'), st = window.__hk.stage;
+      await st.load({ pitch: getPitch('grass'), context: { mode: 'career', career: {}, venue: { tier: 3, crowd: 2500, club: 'kr3_mokpo' } } });
+      st._activate(st._loaded);
+      if (!/V3/.test(st.active.key)) throw new Error('V3 did not come: ' + st.active.key);
+    });
+    else await page.evaluate((x) => window.__hk.stagelab.show(x, { night: false }), pitch);
     const r = await page.evaluate(async () => {
       const THREE = await import('/src/gfx/three.js'), F = await import('/src/gfx/camera/follow.js');
       const arena = window.__hk.stage.active, st = arena.stands;

@@ -1,8 +1,9 @@
 // src/ui/screens/practice.js — 수련 · 연습 화면 (GDD 16.1 연습). 담당 ui. 부품은 stagekit.js, 자리는 css/modes.css.
 //# allFunctionsCalledOnLoad
 // 처음 열 때 flow.js 가 import() 로 받는다. 과제 데이터 · 판정 · 기록(herokick.practice)은 practice.js, 이 파일은 화면과 흐름:
-//   runPractice(ui)           : 과제 10개 + 자유 연습 목록 → 설명 · 목표 · 최고 기록 → 시작 | 시범 보기 → Intent | null
-//   afterPractice(ui, s, it)  : 과제 결과(통과 · 시간 초과 · 새 최고 기록) → 다시 하기 | 다음 과제 | 과제 목록 → Intent
+//   runPractice(ui)           : 과제 12개 + 자유 연습 목록 → 설명 · 목표 · 최고 기록 → 시작 | 시범 보기 → Intent | null
+//   afterPractice(ui, s, it)  : 과제 결과(통과 · 시간 초과 · 새 최고 기록) → 다시 하기 | 다음 과제 | 과제 목록 → Intent.
+//                               코치의 '30초 해 보기'(context.back | context.trial.drill)는 결과 화면 없이 떠나온 자리로 돌아간다
 //   drillSession(ui, it, sim) : 경기 장면의 고리(ui.matchHook) — 매 sim.step 뒤 drillTick · freeTick, 끝나면 경기를 닫는다.
 //                               경기 위의 과제 판(남은 시간 · 목표 셈 · 지금 할 일 한 줄)을 #hk-hud 에 그린다: 점수판이 있던 위 가운데에만 선다.
 //   default(ui, params)       : 한 화면. params.mode = 'list' (기본) | 'result'
@@ -12,7 +13,7 @@ import * as P from '../practice.js';
 import * as D from '../dreamteam.js';
 import { el, anim, pairOf, crest } from '../stagekit.js';
 import { fz } from '../../core/textzoom.js';
-import { humanDevice, dreamSlotOf, runFlow, modeModule } from '../flow.js';
+import { humanDevice, dreamSlotOf, runFlow, modeModule, backToResult } from '../flow.js';
 import { sideOf } from '../sides.js';
 import { capTable } from './help_body.js';
 import { listBalls, hasBall, ballIcon, BALL_DEFAULT } from '../../data/balls.js';
@@ -149,7 +150,9 @@ function listScreen(ui, params) {
         el('span', 'k2-lb', it.el, t(rec ? 'practice.drill.' + id : 'practice.free'));
         if (!rec) return;
         el('span', 'k2-sm', it.el, rec.bestSec === null ? '' : t('practice.sec', { s: rec.bestSec.toFixed(1) }));
-        el('i', 'k2-prac-box' + (rec.done ? ' k2-prac-done' : ''), it.el).setAttribute('aria-label', rec.done ? t('practice.doneTag') : '');
+        // 통과한 과제의 동 · 은 · 금: 이미 적힌 가장 빠른 시간으로 셈한다 (옛 기록에도 붙는다)
+        const medal = P.medalOf(id, rec);
+        el('i', 'k2-prac-box' + (medal ? ' k2-prac-medal k2-prac-m' + medal : ''), it.el, medal ? t('practice.medal.' + medal) : '');
       });
 
       // 수련 팀 · 경기 공은 어느 과제에나, 허수아비 · 기력은 자유 연습에만
@@ -342,7 +345,8 @@ function mountPanel(host, session, hands) {
  */
 export function drillSession(ui, intent, sim) {
   const ctx = ui.ctx;
-  const lesson = intent.context.lesson || null, trial = intent.context.trial || null;      // trial = 도전 모드 상점의 '써 보기'
+  // trial = 도전 모드 상점의 '써 보기' (id = 기술 · 필살기). 코치의 '30초 해 보기'도 돌아갈 저장을 trial 에 달지만(drill 이 있다) 이름 · 셈 · 안내는 여느 과제의 것이다
+  const lesson = intent.context.lesson || null, asked = intent.context.trial || null, trial = asked && !asked.drill ? asked : null;
   const demo = !!intent.context.demo && !!lesson;
   const home = intent.config.home;
   let match = null;
@@ -352,7 +356,7 @@ export function drillSession(ui, intent, sim) {
   let began = -1;                 // 판을 처음 그린 틱
   let hands = handsOf(ctx);
   let bound = ctx.input && ctx.input.bindings;
-  const fresh = () => (lesson ? P.createDrillRun(lesson, { home, scheme: hands.scheme, device: hands.device, trial }) : P.createFreeRun());
+  const fresh = () => (lesson ? P.createDrillRun(lesson, { home, scheme: hands.scheme, device: hands.device, trial, short: !!intent.context.short, mine: intent.config.options.mySlot }) : P.createFreeRun());
   /** 조작 방식 · 장치 · 단추를 도중에 바꾸면(일시정지의 설정, 패드 잡기) 글과 판정을 맞춘다 */
   const sync = () => {
     const input = ctx.input || {};
@@ -466,6 +470,7 @@ export async function afterPractice(ui, summary, intent) {
   const last = ui.lastDrill;
   ui.lastDrill = null;
   if (intent && intent.context && intent.context.trial) return (await modeModule('career', ui)).afterTry(ui, intent);
+  if (intent && intent.context && intent.context.back) return backToResult(ui, intent.context.back);
   const lesson = intent && intent.context && intent.context.lesson;
   if (!lesson || !last || last.lesson !== lesson || last.run.status === 'running') {
     return (await runPractice(ui, { focus: lesson || 'free' })) || runFlow(ui, 'menu');

@@ -18,11 +18,12 @@ import { fromLine, lineX, midX, wideZ } from '../../data/fieldmap.js';
 import { clamp, wrapAngle, hyp2 } from '../../core/math.js';
 import { groundPassSpeed } from '../actions.js';
 import { pitchOf } from '../hazards.js';
+import { dramaOf } from '../drama.js';
 import { AB_AI } from '../../data/abilities.js';
 import { abOf, trickOf, trickSide, trickTarget } from '../ability.js';
 import {
   AI, L, W, PR, GOAL_HALF, PLAN, ROLE, dirOf, rnd, roll, rndInt, press, pressing, canSprint, steer, stickDir,
-  dist, openGoal, specialReady, specialSoon, mercyTicks, defSpecialChance, gkReaction, fakeFor, flightPath, FLIGHT,
+  dist, diffOf, openGoal, specialReady, specialSoon, mercyTicks, defSpecialChance, gkReaction, fakeFor, flightPath, FLIGHT,
 } from './util.js';
 import { ROLE_OF, TX, TZ, ARR, SPR, WALK, NOPP, idleTicks } from './team.js';
 import { SPU, specialGoalOdds, goalCos, carrierDanger, canAfford } from './spuse.js';
@@ -368,7 +369,14 @@ function dribble(match, p) {
     return;
   }
   // 스프린트 드리블은 공이 노출된다 (5/13틱) — 4 m 안에 상대가 없을 때만
-  if (canSprint(p) && p.stamina > 30 && no > 4.2) p.cmd.sprint = true;
+  if (canSprint(p) && p.stamina > 30 && no > (breaking(match, p) ? BREAK_ROOM : 4.2)) p.cmd.sprint = true;
+}
+
+const BREAK_ROOM = 2.6;
+/** 잠그고 역습의 팀이 방금 공을 땄나 (POLISH_SPEC 3.5): 딴 뒤 directFor 틱은 빠르게 앞으로 간다. */
+function breaking(match, p) {
+  const PY = diffOf(match, p.team).play;
+  return !!PY && !!PY.direct && match.teams[0].ai.n - match.teams[p.team].ai.possN <= PY.directFor;
 }
 
 /** 상자 안 달리기(BOX) 동료가 이미 상자 언저리(x′ ≥ XU.waitBoxX)에 있나. */
@@ -463,8 +471,8 @@ function shotValue(match, p, x, z, floor = OPEN_FLOOR) {
   return clamp(1 - (d - S.nearDist) / S.falloff, 0, 1) * openW * (1 + S.perShotStat * (p.stats.shot - 5)) * cosA * k;
 }
 
-/** 마무리 솜씨 (perfect · corner · free · range). 사람이 없는 경기는 난이도와 관계없이 AI.finishOnly — 컴퓨터끼리의 골 수는 그대로다 (N4). */
-const finishOf = (match, D) => (match.cfg.humans.length ? D.finish : AI.finishOnly);
+/** 마무리 솜씨 (perfect · corner · free · range). 사람이 없는 경기는 난이도와 관계없이 AI.finishOnly — 컴퓨터끼리의 골 수는 그대로다 (N4). 색깔을 입은 줄만 제 only 를 가진다 (POLISH_SPEC 3.5). */
+const finishOf = (match, D) => (match.cfg.humans.length ? D.finish : D.only || AI.finishOnly);
 
 /** 충전 길이: 주변이 비어 있을수록 길게, 완벽 구간(perfectFrom–perfectTo)은 가장 가까운 상대가 난이도의 finish.free m 보다 멀 때 finish.perfect (사람이 없는 경기는 chargeSkill) 의 확률로. 힘 c 로 정하고 게이지 길이(chargeMaxTicks)를 곱한다. */
 function shotHold(match, p, D, free, dGoal) {
@@ -611,9 +619,19 @@ function teammatePassValue(match, p, q, pressured, close = pressured) {
     const u = l2 > 1e-6 ? clamp(((gx - p.x) * sx + (0 - p.z) * sz) / l2, 0, 1) : 0;
     if (dist(p.x + sx * u, p.z + sz * u, gx, 0) < OWN_MOUTH_R) return -9;
   }
+  const PY = diffOf(match, p.team).play;
+  if (PY && !blocked) v += stylePass(match, p, PY, d, progress);
   return v;
 }
 const OWN_MOUTH_R = 7.5;
+
+/** 색깔의 버릇 (POLISH_SPEC 3.5, balance_ai.js 의 style.*.play). 색깔이 없는 줄에는 play 가 없으므로 여기 오지 않는다. short: 가까운 동료부터 · counter: 공을 딴 직후에는 앞으로 */
+function stylePass(match, p, PY, d, progress) {
+  let v = 0;
+  if (PY.passNear) v += PY.passNear * clamp((PY.passRef - d) / 5, -1, 1);
+  if (progress > 3 && breaking(match, p)) v += PY.direct * clamp(progress / 12, 0, 1);
+  return v;
+}
 
 function isCarrierBlockedFromSpecials(match, p) {
   return match.teams[p.team].human >= 0;   // GDD 11.6: 사람 팀의 AI 동료는 필살 슛 · 궁극기 · 돌파를 쓰지 않는다 (기력은 사람이 쓴다)
@@ -741,6 +759,7 @@ function decideCarrier(match, p, C, D, dummy) {
   // §5.3 · 5.9: DF 는 x' 2 를 넘어 몰고 가지 않는다 · 구석으로 몰지 않는다 · 오래 붙잡혀 있거나 구석에 갇히면 내준다 · 혼자 오래 몰지 않는다
   if (p.slot === 'DF' && xr > DRU.dfMaxX) dv += DRU.dfBeyond;
   if (xr > DRU.cornerX && Math.abs(p.z) > DRU.cornerAbsZ) dv += DRU.corner;
+  if (D.play && D.play.dribble && !wary) dv += D.play.dribble;      // 재주꾼은 더 몬다 (POLISH_SPEC 3.5)
   if ((ai.holdT > DRU.stuckTicks && near < DRU.stuckRadius) || ai.cornT > DRU.cornerStuckTicks) dv += DRU.stuck;
   else if (ai.holdT > DRU.hogTicks) dv += DRU.hog;
   let bestV = dv + (rnd(match) * 2 - 1) * noise;
@@ -756,7 +775,9 @@ function decideCarrier(match, p, C, D, dummy) {
     // 중거리 (§5.3): 12–22 m · 골문이 넉넉히 열려 있고 슛 스탯이 좋으면 문턱을 낮추고 덤
     if (dGoal >= S.longMin && dGoal <= S.longMax && p.stats.shot >= S.longStat && LAST_OPEN.v >= S.longOpen) { thr = S.longThreshold; v += S.longBonus; }
     // 먼 슛을 몸에 붙은 수비 앞에서 차지 않는다 (막히거나 크게 빗나간다 — AI-R7): 더 몰거나 내준다
-    if (dGoal >= S.longPressedFrom && near < S.longPressed) v = -1;
+    const far = D.play && D.play.far && dGoal >= S.longMin ? D.play.far : 0;         // 먼 슛: 앞이 막혀도 찬다 (POLISH_SPEC 3.5)
+    if (far) { thr -= far; v += far; }
+    if (dGoal >= S.longPressedFrom && near < S.longPressed && !far) v = -1;
     // 솜씨에 맞는 거리: finish.range m 밖에서는 퍼펙트를 모을 틈(finish.free)이 있을 때만 rangeFree m 더 멀리서 찬다. 멀리서 찬 풀 슛은 거의 다 잡힌다 (N4)
     if (dGoal > F.range + (near >= F.free ? S.rangeFree : 0)) v = -1;
     // 계약과 다름: 골문 9 m 안에서는 더 몰고 들어갈 자리가 거의 없다 — 조금이라도 기회가 있으면 슛 값에 덤
@@ -768,6 +789,13 @@ function decideCarrier(match, p, C, D, dummy) {
     if (v >= thr) {
       v += (rnd(match) * 2 - 1) * noise;
       if (v > bestV) { bestV = v; bestPlan = PLAN.SHOOT; }
+    }
+    // 중거리 슛 (POLISH_SPEC 3.3): 틈이 있으면 한 번의 소유에 한 번 굴려 찬다. 골문 앞까지 못 가는 공격도 슛으로 끝난다
+    const LG = dramaOf(match, 'long');
+    if (LG && dGoal >= LG.from && dGoal <= LG.to && near >= LG.room && LAST_OPEN.v >= LG.open && T.ai.lgP !== T.ai.poss && facingGoal(p) < FACING_LIMIT - 0.4) {
+      T.ai.lgP = T.ai.poss;
+      const ch = !match.cfg.humans.length ? LG.aiOnly : LG.chance[match.teams[p.team].human >= 0 ? 'normal' : match.cfg.difficulty[p.team]];
+      if (roll(match, ch) && LG.value > bestV) { bestV = LG.value; bestPlan = PLAN.SHOOT; }
     }
   }
   // 필살 슛 · 궁극기 (기력과 필살기가 있을 때만 — 대역 specials 면 canUseSpecial 이 거절해 고르지 않는다).
@@ -809,7 +837,7 @@ function decideCarrier(match, p, C, D, dummy) {
     // 계약과 다름: GDD 11.3 은 가장 큰 값을 고른다. 압박이 없으면 패스는 드리블 · 슛보다 몫만큼 나아야 고른다 (§5.3: 길이 빈 앞으로의
     // 패스는 0, 나머지는 0.10 — 비슷한 값의 짧은 옆 · 뒤 패스가 끝없이 오가지 않게)
     const CM = UT.calmMargin;
-    const margin = pressured ? 0 : (passProg >= CM.forwardMin && passBlk === 0 ? CM.forward : CM.other);
+    const margin = pressured || (D.play && D.play.passNear) ? 0 : (passProg >= CM.forwardMin && passBlk === 0 ? CM.forward : CM.other);
     if (passQ && bestPass > PASS_NEVER && bestPass > bestV + margin) {
       const d = dist(p.x, p.z, passQ.x, passQ.z);
       const lane = passBlk;
@@ -823,6 +851,8 @@ function decideCarrier(match, p, C, D, dummy) {
   // 크로스 (§5.3)
   if (attackAllowed) {
     const xo = crossOption(match, p, pressured);
+    // 같은 공격에서 동료가 이미 올렸으면 반대쪽에서 되받아 올리지 않는다: 몰고 들어가거나 내주거나 찬다 (POLISH_SPEC 3.3)
+    if (xo.q && T.ai.xcP === T.ai.poss && T.ai.xcBy !== p.id && dramaOf(match, 'recross')) xo.q = null;
     if (xo.q) {
       const v = xo.v + (rnd(match) * 2 - 1) * noise;
       if (v > bestV) { bestV = v; bestPlan = PLAN.CROSS; tgt = xo.q.id; holdA = IN_PASS_HOLD + rndInt(match, 1, 3); }
@@ -849,6 +879,7 @@ function decideCarrier(match, p, C, D, dummy) {
   }
   ai.plan = bestPlan;
   ai.tgt = tgt;
+  if (bestPlan === PLAN.CROSS) { T.ai.xcP = T.ai.poss; T.ai.xcBy = p.id; }
   if (bestPlan === PLAN.PASS || bestPlan === PLAN.CROSS) press(p, 'a', holdA);
   else if (bestPlan === PLAN.SHOOT) {
     const hold = shotHold(match, p, D, near, dGoal);
@@ -1113,10 +1144,18 @@ function tryAerial(match, p, C, D) {
   const xr = C.dir * p.x;
   const gx = L * C.dir;
   const canShoot = xr > midX(4) && dist(p.x, p.z, gx, 0) <= AERIAL_SHOT_DIST && facingGoal(p) < FACING_LIMIT - 0.3;
+  // 골문을 등진 채 상자 안의 뜬 공을 만나면 오버헤드킥 (POLISH_SPEC 3.3). 예전에는 등지면 차지 않아 공이 그냥 지나갔다
+  const OV = !canShoot && xr > midX(4) ? dramaOf(match, 'overhead') : null;
+  const back = !!OV && dist(p.x, p.z, gx, 0) <= OV.dist && facingGoal(p) > AE.overhead.facingAway;
   const contested = nearestOpp(match, p.team, p.x, p.z) < 2.2;
-  if (!canShoot && !contested && xr > midX(-12)) return false;
+  if (!canShoot && !back && !contested && xr > midX(-12)) return false;
   const meet = aerialMeetAI(match, p);
   if (!meet) return false;
+  if (back && meet.y >= AE.overhead.yMin && meet.y <= AE.overhead.yMax) {
+    // 같은 공에 한 번만 굴린다 (마지막으로 닿은 틱으로 안다)
+    if (p.ai.ovK !== b.lastTouchTick) { p.ai.ovK = b.lastTouchTick; p.ai.ovDo = roll(match, match.cfg.humans.length ? OV.chance : OV.aiOnly) ? 1 : 0; }
+    if (p.ai.ovDo) return press(p, 'b', 1);
+  }
   // 머리 높이의 슛(헤딩 ×0.72)은 가까울 때만, 발리 높이는 18 m 까지
   const shootZone = canShoot && dist(meet.x, meet.z, gx, 0) <= (meet.y <= AE.volley.yMax ? AERIAL_SHOT_DIST : HEADER_SHOT_DIST);
   if (!shootZone && meet.y <= TR.chestMaxY) return false;

@@ -10,7 +10,7 @@ import { t, keyDevice, KEY_NAMES } from './text.js';
 import { heroLook, drawPortrait } from './portrait.js';
 import { fz } from '../core/textzoom.js';
 import { el } from './dom.js';
-import { setText, setStyle, toggle, mark, isOn, moveTo, scaleTo, setRatio } from './domset.js';
+import { setText, setStyle, toggle, mark, isOn, moveTo, kiTo, scaleTo, setRatio } from './domset.js';
 import { again } from '../core/retry.js';
 import { breathe } from '../core/slice.js';
 import { gradeKey } from './cuelook.js';
@@ -18,6 +18,7 @@ import { splitCard } from '../data/cutin_rule.js';
 
 const HUD = BALANCE.hud;
 const TICK = 1 / BALANCE.tickRate;
+const SURGE = BALANCE.ki.comeback.scaleByDeficit;            // 뒤진 점수 → 기력이 차는 배율
 const HL = BALANCE.field.halfLength;
 const HW = BALANCE.field.halfWidth;
 /** 아래 두 판의 자리 (u): 가운데 줄에서의 거리 · 높이. css/hud.css 의 .hud-card · .hud-radar 와 같은 값 */
@@ -177,6 +178,7 @@ export class Hud {
     this.match = match;
     if (!this.root) return;
     this._fillTeams(match);
+    this.surgeTell = -1; this.surgeMine = this._surgeNew(match);
     this.lastCard = -2;
     this.banners.life = 0;
     toggle(this.bannerEl, 'hud-on', false);
@@ -184,6 +186,12 @@ export class Hud {
     toggle(this.comboEl, 'hud-on', false);
     if (this.notices) this.notices.resync(match);
     if (this.help) this.help.resync(match);
+  }
+
+  /** 기세의 뜻을 아직 읽지 않은 사람의 팀 | −1 (둘이서 하는 경기 · 수련 · 시험 도구 · 기력 막대가 없는 팀에는 말하지 않는다) */
+  _surgeNew(match) {
+    const c = this.ctx, T = c.settings && c.settings.tips, P = c.params || {}, H = (match.cfg && match.cfg.humans) || [];
+    return c.save && T && !T.surge && P.tips !== false && !P.auto && H.length === 1 && H[0].device !== 'script' && !this._practice(match) && !this._plain(match, H[0].team) ? H[0].team : -1;
   }
 
   onEvent(ev, match) {
@@ -218,13 +226,14 @@ export class Hud {
         break;
       }
       case 'golden': B('banner.golden.' + ev.stage, { rank: 'big', color: '#FFD23C' }); break;
-      case 'clock': if (ev.kind === 'buzzer') B('banner.buzzer', { rank: 'big', color: '#FF6A4A' }); break;
       case 'gkPrompt': {
         const team = match.teams[ev.team];
         if (!team || team.human < 0) break;
-        if (ev.stage === 'show') B('banner.prompt', { rank: 'normal', color: '#FFE27A', ticks: 50, vars: { key: KEY_NAMES[keyDevice(this.ctx)].S } });
+        if (ev.stage === 'show') {
+          const dev = this.ui && this.ui.touch && this.ui.touch.visible ? 'touch' : keyDevice(this.ctx);
+          B((ev.kind === 'bare' ? 'banner.prompt.bare' : 'banner.prompt') + (dev === 'touch' ? '.touch' : ''), { rank: 'normal', color: '#FFE27A', ticks: 50, vars: { key: KEY_NAMES[dev].S } });
+        }
         else if (ev.stage === 'press' && ev.grade) B(gradeKey(ev.grade, match.simTick, ev.ideal), { rank: 'normal', ticks: 50 });
-        else if (ev.stage === 'expire') B('banner.grade.late', { rank: 'normal', ticks: 50 });
         break;
       }
       case 'hazard': if (ev.stage === 'warn' && ['meteor', 'vent', 'tide', 'gust'].includes(ev.kind)) B('banner.hazard.' + ev.kind, { rank: 'normal', color: '#FF9A3C' }); break;
@@ -393,6 +402,7 @@ export class Hud {
     // 두 팀의 얼굴과 기력
     this.panels = [el('div', 'hud-panel hud-panel-l', R), el('div', 'hud-panel hud-panel-r', R)];
     this.minis = [[], []];
+    this.surge = [el('div', 'hud-surge'), el('div', 'hud-surge')]; this.surgeNow = [0, 0]; this.surgeTell = -1; this.surgeMine = -1;
 
     // 일시정지 단추 (HUD 에서 포인터를 받는 유일한 것)
     const pb = el('button', 'hud-pausebtn', R);
@@ -410,8 +420,7 @@ export class Hud {
     const nameRow = el('div', 'hud-card-row', info);
     this.cardName = el('span', 'hud-card-name', nameRow);
     this.cardCap = el('span', 'hud-card-cap', nameRow, t('hud.captain'));
-    const ki = el('div', 'hud-card-ki', info);
-    this.cardSegs = [0, 1, 2].map(() => el('div', 'hud-fill', el('div', 'hud-seg', ki)));
+    this.cardKi = el('div', 'hud-card-ki', info); el('b', '', this.cardKi);
     const sta = el('div', 'hud-card-sta', info);
     this.cardSta = el('div', 'hud-card-sta-fill', sta);
 
@@ -560,10 +569,11 @@ export class Hud {
         const who = this.ctx.data.whoOf(match, p);
         box.appendChild(this._face(who, look, 37, 32, FACE_CUT.mini));
         if (who.kind === 'custom') { el('i', 'hud-mini-me', box, '★'); this.meId = p.id; }
-        const kis = el('div', 'hud-mini-ki', box);
-        const dots = [0, 1, 2].map(() => { const d = el('i', 'hud-dot', kis); d.fill = el('b', '', d); return d; });
-        this.minis[ti].push({ id: p.id, box, dots });
+        const ki = el('div', 'hud-mini-ki', box); el('b', '', ki);
+        this.minis[ti].push({ id: p.id, box, ki });
       }
+      // 기세 (POLISH_SPEC 5.6): 뒤진 팀은 기력이 더 빨리 찬다. 기력 막대 바로 밑에 달아 둔다
+      panel.appendChild(this.surge[ti]);
       // 구단 색은 뿌리의 변수로: 점수판 · 얼굴 줄 · 칭찬 판의 세로 줄이 같이 쓴다
       const tone = plateOf(match.teams[ti].colors.primary);
       this.root.style.setProperty('--c' + ti, tone.bg);
@@ -616,11 +626,24 @@ export class Hud {
   _score(m) {
     setText(this.goalsHome, m.score[0]);
     setText(this.goalsAway, m.score[1]);
+    for (let ti = 0; ti < 2; ti++) {                          // 숫자는 규칙의 표를 그대로 읽는다 (sim/players.js kiScale). 뒤지지 않으면 없다
+      const d = m.phase === 'goal' || m.phase === 'fulltime' || m.phase === 'ended' ? 0 : clamp(m.score[1 - ti] - m.score[ti], 0, SURGE.length - 1), e = this.surge[ti];   // 골 장면에는 숨는다: 휴대폰에서 '골!!' 과 겹쳤다. 끝 휘슬이 울린 뒤에는 뜻이 없다
+      if (this.surgeNow[ti] === d) continue;
+      this.surgeNow[ti] = d;
+      if (d > 0) setText(e, t('hud.surge', { n: SURGE[d] }));
+      toggle(e, 'hud-on', d > 0);
+      if (d > 0 && ti === this.surgeMine) { this.surgeMine = -1; this.surgeTell = m.tick + 90; }
+    }
+    // 기세가 무엇인지: 내 팀에 처음 붙은 경기에서 한 번만 (골 장면이 끝나고 공이 돌기 시작한 뒤, 1.5초쯤 지나)
+    if (this.surgeTell > 0) {
+      if (m.phase !== 'play') this.surgeTell = m.tick + 90;
+      else if (m.tick >= this.surgeTell) { this.surgeTell = -1; if (this.notices) this.notices.note(t('hud.surge.tip'), '#FFD23C', 170); if (this.help) this.help.know('surge'); }
+    }
     const c = m.clock, sec = !c ? -1 : c.limit > 0 ? Math.ceil(Math.max(0, c.limit - c.ticks) * TICK - 1e-6) : 1e6 + Math.floor(c.ticks * TICK);      // 초가 바뀔 때만 글자를 짓는다
     if (sec !== this.secNow) { this.secNow = sec; setText(this.clockEl, clockText(c)); }
     if (this.periodNow !== (m.period || 1)) { this.periodNow = m.period || 1; setText(this.periodEl, t('hud.period.' + this.periodNow)); }
     const left = m.clock && m.clock.limit > 0 ? (m.clock.limit - m.clock.ticks) * TICK : 99;
-    toggle(this.clockEl, 'hud-hot', m.phase === 'play' && left <= 10);
+    toggle(this.clockEl, 'hud-hot', m.phase === 'play' && left <= 10 && !(c && c.last >= 0));      // 마지막 공격(clock.last = 그 팀, 없으면 −1) 동안은 금색 맥박 (notices.js _tension)
   }
 
   _teams(m) {
@@ -631,11 +654,7 @@ export class Hud {
         if (!p) continue;
         toggle(mini.box, 'hud-down', p.state === 'down');
         toggle(mini.box, 'hud-ctrl', ctrl === p.id);
-        for (let k = 0; k < 3; k++) {
-          const dot = mini.dots[k], f = clamp(p.ki + 1e-6 - k, 0, 1);
-          scaleTo(dot.fill, f, 24);
-          if (dot.full !== f >= 1) toggle(dot, 'hud-on', dot.full = f >= 1);
-        }
+        kiTo(mini.ki, clamp(p.ki, 0, 3), 24);
       }
     }
   }
@@ -668,11 +687,7 @@ export class Hud {
       setStyle(this.cardFace, 'background', `var(--c${p.team})`);
       this._cardWidth();
     }
-    for (let k = 0; k < 3; k++) {
-      const f = clamp(p.ki - k, 0, 1);
-      scaleTo(this.cardSegs[k], f, 60);
-      toggle(this.cardSegs[k], 'hud-full', f >= 1);
-    }
+    kiTo(this.cardKi, clamp(p.ki, 0, 3), 60);
     scaleTo(this.cardSta, clamp((p.stamina ?? 100) / 100, 0, 1), 64);
     toggle(this.cardSta, 'hud-tired', !!p.exhausted);
   }

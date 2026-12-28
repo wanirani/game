@@ -30,6 +30,9 @@ const STREAK_BANDS = Object.freeze([[0.3, 0.09, 1], [0.66, 0.11, 0.85]]);
 const ELEMENT_BALL = Object.freeze({ fire: 'ball_fire', ice: 'ball_ice', thunder: 'ball_thunder', spirit: 'ball_spirit' });
 const UP = new THREE.Vector3(0, 1, 0);
 const OVER = 30;                       // 공을 그리는 차례: 이펙트 입자(10–13) · 길(9)의 뒤. 골문 안에서는 0 (그물보다 앞에 그려지지 않게)
+// 살아 있는 공의 고리 (POLISH_SPEC 4.1): 골대 · 선방 · 몸에 맞고 나온 공 밑에서 세 번 뛴다. r = 반지름(m, 뛸 때마다 r0 → r1), beat · ticks · gap = 한 번 뛰는 · 보이는 · 다시 나오기까지의 틱
+// 굵기 = 반지름의 9 %(약 .05 m): 조종 표시(.1–.3 m)의 절반보다 가늘고 팀 색이 없다. 밝은 바닥(눈 · 모래)에서도 보이게 짙은 테를 먼저 깐다
+const LIVE = Object.freeze({ r0: 0.4, r1: 0.82, beat: 30, ticks: 90, gap: 300, inner: 0.8, edge: 0.08 });     // 띠의 두께 inner: .91 은 넓은 시점의 1000x609 에서 한 픽셀 남짓이라 고리로 읽히지 않았다
 const LAND = Object.freeze({ r0: 0.35, perSec: 0.75, max: 1.15, minT: 0.05 });   // 낙하지점 고리: 닿을 때 r0, 남은 1초마다 이만큼 크게
 
 /** 오각형 무늬 질감 (공 모델이 없을 때) */
@@ -118,6 +121,13 @@ export class BallView {
     this.landing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 32).rotateX(-Math.PI / 2), flatMat({ color: 0xffffff, opacity: 0.7 }));
     this.landing.position.y = 0.025;
     this.landing.renderOrder = 2;
+    this.liveInk = new THREE.Mesh(new THREE.RingGeometry(LIVE.inner - LIVE.edge, 1 + LIVE.edge, 40).rotateX(-Math.PI / 2), flatMat({ color: 0x0b0f1c, opacity: 0.7 }));
+    this.live = new THREE.Mesh(new THREE.RingGeometry(LIVE.inner, 1, 40).rotateX(-Math.PI / 2), flatMat({ color: 0xffffff, opacity: 1 }));
+    this.liveInk.name = 'ball_live_ink'; this.live.name = 'ball_live';
+    this.liveInk.renderOrder = 2; this.live.renderOrder = 3;
+    this.live.visible = this.liveInk.visible = false;
+    this.live.userData.prewarm = this.liveInk.userData.prewarm = true;       // 경기 전에 칩에 올려 둔다: 경기 중에는 보이고 숨을 뿐이다
+    this.liveAt = -9999; this.liveOn = false; this.liveWas = 0;
     this.shimmer = new THREE.Mesh(new THREE.SphereGeometry(RADIUS * 1.3, 12, 8), flatMat({ color: 0xbfe8ff, opacity: 0.18 }));
     this.shimmer.visible = false;
     this.object.add(this.shimmer);
@@ -145,7 +155,7 @@ export class BallView {
     this.loft = false;                        // 지금 공이 띄운 공인가 (찬 틱부터 낙하지점 고리)
     this.noLanding = false;                   // 크로스: markers.js 의 고리가 대신한다
     this.landAt = { x: 0, z: 0, t: 0 };
-    this.markers.add(this.shadow, this.line, this.landing);
+    this.markers.add(this.shadow, this.line, this.landing, this.liveInk, this.live);
     this.time = 0;
     this.shadowsOn = false;
     this.rot = new THREE.Quaternion();
@@ -487,13 +497,30 @@ export class BallView {
         this.landing.material.opacity = 0.45 + 0.4 * (1 - Math.min(1, L.t / 1.5));
       }
     }
+    this._live(pos, b, show && !hidden);
     if (this.flashLeft > 0) { this.flashLeft -= 1; this.applyGlow(this.glowAmount || 0); }
+  }
+
+  /** 살아 있는 공의 고리: match.core.alive(남은 틱)가 오르면 켜고, 90틱이 지나거나 누가 공을 잡으면 끈다. 필살 슛 · 컷인 · 판정 동안은 없다 */
+  _live(pos, b, show) {
+    const m = this.ctx && this.ctx.match, left = m && m.core && m.core.alive > 0 ? m.core.alive : 0;
+    if (left > this.liveWas && !this.liveOn && m.tick - this.liveAt >= LIVE.gap) { this.liveAt = m.tick; this.liveOn = true; }
+    this.liveWas = left;
+    if (this.liveOn && (!left || m.tick - this.liveAt >= LIVE.ticks || m.tick < this.liveAt)) this.liveOn = false;
+    const on = this.liveOn && show && b.mode === 'free' && !b.sp && !m.cine && !m.clash && m.phase === 'play';
+    if (on !== this.live.visible) this.live.visible = this.liveInk.visible = on;
+    if (!on) return;
+    const u = ((m.tick - this.liveAt) % LIVE.beat) / LIVE.beat, out = 1 - (1 - u) * (1 - u), r = LIVE.r0 + (LIVE.r1 - LIVE.r0) * out;
+    this.live.position.set(pos.x, 0.03, pos.z); this.liveInk.position.set(pos.x, 0.027, pos.z);
+    this.live.scale.setScalar(r); this.liveInk.scale.setScalar(r);
+    const a = 1 - 0.75 * u * u;
+    this.live.material.opacity = a; this.liveInk.material.opacity = 0.7 * a;
   }
 
   update(dt) { this.time += dt; }
 
   /** 경기 시작 · 장면 바뀜: 크기와 고리의 기억을 비운다 */
-  reset() { this.seeThrough(false); this._ghost(1); this.rim = false; this.k = 1; this.shrink = false; this.base = 1; this._camHas = false; this.loft = false; this.shot = false; this.noLanding = false; this.back = false; }
+  reset() { this.seeThrough(false); this._ghost(1); this.rim = false; this.k = 1; this.shrink = false; this.base = 1; this._camHas = false; this.loft = false; this.shot = false; this.noLanding = false; this.back = false; this.liveAt = -9999; this.liveOn = false; this.liveWas = 0; this.live.visible = this.liveInk.visible = false; }
 
   dispose() {
     this.rack.clear();
@@ -504,7 +531,7 @@ export class BallView {
     this._designSeq += 1;
     if (this.design) { disposeObject(this.design); this.design = null; this.designId = 'classic'; }
     if (this.trail) { this.trail.dispose(); this.trail = null; }
-    for (const m of [this.shadow, this.line, this.landing, this.shimmer, this.caster, this.ink]) { m.geometry.dispose(); m.material.dispose(); }
+    for (const m of [this.shadow, this.line, this.landing, this.shimmer, this.caster, this.ink, this.live, this.liveInk]) { m.geometry.dispose(); m.material.dispose(); }
     if (this.streak.material.map) this.streak.material.map.dispose();
     this.streak.geometry.dispose(); this.streak.material.dispose();
     if (this.object.parent) this.object.parent.remove(this.object);

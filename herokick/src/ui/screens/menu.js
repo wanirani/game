@@ -20,7 +20,7 @@ const MODES = [
   ['watch', 'menu.watch', () => ''],
 ];
 const TOOLS = [['settings', 'menu.settings'], ['help', 'menu.help'], ['title', 'menu.toTitle']];
-const DRILL_COUNT = 10;
+const DRILL_COUNT = 12;
 const N = MODES.length;
 
 /**
@@ -58,14 +58,27 @@ export async function menuRecords(ctx) {
   return out;
 }
 
-/** 도전 모드에서 마지막으로 뛴 선수의 시즌 → { n, round, end } | null. 칸 요약만 본다 (문서를 여는 것은 그 모드의 일이다) */
+/** 도전 모드에서 마지막으로 뛴 선수의 시즌 → { n, round, end } | null(칸이 모두 비었다) | undefined(모른다). 칸 요약만 본다 (문서를 여는 것은 그 모드의 일이다) */
 async function careerRecord(ctx) {
   try {
     const [{ gameStore }, { goodSummary }, { roundCountOf }] = await Promise.all([import('../../core/store_wire.js'), import('../../core/store_migrate.js'), import('../career_view.js')]);
     const { store } = await gameStore(ctx);
-    const last = Object.values(store.slots()).filter(goodSummary).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
-    return last ? { n: last.season, round: last.round + 1, end: last.round >= roundCountOf(last.tier) } : null;
-  } catch { return null; }
+    const slots = Object.values(store.slots());
+    if (!slots.some(Boolean)) return null;
+    const last = slots.filter(goodSummary).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+    return last ? { n: last.season, round: last.round + 1, end: last.round >= roundCountOf(last.tier) } : undefined;
+  } catch { return undefined; }
+}
+
+/**
+ * 첫 줄의 안내 (POLISH_SPEC 7.3): 아무 기록도 없으면 빠른 대전에, 빠른 대전만 해 본 사람이면 도전 모드에 한 줄. 아니면 null.
+ * r = menuRecords 의 것 + season (도전 모드의 칸: null = 모두 비었다, undefined = 아직 모른다)
+ */
+export function firstLine(id, r) {
+  if (!r || r.season !== null) return null;
+  const played = r.wins + r.losses;
+  if (id === 'quick' && !played && !r.cups && !r.cup && !r.drills && !r.dreams) return 'menu.first.quick';
+  return id === 'career' && played ? 'menu.first.career' : null;
 }
 
 export default function menu(ui, params = {}) {
@@ -110,13 +123,13 @@ export default function menu(ui, params = {}) {
       // 기록은 화면을 막지 않는다: 새 화면이 보이기 전에 오면 함께, 늦으면 온 대로
       let r = null;
       const fill = () => { MODES.forEach(([, , f], i) => { recs[i].textContent = f(r); }); if (g.at >= 0) tell(g.at); };
-      kit.waitFor(menuRecords(ctx).then((x) => { r = { ...x, season: r && r.season }; if (kit.live) fill(); }));
-      careerRecord(ctx).then((x) => { if (!x) return; if (r) { r.season = x; if (kit.live) fill(); } else r = { season: x }; });
+      kit.waitFor(menuRecords(ctx).then((x) => { r = { ...x, season: r ? r.season : undefined }; if (kit.live) fill(); }));
+      careerRecord(ctx).then((x) => { if (x === undefined) return; if (r) { r.season = x; if (kit.live) fill(); } else r = { season: x }; });
 
       let open = 0;                                      // 열린 칸 (아래의 셋을 고른 동안에는 마지막 모드의 칸이 어두워져 남는다)
       const tell = (i) => {
         const id = i < N ? MODES[i][0] : TOOLS[i - N][0];
-        desc.textContent = id === 'cup' && r && r.cup ? t(r.cup.done ? 'menu.short.cupDone' : 'menu.short.cupNow', r.cup) : t('menu.short.' + id);
+        desc.textContent = id === 'cup' && r && r.cup ? t(r.cup.done ? 'menu.short.cupDone' : 'menu.short.cupNow', r.cup) : t(firstLine(id, r && r.dreams !== undefined ? r : null) || 'menu.short.' + id);
       };
       draw = (i, quiet) => {
         const { U, W, H, phone } = kit;

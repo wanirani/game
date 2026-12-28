@@ -400,7 +400,9 @@ export async function runFlight(o = {}) {
   const L = await setup(root);
   if (o.size) { [W, H] = String(o.size).split('x').map(Number); }
   const parts = o.part || ['special', 'shot', 'play'];
-  const notes = [], detail = {}, metrics = [], TH = THRESHOLDS.flight;
+  const notes = [], detail = {}, metrics = [], own = (THRESHOLDS.flight.screens || {})[`${W}x${H}`] || {}, TH = { ...THRESHOLDS.flight };
+  // 화면의 모양마다 한도가 따로다 (O-20): 카메라의 세로 화각이 같아 공의 px 는 화면의 높이를, 골문이 화면 안인 몫은 너비를 따라간다
+  for (const id of Object.keys(own)) if (Array.isArray(own[id])) TH[id] = { ...TH[id], pass: own[id] };
   if (!L.look.FLIGHT_CAM) notes.push('이 트리에는 flightlook.js 가 없다 — 공은 진짜 크기, 길 · 꼬리 폭은 재지 않았다');
   const ids = o.ids || specialIds(L.data);
 

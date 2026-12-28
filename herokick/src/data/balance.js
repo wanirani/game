@@ -13,6 +13,7 @@
 import { BALANCE_SHOT } from './balance_shot.js';
 import { BALANCE_AI } from './balance_ai.js';
 import { BALANCE_FEEL } from './balance_feel.js';
+import { BALANCE_DRAMA } from './balance_drama.js';
 // P6 (FOOTBALL2 1.3절): 경기장 크기 FL · FW 와 44 × 28 기준 좌표를 옮기는 식(lineAt 선 기준 · midAt 중원 비례 · wideAt 폭 비례)은 fieldsize.js 한 곳.
 import { FL, FW, lineAt, midAt, wideAt } from './fieldsize.js';
 
@@ -76,7 +77,7 @@ export const BALANCE = {
     },
     halftime: { cardTicks: 180, skipAfter: 20 }, // FEEL F-26: 300 → 180, 60 → 20
     fulltime: { whistleTicks: 120 },
-    buzzer: { maxExtendTicks: 180 }, // 0:00 에 슛·필살기가 날아가는 중이면 끝날 때까지 연장
+    buzzer: { maxExtendTicks: 180, shotRoom: 45 }, // 0:00 에 슛·필살기가 날아가는 중이면 끝날 때까지 연장. shotRoom: sim/rules.js lastAttack
     golden: {
       fillKiAtTicks: 2700, // 연장 45초: 전원 기력 3칸
       weakenGkAtTicks: 5400, // 연장 90초: 골키퍼 필살 세이브 봉인 + 반응 지연
@@ -604,6 +605,9 @@ export const BALANCE = {
   // ───────────────────────────────────────────────────────── 골키퍼
   gk: BALANCE_SHOT.gk, // balance_shot.js
 
+  // ───────────────────────────────────────────────────────── 골문 앞과 막판의 규칙 (경기마다 options.drama 로 켜고 끈다)
+  drama: BALANCE_DRAMA, // balance_drama.js
+
   // ───────────────────────────────────────────────────────── 팀 AI
   ai: BALANCE_AI.ai, // balance_ai.js
 
@@ -720,7 +724,7 @@ export const BALANCE = {
       simHalfSeconds: 60, // 다른 팀끼리의 경기는 화면 없이 시뮬로 결과를 낸다
       simTicksPerFrame: 600,
     },
-    practice: { infiniteKiDefault: true, dummyModes: ['정지', '수비', '공격'], resetBallTicks: 30, lessons: 10 },
+    practice: { infiniteKiDefault: true, dummyModes: ['정지', '수비', '공격'], resetBallTicks: 30, lessons: 12 },
     dream: { slots: 3, size: 5, positions: ['GK', 'DF', 'MF', 'FW', 'FW'], maxCaptains: 1 },
     options: {
       kiSpeed: { normal: 1.0, fast: 1.5 },

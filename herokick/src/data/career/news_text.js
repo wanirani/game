@@ -3,6 +3,7 @@
 // 자리: {name} {club} {city} {nick} {dong} {pos} {age} {nation} {league} {from} {stat} {no} {wage} {rank} {m}
 //   {aka} 구단의 별칭: 이름이 한 덩이인 구단(leagues_later.js)에만 있다. 그런 구단의 {nick} 은 짧은 이름이고 {dong} 은 도시다
 //   {team} 구단의 이름 뒤에 '구단' 을 붙인 것. 이름이 이미 선수단 · 비빔단 · FC 로 끝나면 이름 그대로다 (leagues.js 의 teamName)
+//   {scene} 그 시즌의 장면 하나 ('1대1 선방 3번'). 장면이 있던 시즌에만 뽑힌다
 //   스페셜 미션(kind special)에만: {who} 부탁한 사람 {title} 그 미션의 제목 {win} 그 사람의 한마디
 // 조사는 {name|을} 처럼 적는다. news.js 가 받침을 보고 을/를 · 이/가 · 은/는 · 과/와 · 으로/로 를 고른다.
 // 칸: t 글 · roles 이 포지션만 · kin 'home'(한국 선수만) 'abroad'(다른 나라 선수만) · kind 쓰는 때(없으면 join: 새 구단에 들어감)
@@ -112,6 +113,7 @@ export const BODIES = {
     { t: '정든 얼굴 그대로 새 시즌을 시작합니다. 첫 경기는 이번 일요일 아침입니다.', kind: 'stay' },
     { t: '{who}의 부탁을 {name} 님이 경기에서 멋지게 들어줬습니다. {who}의 한마디, "{win}" 구경 오신 분들도 고맙습니다.', kind: 'special' },
     { t: '"{win}" {who}의 말입니다. 등 번호 {no}번 {name} 님을 만나면 칭찬 한마디 부탁드립니다.', kind: 'special' },
+    { t: '이웃들은 지난 시즌의 {scene|을} 아직도 이야기합니다. {name} 님, 올해도 잘 부탁드립니다.', kind: 'stay' },
   ],
   N1: [
     { t: '{club|이} {from}에서 뛰던 {age}세 {pos} {name|을} 데려왔다. 지난 시즌 기록은 {stat}. 구단은 다음 경기부터 바로 내보낼 계획이다.' },
@@ -127,6 +129,10 @@ export const BODIES = {
     { t: '{nick} 선수들은 운동장을 한 바퀴 돌며 인사했다. {age}세 {pos} {name|은} "내년에도 이 자리에 서겠다"고 말했다.', kind: 'champ' },
     { t: '{who}의 부탁에 {age}세 {pos} {name|이} 경기로 답했다. {who|은} "{win}"라고 말했다. {nick} 팬들은 다음 이야기를 기다린다.', kind: 'special' },
     { t: '이번 주 {city} 운동장의 주인공은 {name}, 바로 그 선수였다. {who}의 부탁을 그대로 해냈기 때문이다. "{win}" 관중석에서는 박수가 이어졌다.', kind: 'special' },
+    { t: '{from} 팬들은 {name|을} 보내며 지난 시즌의 {scene|을} 떠올렸다. {name|은} "{city}에서도 끝까지 뛰겠다"고 말했다.' },
+    { t: '{nick} 팬들은 지난 시즌의 {scene|을} 가장 오래 이야기한다. {name|은} "위에서도 그렇게 뛰겠다"고 했다.', kind: 'up' },
+    { t: '{name|이} {club}에 남는다. 지난 시즌의 {scene|을} 기억하는 팬들이 운동장까지 찾아와 박수를 보냈다.', kind: 'stay' },
+    { t: '{club|이} {league} 우승을 차지했다. 팬들은 이번 시즌의 {scene|을} 첫손에 꼽았다. {name|은} "동료들 덕분"이라며 웃었다.', kind: 'champ' },
   ],
   N2: [
     { t: '{team|이} {from}에서 뛰던 {age}세 {pos} {name|을} 데려왔다. 지난 시즌 기록은 {stat}. 다음 경기부터 바로 나선다.' },
@@ -142,6 +148,10 @@ export const BODIES = {
     { t: '{club} 선수들은 운동장을 한 바퀴 돌며 인사했다. {age}세 {pos} {name|은} "내년에도 이 자리에 서겠다"고 말했다.', kind: 'champ' },
     { t: '{who}의 부탁에 {age}세 {pos} {name|이} 경기로 답했다. {who|은} "{win}"라고 말했다. {club} 팬들은 다음 이야기를 기다린다.', kind: 'special' },
     { t: '오늘 {city} 운동장의 주인공은 {name}, 바로 그 선수였다. {who}의 부탁을 그대로 해냈기 때문이다. "{win}" 관중석에서는 박수가 이어졌다.', kind: 'special' },
+    { t: '{from} 팬들은 {name|을} 보내며 지난 시즌의 {scene|을} 떠올렸다. {name|은} "{city}에서도 끝까지 뛰겠다"고 말했다.' },
+    { t: '{club} 팬들은 지난 시즌의 {scene|을} 가장 오래 이야기한다. {name|은} "위에서도 그렇게 뛰겠다"고 했다.', kind: 'up' },
+    { t: '{name|이} {team}에 남는다. 지난 시즌의 {scene|을} 기억하는 팬들이 운동장까지 찾아와 박수를 보냈다.', kind: 'stay' },
+    { t: '{team|이} {league} 우승을 차지했다. 팬들은 이번 시즌의 {scene|을} 첫손에 꼽았다. {name|은} "동료들 덕분"이라며 웃었다.', kind: 'champ' },
   ],
 };
 
@@ -159,6 +169,8 @@ export const SIDES = {
 export const STATS = {
   FW: '{m}경기 {n}골', MF: '{m}경기 도움 {n}개', DF: '{m}경기 공 뺏기 {n}번', GK: '{m}경기 선방 {n}번', none: '{m}경기 출전',
 };
+/** 기억에 남는 장면 (career/book.js 의 SCENES) → 기사 속의 말 */
+export const SCENE = { last: '마지막 공격 골 {n}개', line: '골라인 수비 {n}번', lone: '1대1 선방 {n}번', re: '리바운드 골 {n}개' };
 
 export const POS = { FW: '공격수', MF: '미드필더', DF: '수비수', GK: '골키퍼' };
 

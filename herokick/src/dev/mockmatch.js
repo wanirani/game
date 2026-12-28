@@ -876,6 +876,7 @@ function sceneShot(S, t) {
     S.ev('shot', { by: 3, team: 0, kind: 'normal', charge: 0.98, perfect: true, over: false, speed, x: r3(b.x), y: r3(b.y), z: r3(b.z), tx: GOAL_X, ty: 0.8, tz: -0.8, onTarget: true, dist: r3(Math.hypot(GOAL_X - b.x, -0.8 - b.z)) });
     S.flyBall({ x: 15.6, y: 0.9, z: 2.6 }, 10, 0.1, () => {
       S.ev('ballBody', { victim: 6, by: 3, x: r3(b.x), y: r3(b.y), z: r3(b.z), speed: 26, block: true, cls: 'body_block' });
+      S.ev('lineClear', { by: 6, team: 1, how: 'body', x: r3(b.x), y: r3(b.y), z: r3(b.z) });      // 골라인은 아니지만 그림은 이 자리에서 본다 (한 바퀴에 모든 사건이 한 번은 난다)
       b.shot = null;
       S.ev('loose', { by: 3, cause: 'lost', x: r3(b.x), y: r3(b.y), z: r3(b.z) });
       S.flyBall({ x: 19.6, y: 0.5, z: 1.2 }, 18, 0.8, () => {

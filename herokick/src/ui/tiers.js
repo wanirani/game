@@ -5,11 +5,12 @@
 // feelprobe sim 이 node 에서 noticeTier 를 불러 N1–N4 를 센다. 그림은 src/ui/notices.js 가 그린다.
 //
 //   noticeTier(ev, match, state)  → null | { tier 1…4, key, vars, team, side 'center'|'mine'|'theirs'|'hit', cls 'B'|'A'|'S', ticks, delay, … }
-//     T1 가운데 크게 (골 · 자책골 · 골든골 · 버저비터 · 경기 끝) · T2 위 가운데 (첫 킥오프 · 골든골 단계 · 맞대결 · GK 프롬프트)
+//     T1 가운데 크게 (골 · 자책골 · 골든골 · 경기 끝. '버저비터!' 는 시간이 다 된 뒤에 들어간 골의 아래 줄이다) · T2 위 가운데 (첫 킥오프 · 골든골 단계 · 맞대결 · GK 프롬프트)
 //     T3 칭찬 팝업 (F-17: 사람 팀은 왼쪽, 상대는 오른쪽에 A 등급만) · T4 상황 알림 (탈취 · 경기장 경고 첫 번째 · 기력 부족)
 //     수비 필살기의 결과(specialResult) · 필살 슛의 판정(clash{result} — verdict)은 T2 지만 자리가 따로다(side 'result' — 점수판 바로 아래). 기다리지도 밀리지도 않는다.
 //     높은(같은) 티어가 떠 있으면 낮은 것은 대기열 1개에서 queueTicks 까지만 기다린다 → 더 기다려야 하면 null(버림), 아니면 delay.
 //     state 를 주지 않으면 경기마다 하나씩 스스로 만든다. 두 번째 인자로 { match, humanTeam } 를 줘도 된다(feelprobe).
+//   holdNotice(match, state)      → null | 같은 모양. '등지고 받았다!' 는 받은 틱이 아니라 40틱을 지킨 뒤의 말이라 사건이 없다 — notices.js 가 프레임마다 묻는다.
 //   commentaryPick(ev, match, state) → null | { key, prio, interrupt, vars } — noticeTier 가 같은 사건을 먼저 본 뒤에 부른다.
 //   CommentaryGate — 해설의 간격(전체 3.5초 · 같은 열쇠 20초 · 대기열 1개 0.8초 · 골 · 격돌은 끼어든다).
 //   chanceLevel(match, team) → 0 | 1 | 2 (찬스 1 · 1대1) — 공 가진 선수의 자리 · 방향 · 상대 위치만 본다.
@@ -31,6 +32,8 @@ const QUEUE = NT.queueTicks ?? 48;
 const AERIAL = { volley: 'banner.volley', header: 'banner.header' };
 const STYLE = { curl: 'banner.curl', knuckle: 'banner.knuckle', chip: 'banner.chip' };
 const DENY = { ki: 1, zone: 1, range: 1, calm: 1 };
+// 내 슛이 빗나간 까닭 (사건 ballPost · nearMiss 의 why, POLISH_SPEC 5.2). mine 이 참일 때만: 컴퓨터가 찬 슛에 대고 고칠 것을 말하지 않는다
+const WHY = { over: 'banner.why.over', tap: 'banner.why.tap', press: 'banner.why.press', far: 'banner.why.far', late: 'banner.why.late' };
 
 /** 골키퍼 타이밍의 낱말인가 ('막아라!' · '완벽!' · '늦었다!' …) */
 export const isGrade = (key) => typeof key === 'string' && (key.startsWith('banner.grade.') || key.startsWith('banner.prompt'));
@@ -63,8 +66,12 @@ export function newNoticeState(humanTeam = -1) {
     resultLast: Object.create(null),
     through: -1e9, cut: -1e9,                  // 맞대결에서 뚫었다고 · 돌파를 막았다고 말한 틱 (필살 돌파의 결과가 같은 말을 되풀이하지 않게)
     judged: { gk: -1, tick: -1e9 },            // 필살 슛의 판정을 이미 말한 골키퍼와 틱 (뒤따르는 save · specialResult 는 같은 일이다)
-    grade: { tick: -1e9, team: -1, perfect: false },     // 골키퍼의 누름 등급
+    grade: { tick: -1e9, team: -1, perfect: false },     // 골키퍼의 누름 등급 (맨손의 고리는 완벽하게 눌러도 여기서는 거짓: 그 고리의 말은 ring 이 고른다)
+    ring: { gk: -1, tick: -1e9, bare: false, say: '' },      // 필살 슛 앞의 고리가 어떻게 끝났나: say = '' 누르지 않음 · 등급. 말은 공이 닿은 결과에서 한다
+    whyLast: Object.create(null),              // 까닭마다 마지막으로 말한 틱
+    hold: { id: -1, at: 0 },                   // 등지고 받은 선수와 물어볼 틱
     deniedLast: -1e9,
+    styleSaid: false,                          // 상대의 색깔을 이 경기에서 말했는가
     chain: { team: -1, n: 0 },
     chainMax: [0, 0],
     regain: { team: -1, tick: -1e9, own: false },
@@ -90,6 +97,8 @@ function teamOf(match, id) {
 }
 
 const kmh = (v) => Math.round((Number(v) || 0) * 3.6);
+/** 이 골이 버저비터인가: 시계가 0:00 이 된 뒤에 들어갔다 (전반 · 후반). 슛이 나갈 때는 아직 모른다: 버저비터는 들어간 골의 이름이다 */
+export const isBuzzer = (ev, match) => !ev.own && match.period !== 3 && !!match.clock && match.clock.limit > 0 && match.clock.ticks >= match.clock.limit;
 
 /** 사건을 보고 연계 · 되찾기 · 슛 · 골 · 기록을 센다 (알림이 없어도 언제나) */
 function observe(st, ev, match) {
@@ -98,6 +107,7 @@ function observe(st, ev, match) {
     case 'possession': {
       const ch = st.chain;
       if (ev.team !== ch.team) { ch.team = ev.team; ch.n = 0; }
+      if (ev.player !== st.hold.id) st.hold.id = -1;
       if (ev.how !== 'kickoff' && ev.prevTeam !== ev.team && ev.team >= 0) {
         const p = match.players[ev.player];
         const dir = ev.team === 0 ? 1 : -1;
@@ -107,6 +117,7 @@ function observe(st, ev, match) {
       break;
     }
     case 'kickoff': st.chain.team = -1; st.chain.n = 0; st.regain.team = -1; break;
+    case 'trap': if (ev.press && st.humanTeam >= 0 && teamOf(match, ev.by) === st.humanTeam) { st.hold.id = ev.by; st.hold.at = tick + (PR.holdTicks ?? 40); } break;
     case 'passDone': {
       const tm = teamOf(match, ev.by);
       const ch = st.chain;
@@ -123,7 +134,8 @@ function observe(st, ev, match) {
       if (s) { if (k > s.speed) s.speed = k; if (ev.perfect) s.perfect++; }
       break;
     }
-    case 'gkPrompt': if (ev.stage === 'press') { st.grade.tick = tick; st.grade.team = ev.team; st.grade.perfect = ev.grade === 'perfect'; } break;
+    case 'gkPrompt': if (ev.stage === 'show' || ev.stage === 'press') { const K = st.ring; K.gk = ev.kind === 'normal' ? -1 : ev.gk; K.tick = tick; K.bare = ev.kind === 'bare'; K.say = ev.stage === 'press' ? ev.grade || '' : ''; }
+      if (ev.stage === 'press') { st.grade.tick = tick; st.grade.team = ev.team; st.grade.perfect = ev.grade === 'perfect' && ev.kind !== 'bare'; } break;
     case 'save': if (ev.super) { const tm = teamOf(match, ev.gk); if (tm >= 0) st.stats[tm].superSaves++; } break;
     case 'clash': if (ev.stage === 'result' && ev.result && ev.result !== 'goal') { const tm = teamOf(match, ev.gk); if (tm >= 0) st.stats[tm].superSaves++; } break;
     case 'goal': {
@@ -150,6 +162,12 @@ function saidByResult(match, by) {
 
 /** 이 골키퍼가 막은 필살 슛의 판정을 이미 큰 글자로 말했는가 */
 const saidByVerdict = (st, gk, t) => st.judged.gk === gk && t - st.judged.tick < 130;
+/** 내 슛이 빗나간 까닭의 열쇠. 까닭이 없거나 컴퓨터가 찬 슛이거나 다른 팀의 사람이 찬 슛이거나(둘이서 하는 경기) 같은 까닭을 조금 앞에 말했으면 ''. team = 찬 팀 */
+function whyOf(ev, st, tick, team) {
+  const key = ev.mine === true && st.humanTeam >= 0 && team === st.humanTeam ? WHY[ev.why] : undefined;
+  if (!key || tick - (st.whyLast[ev.why] ?? -1e9) < (PR.whyGapTicks ?? 480)) return '';
+  return key;
+}
 const isTimeSave = (id) => { try { return !!id && getSpecial(id).archetype === 'time'; } catch { return false; } };
 
 /** 공을 따냈다는 작은 알림 (T4). 사람 팀이 끼었을 때만, 내가 따낸 것은 거의 늘(1초에 한 번) 상대가 따낸 것은 stealGapTicks 에 한 번 */
@@ -167,6 +185,23 @@ function stealNote(st, match, how, by, from) {
   return { tier: 4, key: by === hum ? STEAL_TEXT[how] || 'banner.steal' : 'banner.steal.lost', team: by, cls: 'B', icon: 'steal', color: by === hum ? '#FFD23C' : '#FF8A6A' };
 }
 
+/** 상대 구단의 색깔(options.foeStyle)이 경기에서 처음 드러난 사건이면 한 번 말한다: 경기 앞에서 읽은 버릇을 눈앞의 장면과 잇는다 (POLISH_SPEC 6.3) */
+function styleNote(ev, match, st) {
+  const id = match.cfg && match.cfg.options ? match.cfg.options.foeStyle : null, foe = 1 - st.humanTeam;
+  if (!id || st.humanTeam < 0 || match.phase !== 'play') return null;
+  const by = (i) => teamOf(match, i) === foe, tick = match.tick | 0;
+  let on = false;
+  if (ev.type === 'steal') on = by(ev.by) && !by(ev.from) && (id === 'press' ? ev.how !== 'intercept' : id === 'body' && (ev.how === 'barge' || ev.how === 'strike'));
+  else if (ev.type === 'passDone') on = id === 'short' && by(ev.by) && st.chain.n >= 4;
+  else if (ev.type === 'beat' || ev.type === 'perfectDodge') on = id === 'trick' && by(ev.by) && ev.real !== false;
+  else if (ev.type === 'knockdown') on = id === 'body' && by(ev.by);
+  else if (ev.type === 'shot' && ev.team === foe) {
+    const p = match.players[ev.by], F = BALANCE.field;
+    on = id === 'long' ? !!p && Math.hypot(F.halfLength * (foe === 0 ? 1 : -1) - p.x, p.z) >= BALANCE.drama.long.from - 2 : id === 'counter' && st.regain.team === foe && tick - st.regain.tick <= 300;
+  }
+  return on ? { tier: 4, key: 'banner.style.' + id, team: foe, cls: 'B', icon: 'style', color: '#FF9A3C', ticks: NT.styleTicks ?? 130 } : null;
+}
+
 /** 사건 → 알림 후보 (빈도 상한 앞) */
 function classify(ev, match, st) {
   const hum = st.humanTeam;
@@ -178,12 +213,13 @@ function classify(ev, match, st) {
       return {
         tier: 1, key: ev.own ? 'banner.ownGoal' : 'banner.goal', team: ev.team, side: 'center', cls: 'S',
         ticks: MG.bannerTicks || TK.T1, after: match.phase === 'goal' && match.phaseLen > (MG.bannerDelay || 0) ? MG.bannerDelay || 0 : 0,
-        scorer: ev.scorer, own: !!ev.own, chain: chainN, hatTrick: !ev.own && g.n === (PR.hatTrick ?? 3), force: true,
+        scorer: ev.scorer, own: !!ev.own, buzzer: isBuzzer(ev, match), chain: chainN, hatTrick: !ev.own && g.n === (PR.hatTrick ?? 3), force: true,
       };
     }
     case 'golden': return ev.stage === 0 ? { tier: 1, key: 'banner.golden.0', side: 'center', cls: 'S', color: '#FFD23C' }
       : { tier: 2, key: 'banner.golden.' + ev.stage, side: 'center', cls: 'A', color: '#FFD23C' };
-    case 'clock': return ev.kind === 'buzzer' ? { tier: 1, key: 'banner.buzzer', side: 'center', cls: 'S', color: '#FF6A4A' } : null;
+    case 'clock':
+      return ev.kind === 'last' && hum >= 0 && ev.team === hum ? { tier: 2, key: 'banner.last', side: 'center', cls: 'S', color: '#FFC93C', force: true } : null;      // 상대의 마지막 공격은 시계와 소리가 말한다. 0:00 에 떠 있는 슛(buzzer)은 소리만: 글자는 들어간 뒤에
     case 'whistle': return ev.kind === 'full' ? { tier: 1, key: 'banner.full', side: 'center', cls: 'S' } : null;   // 하프는 하프타임 판이 크게 보인다
     case 'phase': return ev.phase === 'fulltime' && match.period === 3 && !(match.golden && match.golden.judged)      // 골든골: 휘슬 없이 끝난다 — 끝난 것과 이긴 팀을 함께 알린다
       ? { tier: 1, key: 'banner.full', side: 'center', cls: 'S', winner: match.score[0] > match.score[1] ? 0 : 1, force: true } : null;
@@ -197,11 +233,10 @@ function classify(ev, match, st) {
     case 'gkPrompt': {
       const T = match.teams && match.teams[ev.team];
       if (!T || T.human < 0) return null;
-      if (ev.stage === 'show') return { tier: 2, key: 'banner.prompt', side: 'center', cls: 'A', color: '#FFE27A', ticks: 50, prompt: true };
+      if (ev.stage === 'show') return { tier: 2, key: ev.kind === 'bare' ? 'banner.prompt.bare' : 'banner.prompt', side: 'center', cls: 'A', color: '#FFE27A', ticks: 50, prompt: true };
       if (ev.stage === 'press') return null;                                             // 누른 등급은 골키퍼 옆의 글자 하나가 말한다 (cutin_gauges.js) — 가운데에 또 띄우면 같은 말이 두 번이다
-      // 아무도 누르지 않았다. 골키퍼가 스스로 막으러 나서면(같은 틱의 세이브 컷인) 말하지 않는다 — 결과 글자가 말한다
-      if (ev.stage === 'expire' && (match.events || []).some((e) => e.type === 'special' && e.kind === 'save' && e.team === ev.team)) return null;
-      if (ev.stage === 'expire') return { tier: 2, key: 'banner.prompt.late', side: 'center', cls: 'A', ticks: 50 };
+      // 아무도 누르지 않고 끝난 때(expire)에는 말하지 않는다. 빠른 일반 슛의 고리는 골키퍼가 막아 낸 틱에 끝나고(먹힌 틱에는 '골!!' 이 말한다), 필살 슛의 고리는 공이 닿는 틱에 끝나
+      // 아직 막힐지 모른다: 막은 골키퍼에게 '늦었다!' 고 하지 않게, 먹힌 것이 정해진 판정에서 말한다 (아래 clash)
       return null;
     }
     case 'specialResult': {
@@ -230,14 +265,27 @@ function classify(ev, match, st) {
       if (ev.stage !== 'result' || !ev.result) return null;                              // 시작은 컷인이 '격돌!' 을 찍는다
       const t = match.tick | 0, tm = teamOf(match, ev.gk), G = st.grade;
       st.judged.gk = ev.gk; st.judged.tick = t;                                          // 시간이 멈추는 세이브는 save · specialResult 가 45틱 뒤에 온다: 글자는 판정이 난 지금
-      if (ev.result === 'goal' && !ev.saveId) return null;                               // 필살로 맞서지 않은 골은 골 장면의 '골!!' 이 말한다
+      const K = st.ring, ring = tm === hum && !ev.saveId && K.gk === ev.gk && t - K.tick < 600 ? K : null, timely = !!ring && ring.bare && ring.say !== '' && ring.say !== 'miss';
+      K.gk = -1;
+      if (ev.result === 'goal' && !ev.saveId) {                                          // 필살로 맞서지 않은 골은 골 장면의 '골!!' 이 말한다. 그 앞의 짧은 사이에 왜 먹혔는지만: 누르지 않았거나, 맞춰 눌렀는데 공이 더 셌거나
+        if (!ring || (ring.say !== '' && !timely)) return null;
+        return { tier: 2, side: 'result', key: timely ? 'banner.bare.goal' : 'banner.late', team: tm, ok: false, good: false, foe: false, special: null, cls: 'A', verdict: true, best: false, ticks: RESULT_NOTICE.ticks };
+      }
       const L = verdictLook(ev, tm, hum, G.perfect && G.team === tm && t - G.tick < 240);
       if (!L) return null;
+      if ((ev.bare || timely) && tm === hum) return { tier: 2, side: 'result', key: 'banner.bare', team: tm, ok: true, good: true, foe: false, special: null, cls: 'A', verdict: true, best: false, ticks: RESULT_NOTICE.verdict };      // 맨손의 고리를 맞춰 누르고 막은 공은 언제나 이 말이다
       return { tier: 2, side: 'result', key: L.key, team: tm, ok: L.ok, good: L.good, foe: L.foe, special: ev.saveId || null, cls: 'A', verdict: true, best: L.key === 'banner.sp.perfect', ticks: isTimeSave(ev.saveId) && L.ok ? RESULT_NOTICE.verdictTime : RESULT_NOTICE.verdict };
     }
     case 'save': {
-      if (saidByResult(match, ev.gk) || saidByVerdict(st, ev.gk, match.tick | 0)) return null;
       const tm = teamOf(match, ev.gk);
+      if (saidByResult(match, ev.gk)) return null;
+      // 우리 골키퍼가 1대1을 끝냈다 · 잇달아 막았다: super 가 아니어도(도전 모드) 말하고, 필살 슛을 쳐낸 판정 바로 뒤의 두 번째 선방도 말한다
+      const t = match.tick | 0, said = saidByVerdict(st, ev.gk, t);
+      if (ev.kind !== 'special' && tm === hum && hum >= 0) {
+        if (ev.lone && !said) return { tier: 3, key: 'banner.lone', team: tm, cls: 'A', pk: 'superSave', at: ev.gk };
+        if (ev.twice && (!said || t - st.judged.tick > 6)) return { tier: 3, key: 'banner.twice', team: tm, cls: 'A', pk: 'twice', at: ev.gk };      // 제 간격: 앞의 '슈퍼세이브!' 가 이 말을 막지 않게
+      }
+      if (said) return null;
       if (ev.super || ev.kind === 'special') return { tier: 3, key: 'banner.superSave', team: tm, cls: 'A', pk: 'superSave', at: ev.gk };
       // 보통 선방의 '선방!' · '쳐냈다!' 는 골키퍼 옆의 붓글씨 하나다 (몸을 던졌을 때만 — gfx/fx/feel.js momentWord, PLAY3 2.4)
       return ev.kind === 'smother' ? { tier: 3, key: 'banner.smother', team: tm, cls: 'B', pk: 'save', at: ev.gk } : null;
@@ -260,10 +308,18 @@ function classify(ev, match, st) {
     case 'ballPost': {
       const ls = st.lastShot;
       const tm = (match.tick | 0) - ls.tick < 180 ? ls.team : (match.ball ? match.ball.lastTouchTeam : -1);
+      const why = whyOf(ev, st, match.tick | 0, ev.by >= 0 ? teamOf(match, ev.by) : tm);
+      if (why) return { tier: 3, key: 'banner.post', team: hum, cls: 'A', pk: 'post', sub: why, why: ev.why, top: true, ticks: PR.topTicks };
       return tm >= 0 ? { tier: 3, key: 'banner.post', team: tm, cls: 'A', pk: 'post' } : null;
     }
+    // '아깝다!' 는 공이 지나간 자리의 붓글씨가 말했다: 여기서는 까닭만
+    case 'nearMiss': {
+      const why = whyOf(ev, st, match.tick | 0, teamOf(match, ev.by));
+      return why ? { tier: 3, key: why, team: hum, cls: 'B', pk: 'why', at: ev.by, why: ev.why, top: true, ticks: PR.topTicks } : null;
+    }
+    case 'lineClear': return hum >= 0 && ev.team === hum ? { tier: 3, key: 'banner.lineClear', team: hum, cls: 'A', pk: 'lineClear', at: ev.by } : null;
     case 'oneTwo': return { tier: 3, key: 'banner.oneTwo', team: teamOf(match, ev.a), cls: 'B', pk: 'oneTwo', at: ev.a };
-    case 'beat': return { tier: 3, key: 'banner.beat', team: teamOf(match, ev.by), cls: 'B', pk: 'beat', at: ev.by };
+    case 'beat': return ev.real === false ? null : { tier: 3, key: 'banner.beat', team: teamOf(match, ev.by), cls: 'B', pk: 'beat', at: ev.by };
     case 'tackle': {
       // 서서 뺏기(strike) · 어깨 싸움(barge)도 tackle 로 온다. 같은 틱의 steal 보다 먼저 오므로 글자는 여기서 하나만 낸다
       if (ev.result !== 'clean' && ev.result !== 'ball') return null;
@@ -272,7 +328,7 @@ function classify(ev, match, st) {
       st.winTick = t;
       // 사람 경기에서는 내가 따낼 때마다 알린다 (칭찬 팝업은 20초에 한 번이라 두 번째 태클부터 말이 없었다)
       if (how !== 'slide' || (hum >= 0 && !ev.perfect)) return stealNote(st, match, how, teamOf(match, ev.by), teamOf(match, ev.victim));
-      return ev.perfect ? { tier: 3, key: 'banner.perfectTackle', team: teamOf(match, ev.by), cls: 'A', pk: 'perfectTackle', at: ev.by }
+      return ev.perfect ? { tier: 3, key: 'banner.perfectTackle', team: teamOf(match, ev.by), cls: 'A', pk: 'perfectTackle', at: ev.by, top: teamOf(match, ev.by) === st.mine, ticks: PR.topTicks }
         : { tier: 3, key: 'banner.niceTackle', team: teamOf(match, ev.by), cls: 'B', pk: 'tackle', at: ev.by };
     }
     case 'pass': {
@@ -343,6 +399,15 @@ function admit(c, st, tick) {
   c.side = c.side === 'hit' ? 'hit' : mine ? 'mine' : 'theirs';
   const S = st.side[mine ? 0 : 1];
   const pk = c.pk || c.key;
+  // 까닭 한 줄과 내 편의 완벽한 태클은 다른 칭찬보다 먼저다: 간격을 보지 않고, 서 있던 칭찬의 자리를 받고, 서 있는 동안 다른 칭찬이 밀어내지 못한다
+  if (c.top) {
+    c.delay = Math.max(cDelay, S.cls === 'W' ? S.until - tick : 0);
+    S.until = tick + c.delay + c.ticks; S.cls = 'W'; S.last = tick;
+    st.anyLast = tick;
+    st.keyLast[pk] = tick;
+    if (c.why) st.whyLast[c.why] = tick;
+    return c;
+  }
   const kg = (PR.keyGap && PR.keyGap[pk]) ?? PR.keyGapTicks ?? 1200;
   if (st.keyLast[pk] !== undefined && tick - st.keyLast[pk] < kg) return null;
   const big = c.cls === 'A' || c.cls === 'S';
@@ -350,6 +415,7 @@ function admit(c, st, tick) {
   if (!big && tick - S.last < (PR.sideGapTicks ?? 210)) return null;
   const sl = S.until - tick;
   let delay = cDelay;
+  if (c.low && (delay > 0 || sl > 0)) return null;      // 가장 낮은 자리: 빈 때에만 말한다
   if (sl > 0 && !(big && S.cls === 'B')) {
     if (sl > QUEUE) return null;
     delay = Math.max(delay, sl);
@@ -374,7 +440,23 @@ export function noticeTier(ev, matchOrCtx, state) {
   if (!st) st = stateFor(match, humanTeamOf(match));
   observe(st, ev, match);
   const c = classify(ev, match, st);
-  return c ? admit(c, st, match.tick | 0) : null;
+  const big = c && c.tier !== 4 ? admit(c, st, match.tick | 0) : null;
+  if (big) return big;
+  if (!st.styleSaid) {                                   // 상대의 색깔은 같은 자리의 작은 알림('공을 뺏겼다!')보다 먼저 말한다
+    const s = styleNote(ev, match, st), n = s ? admit(s, st, match.tick | 0) : null;
+    if (n) { st.styleSaid = true; return n; }
+  }
+  return c && c.tier === 4 ? admit(c, st, match.tick | 0) : null;
+}
+
+/** 등지고 받은 공을 40틱 뒤에도 그 선수가 가지고 있으면 한 번 말한다 (POLISH_SPEC 5.2). 아직 때가 아니면 null */
+export function holdNotice(match, st) {
+  const H = st.hold;
+  if (H.id < 0 || (match.tick | 0) < H.at) return null;
+  const id = H.id;
+  H.id = -1;
+  if (match.phase !== 'play' || match.cine || !match.ball || match.ball.owner !== id) return null;
+  return admit({ tier: 3, key: 'banner.hold', team: st.humanTeam, cls: 'B', pk: 'hold', at: id, low: true }, st, match.tick | 0);
 }
 
 // ── 해설 (F-18) ───────────────────────────────────────────────────────────────
@@ -409,19 +491,19 @@ export function commentaryPick(ev, match, st) {
     case 'goal': {
       const g = st.lastGoal || {};
       if (ev.own) return cand('ownGoal');
+      if (isBuzzer(ev, match)) return cand('buzzer');
       if (g.n === (PR.hatTrick ?? 3)) return cand('hatTrick');
       if (g.comeback) return cand('comeback');
       if (g.tie) return cand('equalizer');
       return cand('goal');
     }
     case 'golden': return ev.stage === 0 ? cand('golden') : ev.stage === 4 ? cand('judge') : ev.stage === 3 ? cand('lastChance') : null;
-    case 'clock': return ev.kind === 'buzzer' ? cand('buzzer') : null;
     case 'duel': return ev.stage === 'start' ? cand('duel') : null;
     case 'clash':
       if (ev.stage === 'start') return cand('clash');
       if (ev.stage === 'result' && CLASH_CALLED.has(ev.result)) return cand(ev.result);
       return null;
-    case 'save': return ev.super || ev.kind === 'special' ? cand('superSave') : null;    // 보통 선방은 catch · parry 열쇠(소리 쪽)가 맡는다
+    case 'save': return ev.super || ev.kind === 'special' || ev.lone || ev.twice ? cand('superSave') : null;    // 보통 선방은 catch · parry 열쇠(소리 쪽)가 맡는다
     case 'shot':
       if (ev.perfect) return cand('perfectShot');
       if (ev.kind === 'overhead') return cand('overhead');
@@ -434,7 +516,7 @@ export function commentaryPick(ev, match, st) {
     case 'ballPost': return cand('post');
     case 'nearMiss': return cand('nearMiss');
     case 'oneTwo': return cand('oneTwo');
-    case 'beat': return cand('beat');
+    case 'beat': return ev.real === false ? null : cand('beat');
     case 'tackle': return ev.result === 'clean' || ev.result === 'ball' ? cand('cleanTackle') : null;
     case 'passDone': return st.chain.n === (PR.chainGoal ?? 5) ? cand('chain5') : null;
     case 'special': {

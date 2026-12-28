@@ -19,6 +19,10 @@
 //   gkBlock(match, gk, fx)   골키퍼 몸에 맞은 슛 = save{kind:'block', cls:'gk_block'} — shoot.watchShot 이 부른다
 //   gkReach(match, gk, z, y, ticks)   그 틱 안에 골키퍼 손이 닿는가 (테두리 예고 edge 의 조건)
 //   shotFx(match)    슛 연출의 경기 상태 match.core.shotFx (예고 슬로의 쉬는 틱 · 지금 지켜보는 슛) — shoot.js 와 같이 쓴다
+//
+// POLISH_SPEC 2.4 · 2.7 (숫자는 BALANCE.drama, 켜짐은 drama.dramaOf):
+//   흘린 공          강슛은 잡을 수 있는 빠르기를 spill.cut 만큼 더 낮게 보고, 쳐낼 때 spill.low 의 확률로 앞이나 옆에 떨어뜨린다 (spillVelocity, parry.spill)
+//   1대1 · 연속 선방   save.lone · save.twice. hero 가 켜져 있으면 둘 다 슈퍼세이브로 친다 (새 느림은 없다)
 
 import { BALANCE } from '../data/index.js';
 import { clamp, clamp01, lerp, wrapAngle, hyp2, hyp3 } from '../core/math.js';
@@ -28,6 +32,7 @@ import { applyFeel, requestHitStop, requestSlow, SLOW_TAG } from './time.js';
 import { setState, addKi } from './players.js';
 import { ballGive, ballKick, ballFree, ballRadius, ballDrag, massScale } from './physics.js';
 import { pitchOf } from './hazards.js';
+import { dramaOf, loneOnGoal, savedAgain } from './drama.js';
 
 const GK = BALANCE.gk;
 const F = BALANCE.field;
@@ -74,10 +79,13 @@ function shotAgainst(match, gk) {
  *   live · tick · by · team · on · sup · sp   shoot.watchShot 이 지켜보는 슛의 사본 (슛이 사라진 틱에 몸막기를 가리려고)
  *   saveTick   save 사건을 낸 마지막 simTick        edgeT · slowT · shotT   테두리 예고 · 결정 순간 · 퍼펙트 슬로를 건 마지막 simTick
  *   shotN      연습에서 퍼펙트 슬로를 걸 수 있었던 슛의 수
+ *   cleanT      사람의 '완벽한 태클' 을 마지막으로 보여 준 경기 시계 (combat.finestTackle)
+ *   on1 · pre1 · tm1 · lineT · aliveT · looseT · holdT · par · parT   골문 앞의 이야기를 세는 칸 (drama.watchDrama 가 적는다. par · parT 만 gkParry 가)
  */
 export function shotFx(match) {
   const c = match.core;
-  return c.shotFx || (c.shotFx = { live: false, tick: -1, by: -1, team: -1, on: false, sup: false, sp: 0, saveTick: -1, edgeT: -99999, slowT: -99999, shotT: -99999, shotN: 0 });
+  return c.shotFx || (c.shotFx = { live: false, tick: -1, by: -1, team: -1, on: false, sup: false, sp: 0, saveTick: -1, edgeT: -99999, slowT: -99999, shotT: -99999, shotN: 0,
+    on1: false, pre1: '', tm1: -1, lineT: -99999, aliveT: -99999, cleanT: -99999, looseT: [-99999, -99999], holdT: [-99999, -99999], par: -1, parT: -1 });
 }
 
 /**
@@ -109,10 +117,18 @@ function strongStop(match, cls) {
   if (st && st.hitStop > 0 && match.phase === 'play') requestHitStop(match, st.hitStop, 'global');
 }
 
-/** shot = 막은 상대 슛(match.ball.shot 을 비우기 전에 잡아 둔 것) 또는 null. by = 슛이 없을 때의 상대(덮치기). sup = 슈퍼세이브(FEEL F-08) */
-function saveEvent(match, gk, kind, shot, speed, by = -1, sup = false) {
+const LONE = Object.freeze({ lone: true });
+const TWICE = Object.freeze({ twice: true });
+
+/** 이 슛을 막으면 연속 선방인가 (POLISH_SPEC 2.7). 골대에 맞고 나온 바로 그 공을 잡은 것은 두 번째 선방이 아니다 */
+function secondSave(match, gk, shot) {
+  return !!shot && !shot.posted && savedAgain(match, gk);
+}
+
+/** shot = 막은 상대 슛(match.ball.shot 을 비우기 전에 잡아 둔 것) 또는 null. by = 슛이 없을 때의 상대(덮치기). sup = 슈퍼세이브(FEEL F-08). lone 1대1을 막음 · twice 연속 선방 (참일 때만 칸이 붙는다) */
+function saveEvent(match, gk, kind, shot, speed, by = -1, sup = false, twice = false, lone = false) {
   const b = match.ball;
-  emit(match, 'save', { gk: gk.id, kind, by: shot ? shot.by : by, special: null, x: b.x, y: b.y, z: b.z, speed, super: sup });
+  emit(match, 'save', { gk: gk.id, kind, by: shot ? shot.by : by, special: null, x: b.x, y: b.y, z: b.z, speed, super: sup, ...(lone ? LONE : null), ...(twice ? TWICE : null) });
   if (sup) match.core.superSave = { gk: gk.id, tick: match.tick, simTick: match.simTick };   // 다시 보기 창 (specials/saveview.js)
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
@@ -127,8 +143,10 @@ function saveEvent(match, gk, kind, shot, speed, by = -1, sup = false) {
  */
 export function gkBlock(match, gk, fx) {
   const b = match.ball;
-  emit(match, 'save', { gk: gk.id, kind: 'block', by: fx.by, special: null, x: b.x, y: b.y, z: b.z, speed: fx.sp, super: fx.sup, cls: 'gk_block' });
-  if (fx.sup) match.core.superSave = { gk: gk.id, tick: match.tick, simTick: match.simTick };
+  const twice = savedAgain(match, gk);
+  const sup = fx.sup || (twice && !!dramaOf(match, 'hero'));
+  emit(match, 'save', { gk: gk.id, kind: 'block', by: fx.by, special: null, x: b.x, y: b.y, z: b.z, speed: fx.sp, super: sup, cls: 'gk_block', ...(twice ? TWICE : null) });
+  if (sup) match.core.superSave = { gk: gk.id, tick: match.tick, simTick: match.simTick };
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
   fx.saveTick = match.simTick;
@@ -141,7 +159,8 @@ export function gkCatch(match, gk, from) {
   const b = match.ball;
   const speed = hyp3(b.vx, b.vy, b.vz);
   const shot = shotAgainst(match, gk);
-  const sup = strongShot(shot);
+  const twice = secondSave(match, gk, shot);
+  const sup = strongShot(shot) || (twice && !!dramaOf(match, 'hero'));
   const backPass = !!(b.pass && b.pass.from >= 0 && match.players[b.pass.from].team === gk.team && b.pass.from !== gk.id);
   ballGive(match, gk, 'gk');
   setState(match, gk, 'gkHold', { act: { max: backPass ? GK.hold.backPassMaxTicks : GK.hold.hardMaxTicks, backPass } });
@@ -155,27 +174,30 @@ export function gkCatch(match, gk, from) {
   } else applyFeel(match, 'gk_catch', { victim: gk.id, ball: true });
   if (sup) strongStop(match, 'gk_catch');
   addKi(match, gk, KI.gkCatch, 'gkCatch');
-  if (shot || from === 'shot') saveEvent(match, gk, 'catch', shot, speed, -1, sup);
+  if (shot || from === 'shot') saveEvent(match, gk, 'catch', shot, speed, -1, sup, twice);
 }
 
-/** 8.4절. vel = {x,y,z}. kind: 'parry' | 'fingertip' (save 사건의 kind). */
-export function gkParry(match, gk, vel, kind = 'parry') {
+/** 8.4절. vel = {x,y,z}. kind: 'parry' | 'fingertip' (save 사건의 kind). spill = 앞이나 옆에 떨어뜨렸다 (POLISH_SPEC 2.4: parry 사건의 칸) */
+export function gkParry(match, gk, vel, kind = 'parry', spill = false) {
   const b = match.ball;
   const speedIn = hyp3(b.vx, b.vy, b.vz);
   const shot = shotAgainst(match, gk);
-  const sup = !!shot && (kind === 'fingertip' || strongShot(shot));   // 손끝 세이브 · A 슛을 쳐냄 = 슈퍼세이브 (FEEL F-08)
+  const twice = secondSave(match, gk, shot);
+  const sup = !!shot && (kind === 'fingertip' || strongShot(shot) || (twice && !!dramaOf(match, 'hero')));   // 손끝 세이브 · A 슛을 쳐냄 · 연속 선방 = 슈퍼세이브 (FEEL F-08)
   ballFree(match, { x: b.x, y: b.y, z: b.z, vx: vel.x, vy: vel.y, vz: vel.z, wx: 0, wy: 0, wz: 0 }, gk.id);
   b.shot = null; b.pass = null;
   gk.reacq = Math.max(gk.reacq, 12);
   const speed = hyp3(b.vx, b.vy, b.vz);
-  emit(match, 'parry', { gk: gk.id, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, speed, cls: 'gk_parry', strong: sup, super: sup });
+  emit(match, 'parry', { gk: gk.id, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, speed, cls: 'gk_parry', strong: sup, super: sup, ...(spill ? { spill: true } : null) });
+  const fx = shotFx(match);
+  fx.par = gk.id; fx.parT = match.simTick;
   applyFeel(match, 'gk_parry', { victim: gk.id, ball: true });
   if (sup) {
     strongStop(match, 'gk_parry');
     if (match.phase === 'play') requestSlow(match, GK.superSave.scale, GK.superSave.ticks, SLOW_TAG.save, -1);   // 결과 슬로 (FEEL 1.3 gk_parry A)
   }
   addKi(match, gk, KI.gkParry, 'gkParry');
-  if (shot) saveEvent(match, gk, kind, shot, speedIn, -1, sup);
+  if (shot) saveEvent(match, gk, kind, shot, speedIn, -1, sup, twice);
 }
 
 function parryVelocity(match, gk) {
@@ -188,6 +210,15 @@ function parryVelocity(match, gk) {
   const ang = Math.atan2(d * 0.5, side * 0.866) + (rand(rng) * 2 - 1) * GK.parry.sideJitter;
   const sp = randRange(rng, GK.parry.speedMin, GK.parry.speedMax);
   return { x: Math.sin(ang) * sp, y: randRange(rng, GK.parry.upMin, GK.parry.upMax), z: Math.cos(ang) * sp };
+}
+
+/** 흘린 공 (POLISH_SPEC 2.4): 멀리 쳐내지 못하고 앞이나 옆에 떨어뜨린다. 자기 골문 쪽으로는 가지 않는다 (ang < 90°) */
+function spillVelocity(match, gk, S) {
+  const rng = match.rng.sim;
+  const side = match.ball.z >= gk.z ? 1 : -1;
+  const a = randRange(rng, S.ang[0], S.ang[1]);
+  const sp = randRange(rng, S.speed[0], S.speed[1]);
+  return { x: dirOf(gk.team) * Math.cos(a) * sp, y: randRange(rng, S.up[0], S.up[1]), z: side * Math.sin(a) * sp };
 }
 
 function fingertipVelocity(gk, b) {
@@ -227,7 +258,9 @@ export function keeperCapture(match) {
     if (diving && gk.act) frac = hyp2(gk.x - gk.act.sx, gk.z - gk.act.sz) / maxReach(gk);
     // 강슛 쳐내기 (FEEL F-04, FOOTBALL2 4.3): 퍼펙트 · 무회전 · 세게 찬 슛은 잡을 수 있는 빠르기가 catchCut 만큼 낮다 → 쳐내기 · 리바운드
     const hard = !!shot && !shot.posted && (shot.perfect || shot.knuckle || shot.speed >= GK.hardShot.speed);
-    const catchSpeed = gk.d.catchSpeed - (hard ? GK.hardShot.catchCut : 0);
+    // 흘린 공(spill)이 켜진 경기에서는 catchCut 대신 spill.cut 을 뺀다 (더하지 않는다)
+    const SP = hard ? dramaOf(match, 'spill') : null;
+    const catchSpeed = gk.d.catchSpeed - (SP ? (shot.perfect ? SP.cut.perfect : SP.cut.hard) : hard ? GK.hardShot.catchCut : 0);
     if (speed <= catchSpeed && frac <= GK.catchStretch) {
       if (gk.act && diving) gk.act.result = 'catch';
       gkCatch(match, gk, from);
@@ -239,7 +272,8 @@ export function keeperCapture(match) {
       return true;
     }
     if (diving && gk.act) { gk.act.result = 'parry'; gk.act.punch = speed > gk.d.catchSpeed + GK.fingertip.extraSpeed; }
-    gkParry(match, gk, parryVelocity(match, gk), 'parry');
+    if (SP && rand(match.rng.sim) < SP.low) gkParry(match, gk, spillVelocity(match, gk, SP), 'parry', true);
+    else gkParry(match, gk, parryVelocity(match, gk), 'parry');
     return true;
   }
   return false;
@@ -311,9 +345,12 @@ function smother(match, p) {
     const c = match.players[b.owner];
     if (c.team === p.team || c.state === 'charge' || c.state === 'kick' || c.state === 'spin') return;
     c.reacq = Math.max(c.reacq, BALANCE.dribble.reacquire.victimTicks);
+    const lone = loneOnGoal(match, p, c); const twice = savedAgain(match, p);       // 공을 넘기기 전에 본다: 넘긴 뒤에는 공을 가진 상대가 없다
+    const sup = (lone || twice) && !!dramaOf(match, 'hero');
     ballGive(match, p, 'gk', 'gk');
     setState(match, p, 'gkHold', { act: { max: GK.hold.hardMaxTicks, backPass: false } });
-    saveEvent(match, p, 'smother', null, 0, c.id);
+    if (sup) strongStop(match, 'gk_catch');
+    saveEvent(match, p, 'smother', null, 0, c.id, sup, twice, lone);
   } else if (b.mode === 'free' && b.y < 1.0) {
     gkCatch(match, p, 'loose');
   }

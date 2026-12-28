@@ -36,7 +36,7 @@ export const TEXT_SHOP = Object.freeze({
   'career.sp.do.c_shot_blast': '공이 앞을 막는 상대까지 밀어내며 곧장 날아갑니다.', 'career.sp.do.c_shot_curve': '공이 초승달처럼 크게 휘어 골문 구석으로 갑니다.', 'career.sp.do.c_shot_zigzag': '공이 좌우로 빠르게 꺾이며 골문으로 파고듭니다.',
   'career.sp.do.c_dribble_whirl': '공을 몰고 빙글 돌며 다가온 상대를 띄워 올립니다.', 'career.sp.do.c_dribble_ride': '기운을 타고 미끄러지듯 앞으로 내달립니다.', 'career.sp.do.c_dribble_dash': '몸을 낮추고 곧장 뚫고 나갑니다. 태클이 닿지 않습니다.',
   'career.sp.do.c_defense_wall': '앞에 벽이 솟아 공과 상대를 튕겨 냅니다.', 'career.sp.do.c_defense_freeze': '둘레의 상대를 잠깐 멈춰 세우고 공을 가져옵니다.', 'career.sp.do.c_defense_rush': '공 가진 상대에게 단숨에 달려들어 공을 빼앗습니다.',
-  'career.sp.do.c_save_punch': '손바닥으로 공을 힘껏 밀어내 멀리 돌려보냅니다.', 'career.sp.do.c_save_wall': '골문 앞에 두꺼운 벽이 솟아 공을 막아 냅니다.', 'career.sp.do.c_save_catch': '날아든 공을 두 손으로 꽉 붙잡습니다.',
+  'career.sp.do.c_save_punch': '손바닥으로 공을 힘껏 밀어내 멀리 돌려보냅니다.', 'career.sp.do.c_save_wall': '골문 앞에 두꺼운 벽이 솟아 공을 막아냅니다.', 'career.sp.do.c_save_catch': '날아든 공을 두 손으로 꽉 붙잡습니다.',
   // 운동장 · 경기 앞 · 경기 뒤
   'career.hub.spon': '후원 제안이 왔습니다', 'career.hub.spon.go': '마음에 드는 곳을 골라 보세요', 'career.hub.slot': '새 칸이 열렸습니다: {name}', 'career.hub.slot.go': '쓸 기술을 골라 보세요',
   'career.hub.sp': '필살기를 배울 때가 되었습니다', 'career.hub.sp.go': '셋 가운데 하나를 골라 보세요',
@@ -46,7 +46,7 @@ export const TEXT_SHOP = Object.freeze({
   'career.abil.why.wide': '기술은 나왔지만 공이 골문을 벗어났습니다.', 'career.abil.why.pass': '패스가 동료에게 이어지지 않았습니다.', 'career.abil.why.open': '앞이 더 넓게 비었을 때 누르세요.',
   'career.gear.on.hd': '쓰는 중', 'career.gear.on.ar': '끼는 중', 'career.gear.on.sk': '신는 중', 'career.gear.on.bt': '신는 중',
   'career.gear.do.hd': '쓰기', 'career.gear.do.ar': '끼기', 'career.gear.do.sk': '신기', 'career.gear.do.bt': '신기',
-  'career.abil.slot.lent': '필살기 (빌림)', 'career.pay.sponsor.by': '{brand} 후원금', 'career.spon.by': '{brand} 후원:', 'career.shop.free': '모자 선물이 있습니다', 'career.post.learned': '새 기술을 배웠습니다', 'career.post.learned.on': '{slot} 칸에 벌써 넣어 두었습니다. 다음 경기부터 바로 쓸 수 있습니다.', 'career.post.learned.off': '상점의 기술 탭에서 {slot} 칸에 넣을 수 있습니다.', 'career.post.big.gift': '새 물건을 받았습니다. 상점에서 입어 보세요.', 'career.post.big.sp': '필살기 칸이 열렸습니다. 상점에서 하나를 골라 보세요.',
+  'career.abil.slot.lent': '필살기 (빌림)', 'career.pay.sponsor.by': '{brand} 후원금', 'career.spon.by': '{brand} 후원:', 'career.shop.free': '모자 선물이 있습니다', 'career.post.learned': '새 기술을 배웠습니다', 'career.post.learned.on': '{slot} 칸에 벌써 넣어 두었습니다. 다음 경기부터 바로 쓸 수 있습니다.', 'career.post.learned.off': '상점에서 {slot} 칸에 넣을 수 있습니다.', 'career.post.big.gift': '새 물건을 받았습니다. 상점에서 입어 보세요.', 'career.post.big.sp': '필살기 칸이 열렸습니다. 상점에서 하나를 골라 보세요.',
   // 써 보기
   'practice.drill.abil': '써 보기', 'practice.goal.abil.use': '성공', 'practice.count.plain': '{n}번', 'practice.trialDone': '써 보기 끝',
 });

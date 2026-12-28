@@ -20,11 +20,11 @@ export const GAUGE_LAYOUT = Object.freeze({
   // 고정 79% 는 세이브 연출의 첫머리(카메라가 아직 중계 자리에서 옮겨 가는 동안)에 골키퍼를 가렸다.
   clashBarTops: [0.79, 0.2],
   clashHalfU: 36,              // 막대 묶음의 반 높이 (기준 px, 초상 60 + 테)
-  clashLabelU: 66,             // '연타!' 글자가 막대 위로 솟는 높이 (기준 px)
+  clashLabelU: 84,             // '연타!' 글자의 판이 막대의 가운데에서 위로 솟는 높이 (기준 px. css .ci-clash-label)
   clashMarginU: 12,
   promptY: 1.0,                // 골키퍼 위 고리의 높이 (m)
   gradeSec: 0.7,               // 누른 뒤 등급 글자가 남는 실제 초
-  gradeCut: [0.5, 0.84],       // 컷인이 뜨면 등급 글자가 비키는 자리 (화면의 몫): 가운데의 '격돌!' 과 기술 이름 아래
+  gradeCut: [0.5, 0.84],       // 컷인이나 두 영웅의 반반 그림이 뜨면 등급 글자가 비키는 자리 (화면의 몫): 가운데의 '격돌!' 과 기술 이름 아래
 });
 const LAYOUT = GAUGE_LAYOUT;
 
@@ -126,7 +126,7 @@ export class Gauges {
       this.grade.t = LAYOUT.gradeSec;
       const g = gk ? this._toScreen(gk.x, LAYOUT.promptY + 0.6, gk.z) : null;
       this.grade.x = g && g.on ? g.x : this.vp.w * 0.5; this.grade.y = g && g.on ? g.y : this.vp.h * 0.24;      // 골키퍼가 화면 밖이면 위쪽 가운데
-      setText(this.gradeEl, t(gradeKey(pr.grade, pr.pressed, pr.ideal)));
+      setText(this.gradeEl, t(pr.kind === 'bare' && pr.grade === 'perfect' ? 'banner.grade.bare' : gradeKey(pr.grade, pr.pressed, pr.ideal)));
       setClass(this.gradeEl, 'ci-grade ci-grade-' + pr.grade);
       // 골키퍼가 화면 끝에 서 있어도 말이 다 보이게 (1.25배로 커져서 뜨고, 뜨는 동안 30 px 오른다. 위는 점수판 아래)
       const w = this.gradeEl.offsetWidth * 0.625 + 12, h = this.gradeEl.offsetHeight * 0.625;
@@ -135,7 +135,9 @@ export class Gauges {
     if (this.grade.t > 0) {
       this.grade.t -= dt;
       const k = clamp(this.grade.t / LAYOUT.gradeSec, 0, 1);
-      const cut = !!(m.cine && m.cine.kind === 'cutin' && m.cine.len > 0 && this.vp.w > 0);
+      const c = m.cine, split = c && c.data ? c.data.split | 0 : 0;
+      if (split > 0 && c.t > split) this.grade.t = 0;                      // 반반 그림이 걷히면 힘겨루기의 막대가 그 자리에 뜬다
+      const cut = !!(c && (c.kind === 'cutin' || split > 0) && c.len > 0 && this.vp.w > 0);
       const x = cut ? this.vp.w * LAYOUT.gradeCut[0] : this.grade.x, y = cut ? this.vp.h * LAYOUT.gradeCut[1] : this.grade.y - (1 - k) * 30;
       setStyle(this.gradeEl, 'transform', `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${(1 + 0.25 * k).toFixed(3)})`);
       setStyle(this.gradeEl, 'opacity', Math.min(1, k * 2).toFixed(3));

@@ -33,8 +33,10 @@ export function isAiControlled(match, p) {
   return p.ctrl < 0 && match.teams[p.team].human < 0;
 }
 
+/** 컴퓨터 팀 선수의 난이도 줄. 패스의 어긋남(passError)은 이 길로만 읽히므로 색깔(POLISH_SPEC 3.5)도 여기서 돌려준다. */
 export function aiDiff(match, p) {
-  return BALANCE.ai.difficulty[match.cfg.difficulty[p.team]];
+  const R = match.core.diffRow;
+  return R ? R[p.team] : BALANCE.ai.difficulty[match.cfg.difficulty[p.team]];
 }
 
 export function opponentNear(match, p, r) {

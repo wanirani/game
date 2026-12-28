@@ -86,6 +86,7 @@
 | `src/sim/combat.js` | 타격·어깨치기·태클·회피·절묘한 회피·넉다운·탈취 |
 | `src/sim/keeper.js` | 골키퍼의 **실행**: 다이빙 운동, 잡기·쳐내기 판정, 들고 있기, 던지기·차기 |
 | `src/sim/rules.js` | 단계, 시계, 골, 킥오프, 골든골, 교착, 기록, 버튼 안내(`hint`) |
+| `src/sim/drama.js` | 골문 앞과 막판의 규칙이 함께 쓰는 도우미: `dramaOf`(켜진 토막), `watchDrama`(살아 있는 공 · 리바운드 · 골라인), 숫자는 `src/data/balance_drama.js` (POLISH_SPEC 9.3) |
 | `src/sim/hazards.js` | 경기장 해저드 |
 | `src/sim/fallback.js` | `FallbackAI` `FallbackSpecials` — 다른 담당의 구현 없이 sim-core 를 돌리는 최소 구현 |
 | `src/sim/debug.js` | 디버그 시나리오, 불변식 검사 |
@@ -179,6 +180,7 @@
 |---|---|
 | `src/ui/index.js` | `UI` — 화면 하나를 띄우고 닫는다, 로딩 · 오류 · 하프타임과 과제 판 (12.6절). HUD 는 들여오지 않는다: `loadHud()` 가 타이틀 뒤에 받는다 |
 | `src/ui/matchhud.js` · `dom.js` | `MatchHud`(HUD 와 경기 위의 판을 잇는다: `hud` `cutin` `touch`, 미션 줄, 세리머니 단추) · 칸 하나를 만드는 `el()` (타이틀도 쓴다) |
+| `src/ui/coach.js` · `text_coach.js` | 진 까닭 한 줄 (POLISH_SPEC 7.2). 화면이 없는 순수 함수 |
 | `src/ui/misline.js` · `missionkit.js` · `celepick.js` · `rarefont.js` | 도전 모드의 미션 줄, 미션의 글자, 골 뒤의 세리머니 단추 셋, 드문 음절의 글꼴 |
 | `src/ui/stylename.js` | 산 슛 폼을 쓰거나 공격에서 산 드리블을 처음 쓸 때 내 선수 위에 그 스타일의 이름을 48틱 띄운다. 타격 글자나 알림, 화면 끝에 걸리면 물러난다 |
 | `src/ui/flow.js` | 메뉴 흐름: 타이틀 → 모드 → 팀 → 경기장 → 옵션 → VS → (경기) → 결과. 화면 모듈은 처음 쓸 때 받는다 |
@@ -1796,7 +1798,7 @@ Intent = { type: 'match', config, context: { mode, cup, lesson } } | { type: 'me
 | `clash{result}` | `catch` "막았다!" · `parry` "쳐냈다!" · `reflect` "반사!" · `perfectReflect` "완벽 반사!" · `goal` 은 골 알림에 맡긴다 |
 | `goal` | `banner.goal` "골!!" (자책골이면 "자책골…"). 글자는 팀 색 · 먹 테두리 · 크림색 바깥 테의 세 겹이다 (20.17 '골 장면 — 글자') |
 | `golden` | 0 "골든골!" · 1 "기력 폭주!" · 2 "골키퍼가 지쳤다!" · 3 "골문이 비었다!" · 4 "판정으로 결판!" |
-| `clock{buzzer}` | "버저비터!" |
+| `clock{buzzer}` | 글이 없다 (버저 소리와 관중만). "버저비터!" 는 시계가 0:00 이 된 뒤에 **들어간** 골의 아래 줄이고(`tiers.js` 의 `isBuzzer`), 외침도 그때 한다 |
 | `gkPrompt{show}` | "S 막아라!" (타이밍 고리와 함께) · `press` 에 등급 "완벽!" "좋아!" "보통", 헛누름은 일렀는지 늦었는지를 말한다(`cuelook.js` `gradeKey`) |
 | `hazard{warn}` | `meteor` "운석 주의!" · `vent` "분출 주의!" · `tide` "밀물이 든다!" · `gust` "모래바람!" |
 | `specialDenied` (사람의 선수) | `ki` "기력 부족" · `zone` "여기서는 쓸 수 없다" |

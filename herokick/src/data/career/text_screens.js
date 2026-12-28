@@ -28,7 +28,25 @@ export const TEXT_SCREENS = {
   // 경기 전 · 뒤
   'career.pre.hard': '도전', 'career.pre.coin': '{n} 코인', 'career.pre.rewardHead': '성공하면',
   'career.pre.key': '내 선수가 자라면 동료들도 힘을 냅니다', 'career.pre.key.up': '내 선수가 더 강해져 동료들도 힘을 냅니다',
+  'career.pre.diff': '난이도: {name}',
+  // 상대와의 기록 · 상대의 색깔 (POLISH_SPEC 6.2 · 6.3. 구단과 색깔의 짝은 club_style.js)
+  'career.vs.lost': '지난번에 {a} 대 {b|으로} 진 상대입니다. 지금까지 {w}승 {d}무 {l}패.', 'career.vs.all': '지금까지 {w}승 {d}무 {l}패입니다.', 'career.vs.first': '처음 만나는 상대입니다.',
+  'career.foe.press': '상대는 들이대는 팀입니다. 공을 빨리 내주면 뒤가 열립니다.',
+  'career.foe.counter': '상대는 잠그고 역습하는 팀입니다. 골문 가까이에서만 차니 그 앞을 지키면 됩니다.',
+  'career.foe.short': '상대는 짧은 패스로 푸는 팀입니다. 받는 선수에게 먼저 붙으면 끊을 수 있습니다.',
+  'career.foe.long': '상대는 멀리서도 차는 팀입니다. 공 앞을 막아서면 몸에 맞습니다.',
+  'career.foe.body': '상대는 몸싸움을 거는 팀입니다. 피하는 재주는 없으니 먼저 부딪혀도 됩니다.',
+  'career.foe.trick': '상대는 재주를 부리는 팀입니다. 성급히 덤비지 말고 길을 막으세요. 패스는 자주 빗나갑니다.',
   'career.post.grow': '성장', 'career.post.train': '훈련', 'career.post.train.bar': '막대가 차면 +1', 'career.post.first': '첫 순위',
+  'career.book.title': '기록장', 'career.book.new': '신기록', 'career.book.season': '시즌 최고', 'career.book.best': '한 경기 최고', 'career.book.late': '업데이트 전 기록은 일부뿐입니다', 'career.book.won': '가장 많이 이긴 상대', 'career.book.lost': '가장 많이 진 상대', 'career.book.prize': '받은 상', 'career.book.champ': '우승',
+
+  // 기록장의 '기억에 남는 장면' (career/book.js 의 SCENES)
+  'career.book.big': '기억에 남는 장면', 'career.big.last': '마지막 공격 골', 'career.big.line': '골라인 수비', 'career.big.lone': '1대1 선방', 'career.big.re': '리바운드 골',
+  // 경기 기록의 아래 한 줄: 오늘의 장면 (career/book.js 의 storyOf)
+  'career.story.last': '오늘의 장면: 마지막 공격에서 골이 터졌습니다.', 'career.story.last.h1': '오늘의 장면: 전반 마지막 공격에서 골이 터졌습니다.', 'career.story.line': '오늘의 장면: 골라인에서 공을 걷어냈습니다.', 'career.story.lone': '오늘의 장면: 골키퍼 앞의 1대1을 막았습니다.',
+  'career.story.re': '오늘의 장면: 튀어나온 공을 다시 차 넣었습니다.', 'career.story.twice': '오늘의 장면: 잇달아 막아 골문을 지켰습니다.',
+  'career.story.tline': '오늘의 장면: 동료가 골라인에서 공을 걷어냈습니다.', 'career.story.tre': '오늘의 장면: 동료가 튀어나온 공을 다시 차 넣었습니다.',
+  'career.story.near': '오늘의 장면: 골대를 맞거나 살짝 빗나간 슛이 {n}번 있었습니다.',
 
   // 순위표
   'career.table.rank': '순위', 'career.table.p': '경기', 'career.table.w': '승', 'career.table.d': '무', 'career.table.l': '패', 'career.table.gd': '득실', 'career.table.pts': '승점',
@@ -65,7 +83,7 @@ export const TEXT_SCREENS = {
   'career.save.brief': '{name}, {season}시즌, 레벨 {lv}', 'career.save.retry': '다시 시도', 'career.save.later': '나중에', 'career.save.local': '이 기기에만 저장',
   'career.save.clear': '칸 비우기', 'career.save.clear.body': '깨진 저장을 지우고 빈칸으로 만듭니다. 되돌릴 수 없습니다.',
   'career.forfeit': '기권하기', 'career.save.slot': '{n}번 칸', 'career.save.at': '저장하는 곳', 'career.save.at.db': '내 계정', 'career.save.at.local': '이 기기', 'career.save.at.memory': '저장되지 않음',
-  'career.save.in.done': '{name} 선수가 {n}번 칸에 들어왔습니다', 'career.save.carry.full': '빈 칸이 없어 {name} 선수를 넣지 못했습니다. 칸을 하나 비우고 다시 열어 주세요',
+  'career.save.in.done': '{name} 선수가 {n}번 칸에 들어왔습니다', 'career.save.carry.full': '빈칸이 없어 {name} 선수를 넣지 못했습니다. 칸을 하나 비우고 다시 열어 주세요',
   'set.tab.save': '저장', 'set.desc.saveAt': '도전 모드의 선수가 저장되는 곳입니다', 'set.desc.saveLast': '경기가 끝날 때마다 저절로 저장됩니다',
   'set.desc.save.keep': '지금 저장하고, 새 버전이나 다른 기기에서 이어 할 저장 파일을 받습니다', 'set.desc.save.load': '받아 둔 저장 파일을 골라 이어서 합니다. 넣기 전에 무엇이 들어 있는지 보여 드립니다',
   'set.desc.save.1': '저장하기, 불러오기, 칸 비우기', 'set.desc.save.2': '저장하기, 불러오기, 칸 비우기', 'set.desc.save.3': '저장하기, 불러오기, 칸 비우기',
@@ -99,7 +117,7 @@ export const TEXT_SCREENS = {
   'career.paste.err.cut': '코드가 잘렸거나 글자가 달라졌습니다. 처음부터 끝까지 다시 복사해 주세요.', 'career.paste.err.newer': '더 새로운 버전에서 만든 코드입니다. 게임을 새 버전으로 열면 불러올 수 있습니다.',
   'career.load.note': '{when}에 저장한 것', 'career.load.at': '{when} 저장',
   'career.load.q.empty': '비어 있는 {n}번 칸에 들어갑니다', 'career.load.q.equal': '{n}번 칸에 똑같은 기록이 있어 바뀌지 않습니다', 'career.load.q.done': '{n}번 칸에 들어갔습니다', 'career.load.q.same': '{n}번 칸에 이미 있는 선수입니다. 어느 쪽으로 이어 할까요?',
-  'career.load.q.mend': '{n}번 칸의 열리지 않는 저장을 이 기록으로 되살립니다', 'career.load.q.full': '빈 칸이 없습니다. 어느 칸에 넣을까요?',
+  'career.load.q.mend': '{n}번 칸의 열리지 않는 저장을 이 기록으로 되살립니다', 'career.load.q.full': '빈칸이 없습니다. 어느 칸에 넣을까요?',
   'career.load.side.file': '저장 파일', 'career.load.side.here': '지금 {n}번 칸', 'career.load.ahead': '더 많이 진행한 기록', 'career.load.skip': '넣지 않기', 'career.load.mend': '여기에 넣기', 'career.load.swap': '{n}번 칸과 바꾸기', 'career.load.mini': '{season}시즌, 레벨 {lv}',
   'career.load.none': '선수는 들어 있지 않고 기록과 설정만 있습니다', 'career.load.undo': '바꾼 칸은 저장 관리에서 한 번 되돌릴 수 있습니다.',
   'career.load.torn.file': '저장 파일이 잘렸거나 깨져서 {who} 읽을 수 없습니다.', 'career.load.torn.paste': '코드가 잘렸거나 글자가 달라져서 {who} 읽을 수 없습니다.', 'career.load.torn.who': '{list} 선수를', 'career.load.torn.any': '선수를',

@@ -7,7 +7,7 @@
 //   길을 주지 않으면 menu quick specials career 를 차례로. 하나에 1 ~ 3분.
 //
 // menu      첫 화면(누름 문 · 인트로 · 타이틀) → 메인 메뉴의 모든 줄 → 팀 고르기의 3D 방 → 경기장 → 경기 설정 → VS 까지 갔다가 돌아온다
-// quick     메뉴 → 경기(골 · 다시 보기 · 하프타임 · 종료 · 결과) → 메뉴 → 다른 경기장에서 둘째 경기
+// quick     메뉴 → 경기(골 · 다시 보기 · 하프타임 · 종료 · 결과) → 메뉴 → 다른 경기장에서 둘째 경기. --behind 면 전반의 골을 모두 상대가 넣는다: 하프타임과 결과에 코치의 한마디가 나오는 길
 // specials  한 경기에서 두 팀의 필살기를 모두 한 번씩, 그다음 또 한 번씩: 처음과 둘째를 견준다 (소환물 · 컷인 · 격돌)
 // career    도전 모드: 허브 → 상점의 세 탭 → 경기 앞 → 동네 경기 → 기록
 // civic     떡케이크 리그: 허브 → 경기 앞 → 시민 운동장의 홈 경기 → 기록 → 다음 경기    lit  핫케이크 리그의 조명 켠 큰 경기장에서 같은 길
@@ -47,6 +47,7 @@ const PITCH = opt('--pitch', 'grass');
 const MATCHES = Number(opt('--matches', 6));
 const NET = Number(opt('--net', 0));
 const JSON_OUT = opt('--json', '');
+const BEHIND = flag('--behind');
 const SLOW = CPU >= LIMIT_CPU;
 const DRAW = flag('--draw'), TRACE = flag('--trace'), GATE = flag('--gate'), ALL = flag('--all'), VERBOSE = flag('--verbose');
 const WALKS = ['menu', 'quick', 'specials', 'career', 'civic', 'lit', 'drop', 'six', 'profile', 'load'];
@@ -412,9 +413,16 @@ RUN.menu = async (w) => {
 /** 메뉴에서 경기가 도는 데까지 손가락으로 */
 async function quickMatch(w, { home = TEAMS[0], away = TEAMS[1], pitch = PITCH, n = 1 } = {}) {
   await w.sec(n + ':고르기', 'menu');
-  await w.tap('quick', 0); await w.until('teamselect', 1200);
-  await choose(w, home, 'teamselect'); await choose(w, away, 'pitchselect'); await choose(w, pitch, 'matchoptions');
-  await w.tap('next', 0); await w.until('vs', 1200);
+  await w.tap('quick', 0); await w.until(['teamselect', 'vs'], 1200);
+  if ((await w.cur()) === 'vs') {
+    // 한 번 고른 뒤로는 대결 화면에서 시작한다 (POLISH_SPEC 7.1): 작은 단추로 팀 둘과 경기장만 바꾼다
+    for (const [chip, id, screen] of [['team', home, 'teamselect'], ['foe', away, 'teamselect'], ['pitch', pitch, 'pitchselect']]) {
+      await w.tap(chip, 0); await w.until(screen, 1200); await w.tap(id, 700); await w.tap('act', 0); await w.until('vs', 1200);
+    }
+  } else {
+    await choose(w, home, 'teamselect'); await choose(w, away, 'pitchselect'); await choose(w, pitch, 'matchoptions');
+    await w.tap('next', 0); await w.until('vs', 1200);
+  }
   await start(w, n, 'go');
 }
 /** 칸을 고르고 '결정' 까지 눌러 다음 화면으로 */
@@ -463,7 +471,7 @@ async function playMatch(w, n, { sec = 60, goals = 2, after = 'result' } = {}) {
   await w.sec(n + ':뛰기', 'play'); await hands(w, sec * 500, n);
   for (let i = 0; i < goals; i++) {
     await inPlay(w); await w.sec(`${n}:골${i + 1}`, 'play');
-    await order(w, { type: 'goal', team: i % 2 }); await w.phase(['goal']); await w.play();
+    await order(w, { type: 'goal', team: BEHIND ? 1 : i % 2 }); await w.phase(['goal']); await w.play();
     await wait(500);
   }
   // 첫 빠른 대전은 반이 60초다: 시계를 되돌려 두지 않으면 빠른 기계에서 하프타임이 저절로 먼저 오고, 아래의 '1초 남음' 이 후반을 끝내 버린다

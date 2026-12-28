@@ -19,7 +19,7 @@ import { initialPick, buildQuickIntent } from '../ui/flow.js';
 const SCREEN_IDS = Object.freeze(PARAM_SPEC.screen.values.slice());
 /** 화면의 갈래 (같은 화면 파일의 다른 모습). 'drill:<과제 id>' 는 경기 위의 수련 과제 판 */
 const VARIANTS = Object.freeze(['cup.setup', 'cup.champion', 'dream.pick', 'practice.result', 'practice.failed', 'confirm']);
-const DRILL_IDS = Object.freeze(['move', 'pass', 'shot', 'curve', 'aerial', 'combo', 'tackle', 'dodge', 'special', 'clash']);   // practice.js 의 DRILLS 순서
+const DRILL_IDS = Object.freeze(['move', 'pass', 'shot', 'curve', 'aerial', 'combo', 'tackle', 'dodge', 'special', 'clash', 'cross', 'guard']);   // practice.js 의 DRILLS 순서
 /** 덮개 화면 뒤에서 돌리는 회전목마 장면 */
 const BEHIND = Object.freeze({ pause: 'move', halftime: 'end', confirm: null });
 const RESHOW_MS = 400;

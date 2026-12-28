@@ -18,7 +18,10 @@ export const BALANCE_HUD = {
     sideGapTicks: 210,
     anyGapTicks: 240,
     keyGapTicks: 1200,
-    keyGap: { oneTwo: 5400, beat: 5400, combo: 900, save: 1800 },
+    keyGap: { oneTwo: 5400, beat: 5400, combo: 900, save: 1800, lineClear: 600, hold: 3600 },
+    whyGapTicks: 480,                     // 빗나간 까닭: 같은 까닭을 다시 말하기까지 (POLISH_SPEC 5.2)
+    topTicks: 88,                         // 빗나간 까닭 · 완벽한 태클이 서 있는 틱 (들고 남 19틱을 빼고 1초 남짓을 또렷하게)
+    holdTicks: 40,                        // 등지고 받은 공을 이만큼 지키면 말한다
     powerSpeed: 27,
     chainShow: 3, chainBump: [3, 5, 8], chainGoal: 5,
     chainNotes: [1, 1.26, 1.5, 2],

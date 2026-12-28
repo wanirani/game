@@ -18,6 +18,7 @@
 //   그리고 같은 장면을 기술 없이 뛴 것과 견준다: 바뀐 단추를 누른다고 공을 더 잃거나 골이 줄지 않는다 (G-AB5 · G-AB6). 같은 틱의 같은 누름을 기술 ‖ 보통 스핀으로도 견준다 (G-AB7).
 //   --try ability [--abil ab_phantom:1,ab_cannon:1,ab_cut:1] [--hand ab_phantom:1,ab_cannon:1] [--foe ab_step:1] : MATCH 를 기술을 고른 선수로 뛰고, 단추에 기술 이름이 떴을 때 상대가 다가오면
 //   회피 단추를 누른다 (--setup tools/career/human_setup.mjs 와 함께). 드리블 기술의 성공이 경기마다 1–4번이고 완벽이 그 절반을 넘지 않는지 센다. 마주할 때마다 쓰는 사람은 --eager. --abil none = 기술 없이 같은 사람.
+//   --style none|press|counter|short|long|body|trick : MATCH 의 상대에게 색깔을 입히고 판마다 버릇을 센다 (--json 을 clock_proof.mjs --judge 가 읽는다). --drama 0|1 : 골문 앞과 막판의 규칙을 모두 끄거나 켠다.
 //   관문의 두 단: 실패(F)와 경고(W, 다음 목표). 경고는 종료 코드를 바꾸지 않는다.
 //
 // 입력 길: 가짜 keydown / keyup → 진짜 core/input.js(createInput, 배치 'football') → sample('kb') → 카메라 요로 돌림(scenes/match.js 와 같은 식) →
@@ -46,7 +47,10 @@ const CINE = argv.includes('--cine'); const BOTW = argv.includes('--botw');
 const FORK = argv.includes('--fork') || (HALF === 120 && CINE && !BOTW && DIFF === 'normal');      // 슛의 값을 같은 순간에서 갈라 본다 (G-S7)
 const LONG_COND = HALF === 120 && CINE && !BOTW;                           // 표 3.1 의 '전후반 120초 · 컷인 켬' 조건 (G-M6–M9 · M11)
 const SETUP = argOf('setup') ? await import(pathToFileURL(resolve(argOf('setup'))).href) : null;   // { HUMAN?, config(half, autoSwitch), watch(m, evs), done(m) → 판의 셈, report([셈]) }
-const BASE_COND = !SETUP && DIFF === 'normal' && HALF === 60 && !CINE && !BOTW;      // 표 3.1 의 '온 경기' 조건
+const BASE_COND = !SETUP && !argOf('style') && argOf('drama') === null && DIFF === 'normal' && HALF === 60 && !CINE && !BOTW;      // 표 3.1 의 '온 경기' 조건
+const STYLE = argOf('style'); const DRAMA = argOf('drama');               // 상대의 색깔(POLISH_SPEC 3.5)과 골문 앞 · 막판의 규칙(2.1). 적지 않으면 게임의 처음 값 그대로다
+if (DRAMA !== null && !['0', '1'].includes(DRAMA)) { console.error('--drama 는 0 이나 1 이다'); process.exit(2); }
+const { styleWatch, STYLES } = await import('./clock_proof.mjs'); if (STYLE && STYLE !== 'none' && !STYLES.includes(STYLE)) { console.error(`모르는 색깔: ${STYLE}`); process.exit(2); }
 const imp = (p) => import(pathToFileURL(join(ROOT, p)).href);
 
 const D = await imp('src/data/index.js');
@@ -186,7 +190,9 @@ const NEUTRAL = { mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: fal
 
 function newMatch(r, { home, away, autoSwitch = 'assist', half = 120, mode = null, cine = false } = {}) {
   const h = home || r.pick(TEAMS); let a = away || r.pick(TEAMS); while (a === h) a = r.pick(TEAMS);
-  const m = SIM.createMatch(SETUP ? { ...wear(SETUP.config(half, autoSwitch)), headless: !cine, debug: true } : { home: h, away: a, pitch: 'grass', seed: r.i(1, 2 ** 30), headless: !cine, debug: true, difficulty: DIFF, halfSeconds: half, humans: [{ team: 0, device: 'kb' }], options: cine ? { autoSwitch, cutin: 'full', intro: false, replay: 'off' } : { autoSwitch } });
+  const cfg = SETUP ? { ...wear(SETUP.config(half, autoSwitch)), headless: !cine, debug: true } : { home: h, away: a, pitch: 'grass', seed: r.i(1, 2 ** 30), headless: !cine, debug: true, difficulty: DIFF, halfSeconds: half, humans: [{ team: 0, device: 'kb' }], options: cine ? { autoSwitch, cutin: 'full', intro: false, replay: 'off' } : { autoSwitch } };
+  if (STYLE || DRAMA !== null) { const { foeStyle, ...o } = cfg.options; cfg.options = { ...o, ...(STYLE ? (STYLE === 'none' ? null : { foeStyle: STYLE }) : foeStyle ? { foeStyle } : null), ...(DRAMA !== null ? { drama: DRAMA === '1' } : null) }; }
+  const m = SIM.createMatch(cfg);
   m.cfg.controlScheme = 'football';
   if (mode) MODES.set(m, mode);
   for (let i = 0; i < (cine ? 900 : 400) && m.phase !== 'play'; i++) SIM.step(m, [NEUTRAL]);
@@ -218,7 +224,7 @@ const DOWNS = new Set(['down', 'getup', 'launched', 'out']);
 const inField = (x, z, mg = 1.2) => Math.abs(x) < FL - mg && Math.abs(z) < FW - mg;
 
 // ── 보고 ─────────────────────────────────────────────────────────────────────
-const OUT = { meta: { root: ROOT, frame: FRAME, view: VIEW, yawDeg: YAW_CAM / DEG, seed: SEED, scale: SCALE, diff: DIFF, half: HALF, cine: CINE, botw: BOTW, gauge: GC, human: HUMAN }, sections: {}, gates: [] };
+const OUT = { meta: { root: ROOT, frame: FRAME, view: VIEW, yawDeg: YAW_CAM / DEG, seed: SEED, scale: SCALE, diff: DIFF, half: HALF, cine: CINE, botw: BOTW, ...(STYLE ? { style: STYLE } : null), ...(DRAMA !== null ? { drama: Number(DRAMA) } : null), gauge: GC, human: HUMAN }, sections: {}, gates: [] };
 const say = (s = '') => console.log(s);
 const head = (s) => say(`\n■ ${s}`);
 function save() { const f = argOf('json'); if (f) writeFileSync(f, JSON.stringify(OUT, null, 1)); }
@@ -1141,7 +1147,8 @@ function forkShot(json, k, hold) {
 function playMatch(r, { half = HALF, through = null, cams = null, home, away, idle = false, fork = false } = {}) {
   HANDS.reset();
   const m = newMatch(r, { half, home, away, cine: CINE }); const log = newLog(); const H = new Player(m, r, log, { through });
-  const A = { spGoal: [0, 0], pass: [], poss: [[], []], own: [0, 0], play: 0, shots: [[], []], goals: [0, 0], crosses: [], specials: [{}, {}], sup: { n: 0, one: 0, two: 0, marked: 0, dist: 0, pickable: 0 }, cam: {}, def: { ticks: 0, avail: 0, now: 0, ki: 0, near: 0, nearAvail: 0 }, rob: { ticks: 0, why: {} }, time: { all: 0, cine: 0, stop: 0, slow: 0, tags: {} }, atk: { ticks: 0, avail: 0 }, winBack: [], lose: {}, denied: {}, saves: 0, gkFire: 0, taken: { pressedByAI: 0 }, fork: [], through: [0, 0], ab: [] };
+  const A = { spGoal: [0, 0], pass: [], poss: [[], []], own: [0, 0], play: 0, shots: [[], []], goals: [0, 0], crosses: [], specials: [{}, {}], sup: { n: 0, one: 0, two: 0, marked: 0, dist: 0, pickable: 0 }, cam: {}, def: { ticks: 0, avail: 0, now: 0, ki: 0, near: 0, nearAvail: 0 }, rob: { ticks: 0, why: {} }, time: { all: 0, cine: 0, stop: 0, slow: 0, tags: {} }, atk: { ticks: 0, avail: 0 }, winBack: [], lose: {}, denied: {}, saves: 0, gkFire: 0, taken: { pressedByAI: 0 }, fork: [], through: [0, 0], ab: [], perf: [0, 0], beat: [0, 0], last: 0 };
+  const SW = STYLE ? styleWatch(1) : null;
   if (cams) for (const v of Object.keys(cams)) { cams[v].resync(m); A.cam[v] = { n: 0, intended: 0, any: 0, all: 0 }; }
   let seg = null; let pend = null; let oppSince = -1; let play = 0; let cause = null;
   const endSeg = () => { if (seg) A.poss[seg.team].push({ dur: play - seg.start, passes: seg.passes }); seg = null; };
@@ -1150,7 +1157,7 @@ function playMatch(r, { half = HALF, through = null, cams = null, home, away, id
     const ctrl0 = m.teams[0].ctrl; const had = m.players[ctrl0] && m.players[ctrl0].hasBall;
     const st0 = m.phase === 'play' && !m.cine; if (!idle) H.tick();
     if (log.fork) { if (fork) { const json = SIM.serialize(m); const o = { dG: log.fork.dG, press: log.fork.press, ahead: log.fork.ahead }; for (const [b, h] of Object.entries(FORK_HOLD)) o[b] = forkShot(json, log.fork.k, h); A.fork.push(o); } log.fork = null; }
-    const evs = tick(m); if (SETUP) SETUP.watch(m, evs);
+    const evs = tick(m); if (SETUP) SETUP.watch(m, evs); if (SW) SW.watch(m, evs);
     // 우리가 공을 잃게 한 사건 (우리 선수가 당한 것만). steal 은 possession 뒤에 나오므로 같은 틱의 사건을 먼저 훑는다
     for (const e of evs) { const w = lossCause(e, m); if (w && (!cause || cause.t !== play || CAUSE_RANK[w[0]] < CAUSE_RANK[cause.k])) cause = { k: w[0], why: w.join(':'), t: play }; }
     if (had && st0) {
@@ -1168,6 +1175,9 @@ function playMatch(r, { half = HALF, through = null, cams = null, home, away, id
         case 'goal': A.goals[e.team]++; if (e.special) A.spGoal[e.team]++; done('void'); endSeg(); if (!e.special) { const c = A.shots[e.team][A.shots[e.team].length - 1]; if (c && !c.goal) c.goal = true; } break;
         case 'special': if (e.phase === 'cutin' || (e.phase === 'windup' && !m.cine)) { const p = m.players[e.by]; const o = A.specials[p.team]; const key = `${e.id}@${e.by}`; const mine = e.by === ctrl0 ? '사람 ' : p.team === 0 ? '동료 ' : ''; if (o._last !== key || play - (o._t || -999) > 200) { o[mine + e.kind] = (o[mine + e.kind] || 0) + 1; o._last = key; o._t = play; } } break;
         case 'ability': if (e.stage === 'end') A.ab.push({ id: e.id, team: m.players[e.by].team, hum: e.hum, grade: e.grade, ok: e.ok, by: e.by }); break;
+        case 'tackle': if (e.perfect && e.result === 'clean') { if (e.by === ctrl0) A.perf[0]++; else if (e.victim === ctrl0) A.perf[1]++; } break;
+        case 'beat': A.beat[0]++; if (e.real !== false) A.beat[1]++; break;
+        case 'clock': if (e.kind === 'last') A.last++; break;
         case 'shotThrough': A.through[m.players[e.by].team]++; break;
         case 'specialDenied': if (m.players[e.by].team === 0) A.denied[e.reason] = (A.denied[e.reason] || 0) + 1; break;
         case 'possession': {
@@ -1193,7 +1203,7 @@ function playMatch(r, { half = HALF, through = null, cams = null, home, away, id
     if (me && me.hasBall && !m.cine) { A.atk.ticks++; if (h && (h.s === 'spShot' || h.s === 'spDribble')) A.atk.avail++; }
     if (me && me.hasBall && !m.cine && play % 5 === 0) supportAt(m, me, A, cams);
   }
-  endSeg(); A.play = play; A.log = log; A.score = m.score.slice(); if (SETUP) A.extra = SETUP.done(m); return A;
+  endSeg(); A.play = play; A.log = log; A.score = m.score.slice(); if (SW) A.sty = SW.done(m); if (SETUP) A.extra = SETUP.done(m); return A;
 }
 /** 우리 선수가 공을 잃게 한 사건이면 [갈래, 이름], 아니면 null. 상대에게서 우리가 딴 공(자기 뺏기)은 까닭이 아니다 */
 const CAUSE_RANK = { steal: 0, hit: 1, tackle: 2, loose: 3 };
@@ -1285,7 +1295,7 @@ function secMATCH() {
 /** 판마다 남기는 날 값 (--json 의 sections.MATCH.per). 여러 씨앗의 파일을 --pool 로 모아 관문을 다시 판정한다 */
 function perMatch(a) {
   const bands = {}; for (const x of a.shots[0]) if (x.human && x.band) { const z = bands[x.band] || (bands[x.band] = [0, 0]); z[0]++; if (x.goal) z[1]++; }
-  return { score: a.score, goals: a.goals, play: a.play, rob: a.rob.ticks, why: a.rob.why, poss: [a.poss[0].length, a.poss[1].length], time: { all: a.time.all, cine: a.time.cine, stop: a.time.stop, slow: a.time.slow }, bands, through: a.through, spGoal: a.spGoal, foe: a.shots[1].map((x) => [x.band || x.kind, +x.dist.toFixed(1), x.goal ? 1 : 0]), fork: a.fork.map((o) => ({ dG: +o.dG.toFixed(1), press: +Math.min(99, o.press).toFixed(1), ...Object.fromEntries(Object.keys(FORK_HOLD).map((k) => [k, o[k].out])) })), shots: [a.shots[0].length, a.shots[1].length], human: a.shots[0].filter((x) => x.human).length };
+  return { score: a.score, goals: a.goals, play: a.play, rob: a.rob.ticks, why: a.rob.why, poss: [a.poss[0].length, a.poss[1].length], time: { all: a.time.all, cine: a.time.cine, stop: a.time.stop, slow: a.time.slow }, bands, through: a.through, spGoal: a.spGoal, foe: a.shots[1].map((x) => [x.band || x.kind, +x.dist.toFixed(1), x.goal ? 1 : 0]), fork: a.fork.map((o) => ({ dG: +o.dG.toFixed(1), press: +Math.min(99, o.press).toFixed(1), ...Object.fromEntries(Object.keys(FORK_HOLD).map((k) => [k, o[k].out])) })), shots: [a.shots[0].length, a.shots[1].length], human: a.shots[0].filter((x) => x.human).length, perf: a.perf, beat: a.beat, last: a.last, ...(a.sty ? { sty: a.sty } : null) };
 }
 const FORK_NAME = { perfect: '퍼펙트', half: '반', tap: '톡' };
 /** 긴 조건의 관문을 판마다의 날 값에서 판정한다 (한 번 돌린 것 · 모은 것 같은 식) */

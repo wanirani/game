@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // tools/check.mjs — 정적 검사 (ARCHITECTURE 16.7절 · 18.4절 · 20.13절 · 20.14절).
-//   node tools/check.mjs [--require M0|M1|M2|M3|M4|M5] [--json <파일>]
+//   node tools/check.mjs [--require M0|M1|M2|M3|M4|M5] [--json <파일>] [--pack 가|나|다|라|마|바|0]
+//     --pack   시험판 9 를 만드는 동안에만 쓴다: wording 규칙(고치기로 한 글, POLISH_SPEC 8.2 · 8.3 · 5.3)에서 다른 묶음이 고칠 줄을 INFO 로 낮춘다. 0 은 모든 줄을. 합친 나무는 --pack 없이 초록이어야 한다
 // 파일을 읽기만 하고 고치지 않는다. 바깥 패키지 없이 돈다: 주석 · 문자열 · 템플릿 글자를 걷어 낸 사본에서 토큰을 찾고,
 // import … from '…' · export … from '…' · import('…') 를 뽑아 상대 경로를 푼다.
 // 보는 곳은 index.html · css/** · src/** 이고 vendor/** · assets/** 는 json · size · choreo 규칙에서만 본다.
@@ -16,9 +17,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 
 const RULES = ['layer', 'dynamic-import', 'sim-pure', 'sim-order', 'ext-url', 'csp', 'html', 'console', 'exports',
-  'node-load', 'names', 'text', 'size', 'render-ro', 'json', 'choreo', 'resolve', 'check'];
+  'node-load', 'names', 'text', 'size', 'render-ro', 'json', 'choreo', 'resolve', 'app', 'wording', 'glyph', 'check'];
 const LEVELS = ['FAIL', 'WARN', 'MISS', 'INFO'];
 const MILESTONES = ['M0', 'M1', 'M2', 'M3', 'M4', 'M5'];
+const PACKS = ['가', '나', '다', '라', '마', '바', '0'];
 
 // ── 작은 도구 ─────────────────────────────────────────────────────────────────
 
@@ -268,7 +270,8 @@ function layerVerdict(from, to) {
 // FOOTBALL2_SPEC 9.2절 0단계: balance.js 를 balance.js + balance_shot.js + balance_ai.js 로 나눴다 — 셋이 함께 BALANCE 하나이므로
 // (FEEL_SPEC 3.2절: 타격감 표 feel 도 balance_feel.js 로 옮겼다 — 같은 BALANCE 의 한 조각.)
 // 17.4절의 "데이터 세 파일"(roster · balance · pitches) 예산에 같이 센다. 기술의 수(abilities.js, SHOP_SPEC 8.1)도 sim 이 읽는 표라서 여기에 센다.
-const DATA_FILES = new Set(['src/data/abilities.js', 'src/data/roster.json', 'src/data/balance.js', 'src/data/balance_shot.js', 'src/data/balance_ai.js', 'src/data/balance_feel.js', 'src/data/pitches.js']);
+// 골문 앞과 막판의 규칙(balance_drama.js, POLISH_SPEC 2.1)도 BALANCE 의 한 조각이다.
+const DATA_FILES = new Set(['src/data/abilities.js', 'src/data/roster.json', 'src/data/balance.js', 'src/data/balance_shot.js', 'src/data/balance_ai.js', 'src/data/balance_feel.js', 'src/data/balance_drama.js', 'src/data/pitches.js']);
 const LAB_SCENES = new Set(['viewer', 'fxlab', 'stagelab', 'camlab', 'uilab', 'audiolab', 'simview'].map((s) => `src/scenes/${s}.js`));
 // 상점의 물건과 놀이 고리의 표 (SHOP_SPEC 8.1): 도전 모드만 받는다. src/data/career/ 의 다른 표처럼 위의 예산 밖이고, 대신 둘을 합친 상한을 따로 둔다.
 const SHOP_FILES = ['src/data/career/gear.js', 'src/data/career/loop.js'];
@@ -623,6 +626,10 @@ const MILESTONE_FILES = {
     ...N('tournament dreamteam practice touch').map((f) => [`src/ui/${f}.js`]),
     ...N('music crowd voice mixer').map((f) => [`src/audio/${f}.js`]),
     ['src/scenes/uilab.js', ['default']], ['src/scenes/audiolab.js', ['default']],
+    // 시험판 9 의 약속 (POLISH_SPEC 9.3): 묶음들이 서로 부르는 이름
+    ['src/data/balance_drama.js', ['BALANCE_DRAMA']], ['src/sim/drama.js', N('dramaOf watchDrama goalStory loneOnGoal')], ['src/sim/events.js', N('emitNearMiss emitBeat emitLineClear')],
+    ['src/ui/coach.js', N('whyOf coachLine SAID')], ['src/ui/text_coach.js'], ['src/ui/practice.js', ['drillIntent']],
+    ['src/data/career/club_style.js', N('CLUB_STYLE styleOfClub')], ['src/career/book.js', N('repairBook bookMatch bookSeason bookOf')], ['src/career/gen.js', ['boostOf']],
   ],
   M5: [],
 };
@@ -974,18 +981,92 @@ function checkChoreo(BALANCE, ENUMS) {
   }
 }
 
+// ── 규칙: 판의 번호와 설치하는 앱의 이음새 (POLISH_SPEC 11.1) ────────────────────
+
+/** 설치하는 앱(tools/android/host.js)이 넣어 주는 HK_HOST 를 읽는 파일. 나무를 합칠 때 이 줄이 사라지면 앱이 말없이 웹처럼 돈다 */
+const HOST_FILES = ['src/main.js', 'src/core/bootguard.js', 'src/core/perfnote.js', 'src/ui/text.js', 'src/ui/screens/career_file.js'];
+
+function checkApp() {
+  for (const r of HOST_FILES) if (!exists(r) || !scanJs(readText(r)).code.includes('HK_HOST')) report('app', 'FAIL', r, 0, 'HK_HOST 를 읽는 줄이 없음 (docs/ANDROID.md)');
+  const note = 'src/core/perfnote.js', info = 'src/ui/text_modes.js';
+  const app = (/PERF_APP\s*=\s*'([^']*)'/.exec(readText(note)) || [])[1], ver = (/'about\.ver':\s*'버전 ([\d.]+)/.exec(readText(info)) || [])[1];
+  if (!app || app !== ver) report('app', 'FAIL', note, 0, `PERF_APP '${app}' 이 게임 정보(${info} 의 about.ver)의 버전 '${ver}' 과 다름`);
+}
+
+// ── 규칙: 고치기로 한 글 (POLISH_SPEC 8.2 · 8.3 · 5.3 · 5.8) ─────────────────────
+
+/** [고칠 묶음, 파일, 남아 있으면 안 되는 옛 글 …]. 새 글과 줄 번호는 8.2 의 표에 있다 */
+const OLD_WORDS = [
+  ['라', 'src/ui/text.js', '불러오지 못했어요', '버튼', '빠름이면 기력이'],
+  ['라', 'src/data/text_hud.js', '크로스가 올라갑니다', '{RUN} 달립니다', '밀어 움직입니다', '단추가 켜집니다', '끝까지 밀면 달립니다'],
+  ['라', 'src/data/commentary.js', '슈퍼 세이브', '골은 없었다,'],
+  ['라', 'src/data/roster.json', '되받아 치', '내딛으', '끌어 모'],
+  ['바', 'src/ui/text_modes.js', '빈 칸'],
+  ['바', 'src/data/text_practice.js', '헤딩 슛', '발리 슛'],
+  ['마', 'src/data/career/text_screens.js', '빈 칸'],
+  ['마', 'src/data/career/loop.js', '줄어들 때 헤딩을'],
+  ['마', 'src/ui/text_shop.js', '막아 냅니다'],
+  ['마', 'src/data/career/text_missions.js', '막아 내면'],
+  ['마', 'src/data/career/wordplay.js', '휘황찬란'],
+];
+
+/** 파일 하나의 글자들 → [{ value, line }]. 주석은 빼고 본다 */
+function wordsOf(r) {
+  const text = readText(r), starts = lineStarts(text);
+  if (r.endsWith('.json')) return text.split('\n').map((value, i) => ({ value, line: i + 1 }));
+  return scanJs(text).strings.filter((s) => s.kind !== 'regex').map((s) => ({ value: s.value, line: lineOf(starts, s.start) }));
+}
+const isWords = (r) => r.startsWith('src/') && /\.js(on)?$/.test(r);
+
+/** 화면에 나오는 글만 본다 (주석은 옛 말을 써도 된다). pack 을 주면 다른 묶음의 줄은 INFO 다 */
+function checkWording(files, pack) {
+  const say = (who, r, line, msg) => report('wording', pack === null || pack === who ? 'FAIL' : 'INFO', r, line, `[${who}] ${msg}`);
+  for (const [who, r, ...old] of OLD_WORDS) for (const s of wordsOf(r)) for (const w of old) if (s.value.includes(w)) say(who, r, s.line, `옛 글 '${w}' 이 남아 있음 (POLISH_SPEC 8.2)`);
+  if (!readText('src/career/news.js').includes('/선수단 구단/g')) say('마', 'src/career/news.js', 0, "fill() 이 '계주 선수단 구단' 을 '계주 선수단' 으로 줄이지 않음 (POLISH_SPEC 8.2)");
+  // 경기 중의 안내는 해요체다
+  const hud = readText('src/data/text_hud.js'), hudAt = lineStarts(hud);
+  for (const m of hud.matchAll(/'(tip\.[\w.]+)':\s*'([^'\n]*)'/g)) if (/니다\.?$/.test(m[2])) say('라', 'src/data/text_hud.js', lineOf(hudAt, m.index), `${m[1]} 이 '니다' 로 끝남: 경기 중의 안내는 해요체`);
+  // 금색 칸에서 떼는 슛의 이름은 '퍼펙트 슛' 하나다
+  for (const r of files.filter(isWords)) {
+    for (const s of wordsOf(r)) if (s.value.includes('금색') && s.value.includes('강슛')) say(r === 'src/data/text_practice.js' ? '바' : '라', r, s.line, "'금색' 과 '강슛' 이 한 글에 있음: 금색 칸의 슛은 '퍼펙트 슛' (POLISH_SPEC 5.3)");
+  }
+  // 공의 설명
+  const balls = readText('src/data/balls.js'), ballsAt = lineStarts(balls);
+  for (const m of balls.matchAll(/\bdesc:\s*'([^'\n]*)'/g)) if (!/니다\.$/.test(m[1])) say('라', 'src/data/balls.js', lineOf(ballsAt, m.index), "공의 설명이 '니다.' 로 끝나지 않음 (POLISH_SPEC 8.3)");
+}
+
+// ── 규칙: 화면 글꼴에 있는 음절 ─────────────────────────────────────────────────
+
+/**
+ * 화면 글꼴 두 벌은 게임의 글에 나온 음절만 가진다(tools/pipeline/menu_fonts.py). 거기 없는 음절을 글에 쓰면 그 한 글자만 시스템 글꼴로 보인다.
+ * 없는 음절은 src/ui/rarefont.js 의 RARE 에 한 비트씩 적혀 있다 (차례는 KS X 1001). 그 길로 더 받는 것은 사람이 지은 이름뿐이다.
+ */
+function checkGlyphs(files) {
+  const bits = Buffer.from((/const RARE = '([^']+)'/.exec(readText('src/ui/rarefont.js')) || [])[1] || '', 'base64'), dec = new TextDecoder('euc-kr'), have = new Set();
+  if (!bits.length) { report('glyph', 'FAIL', 'src/ui/rarefont.js', 0, 'RARE 를 읽지 못함'); return; }
+  for (let i = 0; i < 25 * 94; i++) if (!(bits[i >> 3] & (1 << (i & 7)))) have.add(dec.decode(new Uint8Array([0xB0 + Math.floor(i / 94), 0xA1 + (i % 94)])));
+  for (const r of files.filter(isWords)) {
+    for (const s of wordsOf(r)) {
+      const no = [...new Set(s.value)].filter((c) => c >= '\uAC00' && c <= '\uD7A3' && !have.has(c));
+      if (no.length) report('glyph', 'FAIL', r, s.line, `화면 글꼴에 없는 음절 ${no.join(' ')}: '${s.value.slice(0, 40)}'. 다른 말로 쓰거나 menu_fonts.py 를 다시 돌린다`);
+    }
+  }
+}
+
 // ── 실행 ──────────────────────────────────────────────────────────────────────
 
 function parseArgs(argv) {
-  const opts = { require: null, json: null };
+  const opts = { require: null, json: null, pack: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--require') opts.require = argv[++i];
     else if (a === '--json') opts.json = argv[++i];
+    else if (a === '--pack') opts.pack = argv[++i];
     else if (a === '-h' || a === '--help') opts.help = true;
     else throw new Error(`모르는 인자: ${a}`);
   }
   if (opts.require !== null && !MILESTONES.includes(opts.require)) throw new Error(`--require 는 ${MILESTONES.join('|')} 중 하나: ${opts.require}`);
+  if (opts.pack !== null && !PACKS.includes(opts.pack)) throw new Error(`--pack 은 ${PACKS.join('|')} 중 하나: ${opts.pack}`);
   return opts;
 }
 
@@ -993,7 +1074,7 @@ function safely(rule, file, fn) {
   try { fn(); } catch (e) { report('check', 'FAIL', file, 0, `${rule} 검사 중 예외: ${e && e.stack ? e.stack.split('\n').slice(0, 2).join(' / ') : e}`); }
 }
 
-export async function runCheck({ require: required = null } = {}) {
+export async function runCheck({ require: required = null, pack = null } = {}) {
   results.length = 0;
   const files = [...(exists('index.html') ? ['index.html'] : []), ...walkFiles('css'), ...walkFiles('src')];
   let BALANCE = {}, ENUMS = null;
@@ -1014,6 +1095,9 @@ export async function runCheck({ require: required = null } = {}) {
   safely('size', '', () => checkNamesAndSize(files, sheets));
   safely('json', '', () => checkJson());
   if (ENUMS) safely('choreo', '', () => checkChoreo(BALANCE, ENUMS));
+  safely('app', '', () => checkApp());
+  safely('wording', '', () => checkWording(files, pack));
+  safely('glyph', '', () => checkGlyphs(files));
 
   // M5: sim-order · console · text 의 WARN 도 0 이어야 한다 (18.4절)
   if (required === 'M5') for (const x of results) if (x.level === 'WARN' && ['sim-order', 'console', 'text'].includes(x.rule)) { x.level = 'FAIL'; x.msg += ' (M5 는 WARN 0)'; }
@@ -1041,8 +1125,8 @@ function printReport(files, res, required) {
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  if (opts.help) { process.stdout.write('node tools/check.mjs [--require M0|M1|M2|M3|M4|M5] [--json <파일>]\n'); return 0; }
-  const { files, results: res } = await runCheck({ require: opts.require });
+  if (opts.help) { process.stdout.write('node tools/check.mjs [--require M0|M1|M2|M3|M4|M5] [--json <파일>] [--pack 가|나|다|라|마|바|0]\n'); return 0; }
+  const { files, results: res } = await runCheck({ require: opts.require, pack: opts.pack });
   const fails = printReport(files, res, opts.require);
   if (opts.json) fs.writeFileSync(path.resolve(opts.json), JSON.stringify({ v: 1, files, results: res }, null, 1) + '\n');
   return fails ? 1 : 0;

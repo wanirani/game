@@ -2,6 +2,7 @@
 //# allFunctionsCalledOnLoad
 // 규칙은 src/career/** 에 있다. 여기는 그 값을 화면의 말로 옮길 뿐이고 문서를 바꾸지 않는다.
 
+import { bookOf } from '../career/book.js';
 import { t } from './text.js';
 import { getClub, leagueTag } from '../data/career/leagues.js';
 export { clubName } from '../data/career/leagues.js';
@@ -11,6 +12,7 @@ import { need, levelCap } from '../career/growth.js';
 import { myLeague, standings, roundCount } from '../career/season.js';
 import { scoutReport } from '../career/transfer.js';
 import { gearDef } from '../career/gear.js';
+import { fill } from '../career/news.js';
 
 /** 1234 → '1,234' */
 export const num = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -44,6 +46,12 @@ export function needText(st, rep) {
 }
 
 /** 올 사람의 수. 떡케이크 리그부터는 구경꾼이 아니라 관중이다 */
+/** 상대와의 지난 기록 한 줄 (POLISH_SPEC 6.2). 옛 저장은 지난 시즌의 상대를 모른다: 그때는 '처음 만나는 상대' 라고 말하지 않는다 → '' */
+export function vsText(st, foe, rival = false) {
+  const b = bookOf(st), v = b && b.vs(foe);
+  if (!v) return b && b.whole && !rival ? t('career.vs.first') : '';      // 맞수에게 '처음 만나는 상대' 라고 하지 않는다
+  return fill(t(v.last.res === 'L' ? 'career.vs.lost' : 'career.vs.all'), { a: v.last.gf, b: v.last.ga, w: v.w, d: v.d, l: v.l });
+}
 export const crowdText = (st, pre) => (pre.crowd ? t(st.club.tier < 2 ? 'career.pre.crowd' : 'career.pre.crowd2', { n: num(pre.crowd) }) : t('career.pre.crowd0'));
 
 /** 인기도의 글: 소수 한 자리까지, 늘 내림 (문턱에 닿기 전에 닿은 것처럼 보이지 않게). 어느 화면에서나 이것으로 적는다 */

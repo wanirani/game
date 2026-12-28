@@ -199,6 +199,24 @@ export function celeWay(move, n) {
   return ramp(v, 10, Math.min(n, run)) + v * TICK * (m - (m * m) / (2 * len));
 }
 
+const EASE = 0.3;                                 // 걷는 사람이 화면 끝의 한도 앞에서 서는 거리 m
+/** 한도(most m) 안에서 간 거리: 걷기는 그 앞에서 부드럽게 서고, 미끄럼은 길 전체를 줄여 끝 자세와 함께 선다 */
+function heldWay(move, n, most) {
+  const d = celeWay(move, n);
+  if (move.travel) return d <= most - EASE ? d : most - EASE * Math.exp((most - EASE - d) / EASE);
+  return d * Math.min(1, most / Math.max(0.01, celeWay(move, 9999)));
+}
+/**
+ * 산 세리머니의 걸음을 넣은 선수의 껍데기 q 에 적는다 (두 골 장면 stage/venuecam.js · gfx/goalview.js 가 함께 쓴다).
+ * n = 세리머니를 시작한 뒤의 틱, (x, z) 시작한 자리, go = 가는 쪽(yaw), most = 넘지 않을 거리 m. 다리를 걸음 섞임에 맡기는 것은 걷는 세리머니뿐이다
+ */
+export function celeStep(q, move, n, x, z, go, most = 99) {
+  const d = move ? heldWay(move, n, most) : 0, d0 = move ? heldWay(move, n - 1, most) : 0, ux = Math.sin(go), uz = Math.cos(go);
+  q.x = x + ux * d; q.z = z + uz * d; q.px = x + ux * d0; q.pz = z + uz * d0;
+  q.speed = move && move.travel ? (d - d0) / TICK : 0; q.vx = ux * q.speed; q.vz = uz * q.speed;
+  if (move && move.travel) q.stride = (d / 1.25) % 1;
+}
+
 /** 경기 중에 미리 구워 둘 클립 (골이 들어간 순간의 멈칫을 줄인다) */
 export function partyClips(who, h) {
   const P = partyOf(who);

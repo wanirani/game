@@ -510,9 +510,10 @@ export class CutinFrame {
     const b = match.ball, gk = b.sp ? match.players[(1 - b.sp.team) * 5] : null, H = this.vp.h, live = match.spx ? match.spx.live : [];
     if (live.some((R) => (R.kind === 'shot' || R.kind === 'ultimate') && R.phase === 'windup')) return lk.y[0];      // 차는 사람이 화면 아래에 크게 섰다: 막으러 온 영웅은 위로
     if (this._touchPad()) {
+      const y0 = H < 430 ? 0.25 : lk.y[0];      // 작은 전화기: 제자리면 일시정지 단추를 반 초쯤 덮는다
       const half = (lk.h[0] / 1440 + 0.03) * H, tan = Math.tan((F.tilt.band * Math.PI) / 180);
       const under = (y) => [b, { x: gk.x, y: 1.6, z: gk.z }].some((q) => { const s = this._toScreen(q.x, q.y, q.z); return s && s.on && Math.abs(s.y - y * H - (s.x - this.vp.w / 2) * tan) < half; });
-      return gk && H > 0 && under(lk.y[0]) && !under(0.53) ? 0.53 : lk.y[0];
+      return gk && H > 0 && under(y0) && !under(0.53) ? 0.53 : y0;
     }
     let top = false, low = false;
     for (const q of [b, gk && { x: gk.x, y: 1.6, z: gk.z }]) {

@@ -17,6 +17,7 @@ import { stepCombat } from './combat.js';
 import { stepBall } from './physics.js';
 import { stepAbility } from './ability.js';
 import { watchShot } from './shoot.js';
+import { watchDrama } from './drama.js';
 import { applyDebug, checkInvariants } from './debug.js';
 
 /** 0단계의 직전 값: 렌더 보간용 px · py · pz (· pyaw), tp = false. */
@@ -84,6 +85,7 @@ export function stepMatch(match, inputs, opts, mods) {
   // 10. 공
   stepBall(match, BALL_HOOKS);
   watchShot(match); // football-2 0단계 C: 슛 감시 자리 (지금 빈 함수, S6 이 채운다)
+  watchDrama(match); // 이번 틱의 사건에서 이야기를 읽는다: 살아 있는 공 · 리바운드 · 골라인 (POLISH_SPEC 9.3)
 
   if (match.core.ab) stepAbility(match); // 도전 모드의 기술: 끝난 쓰임을 닫는다 (이름표를 정하는 규칙 앞에서)
 

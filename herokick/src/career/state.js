@@ -20,6 +20,7 @@ import { _inviteNow } from './transfer.js';
 import { freshQuest, repairQuest, repairOffer, renewOffer } from './quest.js';
 import { okArticle } from './news.js';
 import { freshStyle, repairStyle } from './style.js';
+import { freshBook, repairBook } from './book.js';
 import { freshGear, repairGear } from './gear.js';
 import { freshAbil, repairAbil } from './ability.js';
 import { freshSpon, freshTeach, repairTeach, repairSpon, repairCall } from './loop.js';
@@ -111,7 +112,7 @@ export function createCareer(draft, seed) {
     club: null, season: null, leagues: initLeagues(sd), train: { chances: 0, last: CB.train.first[draft.role], paid: false },
     wallet: { coin: 0, ticket: 0, stamp: 0, token: 0, scroll: 0 }, scout: { count: 0, sinceHero: 0 }, heroes: [], mats: 0, masters: [], story: [],
     nt: { qual: [], called: false }, news: [], history: [], playMin: 0, style: freshStyle(), quest: freshQuest(), call: null,
-    gear: freshGear(), spon: freshSpon(), teach: freshTeach(),
+    gear: freshGear(), spon: freshSpon(), teach: freshTeach(), book: freshBook(),
   };
 }
 
@@ -164,7 +165,7 @@ function repair(d) {
   if (Array.isArray(d.news) && !d.news.every(okArticle)) { d.news = d.news.filter(okArticle); fixed.push('news'); }
   if (repairStyle(d)) fixed.push('style');
   // 상점 · 기술 · 수업 · 후원 (SHOP_SPEC 8.3): 없는 칸은 조용히 채우고, 상한 칸은 읽을 수 있는 것만 남긴다. 스타일 뒤에 한다: 지난 시즌에 센 수와 '헛다리 짚기' 를 본다
-  for (const [k, mend] of [['gear', repairGear], ['abil', repairAbil], ['teach', repairTeach], ['spon', repairSpon], ['call', repairCall]]) if (mend(d)) fixed.push(k);
+  for (const [k, mend] of [['gear', repairGear], ['abil', repairAbil], ['teach', repairTeach], ['spon', repairSpon], ['call', repairCall], ['book', repairBook]]) if (mend(d)) fixed.push(k);
   return fixed;
 }
 

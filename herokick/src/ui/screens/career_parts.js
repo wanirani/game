@@ -152,6 +152,33 @@ export function game(parent, f, mine) {
   return l;
 }
 
+
+/**
+ * 난이도의 제안 (POLISH_SPEC 6.1): 글과 단추 하나. 경기 기록 · 운동장 · 경기 앞이 함께 쓴다. 누르면 그 자리에서 '조금 쉬워집니다' 와 '되돌리기' 로 바뀌고, 초점은 결정 판에 남는다.
+ * o = { say 글의 열쇠, was 지금의 난이도 칸, set(칸) → 새 state, open() 누름을 받을 때인가, changed(새 state) }
+ */
+export function softTip(kit, parent, { say, was, set, open = () => true, changed = null }) {
+  const p = el('p', 'cr-tip-t', parent), b = el('button', 'k2-item cr-link cr-soft', parent);
+  let on = false, ready = open;
+  const put = () => {
+    p.textContent = t(on ? 'career.tip.done' : say);
+    b.textContent = b.dataset.label = t(on ? 'career.tip.undo' : 'career.tip.soft');
+    p.classList.toggle('cr-tip-on', on);
+  };
+  put();
+  return kit.item(b, { key: 'tip', sfx: '', press: () => {
+    if (!ready()) return;
+    on = !on;
+    const st = set(on ? 'soft' : was);
+    put();
+    cue(kit, on ? 'good' : 'tab');
+    pop(p, 1.12, 160);
+    ready = gate(450);                                      // 두 번 두드린 손이 바로 되돌리지 않게
+    if (changed) changed(st);
+    kit.focusOn(kit.main, true);
+  } });
+}
+
 // ── 받는 맛: 하나씩 세어 올린다 ────────────────────────────────────────────────────
 
 /**

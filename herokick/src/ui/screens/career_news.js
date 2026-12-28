@@ -22,7 +22,7 @@ export default function careerNews(ui, { article, me, view = false, next = 'care
       kit.bg(groundOf(weekly ? Math.max(1, getLeague(article.slots.league).tier) : 0)).classList.add('cr-news-bg');
       tint(s, club);
       shirtOf(kit, kit.enter(el('div', 'cr-news-shirt', s), 'pic'), { club, name: who.name, no: who.no, w: kit.phone ? 250 : 336 });
-      const bar = kit.bar(a.paper, { note: weekly ? `${t('career.hub.season', { n: a.season })}, ${t('career.news.issue', { n: a.season * 7 + 12 })}` : t('career.news.notice') });
+      const bar = kit.bar(a.paper, { note: weekly ? `${t('career.hub.season', { n: a.season })}, ${t('career.news.issue', { n: a.issue })}` : t('career.news.notice') });
       const back = bar.querySelector('.k2-back');
       if (back) back.classList.add('cr-back');
 

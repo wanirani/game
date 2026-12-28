@@ -506,8 +506,10 @@ function posts(match, s, ctx) {
 }
 
 function postEvent(match, s, goal, part, speed) {
-  if (match.ball.shot) { match.ball.shot.posted = true; match.ball.shot.nm = true; }   // 같은 틱에 골키퍼가 잡아도 '골대에 맞고 나온 공'이다 (shoot.watchShot · keeper.strongShot)
-  emit(match, 'ballPost', { x: s.x, y: s.y, z: s.z, goal, part, speed, cls: 'post' });
+  const shot = match.ball.shot;
+  if (shot) { shot.posted = true; shot.nm = true; }   // 같은 틱에 골키퍼가 잡아도 '골대에 맞고 나온 공'이다 (shoot.watchShot · keeper.strongShot)
+  // 밀려난 까닭 why 와 사람이 찬 슛인가 mine 은 아는 때만 붙인다 (POLISH_SPEC 9.2)
+  emit(match, 'ballPost', { x: s.x, y: s.y, z: s.z, goal, part, speed, cls: 'post', ...(shot && shot.why ? { why: shot.why } : null), ...(shot && shot.mine !== undefined ? { mine: shot.mine } : null) });
   applyFeel(match, 'post', { ball: true });
 }
 

@@ -14,7 +14,8 @@ export const NOTICE_TEXT = Object.freeze({
   'banner.steal.strike': '공을 뺏었다!',
   'banner.steal.barge': '몸싸움 승리!',
   'banner.steal.lost': '공을 뺏겼다!',
-  'banner.prompt.late': '늦었다!',
+  'banner.late': '늦었다!',
+  'banner.bare.goal': '공이 더 강했다!',      // 맨손의 고리를 제때 눌렀는데 먹혔다
   'banner.denied.range': '더 가까이 가야 해요',
   'banner.denied.calm': '조금 뒤에 쓸 수 있어요',
   'banner.sp.steal': '공 탈취!',
@@ -55,12 +56,33 @@ export const NOTICE_TEXT = Object.freeze({
   'banner.best': '최고 기록!',
   'banner.golden': '먼저 넣으면 승리',
   'banner.oneOnOne': '1대1!',
+  // 골문 앞과 막판 (POLISH_SPEC 2장 · 3장 · 5.1)
+  'banner.last': '마지막 공격!',
+  'banner.lineClear': '골라인에서 걷어냈다!',
+  'banner.lone': '1대1을 막았다!',
+  'banner.twice': '연속 선방!',
+  'banner.hold': '등지고 받았다!',
+  // 내 슛이 빗나간 까닭 (사건 ballPost · nearMiss 의 why)
+  'banner.why.over': '너무 세게 찼어요!',
+  'banner.why.tap': '더 모아서 차요!',
+  'banner.why.press': '수비에 밀렸어요!',
+  'banner.why.far': '조금 멀었어요!',
+  'banner.why.late': '타이밍이 안 맞았어요!',
+  // 상대 구단의 색깔이 처음 드러난 때 한 번 (경기 앞의 'career.foe.<색깔>' 과 짝)
+  'banner.style.press': '상대가 바짝 붙어 옵니다. 공을 빨리 내주세요.',
+  'banner.style.counter': '상대가 역습으로 나왔습니다. 골문 앞을 지키세요.',
+  'banner.style.short': '상대가 짧은 패스로 나옵니다. 받는 선수에게 붙으세요.',
+  'banner.style.long': '상대는 멀리서도 찹니다. 공 앞을 막아서세요.',
+  'banner.style.body': '상대가 몸싸움을 겁니다. 먼저 부딪혀도 됩니다.',
+  'banner.style.trick': '상대가 재주를 부립니다. 성급히 덤비지 마세요.',
+  // 기세가 처음 붙은 때 한 번 (HUD 의 '기세 x1.25')
+  'hud.surge.tip': '지고 있으면 기력이 더 빨리 찹니다.',
   'practice.early': '빨랐다!',
   'practice.late': '늦었다!',
   'practice.earlySub': '조금 더 모아서',
   'practice.lateSub': '조금 일찍 떼기',
   'practice.perfect': '퍼펙트 {n}/10',
-  'practice.tip': '금색 칸에서 떼면 강슛',
+  'practice.tip': '금색 칸에서 떼면 퍼펙트 슛',
 });
 
 export const RESULT_TEXT = Object.freeze({

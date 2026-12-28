@@ -134,7 +134,7 @@ export const TEXT_LOOP = Object.freeze({
   'career.abil.how.ab_cut.h': '따로 누를 것은 없습니다. 상대 패스의 길목에 서면 저절로 나옵니다.', 'career.abil.how.ab_cut.k': '따로 누를 것은 없습니다. 상대 패스의 길목에 서면 저절로 나옵니다.',
   'career.abil.how.ab_clean.h': '슬라이딩으로 공을 뺏으세요. 공이 내 발에 그대로 남습니다.', 'career.abil.how.ab_clean.k': '{SLIDE} 단추를 눌러 슬라이딩으로 공을 뺏으세요. 공이 내 발에 그대로 남습니다.',
   'career.abil.how.ab_through.h': '패스 단추를 위로 미세요. 수비 사이로 공이 미끄러집니다.', 'career.abil.how.ab_through.k': '{THR} 단추를 누르세요. 수비 사이로 공이 미끄러집니다.',
-  'career.abil.how.ab_head.h': '고리가 줄어들 때 헤딩을 누르세요. 더 높이 뛰어 세게 맞힙니다.', 'career.abil.how.ab_head.k': '고리가 줄어들 때 {B} 단추를 누르세요. 더 높이 뛰어 세게 맞힙니다.',
+  'career.abil.how.ab_head.h': '고리가 줄어들 때 헤딩 단추를 누르세요. 더 높이 뛰어 세게 맞힙니다.', 'career.abil.how.ab_head.k': '고리가 줄어들 때 {B} 단추를 누르세요. 더 높이 뛰어 세게 맞힙니다.',
 
   // 첫 필살기
   'career.sp.first': '필살기를 배울 때가 되었습니다. 셋 가운데 하나를 골라 주세요.', 'career.sp.change': '필살기는 이번 시즌 동안 몇 번이든 바꿀 수 있습니다.',

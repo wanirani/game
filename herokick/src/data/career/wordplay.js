@@ -259,7 +259,7 @@ export const WP_BENCH = [
   s('phonedance', '그립지만', '그립지만', 'MISSYOUMAN', 'fra', 'FW', 176, 'slim', 50, 'word', ['cele', '전화를 받는 흉내를 내며 춤춥니다']),
   s('wingcurl', '라면 냠냠', '냠냠', 'YUMYUM', 'esp', 'FW', 180, 'thin', 51, 'food', ['shot', '오른쪽에서 접고 들어와 왼발로 감아 찹니다']),
   s('stopgo', '비니씌웠스', '비니씌웠스', 'BEANIEUS', 'bra', 'FW', 176, 'slim', 52, 'talk', ['drib', '뚝 멈췄다가 튀어 나가며 따돌립니다']),
-  s('bulldash', '황휘찬란', '휘황찬란', 'BLINGSTAR', 'kor', 'FW', 177, 'solid', 53, 'mix', ['drib', '어깨를 넣고 힘으로 밀고 들어갑니다']),
+  s('bulldash', '황휘찬란', '황휘찬란', 'BLINGSTAR', 'kor', 'FW', 177, 'solid', 53, 'mix', ['drib', '어깨를 넣고 힘으로 밀고 들어갑니다']),
   s('longpass', '기성복', '기성복', 'KIREADY', 'kor', 'MF', 187, 'normal', 54, 'word', ['shot', '먼 곳까지 곧게 갈라 주는 공을 찹니다']),
   s('flagboxing', '원투 케이오', '케이오', 'ONETWOKO', 'aus', 'MF', 178, 'solid', 55, 'ab', ['cele', '코너 깃발에 주먹을 날리는 권투 흉내를 냅니다'], ['shot', '먼저 떠올라 골대 구석에 머리로 넣습니다']),
   w('loudsave', '메롱 어퍼컷', '어퍼컷', 'UPPERCUT', 'eng', 'GK', 173, 'normal', 56, 'word', ['save', '한쪽으로 몸을 던져 막고 크게 외칩니다']),

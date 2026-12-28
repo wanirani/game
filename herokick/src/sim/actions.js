@@ -20,11 +20,12 @@ import { emit, modsOf } from './events.js';
 import { setState, canAct, addKi, stagger, launch, isHittable } from './players.js';
 import { ballGive, ballKick, ballRadius, simulateLaunch, ballCushion, ballLanding, ballDrag, massScale, predictPath } from './physics.js';
 import { pitchOf, pitchHazard } from './hazards.js';
-import { applyFeel } from './time.js';
+import { applyFeel, requestHitStop } from './time.js';
 import { abilityOf, atLevel } from '../data/abilities.js';
 import { abOf, abLevel, abOnce, abPass, abChasing, chaseRun, chaserOf, pickMove, startMove, tickMove } from './ability.js';
 import { strikeDef } from './combat.js';
 import { keeperStep, keeperCapture, releaseKeeperKick } from './keeper.js';
+import { dramaOf, standing } from './drama.js';
 import { onHumanPass, modeOf } from './switching.js';
 import { startShotCharge, startShotKick, releaseShot, aftertouch, aerialMeet, mateCross, armable, dropLateAerial, disarm, armedStep, armSteer, aerialNear, startAerial, tickCharge, tickAerial } from './shoot.js';
 import { dirOf, yawOf, gauss, isAiControlled, aiDiff, opponentNear, stickOf, aimDir, aimLatched, spendStamina, footFor, footScale, drive, hold, setVel, toFree } from './acthelp.js';
@@ -46,6 +47,7 @@ const PRT = DR.protect;
 const IC = TR.intercept;
 const MT = TR.meet;
 const FT = TR.firstTouch;
+const HO = BALANCE.drama.hold;
 const L = F.halfLength;
 // 계약과 다름: GDD 6.3 은 원터치 슛의 세기를 정하지 않았다. 충전 0.5(chargeMaxTicks 의 절반, "낮고 빠른 슛")로 둔다 —
 // 충전 없이 최고 속도가 나오는 것은 발리 · 오버헤드뿐이라는 GDD 6.7 을 지킨다.
@@ -1742,6 +1744,23 @@ function canTrap(match, p) {
 }
 
 /**
+ * 등지고 받기 (POLISH_SPEC 2.8): 서 있는 상대 필드 선수가 hold.near m 안에서 등 뒤(몸이 보는 쪽의 반대 반원)에 붙어 있는가. 앞을 막아선 상대가 있으면 등진 것이 아니다.
+ * 동료의 패스를 받을 때만 묻는다: 흐른 공을 줍거나 가로챈 것까지 세면 한 경기에 17번이라 바라는 2–6번이 되지 않고, 거리를 1 m 로 줄여도 9번이다 (사람 대신 24판). 이 식으로 약 4번이다.
+ */
+function heldOff(match, p) {
+  const fx = Math.sin(p.yaw); const fz = Math.cos(p.yaw);
+  let back = false;
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
+    if (o.team === p.team || o.isGK || !standing(o)) continue;
+    const dx = o.x - p.x; const dz = o.z - p.z;
+    if (hyp2(dx, dz) > HO.near) continue;
+    if (dx * fx + dz * fz >= 0) return false;
+    back = true;
+  }
+  return back;
+}
+
+/**
  * 공을 발밑에 들인다 (받기 · 가로채기). 원터치면 trap 사건 · 노출 없이 1틱 뒤에 찬다 (GDD 6.3).
  * 동료의 패스였으면 passDone — oneTouch 는 그 패스가 원터치로 찬 것이었는가(pass 사건의 같은 칸).
  */
@@ -1775,7 +1794,8 @@ function trapBall(match, p, b, touch) {
     ballCushion(match, p, rel, dx, dz, heavy, inX, inZ, steer ? FT.dist : 0);
     // 사람이 조종하는 선수는 humanTicks 동안 (PLAY3 2.3)
     p.protect = !heavy && rel <= PRT.cleanRel * p.d.trapMax ? (target ? (p.ctrl >= 0 ? PRT.humanTicks : PRT.ticks) : PRT.interceptTicks) : 0;
-    emit(match, 'trap', { by: p.id, kind, x: at.x, y: at.y, z: at.z, speed, cls: 'trap' });
+    const press = p.ctrl >= 0 && fromMate && !heavy && st.m > HO.stick && heldOff(match, p);
+    emit(match, 'trap', { by: p.id, kind, x: at.x, y: at.y, z: at.z, speed, cls: 'trap', ...(press ? { press: true } : null) });
     applyFeel(match, 'trap', { attacker: p.id, ball: true });
   }
   if (fromMate) {
@@ -1933,6 +1953,9 @@ function bodies(match) {
     if (block) {
       if (!p.isGK) {
         applyFeel(match, 'body_block', { victim: p.id, ball: true });
+        // 골문으로 가던 슛을 몸으로 막았다: 두 사람만의 멈춤 앞에 모두가 선다 (POLISH_SPEC 2.5). 두 사람만의 멈춤은 그대로 둔다
+        const T = b.shot.onTarget && match.phase === 'play' ? dramaOf(match, 'thud') : null;
+        if (T) requestHitStop(match, T.blockOnTarget, 'global');
         // 막힌 공은 힘이 죽고 떠오른다: 누구의 것도 아닌 공으로 읽힌다
         if (speed >= Bd.blockStaggerSpeed) { b.vx *= Bd.blockKeep; b.vz *= Bd.blockKeep; b.vy = Math.max(b.vy, Bd.blockPop * pitchOf(match).jumpScale); b.grounded = false; b.rolling = false; }
       }

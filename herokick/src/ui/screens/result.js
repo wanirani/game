@@ -1,9 +1,12 @@
 // src/ui/screens/result.js — 결과 화면 (ARCHITECTURE 1.10 · 8.7절의 Summary). 담당 ui.
 //# allFunctionsCalledOnLoad
 // 왼쪽: 큰 낱말(승리! · 패배 · 무승부 · 이긴 팀) · 점수 · 두 팀의 기록 · 이 경기의 네 기록. 오른쪽: 비스듬한 칸에 선 최우수 선수 (진 경기면 상대 선수). 아래 단추는 모드마다(params.actions):
-// 빠른 대전 · 관전 → 'again' | 'menu', 컵 → 'bracket'. params = { summary, intent, actions, note }
+// 빠른 대전 → 'again' | 'next' | 'easier' | 'harder' | 'menu', 관전 → 'again' | 'menu', 컵 → 'bracket'. params = { summary, intent, actions, note, coach, plainly }
+// coach = 진 까닭 한 줄 { text, drill, key } (../coach.js · 고르는 것은 flow.js 의 coachOf). 큰 낱말 옆에 서고, 연습할 것이 있으면 작은 단추 '30초 해 보기'('try')가 붙는다.
+// plainly = 이미 본 결과를 다시 연다(30초 해 보기에서 돌아왔다): 박자와 아케이드 기록 없이 바로 다 보인다
 
 import { t, clean } from '../text.js';
+import { BALANCE } from '../../data/index.js';
 import { el, px, anim, twoLines, nameLines, calmMode, fetchPic } from '../stagekit.js';
 import { src } from '../menupics.js';
 import { facesOf, markOf, plainId, fitText } from '../clash.js';
@@ -107,6 +110,25 @@ function deeds(p) {
     .filter(([, v]) => v > 0).slice(0, 2).map(([k, v]) => t(k, { n: v })).join(', ');
 }
 
+const HARDER_BY = 3;                    // 쉬움에서 이만큼 차이로 이기면 한 칸 어렵게를 권한다
+
+/**
+ * 빠른 대전 · 관전의 단추 (POLISH_SPEC 7.1 · 7.3). main = 하얀 판(초점), small = 점수 옆의 작은 줄, 나머지는 아래의 곁 단추.
+ * 이긴 뒤에는 '다음 상대', 진 뒤에는 '한 판 더!' 가 하얀 판이다. 다음 상대와 난이도 한 칸은 사람 혼자 한 경기에만, 난이도 한 칸은 상대가 나라 팀일 때만
+ */
+export function quickActions(summary, cfg) {
+  const h = (cfg && cfg.humans) || [], me = h.length === 1 ? h[0].team : -1, side = summary ? summary.winner : -1;
+  const won = me >= 0 && side === me, lost = me >= 0 && side === 1 - me;
+  const again = { value: 'again', label: t(lost ? 'result.again.lose' : 'result.again'), sfx: 'ui_start' }, menu = { value: 'menu', label: t('result.menu'), sfx: 'ui_back' };
+  if (me < 0) return [{ ...again, main: true }, menu];
+  const next = { value: 'next', label: t('result.next'), sfx: 'ui_start' }, out = won ? [{ ...next, main: true }, again, menu] : [{ ...again, main: true }, next, menu];
+  const foe = me ? cfg.home : cfg.away, level = Object.keys(BALANCE.ai.difficulty).indexOf(cfg.difficulty);
+  if (typeof foe !== 'string') return out;
+  if (lost && level > 0) out.push({ value: 'easier', label: t('result.easier'), sfx: 'ui_start', small: true });
+  if (won && level === 0 && summary.score[me] - summary.score[1 - me] >= HARDER_BY) out.push({ value: 'harder', label: t('result.harder'), sfx: 'ui_start', small: true });
+  return out;
+}
+
 export default async function result(ui, params = {}) {
   const { summary, intent } = params, { ctx } = ui, cfg = (intent && intent.config) || null;
   const humans = cfg && cfg.humans;
@@ -114,14 +136,12 @@ export default async function result(ui, params = {}) {
   const nameOf = (p) => { try { return p.def ? p.def.name + (p.def.no ? ' ' + p.def.no : '') : ctx.data.getHero(p.heroId).name; } catch { return p.heroId; } };
   // 박자 · 아케이드 기록 (FEEL F-38, ui/resultfx.js). 못 받으면 조용히 다 보인다
   let fxm = null, fx = null, arcade = [];
-  try { fxm = await again(() => import('../resultfx.js')); arcade = summary ? fxm.arcadeRows(ctx) : []; } catch { fxm = null; }
+  try { fxm = await again(() => import('../resultfx.js')); arcade = summary && !params.plainly ? fxm.arcadeRows(ctx) : []; } catch { fxm = null; }
   const lost = !!summary && (humanTeam === 0 || humanTeam === 1) && summary.winner >= 0 && summary.winner !== humanTeam;
   const s = summary || { home: { name: '' }, away: { name: '' }, score: [0, 0], teams: [{}, {}], players: [] };
-  const actions = params.actions || [
-    { value: 'again', label: t(lost ? 'result.again.lose' : 'result.again'), main: true, sfx: 'ui_start' },
-    { value: 'menu', label: t('result.menu'), sfx: 'ui_back' },
-  ];
-  const main = actions.find((a) => a.main) || actions[0], rest = actions.filter((a) => a !== main);
+  const actions = params.actions || quickActions(summary, cfg), coach = params.coach || null;
+  const main = actions.find((a) => a.main) || actions[0], rest = actions.filter((a) => a !== main && !a.small);
+  const small = [...(coach && coach.drill ? [{ value: 'try', label: t('coach.try'), sfx: 'ui_start' }] : []), ...actions.filter((a) => a.small)];
   // 한 판 더 (F-38 5): 박자가 도는 동안의 첫 누름은 끝까지 건너뛰기, 그다음 누름이 고른다(≤ 2번). 다시 하기는 입장 없이 킥오프로 (flow.js 의 afterMatch)
   const press = (a) => () => { if (fx && fx.running()) { fx.finish(); return undefined; } return a.value; };
   let start = () => {};
@@ -139,6 +159,9 @@ export default async function result(ui, params = {}) {
       const nk = noteKey(summary, humanTeam), notes = [params.note, nk && t(nk)].filter(Boolean);
       const note = el('div', 'k2-result-note', top);
       for (const x of notes) el('span', null, note, x);
+      // 코치의 한마디: 두 문장이 한 줄씩 (까닭 · 할 일)
+      const said = coach ? el('p', 'k2-result-coach', note) : null;
+      if (said) for (const x of coach.text.split(/(?<=\.) /)) el('span', null, said, x);
       const sc = scoreLine(ui, root, s, cfg);
       root.style.setProperty('--c0', sc.faces[0].pair[0]); root.style.setProperty('--c1', sc.faces[1].pair[0]);
       const tb = statTable(root, statRows(s));
@@ -172,14 +195,20 @@ export default async function result(ui, params = {}) {
         nodes.push(who);
       }
       const tail = fxm ? fxm.buildArcade(root, arcade) : [];
+      if (said) tail.unshift(said);
 
       kit.act(main.label, { key: main.value, press: press(main), sfx: main.sfx });
-      if (rest.length) kit.subs(rest.map((a) => ({ label: a.label, key: a.value, press: press(a), sfx: a.sfx, how: 'back' })));
-      const fit = () => { word.style.fontSize = ''; const max = (kit.phone ? 590 : 650) * kit.U - note.offsetWidth - (notes.length ? 18 * kit.U : 0); fitText(word, max, 26); sc.lay(); };
+      if (rest.length) kit.subs(rest.map((a) => ({ label: a.label, key: a.value, press: press(a), sfx: a.sfx, ...(a.sfx === 'ui_back' ? { how: 'back' } : null) })));
+      if (small.length) {
+        const n = el('div', 'k2-result-small', root), g = kit.group(n, { axis: 'y' });
+        for (const a of small) kit.item(el('button', 'k2-sub', n, a.label), { group: g, key: a.value, press: press(a), sfx: a.sfx });
+        tail.push(n);
+      }
+      const fit = () => { word.style.fontSize = ''; const max = (kit.phone ? 590 : 650) * kit.U - note.offsetWidth - (notes.length || said ? 18 * kit.U : 0); fitText(word, max, 26); sc.lay(); };
       kit.onLay(fit);
       if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (kit.live) fit(); });
 
-      if (fxm && summary) {
+      if (fxm && summary && !params.plainly) {
         start = () => {
           fx = fxm.resultBeats(ctx, {
             kit, word: top, nums: sc.nums, final: s.score, rows: tb.rows, tail, win: humanTeam === null || summary.winner < 0 ? null : !lost,

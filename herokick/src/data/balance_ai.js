@@ -14,13 +14,6 @@ export const BALANCE_AI = {
   // ───────────────────────────────────────────────────────── 팀 AI
   ai: {
     formation: {
-      // (옛 표, 읽지 않음 — 문서 · 비교용) 팀 프레임. t = (공 x' + 22) / 44. x = lerp(xMin, xMax, t), z = clamp(zBase + zFollow·공 z, zClamp)
-      roles: {
-        DF: { xMin: -18, xMax: -2, zBase: 0, zFollow: 0.5, zClamp: [-6, 6] },
-        MF: { xMin: -12, xMax: 8, zBase: 0, zFollow: 0.6, zClamp: [-9, 9] },
-        FW1: { xMin: -4, xMax: 16, zBase: -6.5, zFollow: 0.35, zClamp: [-12, -1] },
-        FW2: { xMin: -2, xMax: 17, zBase: 6.5, zFollow: 0.35, zClamp: [1, 12] },
-      },
       // 국면별 대형 (GAMEPLAY_SPEC §5.1, 팀 프레임 x' · z'). x' = clamp(공 x' − behind (+ ahead), xMin, xMax).
       // 공격: DF · MF 의 z' = clamp(zFollow·공 z', ±zMax) (MF 는 반대쪽 대각선), 날개 = zWide, 공이 x' > tuckFromX 로 반대쪽 측면에 있으면 먼 쪽 날개는 zTuck(먼 골대).
       // 수비: z' = clamp(zBase + zFollow·공 z', ±zMax) — 공 쪽으로 좁게 모인다.
@@ -57,8 +50,6 @@ export const BALANCE_AI = {
     support: {
       dist: [8, 11], fwd: [0.52, 1.05], recycle: [1.92, 2.44], under: [1.92, 2.44], refreshTicks: 15, predictSec: 0.5,
       minSpacing: 6, mateSpacing: 5, laneShift: 2.0, frontPress: 3.0, maxFromCarrier: 20,
-      // (옛 값) shortDist · angle · runTargetX · runTriggerDist · offerEveryTicks
-      shortDist: 7, angle: 0.7854, runTargetX: 17, runTriggerDist: 14, offerEveryTicks: 45,
     },
     // 상자 안으로 달려 들어가기 (§5.2 의 3): 공 가진 선수가 크로스 구역(x' ≥ triggerX, |z| ≥ triggerAbsZ) 또는 x' ≥ anyX.
     // 점은 팀 프레임 (z 는 공 쪽 = +). 공 가진 선수가 goX 앞이거나 크로스를 준비하면 달려 들어가고, 그 전에는 holdBack m 뒤에서 기다린다.
@@ -199,6 +190,17 @@ export const BALANCE_AI = {
         markDist: 0.9, pressers: 2, passReact: 5, wary: 5, tackle: { aiWin: 0.75, chargeReact: 8, chargeScale: 1.0 },
       },
     },
+
+    // 상대 팀의 색깔 (POLISH_SPEC 3.5): 난이도 줄에 얹는 표. 차례 set → mul → add → styleCap 안으로. play 는 줄에 없는 버릇. 칸의 뜻은 sim/match.js withStyle
+    style: {
+      press: { mul: { aggressionPerSec: 1.45 }, add: { pressers: 1, markDist: 0.3 }, play: { hunt: 0 } },
+      counter: { add: { markDist: -0.3, passReact: -6, finish: { range: -2 } }, play: { sit: 7, sitX: 0, direct: 0.5, directFor: 240 } },
+      short: { set: { comboMax: 1 }, mul: { passError: 0.75 }, add: { decisionTicks: -3 }, play: { passNear: 0.45, passRef: 9, support: [6, 8.5] } },
+      long: { add: { finish: { range: 6, free: -0.6 } }, play: { far: 0.04 } },
+      body: { set: { comboMax: 3 }, mul: { aggressionPerSec: 1.6, dodgeChance: 0.5 } },
+      trick: { set: { specialUse: 1 }, mul: { dodgeChance: 2, passError: 1.2 }, play: { dribble: 0.12 } },
+    },
+    styleCap: { tackleChance: [0, 0.95], dodgeChance: [0, 0.95], pressers: [1, 2], markDist: [0.6, 3], passReact: [2, 40], decisionTicks: [4, 40] },
   },
 
   // ───────────────────────────────────────────────────────── 필살기

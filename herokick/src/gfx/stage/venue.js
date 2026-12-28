@@ -17,6 +17,7 @@ import { buildCatalog, entryMatrix } from './props.js';
 import { PLATE } from './pitch.js';
 import { dressFrame } from './goals.js';
 import { createGoalStage, sightsOf } from './venuecam.js';
+import { venuePlan } from './standplans.js';
 import { col, createStripBuilder, mixHex, seeded, shadeHex } from './util.js';
 import { again } from '../../core/retry.js';
 
@@ -61,6 +62,41 @@ export function resolveVenue(context) {
 
 /** 조명을 켠 저녁 경기인가: 도전 모드에서 큰 경기장을 쓰는 단계 */
 export const litNight = (context) => Boolean(context && context.mode === 'career' && context.venue && context.venue.tier >= LIT_FROM && !venueRow(context.venue.tier));
+
+// ── 큰 경기장을 빌려 쓰지 않는 단계의 관중석 (POLISH_SPEC 6.4) ────────────────
+// 표에 줄이 없는 단계(핫케이크)는 영웅 경기의 길을 그대로 걷고 관중석의 설계만 제 것이다: 조명 · 골 장면 · 관중 소리는 빌려 쓰던 때와 같다.
+const FULL_AT = 0.96;                                         // 꽉 찬 날에 찬 자리의 몫
+const GROUNDS = { 3: { plan: 'V3', full: 2500 } };            // full = 화면이 말하는 가장 많은 수 (career_balance.js 의 crowd)
+const CLOTHS = ['s-L-', 'L-s-', '-sL-s', 'Ls--', 's-s-L'];     // 현수막의 차례
+const FRAMES = [['#E8ECF2', '#22304E'], ['#F1E7CF', '#5A3A2A'], ['#E9EDE6', '#27463A'], ['#F0D9A0', '#33343B'], ['#DDE6EC', '#6B2F33']];      // 간판의 틀 [난간, 몸]
+
+/**
+ * groundPlan(intent.context) → { key, plan, share } | null   (순수 · 결정적)
+ *   plan 관중석 설계(standplans.js)의 사본: 현수막의 차례와 간판의 색은 구장 주인의 이름이 고른다 · share 말한 수만큼 찬 자리의 몫 (0 … 0.96)
+ */
+export function groundPlan(context) {
+  const v = context && context.mode === 'career' && context.venue, row = v && !venueRow(v.tier) ? GROUNDS[v.tier] : null, base = row && venuePlan(row.plan);
+  if (!base) return null;
+  const club = typeof v.club === 'string' ? v.club : '', h = hashText('ground:' + club);
+  const share = Math.min(1, (FULL_AT * Math.max(0, Number(v.crowd) || 0)) / row.full);
+  return {
+    key: [row.plan, club, Math.round(share * 1000)].join('.'), share,
+    plan: { ...base, ads: 'cloth', cloth: { ...base.cloth, seq: CLOTHS[h % CLOTHS.length] }, board: FRAMES[((h / 97) | 0) % FRAMES.length] },
+  };
+}
+
+/**
+ * seatShares(anchors, share, taken) — 관중석 덩이마다 찬 자리의 몫을 적는다: 합은 share 그대로이고, 사람은 본부석 가운데부터 모인다
+ *   anchors = stands.js 의 { stand, standEnd, standMeta } · taken = crowd.js 가 모든 자리에 곱하는 몫(takenShare)
+ */
+export function seatShares({ stand, standEnd, standMeta }, share, taken = 1) {
+  const seats = standMeta.per.map((p) => p.seatRows.reduce((n, r) => n + r.blocks.reduce((m, [a, b]) => m + Math.round((b - a) / 0.5), 0), 0));
+  const pull = stand.map((M, i) => { const x = Math.abs(M.elements[12]), z = M.elements[14]; return !standEnd[i] ? 1.45 - 0.35 * Math.min(1, x / 26) : z < -14.5 ? 0.6 : 0.95; });
+  const all = seats.reduce((a, b) => a + b, 0) * share, at = (k) => pull.map((w) => Math.min(0.985, w * k)), sum = (k) => at(k).reduce((n, f, i) => n + f * seats[i], 0);
+  let lo = 0, hi = 4;
+  for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (sum(mid) < all) lo = mid; else hi = mid; }
+  at(hi).forEach((f, i) => { standMeta.per[i].fill = f / taken; });
+}
 
 /** 객체는 안쪽까지, 배열 · 값은 통째로 덮는다. 두 번 덮어도 같다 (품질이 바뀌어 다시 지을 때 덮은 pitch 가 또 들어온다) */
 export function overlay(base, over) {

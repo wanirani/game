@@ -38,9 +38,10 @@ town1 21bef0b6 town2 83411b99 town3 4847df8f town4 8d622adf town5 17817441 town6
 
 async function same() {
   let gold = GOLD;
-  if (BASE) { gold = {}; await sameSet(path.resolve(BASE), ['hero', 'drill', 'cup', 'career'], (r) => { gold[r.name] = r.hash; }); }
+  const OFF = { drama: 0 };                                 // 골문 앞과 막판의 규칙(options.drama)은 끄고 견준다: 적어 둔 지문은 그 규칙이 없던 판의 것이다 (docs/POLISH_SPEC.md 10.2)
+  if (BASE) { gold = {}; await sameSet(path.resolve(BASE), ['hero', 'drill', 'cup', 'career'], (r) => { gold[r.name] = r.hash; }, undefined, OFF); }
   const off = [], seen = {};
-  await sameSet(ROOT, ['hero', 'drill', 'cup', 'career'], (r) => { seen[r.name] = r.hash; if (gold[r.name] !== r.hash) off.push(`${r.name} ${gold[r.name]} → ${r.hash}`); });
+  await sameSet(ROOT, ['hero', 'drill', 'cup', 'career'], (r) => { seen[r.name] = r.hash; if (gold[r.name] !== r.hash) off.push(`${r.name} ${gold[r.name]} → ${r.hash}`); }, undefined, OFF);
   const n = (re) => Object.keys(seen).filter((k) => re.test(k)).length;
   ok('SAME-1', !off.some((x) => /^(hero|drill|cup|dream)/.test(x)) && n(/^hero/) === 12 && n(/^drill/) === 10 && n(/^cup/) === 2 && n(/^dream/) === 2, `영웅 12 · 연습 10 · 컵 2 · 드림팀 2 의 틱마다의 해시가 ${BASE ? '--base 의 나무' : '적어 둔 지문'}과 같다${off.length ? ' | 다름: ' + off.join(', ') : ''}`);
   ok('SAME-2', !off.some((x) => /^(town|area)/.test(x)) && n(/^(town|area)/) === 12, '기술 없는 도전 모드 12 (동네 6 · 권역 6)도 같다. 가짜 사람은 전환 단추를 0.6초 안에 두 번 누르지 않는다(두 번 누르기만 일부러 새로 만든 것)');
@@ -51,7 +52,7 @@ async function same() {
   await sameSet(ROOT, ['career'], (r) => { if (seen[r.name] !== r.hash) diff.push(r.name); }, (c) => {
     for (const side of ['home', 'away']) c[side].lineup.forEach((d, i) => { d.gear = Object.fromEntries(Object.keys(PD.GEAR_IDS).map((k) => [k, pick(k, i)]).filter((x) => x[1])); });
     return c;
-  });
+  }, OFF);
   ok('SAME-3', diff.length === 0, `같은 12경기에 열 명 모두 물건을 입혀도 같다${diff.length ? ' | 다름: ' + diff.join() : ''}`);
   const src = readFileSync(path.join(ROOT, 'src/sim/ability.js'), 'utf8');
   const hit = ['Math.random', 'Date', 'rng.sim', 'performance.now', 'rand('].filter((w) => src.includes(w));
@@ -67,6 +68,7 @@ const withAbil = (cfg, i) => {
   return c;
 };
 
+/** 반의 길이 90초: 45초로는 드문 기술(치고 달리기 · 헤딩)이 한 번 나올까 말까 했고, 맨손의 고리가 들어와 경기의 차례가 바뀌자 빠졌다 (시험판 9). 바라는 수는 그대로다 */
 async function twice() {
   const sim = await import(pathToFileURL(path.join(ROOT, 'src/sim/index.js')).href);
   const D = await import(pathToFileURL(path.join(ROOT, 'src/data/index.js')).href);
@@ -75,7 +77,7 @@ async function twice() {
   const { eventProblems } = await schema();
   const off = [], shape = [], seen = {}; let n = 0;
   for (let i = 0; i < 6; i++) {
-    const cfg = withAbil(await careerConfig(ROOT, i % 2, i, 45), i);
+    const cfg = withAbil(await careerConfig(ROOT, i % 2, i, 90), i);
     const go = (c, look) => {
       const m = sim.createMatch(c); const hand = monkey(i * 31 + 7); let h = 0x811c9dc5;
       for (let k = 0; k < 30000 && m.phase !== 'ended'; k++) {
@@ -232,8 +234,8 @@ function drib() {
 
 // ── 슛 ──
 let FL = 24;
-function shoot(id, lv, { dist = 16, z = 0, hold = 32, curl = false, wall = [], seed = 3, gk = null, aim = 0, real = false, n = 1, away = 6, foe = null } = {}) {
-  const m = K.match({ abil: id ? [[id, lv]] : null, seed, real });
+function shoot(id, lv, { dist = 16, z = 0, hold = 32, curl = false, wall = [], seed = 3, gk = null, aim = 0, real = false, n = 1, away = 6, foe = null, options = {} } = {}) {
+  const m = K.match({ abil: id ? [[id, lv]] : null, seed, real, options });
   FL = K.D.BALANCE.field.halfLength;
   const x = FL - dist, yaw = Math.atan2(FL - x, -z);
   wall.forEach((w, i) => K.put(m, away + i, w[0], w[1], -FWD));
@@ -285,10 +287,14 @@ function shots() {
     const T = [0, 1, 3].map((lv) => { const q = { on: 0, goal: 0, dive: [], n: 0, dev: 0 }; for (let i = 0; i < 48; i++) { const o = { dist: [18.5, 20, 23, 26][i % 4], z: [-5, 0, 5][i % 3], seed: i + 1, n: 80 }; const R = shoot(lv ? 'ab_knuckle' : null, lv, { ...o, real: true }); q.n += 1; q.on += R.ev.onTarget ? 1 : 0; q.goal += R.goal ? 1 : 0; const k = R.path.findIndex((x) => /dive/i.test(x[5])); q.dive[i] = k; q.dev += swerve(shoot(lv ? 'ab_knuckle' : null, lv, { ...o, gk: [FL + 3, 14] }).path) / 48; } return q; });
     const later = (q) => { const d = q.dive.map((k, i) => (k >= 0 && T[0].dive[i] >= 0 ? k - T[0].dive[i] : null)).filter((x) => x !== null).sort((x, y) => x - y); return [d[d.length >> 1], d.length]; };
     ok('SCENE-ab_knuckle', miss.length === 0 && !close.ab.length && !half.ab.length && T[2].dev > 0.25 && T[2].on >= T[0].on && T[2].goal > T[0].goal, `춤추는 무회전: 16 m 밖의 금색 슛에만 · 골키퍼가 2/3/4틱 늦음 (진짜 골키퍼가 몸을 던지는 때의 가운데값 +${later(T[1])[0]} · +${later(T[2])[0]}틱) · 옆으로 춤추는 폭 ${T.map((q) => f2(q.dev)).join(' → ')} m · 틀 안 ${T.map((q) => q.on).join(' → ')} · 골 ${T.map((q) => q.goal).join(' → ')} (48번 가운데)${miss.length ? ' | ' + miss.join(' | ') : ''}`); }
-  { const miss = [], N = shoot(null, 0, { dist: 22 }), sd = (id, lv) => { const v = []; for (let s = 1; s <= 60; s++) { const R = shoot(id, lv, { dist: 22, hold: 26, seed: s }); v.push(Math.atan2(R.m.ball.vz, R.m.ball.vx)); } const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length); };
+  { const miss = [], N = shoot(null, 0, { dist: 22 }), sd = (id, lv) => { const v = []; for (let s = 1; s <= 60; s++) { const R = shoot(id, lv, { dist: 22, hold: 26, seed: s, options: { drama: false } }); v.push(Math.atan2(R.m.ball.vz, R.m.ball.vx)); } const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length); };
     for (let lv = 1; lv <= 3; lv++) { const R = shoot('ab_long', lv, { dist: 22 }); if (!near(R.v / N.v, [1.05, 1.07, 1.09][lv - 1], 0.004) || !R.ab.length) miss.push(`${lv}단계 ×${f2(R.v / N.v)}`); }
-    const e0 = sd(null, 0), e1 = sd('ab_long', 1) / e0, e3 = sd('ab_long', 3) / e0;
-    ok('SCENE-ab_long', miss.length === 0 && near(e1, 0.8, 0.05) && near(e3, 0.7, 0.05) && !shoot('ab_long', 1, { dist: 16 }).ab.length, `중거리 한 방: 18 m 밖의 모든 슛 · 빠르기 ×1.05/1.07/1.09 · 흔들림 ×${f2(e1)}(1단계) ×${f2(e3)}(3단계)${miss.length ? ' | ' + miss.join(' | ') : ''}`); }
+    const e0 = sd(null, 0), e1 = sd('ab_long', 1) / e0, e3 = sd('ab_long', 3) / e0;      // 흔들림의 크기만 견준다: 아까운 슛의 규칙(POLISH_SPEC 2.3)은 끄고, 그 규칙과의 약속은 바로 아래에서 본다
+    ok('SCENE-ab_long', miss.length === 0 && near(e1, 0.8, 0.05) && near(e3, 0.7, 0.05) && !shoot('ab_long', 1, { dist: 16 }).ab.length, `중거리 한 방: 18 m 밖의 모든 슛 · 빠르기 ×1.05/1.07/1.09 · 흔들림 ×${f2(e1)}(1단계) ×${f2(e3)}(3단계)${miss.length ? ' | ' + miss.join(' | ') : ''}`);
+    // 도전 모드의 처음 값(토막 모두)에서: 멀다는 까닭만으로는 빗나가지 않는다. 기술이 없으면 같은 자리의 슛이 밀려난다
+    const off = (id, lv) => { let far = 0; for (let s = 1; s <= 60; s++) { const R = shoot(id, lv, { dist: 22, hold: 26, seed: s, real: true }); if (R.shot && R.shot.why === 'far') far += 1; } return far; };
+    const f0 = off(null, 0), f1 = off('ab_long', 1);
+    ok('SCENE-ab_long-steady', f0 >= 10 && f1 === 0, `중거리 한 방: 22 m 에서 덜 모은 슛이 멀다는 까닭으로 밀려난 수 ${f0} → ${f1} (60번)`); }
 }
 const bits = (n) => { let c = 0; for (let v = n | 0; v; v &= v - 1) c += 1; return c; };
 

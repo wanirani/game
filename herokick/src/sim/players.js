@@ -273,8 +273,8 @@ export function makePlayerCore(ab) {
     aerSeen: -999, // 조종 선수에게 헤딩 · 발리 안내를 마지막으로 보여 준 simTick (rules.hintFor) — 늦은 헤딩 누름이 슬라이딩 · 잽이 되지 않게 (actions.dropLateAerial)
     // 싸움에서 진 쪽의 비용 (FOOTBALL2 2.9 — combat.js 가 걸고 actions.tickTimers 가 줄인다):
     //   beatenT 다툼 · 찌르기를 다시 못 하는 틱 · slideLock 슬라이딩을 다시 못 하는 틱 · slow2T/slow2 느려지는 틱과 그 배율 (drive 뒤에 곱함)
-    //   beatSide 공 가진 상대의 앞에 있었는가(beat 사건) · beatCd 다음 beat 까지의 틱
-    beatenT: 0, slideLock: 0, slow2T: 0, slow2: 1, beatSide: 0, beatCd: 0, protF: 0,
+    //   beatSide 공 가진 상대의 앞에 있었는가(beat 사건) · beatCd 다음 beat 까지의 틱 · beatNear · beatIn 앞을 막는 동안 가장 가까웠던 거리와 가장 빨리 다가온 빠르기 · beatAt 이 선수의 제침을 마지막으로 말한 simTick (POLISH_SPEC 3.4)
+    beatenT: 0, slideLock: 0, slow2T: 0, slow2: 1, beatSide: 0, beatCd: 0, beatNear: 99, beatIn: 0, beatAt: -99999, protF: 0,
     // 공을 딴 직후처럼 몸이 묶인 동안의 단추 (input.holdRequest, N1): fbN 새 요청이 들어온 틱 · rqA classic 의 맡아 둔 패스(누른 길이) · lkA · lkB 묶인 동안 누른 A · B 를 아직 누르고 있음
     fbN: 0, rqA: 0, lkA: false, lkB: false,
     // 아래는 처음 쓰일 때 붙던 칸들. 미리 두어야 열 명의 모양이 같다: 모양이 여럿이면(다섯부터) 엔진이 pl 을 읽고 쓸 때마다 길을 찾고 수를 상자에 담는다

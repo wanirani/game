@@ -34,6 +34,18 @@
 //   ability{by, id, stage, victim, grade, ok, hum, x, z}   아래 emitAbility (ability.js). 한 번의 기술에 start 하나, 판정이 난 상대마다(등급이 없는 기술은 효과가 난 틱에) hit 하나, 끝에 end 하나
 //                      grade 는 등급이 있는 기술의 hit · end 에만. ok 는 성공(4.8)이고 end 에만 참이다: 세는 쪽은 stage 'end' 이고 ok 인 것만 센다. hum 은 사람이 움직이는 선수
 //
+// POLISH_SPEC 사건 계약 (9.2). 모두 없어도 되는 칸이고, 없으면 예전과 같다. 새 사건은 lineClear 하나다
+//   gkPrompt.kind 'bare'       기력이 없는 골키퍼의 맨손 고리. match.prompt.kind 도 같다 (specials/prompt.js)
+//   clash{result}.bare         줄어든 띠가 골을 쳐내기로 바꿈 (specials/clash.js)
+//   save.lone · save.twice     1대1을 막음 · 연속 선방 (keeper.js · specials/save.js). super 가 거짓이어도 붙는다
+//   parry.spill                쳐낸 공을 앞이나 옆에 떨어뜨림 (keeper.gkParry)
+//   shot.rebound · goal.rebound   'spill' | 'post' | 'block'  튀어나온 공을 다시 참 · 그 슛이 골이 됨. ball.shot 에도 같은 칸 (drama.js)
+//   ballPost.why · mine, nearMiss.why · mine   why 'over'|'tap'|'press'|'far'|'late' 슛이 밀려난 까닭, mine 사람이 조종해 찬 슛 (shoot.js · physics.js)
+//   trap.press                 등지고 돌려 받음 (actions.trapBall)
+//   beat.real                  진짜로 제침. 없으면 참으로 읽는다 (combat.js). 미션과 기록은 이 칸을 보지 않는다
+//   clock{kind:'last', team}   마지막 공격이 시작. 끝나는 것은 match.clock.last 가 −1 로 돌아오는 것으로 안다 (rules.js)
+//   lineClear{by, team, how, x, y, z}   아래 emitLineClear (drama.watchDrama). how 'body' | 'kick'. cls 는 없다: 그림의 줄은 feel.js 가 고른다
+//
 // 연결은 경기 객체를 열쇠로 하는 WeakMap 이다 — 경기 상태가 아니고(직렬화되지 않는다) 경기마다 갈라지므로
 // 한 프로세스에서 여러 경기를 번갈아 돌려도 섞이지 않는다 (8.3절 7번).
 
@@ -72,14 +84,19 @@ export function emitEdge(match, by, x, y, z) {
   return emit(match, 'edge', { by, x, y, z });
 }
 
-/** 아깝게 빗나감 (FEEL F-09). part 'wide' | 'over', dist = 골대 · 크로스바 밖으로 벗어난 거리(m). 0단계는 모양만 — S6 이 부른다. */
-export function emitNearMiss(match, by, part, dist, x, y, z) {
-  return emit(match, 'nearMiss', { by, part, dist, x, y, z, cls: 'near_miss' });
+/** 아깝게 빗나감 (FEEL F-09). part 'wide' | 'over', dist = 골대 · 크로스바 밖으로 벗어난 거리(m). why = 슛이 밀려난 까닭, mine = 사람이 조종해 찬 슛 (POLISH_SPEC 9.2): 주지 않은 칸은 붙지 않는다. */
+export function emitNearMiss(match, by, part, dist, x, y, z, why, mine) {
+  return emit(match, 'nearMiss', { by, part, dist, x, y, z, cls: 'near_miss', ...(why ? { why } : null), ...(mine === undefined ? null : { mine }) });
 }
 
-/** 제침 (FEEL F-21, FOOTBALL2 2장). how 는 'dribble' | 'spin' | 'feint' | 'knock' 같은 짧은 이름. 0단계는 모양만 — P5 가 부른다. */
-export function emitBeat(match, by, victim, how) {
-  return emit(match, 'beat', { by, victim, how });
+/** 제침 (FEEL F-21, FOOTBALL2 2장). how 는 'dribble' | 'spin' | 'feint' | 'knock' 같은 짧은 이름. real 은 정해진 때만 붙인다 (POLISH_SPEC 3.4: 없으면 참으로 읽는다). */
+export function emitBeat(match, by, victim, how, real) {
+  return emit(match, 'beat', { by, victim, how, ...(real === undefined ? null : { real }) });
+}
+
+/** 골라인에서 걷어냄 (POLISH_SPEC 2.5). p = 걷어낸 수비, how 'body' | 'kick', 자리는 공. cls 는 붙이지 않는다. 모양은 여기 한 곳에서만 만든다 */
+export function emitLineClear(match, p, how, x, y, z) {
+  return emit(match, 'lineClear', { by: p.id, team: p.team, how, x, y, z });
 }
 
 /** 도전 모드의 기술 (SHOP_SPEC 9.2). stage 'start' · 'hit' · 'end', victim 이 없으면 −1, grade 'perfect' · 'good' · 'plain' · ''. 모양은 여기 한 곳에서만 만든다 */

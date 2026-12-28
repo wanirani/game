@@ -499,7 +499,7 @@ export function abandonCup(save) {
   return save ? save.set(SAVE_KEY, { v: 1, kind: 'none' }) : false;
 }
 
-/** 팀별 기록 → { [teamId]: { w, l, cups } } (herokick.records 의 teams) */
+/** 팀별 기록 → { [teamId]: { w, l, cups, beat? } } (herokick.records 의 teams) */
 export function loadRecords(save) {
   const r = save ? save.get(RECORDS_KEY, null) : null;
   return r && r.teams && typeof r.teams === 'object' ? r.teams : {};
@@ -507,7 +507,7 @@ export function loadRecords(save) {
 
 /**
  * 컵을 마친다: 사람의 팀이 우승했으면 그 팀의 우승 수를 하나 올리고(한 번만), 저장된 컵을 지운다 → { champion, won }.
- * 기록 모양: herokick.records = { v: 1, teams: { [teamId]: { w, l, cups } } } — 이 파일은 cups 만 고친다.
+ * 기록 모양: herokick.records = { v: 1, teams: { [teamId]: { w, l, cups, beat? } } } — 이 파일은 cups 만 고친다. beat 는 이긴 나라의 표 (flow.js 의 recordResult).
  * 승 · 패는 결과 화면이 모든 모드에 대해 같은 모양으로 올린다(겹쳐 세지 않게 여기서는 세지 않는다).
  */
 export function finishCup(save, cup) {
@@ -519,7 +519,7 @@ export function finishCup(save, cup) {
     save.update(RECORDS_KEY, (old) => {
       const teams = old && old.teams && typeof old.teams === 'object' ? { ...old.teams } : {};
       const cur = teams[cup.human] && typeof teams[cup.human] === 'object' ? teams[cup.human] : {};
-      teams[cup.human] = { w: cur.w | 0, l: cur.l | 0, cups: (cur.cups | 0) + 1 };
+      teams[cup.human] = { ...cur, w: cur.w | 0, l: cur.l | 0, cups: (cur.cups | 0) + 1 };      // 이긴 나라의 표(beat)도 그대로 옮긴다
       return { v: 1, teams };
     });
   }

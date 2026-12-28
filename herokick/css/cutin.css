@@ -258,8 +258,10 @@ html.ci-dim #hk-touch { opacity: 0.2; }
   background: #fff; box-shadow: 0 0 calc(16 * var(--ci-u)) calc(3 * var(--ci-u)) rgba(255, 255, 255, 0.75); animation: ci-blink 0.08s linear infinite alternate;
 }
 .ci-clash-label {
-  position: absolute; top: calc(-48 * var(--ci-u)); font-family: var(--font-title); font-size: calc(34 * var(--ci-u)); letter-spacing: -0.02em; color: #ffc93c;
-  -webkit-text-stroke: calc(7 * var(--ci-u)) #0b0c10; paint-order: stroke fill; animation: ci-blink 0.18s ease-in-out infinite alternate;
+  --e: calc(2.4 * var(--ci-u)); --d: calc(1.7 * var(--ci-u));      /* 테두리는 여덟 방향의 그림자로: text-stroke 는 획이 겹치는 데서 번진다 */
+  position: absolute; top: calc(-54 * var(--ci-u)); padding: calc(2 * var(--ci-u)) calc(12 * var(--ci-u)); background: rgba(11, 12, 16, .84); font-family: var(--font-title); font-size: calc(40 * var(--ci-u)); line-height: 1.1; letter-spacing: -0.02em; white-space: nowrap; color: #ffc93c;
+  text-shadow: var(--e) 0 0 #0b0c10, calc(-1 * var(--e)) 0 0 #0b0c10, 0 var(--e) 0 #0b0c10, 0 calc(-1 * var(--e)) 0 #0b0c10, var(--d) var(--d) 0 #0b0c10, calc(-1 * var(--d)) var(--d) 0 #0b0c10, var(--d) calc(-1 * var(--d)) 0 #0b0c10, calc(-1 * var(--d)) calc(-1 * var(--d)) 0 #0b0c10;
+  animation: ci-blink 0.18s ease-in-out infinite alternate;
 }
 .ci-clash-label-l { left: calc(40 * var(--ci-u)); }
 .ci-clash-label-r { right: calc(40 * var(--ci-u)); }

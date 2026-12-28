@@ -40,9 +40,12 @@ export const FLAVOR = Object.freeze({
 });
 const FLAVOR_DEFAULT = { crowd: 0.8, chant: false, horn: false, beat: null, sparse: null };
 /** 관중이 없는 경기장에서 반응 종류 → alt 의 칸 (FEEL_SPEC F-10: 달 = 무전 환호 + 세 음 삐, 화산 = 먼 분화 + 북, 사막 = 북 + 먼 외침) */
+/** 살아 있는 공의 솟음은 기회의 소리보다 4 dB 작다 (POLISH_SPEC 4.1) · 따라붙는 팀의 응원: 바닥이 2 dB 올라가고 박수와 솟음이 이 간격(초)으로 번갈아 난다 (4.3) */
+const ALIVE = Math.pow(10, -4 / 20), RALLY = Object.freeze({ up: 1.26, sec: 5, more: 1.5 });
+
 const ALT_OF = {
   hope: 'hope', goal: 'big', final: 'big', awayGoal: 'small', ownGoal: 'small', catch: 'small', parry: 'small', superSave: 'big',
-  save: 'small', block: 'small', post: 'small', nearMiss: 'small', miss: 'small',
+  save: 'small', block: 'small', post: 'small', nearMiss: 'small', miss: 'small', line: 'small', alive: 'hope',
 };
 
 /** 장단: 16칸(한 칸 = 8분 음표) — B 북, K 궁, T 덕 */
@@ -98,10 +101,20 @@ export class Crowd {
     this.late = false;       // 막판 (F-19): 2 Hz 박수
     this.stands = null;      // 녹음된 응원석 (AudioSys 가 건다)
     this._lateAt = 0;
+    this.rally = false;      // 따라붙는 팀 (4.3): 응원이 한 단계 크다
+    this._rallyAt = 0; this._rallyN = 0;
   }
 
   /** 막판의 박자 박수를 켜고 끈다 */
   setLate(on) { this.late = !!on; }
+
+  /** 따라붙는 팀의 응원을 켜고 끈다. side = 그 팀 */
+  setRally(on, side = -1) {
+    if (this.stands) this.stands.setRally(on, side);
+    if (on === this.rally) return;
+    this.rally = !!on;
+    this._rallyAt = this.ac.currentTime + 0.6; this._rallyN = 0;
+  }
 
   get crowdOn() { return this.flavor.crowd > 0; }
 
@@ -337,6 +350,19 @@ export class Crowd {
         this.swell(0.4, 0.8);
         this.play('crowd_oh', { delay: 0.04 });
         return 'crowd_oh';
+      case 'line':       // 골라인에서 걷어냈다: 12틱 뒤 "어~" 와 박수
+        this.swell(0.7, 1.6);
+        this.play('crowd_uh', { delay: 0.2 });
+        this.play('crowd_applause', { delay: 0.34, gain: 1.05 });
+        return 'crowd_applause';
+      case 'alive':      // 튀어나온 공이 살아 있다: 작은 "오…"
+        this.swell(0.3, 0.9);
+        this.play('crowd_swell', { delay: 0.05, gain: (0.45 + 0.55 * level) * ALIVE });
+        return 'crowd_swell';
+      case 'last':       // 마지막 공격: 북
+        this.swell(0.6, 3);
+        this.play('crowd_drums', { delay: 0.35 });
+        return 'crowd_drums';
       case 'settle':     // 아무 일도 없었다: 웅성임으로 가라앉는다
         this.play('crowd_murmur', { delay: 0.02, gain: 0.6 * level + 0.3 });
         return 'crowd_murmur';
@@ -374,11 +400,12 @@ export class Crowd {
 
   /** 관중이 없는 경기장의 대신 소리 → 낸 소리 이름 | null */
   _alt(kind, level) {
+    if (kind === 'last') { this.play('crowd_drums', { delay: 0.35 }); return 'crowd_drums'; }
     const alt = this.flavor.alt;
     const slot = alt && ALT_OF[kind];
     const a = slot ? alt[slot] : null;
     if (!a) return null;
-    this.play(a[0], { delay: 0.05, gain: a[1] * (slot === 'hope' ? 0.5 + 0.5 * level : 1), pitch: a[2] });
+    this.play(a[0], { delay: 0.05, gain: a[1] * (slot === 'hope' ? (0.5 + 0.5 * level) * (kind === 'alive' ? ALIVE : 1) : 1), pitch: a[2] });
     if (a[3]) this.play(a[3], { delay: 0.3, gain: 0.8 });
     return a[0];
   }
@@ -393,7 +420,7 @@ export class Crowd {
     this._lastSet = now;
     const s = this.flavor.crowd;
     const sw = this._swell.until > now ? this._swell.amount : 0;
-    const base = (0.045 + 0.05 * this.tension + 0.04 * sw) * s;
+    const base = (0.045 + 0.05 * this.tension + 0.04 * sw) * s * (this.rally ? RALLY.up : 1);
     const roar = Math.max(0.0001, (0.08 * Math.max(0, this.tension - 0.35) + 0.16 * sw) * s);
     const tc = sw > 0 ? 0.12 : 0.5;
     for (const g of this._bed.base) g.gain.setTargetAtTime(base * (g === this._bed.base[2] ? 0.6 : 1), now, tc);
@@ -439,6 +466,13 @@ export class Crowd {
       if (this._lateAt < now - 0.2) this._lateAt = now + 0.05;
       const gap = 1 / Math.max(0.5, BALANCE.feel.musicFx.late.clapHz);
       while (this._lateAt < now + lookahead) { this._clap(this._lateAt, 0.9); this._lateAt += gap; }
+    }
+    // 따라붙는 팀: 박수와 솟음을 번갈아. 관중이 없는 경기장은 그 경기장의 대신 소리로
+    if (this.rally && !this.hushed && now >= this._rallyAt) {
+      this._rallyAt = now + RALLY.sec + Math.random() * RALLY.more;
+      if (!this.crowdOn) this._alt('hope', 0.4);
+      else if (this._rallyN++ & 1) this.play('crowd_swell', { gain: 0.7 });
+      else this.play('crowd_applause', { gain: 0.7 });
     }
     // 드문 소리
     if (f.sparse && now >= this._sparseAt) {

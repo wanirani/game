@@ -33,10 +33,10 @@ export const PRACTICE_TEXT = Object.freeze({
   'practice.how.pass.long.pad.classic': '먼 동료 쪽을 보고 {A}를 길게 누르세요',
   'practice.how.pass.long.touch': '먼 동료 쪽을 보고 {A}를 길게 누르거나 위로 미세요',
 
-  'practice.drill.shot': '슛 게이지와 강슛',
-  'practice.drill.shot.desc': '{B}를 누르고 있으면 힘이 모입니다. 금색 칸에서 떼면 강슛이 되어 앞을 막은 수비수도 뚫습니다. 지나치면 공이 뜹니다.',
+  'practice.drill.shot': '슛 게이지와 퍼펙트 슛',
+  'practice.drill.shot.desc': '{B}를 누르고 있으면 힘이 모입니다. 금색 칸에서 떼면 퍼펙트 슛이 되어 앞을 막은 수비수도 뚫습니다. 지나치면 공이 뜹니다.',
   'practice.goal.shot.charged': '힘을 모은 슛',
-  'practice.goal.shot.perfect': '강슛',
+  'practice.goal.shot.perfect': '퍼펙트 슛',
   'practice.goal.shot.goal': '골',
   'practice.how.shot.charged': '{B}를 누르고 있다가 막대가 반 넘게 차면 떼세요',
   'practice.how.shot.perfect': '막대가 금색 칸에 들어오면 {B}를 떼세요',
@@ -55,8 +55,8 @@ export const PRACTICE_TEXT = Object.freeze({
 
   'practice.drill.aerial': '헤딩과 발리',
   'practice.drill.aerial.desc': '높은 공은 머리 위 고리가 금색일 때, 낮은 공은 몸에 닿기 직전에 {B}를 누르세요. 경기에서도 동료의 크로스에 같은 고리가 뜹니다.',
-  'practice.goal.aerial.header': '헤딩 슛',
-  'practice.goal.aerial.volley': '발리 슛',
+  'practice.goal.aerial.header': '헤딩슛',
+  'practice.goal.aerial.volley': '발리슛',
   'practice.how.aerial.volley': '낮게 오는 공이 코앞에 오면 {B}를 누르세요',
   'practice.how.aerial.header': '머리 위 고리가 금색일 때 {B}를 누르세요',
 
@@ -100,6 +100,21 @@ export const PRACTICE_TEXT = Object.freeze({
   'practice.goal.clash.perfect': '완벽한 타이밍',
   'practice.how.clash.save': '줄어드는 고리가 맞을 때 {S}, 격돌이 되면 연타하세요',
   'practice.how.clash.perfect': '두 고리가 딱 겹칠 때 {S}를 누르세요',
+
+  // 새 과제 둘 (POLISH_SPEC 7.5)
+  'practice.drill.cross': '크로스와 헤딩',
+  'practice.drill.cross.desc': '크로스 2번을 올리고 1번을 머리로 넣어 보세요.',
+  'practice.goal.cross.cross': '크로스',
+  'practice.goal.cross.header': '헤딩 골',
+  'practice.how.cross.cross': '골문 옆에서 {LOB}를 누르세요',
+  'practice.how.cross.cross.pad.classic': '골문 옆에서 {A}를 길게 누르세요',
+  'practice.how.cross.cross.touch': '골문 옆에서 {A}를 길게 누르세요',
+  'practice.how.cross.header': '머리 위 고리가 금색일 때 {B}를 누르세요',
+
+  'practice.drill.guard': '공 뺏기',
+  'practice.drill.guard.desc': '달려오는 상대에게서 공을 2번 빼앗아 보세요.',
+  'practice.goal.guard.steal': '공 빼앗기',
+  'practice.how.guard.steal': '상대 발밑의 붉은 반원이 진해지면 {SLIDE}를 누르세요',
 
   'practice.hudQuit': '그만하려면 {PAUSE}를 누르세요',
   'practice.hudQuit.touch': '그만하려면 오른쪽 위 단추를 누르세요',

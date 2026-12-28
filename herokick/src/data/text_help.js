@@ -48,7 +48,7 @@ export const HELP_TEXT = Object.freeze({
   'help.d.through': '달려 나가는 동료 앞으로 찔러 줍니다',
   'help.r.shoot': '{B}',
   'help.n.shoot': '슛',
-  'help.d.shoot': '누르고 있다가 금색 칸에서 떼면 강슛',
+  'help.d.shoot': '누르고 있다가 금색 칸에서 떼면 퍼펙트 슛',
   'help.r.spin': '{C}',
   'help.n.spin': '스핀 무브',
   'help.d.spin': '빙글 돌아 수비를 제칩니다',
@@ -83,7 +83,7 @@ export const HELP_TEXT = Object.freeze({
 
   // 슛 종류
   'help.r.drive': '{B} 금색 칸에서 떼기',
-  'help.n.drive': '강슛',
+  'help.n.drive': '퍼펙트 슛',
   'help.d.drive': '가장 빠르고 정확합니다',
   'help.r.low': '{B} 짧게 모았다가 떼기',
   'help.n.low': '깔아차기',
@@ -96,7 +96,7 @@ export const HELP_TEXT = Object.freeze({
   'help.r.chip.touch': '{B} 누른 채 위로 밀기',
   'help.n.chip': '칩슛',
   'help.d.chip': '골키퍼 머리 위로 넘깁니다',
-  'help.r.knuckle': '먼 거리에서 강슛',
+  'help.r.knuckle': '먼 거리에서 퍼펙트 슛',
   'help.n.knuckle': '무회전 슛',
   'help.d.knuckle': '골대에서 16 m 밖. 공이 흔들리며 날아갑니다',
   'help.r.aerial': '공이 떠서 올 때 {B}',

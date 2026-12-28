@@ -61,6 +61,8 @@ function band(fx, x, y, z, o, puffN) {
   return L;
 }
 
+const WHITE_C = col('#FFFFFF');
+const LINE_AT = { x: 0, z: 0 };       // 걷어낸 선수를 모를 때의 자리
 let throughAt = -9;   // 마지막으로 몸을 뚫은 때 (연출 시간, 초)
 
 export const SHOT_PRESETS = {
@@ -156,6 +158,88 @@ export const SHOT_PRESETS = {
     groundRing(fx, x, z, 0.1, 0.9 * s, 0.24, '#FFFFFF', 0.7);
     spray(fx, x, z, 26, o, 7.5);
     puff(fx, x, z, 9, fx.dustHex, 1.2, 3.6, 0.25 * s, 0.85 * s, 0.5, o);
+  },
+  /**
+   * 완벽한 태클 (POLISH_SPEC 4.1): 여느 태클의 그림에, 미끄러져 온 길 네 곳에서 일어서는 긴 잔디와 땅에 남는 짧은 줄.
+   * 잔디는 경기의 시간으로 난다 (멈춘 6틱 동안 뜯긴 채 서 있다가 함께 날아오른다)
+   */
+  tackle_perfect: (fx, x, y, z, o) => {
+    SHOT_PRESETS.tackle_clean(fx, x, y, z, o);
+    if (!hasDir(o)) return;
+    const s = o.scale, dx = o.dx, dz = o.dz, world = o.world;
+    o.world = true;
+    for (let i = 0; i < 4; i++) {
+      const d = 0.35 + i * 0.55, bx = x - dx * d, bz = z - dz * d, up = 4.6 - i * 0.7;
+      brush(fx.dust, i & 1 ? '#4A2F1A' : fx.bladeHex, 1.1, 0.85, 0.44, 0.2, SHAPE.shard, 0.8, -13, true, true, 1);
+      for (let n = fx.n(7 - i), k = 0; k < n; k++) {
+        const side = rnd(-1, 1);
+        fx.dust.emit(bx - dz * side * 0.28, 0.12, bz + dx * side * 0.28, dx * rnd(1.2, 3.4) - dz * side * 2.2, up * rnd(0.6, 1), dz * rnd(1.2, 3.4) + dx * side * 2.2);
+      }
+    }
+    puff(fx, x - dx * 1.2, z - dz * 1.2, 6, fx.earthHex, 0.5, 1.8, 0.3 * s, 0.95 * s, 0.55, o);
+    o.world = world;
+    for (let i = 0; i < 3; i++) {
+      const w = (i - 1) * 0.3;
+      fx.streak.emit(x - dx * 2.3 - dz * w, 0.06, z - dz * 2.3 + dx * w, dx, 0, dz, i === 1 ? 2.1 : 1.4, 0.07 * s, i === 1 ? 7 : 5, 0.26, WHITE_C, 0.9, false);
+    }
+    fx.decals.addCrack(x - dx * 1.25, z - dz * 1.25, Math.atan2(dz, dx), 1.7, null, 5);
+  },
+  /**
+   * 골라인에서 걷어냄 (POLISH_SPEC 4.1): 공을 두르는 하얀 고리(짙은 테를 먼저 깔아 얼음 · 눈 · 모래에서도 보인다)와 걷어낸 선수의 발밑에서 튀는 잔디.
+   * 화면 번쩍임은 없다: 골인지 아닌지가 가장 헷갈리는 자리라 공이 끝까지 보여야 한다
+   */
+  line_clear: (fx, x, y, z, o) => {
+    const s = o.scale;
+    for (let i = 0; i < 2; i++) {
+      brush(fx.dust, i ? '#FFFFFF' : '#16202E', 1, 0.42, i ? 0.62 : 0.68, (i ? 2.1 : 2.2) * s, SHAPE.ring, 0, 0, false, false, i ? 1 : 0.6);
+      fx.dust.brush.lifeJitter = 0;
+      fx.dust.emit(x, y, z, 0, 0, 0);
+    }
+    const c = fx._cam, nx = c.x - x, ny = c.y - y, nz = c.z - z, l = Math.hypot(nx, ny, nz) || 1;
+    fx.rings.emit(x, y, z, 0.25, 0.85 * s, 0.34, WHITE_C, 0.9, nx / l, ny / l, nz / l, true);      // 경기의 시간을 따르는 고리: 멈춤과 느림이 이 고리로 읽힌다
+    const m = o.match, p = m && m.players && o.by >= 0 ? m.players[o.by] : null, fxz = p || LINE_AT;
+    if (!p) { LINE_AT.x = x; LINE_AT.z = z; }
+    spray(fx, fxz.x, fxz.z, 12, o, 5.5);
+    brush(fx.dust, fx.bladeHex, 1.1, 0.72, 0.36, 0.16, SHAPE.shard, 0.8, -13, false, true, 1);      // 발밑의 잔디: 사방으로, 무릎 높이까지
+    for (let n = fx.n(16), i = 0; i < n; i++) {
+      const a = (i / n) * 6.2832 + rnd(-0.25, 0.25), v = rnd(2.4, 4.6);
+      fx.dust.emit(fxz.x + Math.cos(a) * 0.2, 0.1, fxz.z + Math.sin(a) * 0.2, Math.cos(a) * v, rnd(2.6, 4.8), Math.sin(a) * v);
+    }
+    groundRing(fx, fxz.x, fxz.z, 0.25, 1.3 * s, 0.32, '#FFFFFF', 0.7);
+  },
+  /** 어깨로 밀어 공을 떼어 냄 (POLISH_SPEC 4.4): 발밑에서 미는 쪽으로 낮게 깔리는 먼지와 공이 풀려난 자리의 하얀 고리 3프레임 */
+  barge_win: (fx, x, y, z, o) => {
+    const dx = o.dx, dz = o.dz, b = o.match && o.match.ball;
+    for (let i = 0; i < 2; i++) {                    // 앞줄은 멀리 뻗는 부채, 뒷줄은 발밑에 남는 덩어리. 흙색이라 잔디 위에서도 보인다
+      brush(fx.dust, fx.earthHex, 1, i ? 0.6 : 0.46, i ? 0.55 : 0.42, i ? 1.5 : 1.15, SHAPE.dot, i ? 3.6 : 2.4, 0.5, false, true, i ? 0.7 : 0.9).hold = true;      // 점은 가운데만 짙다: 크게 내고 끝의 3할에서만 옅어진다
+      for (let n = fx.n(i ? 6 : 11), k = 0; k < n; k++) {
+        const w = i ? rnd(-0.9, 0.9) : rnd(-0.55, 0.55), v = (i ? rnd(1.6, 3.6) : rnd(4.2, 9.5)) * (1 - Math.abs(w) * 0.4);
+        fx.dust.emit(x + dx * 0.55 - dz * w * 0.45, 0.1, z + dz * 0.55 + dx * w * 0.45, (dx - dz * w) * v, rnd(0.2, 0.7), (dz + dx * w) * v);
+      }
+    }
+    fx.dust.brush.hold = false;
+    for (let i = 0; i < 3; i++) {
+      const w = (i - 1) * 0.34;
+      fx.streak.emit(x - dx * 0.2 - dz * w, 0.08, z - dz * 0.2 + dx * w, dx, 0, dz, i === 1 ? 1.5 : 1, 0.06, i === 1 ? 8 : 6, 0.2, WHITE_C, 0.75, false);
+    }
+    if (!b) return;
+    for (let i = 0; i < 2; i++) {
+      brush(fx.dust, i ? '#FFFFFF' : '#16202E', 1, 0.05, i ? 0.62 : 0.68, i ? 1.3 : 1.36, SHAPE.ring, 0, 0, false, false, i ? 1 : 0.6);
+      fx.dust.brush.lifeJitter = 0;
+      fx.dust.emit(b.x, b.y, b.z, 0, 0, 0);
+    }
+  },
+  /** 등지고 돌려 받음 (POLISH_SPEC 4.1): 풀 조각 여섯과 돌아선 쪽의 작은 반짝임. 공은 feel.js 의 번쩍임으로 8프레임 빛난다 */
+  trap_press: (fx, x, y, z, o) => {
+    puff(fx, x, z, 3, fx.dustHex, 0.4, 1.2, 0.18, 0.4, 0.3, o);
+    brush(fx.dust, fx.bladeHex, 1, 0.55, 0.28, 0.13, SHAPE.shard, 0.8, -12, false, true, 1);
+    for (let i = 0; i < 6; i++) {
+      const w = rnd(-0.7, 0.7), v = rnd(2.2, 4.2);
+      fx.dust.emit(x - o.dz * w * 0.2, 0.1, z + o.dx * w * 0.2, (o.dx - o.dz * w) * v, rnd(1.6, 3), (o.dz + o.dx * w) * v);
+    }
+    brush(fx.glow, '#FFFFFF', 1.1, 0.16, 0.42 * o.floorK, 0.2 * o.floorK, SHAPE.star, 0, 0, false, false);
+    fx.glow.brush.lifeJitter = 0;
+    fx.glow.emit(x + o.dx * 0.28, Math.max(0.22, y) + 0.08, z + o.dz * 0.28, o.dx * 0.8, 0, o.dz * 0.8);
   },
   /** 퍼펙트 슛이 몸을 뚫었다: 몸에서 터지는 금빛 별과 앞으로 열리는 세로 고리 셋, 뒤로 튀는 파편. 공과 꼬리는 그대로 나아간다 */
   shot_through: (fx, x, y, z, o) => {

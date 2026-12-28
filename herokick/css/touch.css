@@ -73,6 +73,7 @@
   pointer-events: none;                 /* 구역이 손가락 자리로 고른다 (미끄러짐 처리) */
   transition: opacity .12s;
   will-change: transform, opacity;      /* 단추마다 작은 층 하나: 누르고 이름이 바뀔 때 그 단추만 다시 칠한다 (층을 그때그때 만들면 화면만 한 층이 다시 칠해졌다) */
+  contain: layout size;                 /* 크기는 위에서 정해졌다: 이름이 바뀌고 눌릴 때 자리를 그 단추 안에서만 다시 센다 */
 }
 .tp-btn-face {
   position: absolute;
@@ -101,8 +102,8 @@
 .tp-btn-up[hidden] { display: none; }
 .tp-btn-up::before { content: ""; border: solid transparent; border-width: 0 calc(5px * var(--tp-k)) calc(8px * var(--tp-k)); border-bottom-color: #fff; }
 /* 누르는 동안 차오르는 고리: 다 차면 로빙이 나간다 */
-.tp-btn-a.tp-filling::after {
-  content: "";
+.tp-btn-fill {
+  display: none;
   position: absolute;
   inset: calc(-9px * var(--tp-k));
   border-radius: 50%;
@@ -110,6 +111,7 @@
   -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px * var(--tp-k)), #000 calc(100% - 6px * var(--tp-k)));
   mask: radial-gradient(closest-side, transparent calc(100% - 7px * var(--tp-k)), #000 calc(100% - 6px * var(--tp-k)));
 }
+.tp-btn-a.tp-filling > .tp-btn-fill { display: block; }
 
 /* 지금 못 하는 일: 이름은 읽히고 판만 물러난다 · 다른 단추가 연타일 때 */
 .tp-btn.tp-off { --tp-ring: rgba(255, 255, 255, .3); --tp-word: #c8ccd8; --tp-on: #c8ccd8; }

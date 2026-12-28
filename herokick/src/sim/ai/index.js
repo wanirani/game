@@ -26,6 +26,7 @@ function playerMemory() {
     lastChain: 0, tech: 0, aerDo: 0, otDo: 0, otWait: 0, mk: -1,
     holdT: 0, cornT: 0, armK: -1, barge: false, ptx: 0, ptz: 0, pRole: -1,   // 공을 가진 틱 · 구석 틱 · 준비한 크로스(pass.tick) · 어깨치기 누름 (GAMEPLAY_SPEC §5.3 · 5.6)
     seen: -1, sz: 0, sy: 0, st: 0, rel: -1, shT: -999, jit: 0,   // 골키퍼
+    ovK: -2, ovDo: 0,                // 오버헤드킥: 굴린 공(lastTouchTick) · 굴린 결과 (POLISH_SPEC 3.3)
   };
 }
 

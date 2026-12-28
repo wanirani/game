@@ -1007,6 +1007,111 @@ await guard('타격감 소리', async () => {
   goal(0, null, { tick: 90000 });
   audio.stinger = st0;
 
+  // 골문 앞의 큰 순간들 (POLISH_SPEC 4.1 · 4.2 · 4.3): 사건마다 한 번, 정해진 틈을 지킨다
+  {
+    const was = audio.play, me = m0.teams[0].ctrl, foe = 7;
+    let out = [], tick = 200000;
+    audio.play = (n, o) => { out.push({ n, g: (o && o.gain) ?? 1, d: (o && o.delay) || 0 }); return was(n, o); };
+    const core = { ...(m0.core || {}), alive: 0 };
+    const at = (o = {}) => shape(m0, { tick, phase: 'play', core, events: [], ...o });
+    const say = (list, o = {}) => { const m = at(o); m.events = list; out = []; reacts.length = 0; for (const e of list) audio.onEvent({ tick, ...e }, m); step(); return out.map((x) => x.n); };
+    const count = (n) => out.filter((x) => x.n === n).length;
+    const wait = (ticks) => { tick += ticks; audio.ac.advance(ticks / 60); };
+    audio.begin(at());
+    // 골라인에서 걷어냄: 600틱에 한 번
+    const LC = { type: 'lineClear', by: 5, team: 1, how: 'body', x: L - 0.2, y: 0.4, z: 0.6 };
+    say([LC]);
+    if (count('block_thud') !== 1 || count('sub_thump') !== 1 || reacts.join() !== 'line' || count('crowd_uh') !== 1 || count('crowd_applause') !== 1) fail('골라인에서 걷어냄: 소리가 사건마다 한 번이 아님: ' + out.map((x) => x.n).join());
+    if (Math.abs(out.find((x) => x.n === 'crowd_uh').d - 0.2) > 0.02) fail('골라인에서 걷어냄: 관중이 12틱 뒤가 아님');
+    wait(300); if (say([LC]).length) fail('골라인에서 걷어냄: 600틱 안에 다시 남');
+    wait(320); if (!say([{ ...LC, how: 'kick', team: 0, by: me }]).includes('block_thud')) fail('골라인에서 걷어냄: 600틱 뒤에 나지 않음');
+    // 완벽한 태클: 사람이 낀 것만 큰 몫. 한 사건에 한 번씩, 두 음의 크기는 여느 태클보다 작다
+    const TK = (o) => { const e = { type: 'tackle', by: me, result: 'clean', victim: foe, x: 1, z: 0, how: 'slide', deliberate: true, ...o }; return [e, { type: 'steal', by: e.by, from: e.victim, how: 'slide', x: 1, y: 0.1, z: 0, cls: 'tackle_clean' }]; };
+    wait(900); say(TK({}));
+    const plain = out.find((x) => x.n === 'tackle_win');
+    if (!plain || count('sub_thump')) fail('여느 태클의 소리가 달라짐: ' + out.map((x) => x.n).join());
+    wait(900); say(TK({ perfect: true }));
+    if (count('tackle_clean') !== 1 || count('tackle_win') !== 1 || count('sub_thump') !== 1) fail('완벽한 태클: 소리가 사건마다 한 번이 아님: ' + out.map((x) => x.n).join());
+    if (!(out.find((x) => x.n === 'tackle_win').g < plain.g)) fail('완벽한 태클: 두 음이 여느 태클보다 작지 않음');
+    if (count('crowd_applause') !== 1) fail('완벽한 태클에 관중의 대답이 없음');
+    wait(120); say(TK({ perfect: true })); if (count('crowd_applause')) fail('완벽한 태클: 관중이 180틱 안에 다시 답함');
+    wait(900); say(TK({ perfect: true, by: foe, victim: 2 === me ? 3 : 2, deliberate: false })); if (count('sub_thump')) fail('컴퓨터끼리의 완벽한 태클에 큰 몫이 남');
+    wait(900); say(TK({ perfect: true, by: foe, victim: me, deliberate: false })); if (count('sub_thump') !== 1 || count('tackle_win')) fail('내가 당한 완벽한 태클의 소리가 다름: ' + out.map((x) => x.n).join());
+    // 어깨로 밀어 공을 떼어 냄: '퍽' 대신 어깨 소리와 2틱 뒤의 낮은 울림, 180틱에 한 번. 떼어 내지 못한 어깨치기는 전과 같다
+    const BG = (o = {}) => [{ type: 'hit', attacker: me, by: me, victim: foe, source: 'barge', kind: 'barge', cls: 'heavy', dmg: 0, x: 1, y: 1, z: 0, dx: 1, dz: 0 }, ...(o.lost ? [] : [{ type: 'tackle', by: me, result: 'clean', victim: foe, x: 1, z: 0, how: 'barge', deliberate: true }, { type: 'steal', by: me, from: foe, how: 'barge', x: 1, y: 0.1, z: 0, cls: 'steal' }])];
+    wait(900); say(BG({ lost: true })); if (count('hit_heavy') !== 1 || count('shoulder')) fail('공을 떼어 내지 못한 어깨치기의 소리가 달라짐: ' + out.map((x) => x.n).join());
+    wait(900); say(BG()); if (count('shoulder') !== 1 || count('sub_thump') !== 1 || count('hit_heavy')) fail('어깨로 떼어 냄: 소리가 다름: ' + out.map((x) => x.n).join());
+    if (Math.abs(out.find((x) => x.n === 'sub_thump').d - 2 / 60) > 0.001) fail('어깨로 떼어 냄: 낮은 울림이 2틱 뒤가 아님');
+    wait(100); say(BG()); if (count('shoulder') || !count('hit_heavy')) fail('어깨로 떼어 냄: 180틱 안에 다시 남');
+    // 등지고 받기 240틱 · 제침 · 1대1과 연속 선방 · 맨손
+    const TR = { type: 'trap', by: me, kind: 'foot', press: true, x: 0, y: 0.1, z: 0, speed: 9, cls: 'trap' };
+    wait(300); if (say([TR]).join() !== 'trap,touch') fail('등지고 받기의 소리가 trap · touch 가 아님: ' + out.map((x) => x.n).join());
+    wait(100); if (say([{ ...TR, by: 8 }]).includes('touch')) fail('등지고 받기: 240틱 안에 다시 남');
+    wait(300); say([{ type: 'beat', by: me, victim: foe, how: 'dribble', real: false }]); if (out.length) fail('진짜가 아닌 제침에 소리가 남');
+    wait(300); if (!say([{ type: 'beat', by: me, victim: foe, how: 'dribble', real: true }]).includes('beat')) fail('진짜 제침에 소리가 없음');
+    for (const [kind, lone, want] of [['smother', 1, 'smother,save_now'], ['parry', 0, 'parry_slap,save_now'], ['catch', 1, 'save_now']]) {
+      wait(600); say([{ type: 'save', gk: 0, kind, by: foe, x: -L + 1, y: 0.5, z: 0, speed: 20, ...(lone ? { lone: true } : { twice: true }) }]);
+      if (out.map((x) => x.n).filter((n) => !n.startsWith('crowd_')).join() !== want) fail(`1대1 · 연속 선방(${kind})의 소리가 ${want} 가 아님: ` + out.map((x) => x.n).join());
+    }
+    for (const [bare, gk] of [[true, 0], [true, 5], [false, 0]]) { wait(600); if (say([{ type: 'clash', stage: 'result', shooter: gk ? me : foe, gk, shotId: 'x', result: 'parry', x: 0, y: 1, z: 0, cls: 'clash', bare }]).includes('save_now') !== bare) fail('맨손으로 막음: save_now 가 ' + bare + ' 이어야 함'); }
+    // 맨손의 고리: 놓친 소리는 그 슛이 골이 되었을 때만, 제때 눌러 막았으면 띠가 바꾸지 않은 막음에도 큰 손바닥 소리
+    const RG = (o) => ({ type: 'gkPrompt', team: 0, gk: 0, kind: 'bare', stage: 'show', grade: null, ...o }), HIT = (o) => ({ type: 'clash', stage: 'result', shooter: foe, gk: 0, shotId: 'x', result: 'parry', x: 0, y: 1, z: 0, cls: 'clash', bare: false, ...o });
+    for (const [what, evs, miss, slap] of [
+      ['누르지 않고 골', [RG(), RG({ stage: 'expire' }), HIT({ result: 'goal' })], 1, 0], ['누르지 않고 막음', [RG(), RG({ stage: 'expire' }), HIT()], 0, 0],
+      ['제때 누르고 막음', [RG(), RG({ stage: 'press', grade: 'good' }), HIT()], 0, 1], ['제때 누르고 골', [RG(), RG({ stage: 'press', grade: 'perfect' }), HIT({ result: 'goal' })], 0, 0],
+      ['빗나가게 누르고 막음', [RG(), RG({ stage: 'press', grade: 'miss' }), HIT()], 0, 0], ['상대의 골키퍼', [RG({ team: 1, gk: 5 }), RG({ team: 1, gk: 5, stage: 'press', grade: 'good' }), HIT({ shooter: me, gk: 5 })], 0, 0],
+      ['여느 슛의 고리를 놓침', [RG({ kind: 'normal' }), RG({ kind: 'normal', stage: 'expire' })], 0, 0],
+    ]) {
+      wait(600); const got = [0, 0];
+      for (const e of evs) { say([e]); if (e.type === 'clash' || e.stage === 'expire') { got[0] += count('prompt_miss'); got[1] += count('save_now'); } wait(20); }
+      if (got[0] !== miss || got[1] !== slap) fail(`맨손의 고리(${what}): 놓친 소리 ${got[0]} (${miss}) · 손바닥 ${got[1]} (${slap})`);
+    }
+    // 살아 있는 공: 300틱에 한 번, 필살 슛 · 컷인 동안은 없음
+    const live = (alive, o = {}) => { core.alive = alive; const m = at(o); out = []; reacts.length = 0; audio.sync(m); step(); return reacts.join(); };
+    wait(600); live(0);
+    if (live(90) !== 'alive' || count('loose_pop') !== 1 || count('crowd_swell') !== 1) fail('살아 있는 공: 소리 하나와 작은 솟음이 아님: ' + out.map((x) => x.n).join());
+    wait(10); if (live(80)) fail('살아 있는 공: 한 번 튄 공에 두 번 남');
+    live(0); wait(100); if (live(90)) fail('살아 있는 공: 300틱 안에 다시 남');
+    live(0); wait(300); if (live(90, { cine: { kind: 'cutin' } })) fail('살아 있는 공: 컷인 동안에 남');
+    live(0);
+    // 마지막 공격: 버저 하나. 이어서 나간 슛에는 다시 울리지 않는다. 박동은 끝나면 멎는다
+    wait(600); say([{ type: 'clock', kind: 'last', team: 0 }]); if (count('buzzer') !== 1 || count('crowd_drums') !== 1) fail('마지막 공격: 버저 하나와 북이 아님: ' + out.map((x) => x.n).join());
+    const thumps = []; const thump0 = audio._thump; audio._thump = function (t, g, d) { thumps.push(g); return thump0.call(this, t, g, d); };
+    const lm = at({ period: 2, clock: { ...m0.clock, last: 0 } }); audio._dir.golden = -1; audio.sync(lm);
+    for (let i = 0; i < 40; i++) { audio.ac.advance(0.05); pumpTimers(); }
+    if (thumps.length < 2) fail('마지막 공격: 심장 박동이 없음');
+    lm.clock.last = -1; thumps.length = 0;
+    for (let i = 0; i < 40; i++) { audio.ac.advance(0.05); pumpTimers(); }
+    if (thumps.length) fail('마지막 공격이 끝났는데 박동이 이어짐');
+    wait(60); if (say([{ type: 'clock', kind: 'buzzer', secondsLeft: 0 }]).includes('buzzer')) fail('마지막 공격 뒤의 슛에 버저가 다시 울림');
+    wait(600); if (!say([{ type: 'clock', kind: 'buzzer', secondsLeft: 0 }]).includes('buzzer')) fail('마지막 공격이 없던 반의 버저가 사라짐');
+    // '버저비터!' 는 슛이 나갈 때가 아니라 들어간 뒤에 외친다. 시간이 남은 골과 골든골은 '골!'
+    const cries = [], cry0 = audio.voice.announce; audio.voice.announce = function (k, o) { cries.push(k); return cry0.call(this, k, o); };
+    const UP = { ...m0.clock, limit: 3600, ticks: 3620 }, GO = { type: 'goal', team: 0, scorer: me, assist: -1, own: false, score: [1, 0] };
+    for (const [o, ev, want] of [[{ period: 2, clock: UP }, { type: 'clock', kind: 'buzzer', secondsLeft: 0 }, ''], [{ period: 2, clock: UP }, GO, 'buzzer'], [{ period: 1, clock: UP }, { ...GO, team: 1, scorer: foe, score: [0, 1] }, 'buzzer'], [{ period: 2, clock: { ...UP, ticks: 3000 } }, GO, 'goal'], [{ period: 3, clock: { ...UP, limit: 0, ticks: 0 } }, GO, 'goal'], [{ period: 2, clock: UP }, { ...GO, own: true }, 'ownGoal']]) {
+      wait(900); cries.length = 0; const m = at(o); audio.sync(m); say([ev], o); if (cries.join() !== want) fail(`외침이 '${want}' 가 아님 (${ev.type}, ${o.period}번째 반): ` + cries.join());
+    }
+    delete audio.voice.announce; if (audio.voice.announce !== cry0) audio.voice.announce = cry0;
+    // 상대의 1대1: 박동이 절반
+    audio.tension(0); thumps.length = 0; audio.tension(2); const full = thumps[0]; audio.tension(0); thumps.length = 0; audio.tension(2, true); audio.tension(0);
+    if (!full || Math.abs(thumps[0] / full - 0.5) > 1e-6) fail('상대의 1대1: 박동이 절반이 아님');
+    delete audio._thump;
+    // 따라붙는 팀: 다음 킥오프부터 1,200틱, 한 경기에 두 번
+    audio.begin(at());
+    const goal2 = (team, score) => { wait(200); audio.onEvent({ type: 'goal', team, scorer: team ? 7 : 2, own: false, score, x: L, y: 1, z: 0, tick }, at({ score, phase: 'goal' })); wait(400); audio.onEvent({ type: 'whistle', kind: 'kickoff', tick }, at({ score })); return audio.crowd.rally; };
+    if (goal2(1, [0, 1])) fail('따라붙는 팀: 앞서 가는 골에 응원이 커짐');
+    if (goal2(1, [0, 2])) fail('따라붙는 팀: 달아나는 골에 응원이 커짐');
+    if (!goal2(0, [1, 2])) fail('따라붙는 팀: 한 골 차로 좁힌 골에 응원이 커지지 않음');
+    out = []; for (let i = 0; i < 300; i++) { audio.ac.advance(0.05); if (i % 3 === 0) { tick += 9; audio.sync(at({ score: [1, 2] })); } pumpTimers(); }
+    if (count('crowd_applause') + count('crowd_swell') < 2) fail('따라붙는 팀: 박수와 솟음이 없음');
+    if (!audio.crowd.rally) fail('따라붙는 팀: 1,200틱 전에 그침');
+    wait(400); audio.sync(at({ score: [1, 2] })); if (audio.crowd.rally) fail('따라붙는 팀: 1,200틱 뒤에도 커져 있음');
+    if (!goal2(0, [2, 2])) fail('따라붙는 팀: 동점골에 응원이 커지지 않음');
+    if (goal2(1, [2, 3]) || goal2(0, [3, 3])) fail('따라붙는 팀: 한 경기에 두 번을 넘음');
+    audio.play = was;
+    audio.begin(m0);
+  }
+
   // 골든골의 심장 박동: 경기 중에만
   const nodes0 = audio.ac._nodes ? audio.ac._nodes : 0;
   const gm = shape(m0, { phase: 'play', period: 3 });
@@ -1044,6 +1149,8 @@ await guard('타격감 소리', async () => {
     audio.onEvent({ type: 'goal', team: 0, scorer: 2, own: false, score: [1, 0], tick: 20 }, shape(pm, { tick: 20 }));
     audio.onEvent({ type: 'ballPost', x: L, y: 1, z: 2.75, part: 'post', cls: 'post', tick: 200 }, shape(pm, { tick: 200 }));
     audio.onEvent({ type: 'hit', attacker: 2, victim: 7, cls: 'heavy', x: 0, z: 0, tick: 300 }, shape(pm, { tick: 300 }));
+    audio.onEvent({ type: 'clock', kind: 'last', team: 0, tick: 400 }, shape(pm, { tick: 400 }));
+    audio.crowd.setRally(true, 0); audio.ac.advance(1); pumpTimers(); audio.crowd.setRally(false);
     audio.ac.advance(2); pumpTimers();
     const crowdNames = names.filter((n) => n.startsWith('crowd_'));
     if (crowdNames.length < 3) fail(pitch + ': 관중(또는 대신) 반응 소리가 모자람: ' + crowdNames.join(','));
@@ -1391,6 +1498,48 @@ await guard('응원석', async () => {
     run(4);
     if (audio.info().music.source !== 'file') fail('늦게 온 트로트가 합성 곡을 넘겨받지 않음');
     ctx.assets.buffer = was;
+  }
+  // 응원석의 큰 순간들 (POLISH_SPEC 4.1 · 4.2 · 4.3): 골라인 · 살아 있는 공 · 마지막 공격 · 완벽한 태클의 대답 · 따라붙는 팀. 녹음과 합성이 함께 나지 않는다
+  for (const [tier, crowd] of [[0, 18], [1, 45], [3, 2500], [5, 15000]]) {
+    const { m, context } = career(tier, crowd, 40 + tier), what = `응원석 ${tier}단계`;
+    await audio.load({ heroIds: [], specials: [], pitch: getPitch(m.cfg.pitch), context });
+    await settle();
+    audio.begin(m);
+    for (let k = 0; m.phase !== 'play' && k < 4000; k++) sim.step(m, []);
+    for (let i = 0; i < 40; i++) { audio.ac.advance(0.05); pumpTimers(); }
+    audio.sync(m);
+    const S = audio.stands, heard = [], synth = [], play1 = audio.play;
+    if (!S || !S.live) { fail(what + ': 응원석이 서지 않음'); audio.end(); continue; }
+    S.onSound = (n, at, end, o) => heard.push([n, o.lufs]);
+    audio.play = function (n, o) { if (n.startsWith('crowd_')) synth.push(n); return play1.call(this, n, o); };
+    const run = (sec) => { for (let i = 0; i < sec * 20; i++) { audio.ac.advance(0.05); pumpTimers(); } };
+    const fire = (ev, sec = 1) => { heard.length = 0; audio.onEvent({ tick: m.tick, ...ev }, m); run(sec); return heard.map((x) => x[0]).join(); };
+    const me = m.teams[0].ctrl >= 0 ? m.teams[0].ctrl : 2, R = S.T.roar[0], z = S.plan.size, L = BALANCE.field.halfLength;
+    if (!/clap_/.test(fire({ type: 'lineClear', by: me, team: 0, how: 'body', x: -L + 0.2, y: 0.3, z: 0 }))) fail(what + ': 골라인에서 걷어냄에 박수가 없음 ' + heard.join());
+    run(8);
+    heard.length = 0; audio.crowd.react('hope', 0.8, S.main); const hope = heard.find((x) => x[0] === 'swell_' + z); run(6);
+    heard.length = 0; audio.crowd.react('alive', 0.8, S.main); const alive = heard.find((x) => x[0] === 'swell_' + z);
+    if (!S.town && (!hope || !alive || Math.abs(hope[1] - alive[1] - 4) > 0.01)) fail(what + `: 살아 있는 공의 솟음이 기회보다 4 dB 작지 않음 ${hope} ${alive}`);
+    run(6);
+    if (!/drum|bottle|janggu/.test(fire({ type: 'clock', kind: 'last', team: 0 }))) fail(what + ': 마지막 공격에 북이 없음 ' + heard.join());
+    // 완벽한 태클: 9초 틈 안에서도 답하되 3초 안에는 하지 않는다
+    const TK = { type: 'tackle', by: me, result: 'clean', victim: 7, x: 1, z: 0, how: 'slide', deliberate: true };
+    run(12); fire(TK, 1); run(3.5);
+    const claps = () => heard.filter((x) => /^(clap_|roar_)/.test(x[0]) && x[1] >= (S.town ? -31.5 : R - 7.5)).length;
+    fire({ ...TK, perfect: true }, 0.4); if (claps() !== 1) fail(what + ': 완벽한 태클에 9초 틈 안에서 답하지 않음 ' + heard.join());
+    fire({ ...TK, perfect: true }, 0.4); if (claps()) fail(what + ': 완벽한 태클에 3초 안에 다시 답함 ' + heard.join());
+    // 따라붙는 팀
+    run(8); heard.length = 0; audio.crowd.setRally(true, S.main); run(14);
+    const up = heard.filter((x) => /^(clap_|swell_|janggu|bottle)/.test(x[0])).length;
+    if (up < 2 || !S.rally.on) fail(what + ': 따라붙는 팀의 박수가 모자람 ' + heard.map((x) => x[0]).join());
+    audio.crowd.setRally(true, 1 - S.main); run(14);
+    audio.crowd.setRally(false); if (S.rally.on) fail(what + ': 따라붙는 팀의 응원이 그치지 않음');
+    if (synth.length) fail(what + ': 녹음한 응원석 위에 합성 관중이 겹침 ' + synth.join());
+    if (audio.info().music.id !== null) fail(what + ': 큰 순간에 노래가 나옴 ' + audio.info().music.id);
+    delete audio.play;
+    audio.end();
+    ctx.bus.emit('scene', { id: 'menu', phase: 'enter' });
+    await wait(7);
   }
   // 열려 있는 두 리그의 메모리: 푼 소리의 합이 응원석이 생기기 전(동네 한 판 38.7 MB)보다 20 MB 넘게 늘지 않는다 (진짜 표본율과 길이로 센다)
   const SONG_SEC = { town: 76.19, town_b: 75.02 };

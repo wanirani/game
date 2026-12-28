@@ -11,7 +11,7 @@
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
 import { Shell, ACTING, STAGED } from '../shell.js';
-import { HUG, celeWay, hugTurn, starKind, sceneOf, setRun, hugOf, hugWear, joinAt } from '../chars/party.js';
+import { HUG, celeStep, hugTurn, starKind, sceneOf, setRun, hugOf, hugWear, joinAt } from '../chars/party.js';
 
 const F = BALANCE.field;
 const TICK = 1 / (BALANCE.tickRate || 60);
@@ -108,7 +108,7 @@ export function placeCast(match, scorerId, sights, move = null) {
   const turned = a - m * TURN, go = turned + ((move && move.yaw) || 0) * DEG + ((move && move.drift) || 0) * DEG, back = (move && move.back) || 0;
   seats.set(scorerId, { x: x - Math.sin(go) * back, z: z - Math.cos(go) * back, yaw: turned });
   if (pair) {
-    const gap = hug ? HUG.gap : HUG.after, A = at(FAR + 0.75, m * 1.25), B = at(FAR + 0.75, m * (1.25 + gap)), to = Math.atan2(B[0] - A[0], B[1] - A[1]);
+    const gap = hug ? HUG.gap : HUG.after, A = move && move.travel ? at(FAR + 1.0, m * 1.55) : at(FAR + 0.75, m * 1.25), B = at(FAR + 0.75, m * (1.25 + gap)), to = Math.atan2(B[0] - A[0], B[1] - A[1]);
     seats.set(mates[0].id, { x: A[0], z: A[1], yaw: hug ? to : a - m * 0.5, open: a + m * 0.35, from: at(FAR + 3.4, m * 4.6), k: 0 });
     seats.set(mates[1].id, { x: B[0], z: B[1], yaw: hug ? to + Math.PI : a - m * 0.8, open: a - m * 0.55, from: at(FAR + 4.6, m * 5.1), k: 1 });
   } else mates.forEach((p, i) => {
@@ -179,10 +179,8 @@ export function createGoalStage(sights) {
     const want = ((move && move.yaw) || 0) * DEG, now = (t) => face.a + (face.b - face.a) * smooth((t - face.at) / 16);
     if (want !== face.b) { face.a = now(pt); face.b = want; face.at = pt; }
     q.yaw = s.yaw + now(pt); q.pyaw = s.yaw + now(pt - 1);
-    const d = celeWay(move, pt - CELE_AT), d0 = celeWay(move, pt - 1 - CELE_AT), go = s.yaw + want + ((move && move.drift) || 0) * DEG, ux = Math.sin(go), uz = Math.cos(go);
-    q.x = s.x + ux * d; q.z = s.z + uz * d; q.px = s.x + ux * d0; q.pz = s.z + uz * d0;
-    q.speed = move && move.travel ? (d - d0) / TICK : 0; q.vx = ux * q.speed; q.vz = uz * q.speed;      // 다리를 걸음 섞임에 맡기는 것은 걷는 세리머니뿐이다
-    if (move && move.travel) q.stride = (d / 1.25) % 1;
+    const go = s.yaw + want + ((move && move.drift) || 0) * DEG, ux = Math.sin(go), uz = Math.cos(go);
+    celeStep(q, move, pt - CELE_AT, s.x, s.z, go);
     // 무릎으로 미끄러지는 동안 무릎 밑에서 흙먼지가 뒤로 인다 (경기장 바닥의 색)
     const n = pt - CELE_AT - (move && move.slide ? move.slide[0] : 1e9);
     if (fx && n >= 1 && n < move.slide[2] * 0.8 && puffAt !== (n >> 2)) {

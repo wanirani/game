@@ -439,7 +439,7 @@ export async function buildStands({ pitch, plan, quality, night = false, assets 
       sec.put(fr, M(id), { y: top + RISE, z: zb, len: 2, tint: roofed ? 0.75 : 1 });
       const bh = id === 'back_wall' ? 2.4 : 1.1, w = fr.chord(zb), H = top + RISE + bh;
       sec.quad(fr, [[1, 0, zb - 0.2], [0, 0, zb - 0.2], [0, H, zb - 0.2], [1, H, zb - 0.2]], [[w / 3, 0], [0, 0], [0, H / 1.5], [w / 3, H / 1.5]], 4, [0.7, 0.7, 1, 1]);
-      sec.quad(fr, [[0, 0.03, F.apron ?? 1.25], [1, 0.03, F.apron ?? 1.25], [1, 0.03, 0], [0, 0.03, 0]], [[0, 0], [0.5, 0], [0.5, 1], [0, 1]], TILES.indexOf(st.apron || 'step'), [0.95, 0.95, 0.5, 0.5]);
+      sec.quad(fr, [[0, 0.03, F.apron ?? 1.25], [1, 0.03, F.apron ?? 1.25], [1, 0.03, 0], [0, 0.03, 0]], F.apron ? [[0, 0], [fr.chord(F.apron) / 2, 0], [fr.chord(0) / 2, F.apron], [0, F.apron]] : [[0, 0], [0.5, 0], [0.5, 1], [0, 1]], TILES.indexOf(st.apron || 'step'), [0.95, 0.95, 0.5, 0.5]);
       if (sp.roof) sec.put(fr, M(sp.roof.id || st.roof), { y: top, z: zb, len: 4, over: true });
     }
     const H = floorOf(rows - 1) + (sp.roof ? 5 : 3);

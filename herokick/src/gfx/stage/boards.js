@@ -13,6 +13,7 @@ import { BALANCE } from '../../data/index.js';
 import { loadTexture } from '../gltf.js';
 
 const STYLE = { grass: 0, ice: 0, beach: 0, moon: 1, volcano: 2, palace: 3, dirt: 4, desert: 5 };
+const styleOf = (pitch) => (pitch.ads === 'cloth' ? 4 : STYLE[pitch.id] ?? 0);      // ads 'cloth': a town ground hangs painted cloth whatever its pitch is (arena.js)
 const RIBBON = { y0: 0.1, y1: 0.86, z: 0.192 };       // fence.glb: 4 × 1 m board, front face at local z 0.18 (index.kit.json bbox)
 const TICK_W = 1024, TICK_H = 64, TICK_LEN = 12.2;    // canvas px; metres of ribbon one canvas covers (64 px ≈ 0.76 m)
 export const LED_MODES = ['chase', 'strobe', 'gold', 'pulse', 'wave', 'ticker', 'flick'];
@@ -201,7 +202,7 @@ export function buildBoards({ fences, pitch, night = false, extra = [], assets =
   tick.magFilter = THREE.LinearFilter;
   tick.needsUpdate = true;
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-    uT: { value: 0 }, uStyle: { value: STYLE[pitch.id] ?? 0 }, uDay: { value: night || pitch.look.sky.stars ? 1.0 : 0.82 }, uDir: { value: 0 }, uHz: { value: 2.5 }, uBoth: { value: 0 }, uSide: { value: 1 },
+    uT: { value: 0 }, uStyle: { value: styleOf(pitch) }, uDay: { value: night || pitch.look.sky.stars ? 1.0 : 0.82 }, uDir: { value: 0 }, uHz: { value: 2.5 }, uBoth: { value: 0 }, uSide: { value: 1 },
     uC0: { value: new THREE.Color('#2F62C8') }, uC1: { value: new THREE.Color('#C83A32') }, uChaseC: { value: new THREE.Color(1, 1, 1) }, uPulseC: { value: new THREE.Color(1, 1, 1) },
     uKa: { value: new THREE.Vector4() }, uKb: { value: new THREE.Vector4() }, uTick: { value: null }, uAds: { value: null }, uHas: { value: 0 },
   }]);
@@ -209,7 +210,7 @@ export function buildBoards({ fences, pitch, night = false, extra = [], assets =
   const blank = new THREE.DataTexture(new Uint8Array([10, 14, 24, 128]), 1, 1);
   blank.needsUpdate = true;
   uniforms.uAds.value = blank;
-  const sheet = 'tex/stands/' + ((STYLE[pitch.id] ?? 0) > 2 ? 'ads_cloth' : 'ads_led') + '.webp';
+  const sheet = 'tex/stands/' + (styleOf(pitch) > 2 ? 'ads_cloth' : 'ads_led') + '.webp';
   const letters = uniforms.uStyle.value === 2 || uniforms.uStyle.value === 5;
   const ready = assets && assets.has && assets.has(sheet) !== false
     ? (letters ? inkTexture(assets, sheet) : loadTexture(sheet, { srgb: true, mips: true, aniso: 4 })).then((t) => { if (t) { uniforms.uAds.value = t; uniforms.uHas.value = 1; } }, () => {}) : Promise.resolve();

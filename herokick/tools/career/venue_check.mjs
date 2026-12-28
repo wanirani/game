@@ -5,6 +5,7 @@
 //   --sound  브라우저: 가짜로 센 재생으로 setPitch / react 가 사람 수를 따르는지, 영웅 경기의 길은 그대로인지
 //   --hero   브라우저: 여덟 경기장 × high · low 의 지문(메시 이름 · 정점 · 자리 행렬 · 재질 색 · 캔버스 그림의 점). 동네 구장 둘을 먼저 지은 뒤에 잰다. --write 로 적고 --against 로 견준다
 //   --goals  브라우저: 골 다섯을 넣고 축하 장면을 찍는다. 넣은 선수가 가운데 있고, 앞을 가리는 사람이 없고, 뒤에 구장의 무언가가 있는가. 다시 보기에서는 진짜 자리로 돌아가는가
+//   --ground 브라우저: 핫케이크의 구장(V3). 말한 수 800 · 1,600 · 2,500 과 그린 사람의 몫(±3%p), 구단마다 다른 현수막과 간판, 화질을 바꿔도 같은 구장, 사진 (POLISH_SPEC 6.4)
 //   --shots  브라우저: 커리어 규칙이 만든 진짜 경기 의도로 열어 등장 · 킥오프 · 경기 · 골을 찍고 사람 수 · 사라진 소품 · 삼각형을 잰다
 // 토막이 들어온 나무에서 돈다. --pure 는 토막 없이도 돈다. 아무 묶음도 고르지 않으면 --pure.
 
@@ -23,7 +24,7 @@ fs.mkdirSync(OUT, { recursive: true });
 let pass = 0, fail = 0;
 const ok = (name, good, detail = '') => { if (good) pass++; else fail++; console.log(`${good ? 'PASS' : 'FAIL'}  ${name}${detail === '' ? '' : '  ' + detail}`); };
 const url = (p) => pathToFileURL(path.join(ROOT, p)).href;
-const modes = ['--pure', '--sound', '--hero', '--shots', '--goals'].filter(has);
+const modes = ['--pure', '--sound', '--hero', '--shots', '--goals', '--ground'].filter(has);
 if (!modes.length) modes.push('--pure');
 
 const context = (tier, crowd, more = {}) => ({ mode: 'career', cup: null, lesson: null, career: { seed: 7, season: 1, round: 3, home: true, ...more.career }, venue: { tier, crowd, club: 'kr6_sanggye', ...more.venue } });
@@ -39,6 +40,12 @@ async function pure() {
   ok('맥락이 없으면 null', V.resolveVenue(null) === null && V.resolveVenue({}) === null && V.resolveVenue({ mode: 'cup' }) === null);
   ok('줄이 없는 단계(V3 … V8)는 null', [3, 4, 5, 6, 7, 8].every((t) => V.resolveVenue(context(t, 500)) === null && T.soundOf(context(t, 500)) === null));
   ok('같은 맥락이면 같은 구장', JSON.stringify(V.resolveVenue(context(0, 18))) === JSON.stringify(V.resolveVenue(context(0, 18))));
+  const G = (n, club, tier = 3) => V.groundPlan(context(tier, n, { venue: { club } }));
+  ok('관중석의 설계는 표에 줄이 없는 핫케이크에만', V.groundPlan(null) === null && V.groundPlan({ mode: 'cup', venue: { tier: 3, crowd: 900 } }) === null && [0, 1, 2, 4, 5, 6, 7, 8].every((t) => G(500, 'x', t) === null) && G(900, 'x') !== null);
+  ok('같은 구단 · 같은 수면 같은 설계, 다르면 다른 열쇠', JSON.stringify(G(900, 'a')) === JSON.stringify(G(900, 'a')) && new Set([G(900, 'a').key, G(1000, 'a').key, G(900, 'b').key]).size === 3);
+  ok('말한 수가 자리를 채운다: 800 · 1,600 · 2,500 · 3,000', [800, 1600, 2500, 3000].map((n) => Math.round(G(n, 'a').share * 100)).join() === '31,61,96,100', [800, 1600, 2500, 3000].map((n) => G(n, 'a').share.toFixed(3)).join(' '));
+  const L3 = await import(url('src/data/career/leagues.js')), looks = L3.clubsOf(L3.leagueOfTier(3)[0].id).map((id) => { const p = G(900, id).plan; return p.cloth.seq + '|' + p.board[0]; });
+  ok('구단의 구장이 서로 다르게 보인다', new Set(looks).size >= Math.ceil(looks.length * 0.6), `${new Set(looks).size} / ${looks.length}`);
   const k = (c) => V.resolveVenue(c).key;
   ok('구단 · 사람 수 · 라운드 · 홈이 다르면 열쇠가 다르다', new Set([k(context(0, 18)), k(context(0, 17)), k(context(1, 18)), k(context(0, 18, { career: { round: 4 } })), k(context(0, 18, { career: { home: false } })), k(context(0, 18, { venue: { club: 'kr6_dunsan' } }))]).size === 6);
   ok('구장의 모습은 구단이 정한다 (라운드가 달라도 같은 현수막)', V.clothText(V.resolveVenue(context(0, 5))) === V.clothText(V.resolveVenue(context(0, 25, { career: { round: 9 } }))), V.clothText(V.resolveVenue(context(0, 5))));
@@ -312,6 +319,59 @@ async function goals() {
   ok('골 장면: 콘솔 오류 0', errors.length === 0, [...new Set(errors)].slice(0, 5).join(' | '));
 }
 
+/** 핫케이크의 구장 (POLISH_SPEC 6.4): 규칙이 만든 진짜 홈 경기를 열고 말한 수만 바꾼다 */
+async function townGround() {
+  const save = await (await import(url('tools/career/climb.mjs'))).climb(3), T = await import(url('src/data/career/leagues.js'));
+  const clubs = T.clubsOf(T.leagueOfTier(3)[0].id), list = [[800, 0], [1600, 0], [2500, 0], [2500, 1], [1200, 2]];
+  const quality = opt('--quality', 'mid'), [w, h] = opt('--size', '1000x609').split('x').map(Number), only = opt('--only', '');
+  for (const [n, away] of list.filter(([n, a]) => !only || only.split(',').includes(`${n}_${a}`))) {
+    const page = await open(`scene=uilab&quality=${quality}&seed=1&textzoom=1.3`, { width: w, height: h }, Number(opt('--dpr', '1'))), name = `v3_${n}_${away}`;
+    const club = away ? clubs[away] : null;
+    await page.evaluate(async ([doc, crowd, club]) => {
+      const M = await import('/src/career/match.js'), S = await import('/src/career/state.js');
+      const it = M.kickoff(S.migrate(doc).doc, { device: 'touch', intro: true }).intent;
+      it.context.venue.crowd = crowd; if (club) it.context.venue.club = club;
+      window.__err = null; window.__hk.ctx.scenes.go('match', it).catch((e) => { window.__err = String((e && e.stack) || e); });
+    }, [save, n, club]);
+    await page.waitForFunction(() => window.__err || (window.__hk.scene === 'match' && window.__hk.match && window.__hk.ctx.stage.active && window.__hk.ready.then(() => true)), null, { timeout: 180000 }).catch(() => {});
+    const err = await page.evaluate(() => window.__err); ok(name + ' 경기가 열린다', !err, err || '');
+    const shot = async (tail, wait = 700) => { await page.waitForTimeout(wait); await page.screenshot({ timeout: 120000, type: 'jpeg', quality: 86, path: path.join(OUT, `${name}_${tail}_${quality}_${w}x${h}.jpg`) }); };
+    const facts = () => page.evaluate(() => {
+      const st = window.__hk.ctx.stage, a = st.active, per = a.stands.anchors.standMeta.per, seats = per.reduce((k, p) => k + p.seatRows.reduce((m, r) => m + r.blocks.reduce((b, [x, y]) => b + Math.round((y - x) / 0.5), 0), 0), 0);
+      const own = a.crowd.seats.filter((s) => s.st !== undefined).length, led = a.root.getObjectByName('stage:ledRibbon'), i = st.info();
+      return { key: a.key, seats, own, share: own / seats, night: a.night, venue: !!a.venue, dress: !!a.goalCam, style: led ? led.material.uniforms.uStyle.value : -1, ads: led ? led.material.uniforms.uHas.value : 0, seq: a.ground && a.ground.plan.cloth.seq, board: a.ground && a.ground.plan.board.join(), info: { dc: i.drawCalls, tris: i.triangles, tex: i.textureMB, prog: i.programs }, tier: st.ctx.quality.name };
+    });
+    const f = await facts(), want = Math.min(1, 0.96 * n / 2500);
+    ok(`${name} 찬 자리 ${(want * 100).toFixed(0)}% ± 3%p`, Math.abs(f.share - want) <= 0.03, `${(f.share * 100).toFixed(1)}% (${f.own} / ${f.seats})`);
+    ok(`${name} 조명 · 골 장면은 영웅 경기의 길 그대로, 간판은 천`, f.night === 'lit' && !f.venue && !f.dress && f.style === 4 && f.ads === 1, JSON.stringify(f));
+    seen[away ? 'a' + away : 'h'] = f.seq + f.board;
+    await shot('intro', 1200);
+    for (let i = 0; i < 60; i++) { if (await page.evaluate(() => window.__hk.match.phase) === 'kickoff') break; await page.evaluate(() => window.__hk.ffwd(0.25)); }
+    await shot('kickoff');
+    await page.evaluate(() => window.__hk.ffwd(6)); await shot('play');
+    await page.evaluate(() => window.__hk.ffwd(5)); await shot('play2');
+    if (n === 800 || has('--wide')) {      // 구장을 한눈에: 카메라 자리를 손으로 놓고 한 번만 그린다
+      for (const [tail, pos, at] of [['wide', [0, 14, 30], [0, 1, -12]], ['corner', [-20, 6, 8], [20, 2, -20]], ['end', [6, 7, 6], [34, 2, -6]]]) {
+        const pic = await page.evaluate(([p, q]) => { const hk = window.__hk, st = hk.ctx.stage, c = st.camera; hk.ctx.loop.setPaused(true); c.position.set(...p); c.lookAt(...q); c.updateMatrixWorld(true); if (st.active.stands) st.active.stands.update(c, st.active.crowd); st.render(); return st.renderer.domElement.toDataURL('image/jpeg', 0.88); }, [pos, at]);
+        fs.writeFileSync(path.join(OUT, `${name}_${tail}_${quality}_${w}x${h}.jpg`), Buffer.from(pic.split(',')[1], 'base64'));
+      }
+      await page.evaluate(() => window.__hk.ctx.loop.setPaused(false));
+    }
+    if (n === 1600) {
+      await page.evaluate(() => { const st = window.__hk.ctx.stage; window.__old = st.active; st.setQualityName('low'); });
+      await page.waitForFunction(() => window.__hk.ctx.stage.active !== window.__old, null, { timeout: 90000 }).catch(() => {});
+      const g = await facts();
+      ok(name + ' 낮은 화질로 다시 지어도 같은 구장 · 같은 몫', g.key === f.key && g.tier === 'low' && Math.abs(g.share - want) <= 0.03, `${g.key} ${(g.share * 100).toFixed(1)}%`);
+      const c = await page.evaluate(() => { const st = window.__hk.ctx.stage; return { keys: [...st._arenas.keys()], key: st.active.key }; });
+      ok(name + ' 캐시 열쇠 = arena.key', c.keys.includes(c.key), c.keys.join(' '));
+    }
+    await page.context().close();
+  }
+  if (seen.h && seen.a1) ok('구단마다 다른 현수막 · 간판', new Set(Object.values(seen)).size > 1, JSON.stringify(seen));
+  ok('핫케이크: 콘솔 오류 · 못 찾은 파일 0', errors.length === 0, [...new Set(errors)].slice(0, 5).join(' | '));
+}
+const seen = {};
+
 /** 여덟 경기장의 지문: 숫자가 하나라도 다르면 다른 글자가 나온다 */
 async function hero() {
   const out = {};
@@ -342,7 +402,11 @@ async function hero() {
         a.root.traverse((o) => {
           if (!o.geometry) return;
           let h = 2166136261;
-          for (const n of Object.keys(o.geometry.attributes).sort()) { const t = o.geometry.attributes[n].array; h = mix(h, t.length); for (let i = 0; i < t.length; i += Math.max(1, (t.length / 400) | 0)) h = mix(h, t[i]); }
+          if (o.name === 'props:one') {      // 소품을 하나로 합친 덩이: 파일이 온 차례대로 이어 붙이므로 같은 구장도 실행마다 점의 차례가 다르다. 점마다의 지문을 더해 차례를 지운다
+            const as = Object.keys(o.geometry.attributes).sort().map((n) => ({ array: o.geometry.attributes[n].array, itemSize: o.geometry.attributes[n].itemSize, use: n === 'hkC' ? 3 : o.geometry.attributes[n].itemSize })), N = o.geometry.attributes.position.count; let sum = 0;      // hkC 의 넷째 수는 조각이 온 차례다 (onedraw.js)
+            for (let v = 0; v < N; v++) { let g = 2166136261; for (const t of as) for (let j = 0; j < t.use; j++) g = mix(g, t.array[v * t.itemSize + j]); sum = (sum + (g >>> 0)) >>> 0; }
+            h = mix(mix(h, N), sum);
+          } else for (const n of Object.keys(o.geometry.attributes).sort()) { const t = o.geometry.attributes[n].array; h = mix(h, t.length); for (let i = 0; i < t.length; i += Math.max(1, (t.length / 400) | 0)) h = mix(h, t[i]); }
           for (const e of o.matrixWorld.elements) h = mix(h, e);
           if (o.instanceMatrix) for (const e of o.instanceMatrix.array) h = mix(h, e);
           for (const m of [].concat(o.material)) { if (m.color) h = mix(mix(mix(h, m.color.r), m.color.g), m.color.b); h = mix(h, m.roughness ?? 0); h = mix(h, m.emissiveIntensity ?? 0); h = pix(pix(h, m.map), m.emissiveMap); }
@@ -376,6 +440,7 @@ try {
   if (modes.includes('--hero')) await hero();
   if (modes.includes('--shots')) await shots();
   if (modes.includes('--goals')) await goals();
+  if (modes.includes('--ground')) await townGround();
 } finally {
   if (browser) await browser.close();
   if (srv) await srv.close();

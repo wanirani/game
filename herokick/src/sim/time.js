@@ -24,12 +24,13 @@ const SLOW_TAGS = { heavy: 'heavy', counter: 'counter', clash: 'clash', goal: 'g
  * FEEL 1.3 · PLAY3 2.6: 한 슛에 예고 슬로 하나(ball.shot.pre) — aerial > save > edge > shot, 먼저 걸린 것이 그 슛의 것이다.
  * PLAY3 2.6 · 2.7: 'flight'(필살 슛이 나는 동안, specials/shot.js) · 'result'(격돌 · 막힌 필살 슛의 결과, specials/common.showResult) · 'defense'(필살 수비가 닿은 틱, common.defenseSlow) · 'shot'(퍼펙트 슛, shoot.perfectSlow).
  * SHOP_SPEC 4.3: 'ability'(드리블 기술의 완벽, ability.js). 같은 순간에 완벽한 회피가 나면 dodge 만 건다.
+ * POLISH_SPEC 2.5: 'line'(골라인에서 걷어낸 틱, drama.watchDrama). 그 슛에 이미 느림이 걸렸으면 걸지 않는다.
  * 필살 슛이 나는 동안에는 heavy 를 걸지 않는다 — edge · save · aerial · shot 은 보통 슛에만 걸리므로 겹칠 수 없다.
  */
 export const SLOW_TAG = Object.freeze({
   heavy: 'heavy', counter: 'counter', clash: 'clash', goal: 'goal', launch: 'launch', prompt: 'prompt', dodge: 'dodge',
   save: 'save', edge: 'edge', aerial: 'aerial', buzzer: 'buzzer', flight: 'flight', defense: 'defense', shot: 'shot', result: 'result',
-  ability: 'ability',
+  ability: 'ability', line: 'line',
 });
 
 /** match.core.req 의 빈 모양 (createMatch · resetTime 이 쓴다). */

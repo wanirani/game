@@ -12,6 +12,7 @@ import {
 import { contribOf } from './rating.js';
 import { _makeArticle, statOf } from './news.js';
 import { noteSeason } from './style.js';
+import { bookSeason, sceneOf } from './book.js';
 import { _openRound } from './quest.js';
 
 const R = CB.rep;
@@ -155,11 +156,12 @@ export function _closeSeason(state) {
   const raw = state.season.my.raw;
   noteSeason(state, champ, raw);
   state.history.push({ s: state.season.n, club: state.club.id, tier, rank, m: raw.m, g: raw.g, a: raw.a, rate: Math.round(avgRate(state) * 100) / 100 });
-  if (champ && myLeague(state).up === null) _makeArticle(state, 'champ', { stat: statOf(state.me.role, raw) });      // 더 올라갈 곳이 없는 우승은 기사로 남긴다 (승격은 재계약 기사가 있다)
+  if (champ && myLeague(state).up === null) _makeArticle(state, 'champ', { stat: statOf(state.me.role, raw), scene: sceneOf(state.season) });      // 더 올라갈 곳이 없는 우승은 기사로 남긴다 (승격은 재계약 기사가 있다)
   const offers = _drawOffers(state, rep, mvp);
   state.season.end = {
     rank, champ, mvp, rep, rate: Math.round(avgRate(state) * 100) / 100, prize, pop: [popFrom, state.me.pop], moves: swaps(state), offers, pick: recommend(state, offers, rank),
   };
+  bookSeason(state);
   return state.season.end;
 }
 
@@ -222,7 +224,7 @@ export function acceptOffer(state, index) {
   if (!o || !seasonOver(state)) throw new Error('career: no such offer');
   const s = clone(state);
   const from = s.club.id;
-  const stat = statOf(s.me.role, s.season.my.raw);
+  const stat = statOf(s.me.role, s.season.my.raw), scene = sceneOf(s.season);
   const same = o.club === from;
   const climb = o.tier > s.club.tier;
   _rollOver(s);
@@ -235,6 +237,6 @@ export function acceptOffer(state, index) {
   s.wallet.coin += o.fee;
   const bank = climb ? _releaseBank(s) : null;
   const kind = o.kind === 'promo' ? 'up' : same ? 'stay' : 'join';
-  const article = _makeArticle(s, kind, { from: same ? null : from, stat, climb });
+  const article = _makeArticle(s, kind, { from: same ? null : from, stat, climb, scene });
   return { state: s, sign: signInfo(kind === 'up' ? 'up' : same ? 'renew' : 'join', s, o.fee), article, bank };
 }

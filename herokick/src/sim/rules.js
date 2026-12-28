@@ -23,6 +23,7 @@ import { clearAllInputs } from './input.js';
 import { autoSwitch } from './switching.js';
 import { hold } from './acthelp.js';
 import { wantsBarge, crossArmable, crossArrive, passTargetId } from './actions.js';
+import { dramaOf, goalStory } from './drama.js';
 
 const M = BALANCE.match;
 const KI = BALANCE.ki;
@@ -102,6 +103,7 @@ function endAllEnts(match, doneSpecial) {
 /** play 를 떠나는 틱: 공을 조용히 놓고, 필살기를 끊고, 선수들을 emote 로 (5.3절 · 20.3 ③ · 20.7 · 20.8절). */
 function leavePlay(match, scorerTeam, doneSpecial) {
   const b = match.ball;
+  match.clock.last = -1;                                // 골이 났거나 반이 끝났다: 마지막 공격은 끝 (POLISH_SPEC 3.1)
   const sp = modsOf(match).specials;
   for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
     if (p.state === 'special' || (p.state === 'charge' && p.sub === 'special')) sp.interruptSpecial(match, p, 'phase');
@@ -232,7 +234,7 @@ function periodEnd(match) {
     emit(match, 'whistle', { kind: 'full' });
     leavePlay(match, -1, null);
     match.period = 3;
-    match.clock.ticks = 0; match.clock.limit = 0; match.clock.buzzer = 0;
+    match.clock.ticks = 0; match.clock.limit = 0; clearBuzzer(match);
     match.kickoffTeam = 0;
     match.golden.ticks = 0; match.golden.stage = 0;
     emit(match, 'golden', { stage: 0 });
@@ -298,7 +300,7 @@ function afterPhase(match) {
       break;
     case 'halftime':
       match.period = 2;
-      match.clock.ticks = 0; match.clock.buzzer = 0;
+      match.clock.ticks = 0; clearBuzzer(match);
       match.kickoffTeam = 1;
       enterKickoff(match);
       break;
@@ -308,6 +310,9 @@ function afterPhase(match) {
 }
 
 // ── 시계 · 골든골 · 교착 · 보호 구역 ────────────────────────────────────────────
+
+/** 새 반: 연장한 틱과 마지막 공격의 기록을 비운다. */
+function clearBuzzer(match) { const c = match.clock; c.buzzer = 0; c.last = -1; c.lastUsed = false; c.buzzed = false; }
 
 function liveBall(match) {
   return !!(match.ball.shot || match.ball.sp);
@@ -327,12 +332,63 @@ function tickClock(match) {
     core.lastSec = sec;
   }
   if (left > 0) return false;
-  if (liveBall(match) && c.buzzer < M.buzzer.maxExtendTicks) {
-    if (c.buzzer === 0) { emit(match, 'clock', { kind: 'buzzer', secondsLeft: 0 }); c.buzzer = 1; }
-    else if (!match.ball.sp) c.buzzer += 1;             // 필살 슛은 저절로 끝나므로 천천히 보여 주는 틱을 연장 시간에서 빼지 않는다
-    return false;
+  if (c.buzzer < M.buzzer.maxExtendTicks) {
+    if (liveBall(match)) {
+      if (c.buzzer === 0 || (c.lastUsed && !c.buzzed)) { emit(match, 'clock', { kind: 'buzzer', secondsLeft: 0 }); c.buzzed = true; }        // 마지막 공격에서 나간 슛에도 한 번
+      if (c.buzzer === 0) c.buzzer = 1;
+      else if (!match.ball.sp) c.buzzer += 1;           // 필살 슛은 저절로 끝나므로 천천히 보여 주는 틱을 연장 시간에서 빼지 않는다
+      return false;
+    }
+    if (lastAttack(match, c)) { c.buzzer += 1; return false; }
   }
+  c.last = -1;
   return true;
+}
+
+/**
+ * 마지막 공격 (POLISH_SPEC 3.1): 0:00 이 된 틱에 상대 골문 쪽 3분의 1 에서 공을 가진(또는 그 안으로 패스를 보낸) 팀의 공격이 끝날 때까지 반을 잇는다. 반마다 한 번.
+ * 참 = 이 틱도 잇는다. 슛이 나가면 위의 liveBall 이 이어받고, 그 슛이 끝나면 반도 끝난다. 틱은 슛까지 합쳐 c.buzzer 하나로 센다.
+ */
+function lastAttack(match, c) {
+  const L = dramaOf(match, 'last');
+  if (!L) return false;
+  if (c.last >= 0) return !c.buzzed && attackLives(match, c.last, L);
+  if (c.lastUsed || c.buzzer > 0 || Math.abs(match.score[0] - match.score[1]) > L.maxDiff) return false;
+  const b = match.ball;
+  const t = (b.mode === 'owned' || b.mode === 'held') && b.owner >= 0 ? match.players[b.owner].team : b.pass && b.pass.from >= 0 ? match.players[b.pass.from].team : -1;
+  if (t < 0 || !attackLives(match, t, L)) return false;
+  c.last = t; c.lastUsed = true;
+  emit(match, 'clock', { kind: 'last', team: t, secondsLeft: 0 });
+  return true;
+}
+
+/** 슛의 막대나 필살 슛의 단추를 누르고 있거나, 발이 공에 닿기 전 (필살 슛의 몸짓부터는 ball.sp 가 있으니 liveBall 이 맡는다) */
+function shotBegun(p) {
+  if (p.state === 'charge') return p.sub === 'shot' || p.sub === 'special';
+  return p.state === 'kick' && p.sub === 'shot';
+}
+
+/** t 팀의 공격이 살아 있는가: 그 팀이 3분의 1 안에서 공을 몰거나, 차려던 슛을 차는 중이거나, 패스가 그 안으로 가거나, 그 안에 임자 없는 공이 있다. 상대가 공을 가지면 끝이다. */
+function attackLives(match, t, L) {
+  const b = match.ball, dir = match.teams[t].dir;
+  const line = BALANCE.field.halfLength * (1 - 2 * L.third);        // 팀에서 본 x (상대 골문 쪽이 +)
+  if ((b.mode === 'owned' || b.mode === 'held') && b.owner >= 0) {
+    const p = match.players[b.owner];
+    if (p.team !== t || p.isGK) return false;
+    const shot = shotBegun(p);
+    if (match.clock.buzzer >= M.buzzer.maxExtendTicks - M.buzzer.shotRoom) {        // 남은 틱은 날아가는 공의 것: 채우던 막대는 지금 나가고, 몰고만 있었으면 여기서 끝난다 (골이 된 슛은 찬 뒤 많아야 32틱, 94골)
+      if (!shot) return false;
+      const pl = match.core.pl[p.id], n = Math.max(1, Math.round(p.stateTick));
+      if (p.state === 'charge') { if (p.sub === 'shot') pl.relB = n; else pl.relS = n; }
+    }
+    return b.x * dir > line || (b.x * dir > 0 && shot);      // 상대 진영에서 이미 시작한 슛은 끊지 않는다
+  }
+  const q = b.pass;
+  if (q && q.from >= 0 && match.players[q.from].team === t) {
+    const x = q.tx !== undefined ? q.tx : q.to >= 0 ? match.players[q.to].x : b.x + b.vx * 0.8;
+    return x * dir > line;
+  }
+  return match.clock.last === t && b.x * dir > line;
 }
 
 function tickGolden(match) {
@@ -460,7 +516,7 @@ function scoreGoal(match) {
   match.goal = { team, scorer, assist, own, special, tick: match.simTick, x: b.x, y: b.y, z: b.z, replayTicks };
   emit(match, 'goal', {
     team, scorer, assist, own, special, score: [match.score[0], match.score[1]], golden: match.period === 3, period: match.period,
-    x: b.x, y: b.y, z: b.z, speed, cls: 'goal', replayTicks,
+    x: b.x, y: b.y, z: b.z, speed, cls: 'goal', replayTicks, ...goalStory(match, match.goal),
   });
   emit(match, 'whistle', { kind: 'goal' });
   match.kickoffTeam = defending;
@@ -630,7 +686,7 @@ export function forcePhase(match, which) {
   if (which === 'fulltime') { enterFulltime(match); return true; }
   if (which === 'golden') {
     match.period = 3;
-    match.clock.ticks = 0; match.clock.limit = 0; match.clock.buzzer = 0;
+    match.clock.ticks = 0; match.clock.limit = 0; clearBuzzer(match);
     match.kickoffTeam = 0;
     match.golden.ticks = 0; match.golden.stage = 0;
     emit(match, 'golden', { stage: 0 });

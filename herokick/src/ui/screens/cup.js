@@ -10,7 +10,7 @@
 import { t, clean } from '../text.js';
 import { BALANCE } from '../../data/index.js';
 import * as T from '../tournament.js';
-import { runFlow, freshSeed, humanDevice, matchPrefs, recordResult, HALF_OPTIONS, DIFFICULTIES, FIRST } from '../flow.js';
+import { runFlow, freshSeed, humanDevice, matchPrefs, recordResult, coachOf, tryDrill, HALF_OPTIONS, DIFFICULTIES, FIRST } from '../flow.js';
 import { halfLabel } from './pitchselect.js';
 import { el, anim, crest, dialog, calmMode } from '../stagekit.js';
 import '../text_modes.js';
@@ -100,6 +100,10 @@ function bracket(ui, kit) {
   return api;
 }
 
+/** 떨어진 컵 → 한 칸 쉬운 새 대회의 단추 (쉬움이었으면 없다). 누르면 'easier': 같은 팀 · 같은 설정으로 난이도만 한 칸 낮춘 새 컵이다. 진행 중인 컵의 난이도는 바꾸지 않는다 */
+const easierSub = (cup) => (DIFFICULTIES.indexOf(cup.difficulty) > 0 ? [{ label: t('cup.easier'), key: 'easier', value: 'easier', sfx: 'ui_start' }] : []);
+const easierCup = (ui, cup) => T.startCup(ui.ctx.save, { human: cup.human, seed: freshSeed(), difficulty: DIFFICULTIES[DIFFICULTIES.indexOf(cup.difficulty) - 1], halfSeconds: cup.halfSeconds, hazards: cup.hazards });
+
 const trophy = (kit, cls = '') => kit.enter(kit.pic(kit.root, 'ui/trophy.webp', 'k2-cup-trophy' + cls), 'fade');
 
 function bracketScreen(ui, cup, params) {
@@ -142,7 +146,7 @@ function bracketScreen(ui, cup, params) {
       else if (status === 'sim') kit.act(t('cup.sim'), { value: 'sim', how: 'cut' });
       else if (status === 'lost' && !cup.champion) kit.act(t('cup.rest'), { value: 'rest', how: 'cut' });
       else { kit.act(t('result.menu'), { value: 'menu', how: 'back', sfx: 'ui_back' }); return; }      // 우승 팀이 가려졌다: 그만둘 대회가 없다
-      kit.subs([menu, quit]);
+      kit.subs([...(status === 'lost' ? easierSub(cup) : []), menu, quit]);
     },
   });
 }
@@ -297,6 +301,7 @@ function championScreen(ui, cup, params) {
       if (mvp) fact(t('cup.mvpLabel'), clean(mvp));
       if (won) fact(t('cup.cupsLabel', { team: short(champ.name) }), t('cup.cupsN', { n: cups }));
       kit.act(t('result.menu'), { value: 'menu', how: 'back' });
+      if (!won && easierSub(cup).length) kit.subs(easierSub(cup));
     },
   });
 }
@@ -327,8 +332,9 @@ async function hub(ui, cup) {
     if (c.champion) {
       const done = T.finishCup(ctx.save, c);
       const cups = (T.loadRecords(ctx.save)[done.champion] || {}).cups | 0;
-      await championScreen(ui, c, { cups });
-      return null;
+      if (await championScreen(ui, c, { cups }) !== 'easier') return null;
+      c = easierCup(ui, c);
+      continue;
     }
     const v = await bracketScreen(ui, c, { watch: true });
     // 다른 창에서 이 대회를 바꿨으면 저장된 것을 따른다: 같은 대회면 그것으로 다시 그리고, 없어졌거나 새 대회면 알리고 메뉴로
@@ -345,6 +351,7 @@ async function hub(ui, cup) {
     }
     if (v === 'sim') c = await simulate(ui, c, false);
     else if (v === 'rest') c = await simulate(ui, c, true);
+    else if (v === 'easier') c = easierCup(ui, c);
     else if (v === 'abandon') { T.abandonCup(ctx.save); return null; }        // 대진표가 떠 있는 채로 이미 물었다
     else return null;
   }
@@ -378,17 +385,18 @@ export async function runCup(ui) {
   }
 }
 
-/** 컵 경기 뒤 (flow.afterMatch) → Intent */
-export async function afterCup(ui, summary, intent) {
+/** 컵 경기 뒤 (flow.afterMatch) → Intent. seen = { coach }: 이미 적은 경기의 결과 화면으로 돌아왔다 (30초 해 보기에서). 다시 적지 않는다 */
+export async function afterCup(ui, summary, intent, seen = null) {
   const ctx = ui.ctx;
   let c;
   if (summary) {
-    c = T.recordHumanResult(ctx.save, intent.context.cup, summary);
-    const round = T.roundName(intent.context.cup.round);
-    await ui.show('result', {
-      summary, intent, note: t('result.round', { round }), back: 'bracket',
+    c = seen ? T.loadCup(ctx.save) : T.recordHumanResult(ctx.save, intent.context.cup, summary);
+    const round = T.roundName(intent.context.cup.round), coach = seen ? seen.coach : await coachOf(ui, summary, intent);
+    const v = await ui.show('result', {
+      summary, intent, coach, plainly: !!seen, note: t('result.round', { round }), back: 'bracket',
       actions: [{ value: 'bracket', label: t('result.toBracket'), main: true }],
     });
+    if (v === 'try') return tryDrill(ui, summary, intent, coach);
     if (c && !c.champion && T.humanFixture(c) === null && T.pendingFixtures(c).length) c = await simulate(ui, c, false);
   } else {
     // 일시정지의 "메뉴로": 기권패 (pause.js 가 먼저 묻는다). 0 : 3 으로 넣고 대진표로. 전적에도 1패로 센다

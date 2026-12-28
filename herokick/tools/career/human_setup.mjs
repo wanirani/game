@@ -1,6 +1,6 @@
 // tools/career/human_setup.mjs — '사람 대신' 이 도전 모드의 경기를 뛴다. 담당 tools.
 //
-//   node tools/simtest/humanplay.mjs --only MATCH --setup tools/career/human_setup.mjs --n 0.7 --seed 1 [--role FW] [--tier 0] [--model plain|weak] [--level -1|0|1] [--spend no] [--set tiers.0.half=90,…] [--json a.json]
+//   node tools/simtest/humanplay.mjs --only MATCH --setup tools/career/human_setup.mjs --n 0.7 --seed 1 [--role FW] [--tier 0] [--model plain|weak] [--level -1|soft|0|1] [--spend no] [--set tiers.0.half=90,…] [--json a.json]
 //
 // 사람 대신은 진짜 입력 코드(core/input.js)로 방향키와 단추를 누른다: 12–18틱 늦게 보고, 8방향으로만 밀고, 게이지를 틀리게 뗀다. 우리 팀의 나머지 넷과 상대 다섯은 게임의 AI 다.
 // real_sim.mjs 의 '내 팀도 AI' 는 승률과 포지션 균형을 재고, 이 파일은 사람이 손쓸 수 있는지를 잰다: 슛 · 골 · 내 선수가 공을 만지는 횟수.
@@ -31,7 +31,7 @@ const PRESETS = { FW: ['striker', 'winger'], MF: ['passer', 'allround'], DF: ['s
 const role = arg('role', 'FW');
 const tier = Number(arg('tier', 0));
 const model = arg('model', 'plain');
-const level = Number(arg('level', 0));
+const level = arg('level', '0') === 'soft' ? 'soft' : Number(arg('level', 0));
 const spend = arg('spend', 'yes') !== 'no';
 // --try thr|slide|barge|curl|far|one|block : 그 미션을 고른 사람처럼 그 동작을 일부러 자주 한다 (humanplay.mjs 의 HUMAN.try). AI 가 누르지 않는 단추의 미션은 이것으로 잰다
 const TRY = arg('try', '');
@@ -54,7 +54,7 @@ async function fresh() {
     const e = x.season.end, up = e.offers.filter((o) => o.tier <= tier && o.tier > x.club.tier).sort((a, b) => b.tier - a.tier)[0];        // 두 단계를 건너뛰는 제안이 잴 단계를 지나치지 않게 (real_sim.mjs 와 같다)
     x = T.acceptOffer(x, up && e.offers[e.pick].tier !== up.tier ? e.offers.indexOf(up) : e.offers[e.pick].tier > tier ? e.offers.findIndex((o) => o.tier <= tier) : e.pick).state;
   }
-  return level ? M.setOption(x, 'difficulty', level) : x;
+  return level ? M.setOption(x, level === 'soft' ? 'level' : 'difficulty', level) : x;      // 옛 판의 트리(--root)도 세 칸은 안다
 }
 const stock = [];
 for (let i = 0; i < 40; i++) stock.push(await fresh());

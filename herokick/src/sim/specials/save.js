@@ -13,6 +13,8 @@ import { rand } from '../../core/rng.js';
 import { emit } from '../events.js';
 import { setState, refreshInv } from '../players.js';
 import { gkCatch } from '../keeper.js';
+import { dramaOf, savedAgain } from '../drama.js';
+import { markSuperSave } from './saveview.js';
 import {
   SP, L, G, dirOf, emitSpecial, finish, recById, spawnEnt, setSummonEnt, summonEvent, clampPlayer,
 } from './common.js';
@@ -168,9 +170,12 @@ function tickNormalSave(match, R, gk) {
   const shot = b.shot;
   R.data.shooter = shot.by;
   const speed = hyp3(b.vx, b.vy, b.vz);
+  const twice = !shot.posted && savedAgain(match, gk);             // 연속 선방 (POLISH_SPEC 2.7)
+  const sup = twice && !!dramaOf(match, 'hero');
   b.shot = null;
   gkCatch(match, gk, 'special');
-  emit(match, 'save', { gk: gk.id, kind: 'special', by: shot.by, special: null, x: b.x, y: b.y, z: b.z, speed, super: false });
+  emit(match, 'save', { gk: gk.id, kind: 'special', by: shot.by, special: null, x: b.x, y: b.y, z: b.z, speed, super: sup, ...(twice ? { twice } : null) });
+  if (sup) markSuperSave(match, gk);
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
   match.core.spWins[gk.id] += 1;

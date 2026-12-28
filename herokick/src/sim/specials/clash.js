@@ -20,6 +20,7 @@ import { startCine } from '../time.js';
 import { setState, refreshInv, launch, knockdown, addKiRaw } from '../players.js';
 import { ballFree, ballRadius } from '../physics.js';
 import { gkCatch, gkParry } from '../keeper.js';
+import { dramaOf, savedAgain } from '../drama.js';
 import {
   SP, L, KI, dirOf, emitSpecial, impact, finish, specialHit, isOpponent, recById, entById, summonEvent, expirePrompt,
   showResult, splitTicks, decideAtEnd,
@@ -256,6 +257,8 @@ function forces(match, R, S, C, noise) {
 
 /**
  * 결과를 정한다. 여기서만 rng.sim 을 쓴다.
+ * 맨손의 고리(POLISH_SPEC 2.2): 필살 세이브 없이 사람이 제때 눌렀으면(R.data.bare = 등급) 골의 띠가 그만큼 좁아지고, 좁아진 만큼은 쳐내기가 된다.
+ * 난수는 누르지 않았을 때와 같은 수만큼 뽑는다. bare = 그 좁아진 띠가 골을 막았다 (누르지 않았으면 골이었다).
  * 힘겨루기(두 필살기)는 멈춘 막대가 정한다: 쏜 쪽이 더 많으면 골, 아니면 막는다. 얼마나 밀어냈는지(Δ = 막대 × toDelta)로 잡았는가 쳐냈는가를 가른다.
  */
 export function resolveClash(match, R, S, C) {
@@ -263,14 +266,16 @@ export function resolveClash(match, R, S, C) {
   const sp = match.ball.sp;
   const F = S ? R.data.tug : forces(match, R, S, C, (rand(rng) * 2 - 1) * SP.power.random);
   const delta = S ? C.bar * CL.tug.toDelta : F.S - F.G;
-  let result;
+  let result; let bare = false;
   const r = rand(rng);
   if (S && C.bar > 0) result = 'goal';
   else if (S && S.arch === 'time') result = 'catch';
   else {
     const pGoal = S ? 0 : clamp((delta - CL.goalFrom) / CL.goalSpan, 0, 1);
     const pCatch = clamp((CL.catchFrom - delta) / CL.catchSpan, 0, 1);
-    result = r < pGoal ? 'goal' : r < pGoal + pCatch ? 'catch' : 'parry';
+    const B = !S && R.data.bare ? dramaOf(match, 'bare') : null;
+    bare = !!B && r < pGoal && r >= pGoal - B[R.data.bare];
+    result = bare ? 'parry' : r < pGoal ? 'goal' : r < pGoal + pCatch ? 'catch' : 'parry';
     if (result === 'parry' && S && S.arch === 'catch' && rand(rng) < SV.catch.parryToCatch) result = 'catch';
   }
   if (result === 'catch') {
@@ -279,7 +284,7 @@ export function resolveClash(match, R, S, C) {
   }
   if (S && S.arch === 'wall' && result === 'catch') result = 'deadDrop';
   if (S && S.arch === 'punch' && result !== 'goal') result = delta <= SV.punch.perfectDelta ? 'perfectReflect' : 'reflect';
-  return { result, delta, S: F.S, G: F.G, parts: F.parts };
+  return { result, delta, S: F.S, G: F.G, parts: F.parts, bare };
 }
 
 export function onClashEnd(match, c) {
@@ -300,7 +305,7 @@ export function onClashEnd(match, c) {
   C.t = c.len;
   emit(match, 'clash', {
     stage: 'result', shooter: R.by, gk: gk.id, shotId: R.id, saveId: S ? S.id : null, struggle: !!c.data.struggle && !!S,
-    len: c.len, result: out.result, delta: out.delta, mash: [C.mash[0], C.mash[1]], x: b.x, y: b.y, z: b.z, cls: 'clash',
+    len: c.len, result: out.result, delta: out.delta, mash: [C.mash[0], C.mash[1]], x: b.x, y: b.y, z: b.z, cls: 'clash', ...(out.bare ? { bare: true } : null),
   });
   // 시간 정지로 이어지면 결과의 멈춤은 그 정지가 끝날 때 건다 — 이어 붙은 정지 사이의 12단계가 요청을 먼저 적용하면
   // 화면 있는 실행과 없는 실행의 세계 틱이 하나 어긋난다 (16장 equiv)
@@ -319,6 +324,7 @@ function saveEvent(match, gk, R, S, kind) {
   const b = match.ball;
   emit(match, 'save', {
     gk: gk.id, kind: S ? 'special' : kind, by: R.by, special: R.id, x: b.x, y: b.y, z: b.z, speed: hyp3(b.vx, b.vy, b.vz), super: true,
+    ...(savedAgain(match, gk) ? { twice: true } : null),
   });
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;

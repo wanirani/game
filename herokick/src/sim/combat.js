@@ -9,10 +9,12 @@
 import { BALANCE } from '../data/index.js';
 import { clamp, wrapAngle, hyp2, hyp3 } from '../core/math.js';
 import { rand } from '../core/rng.js';
+import { dramaOf } from './drama.js';
 import { emit, modsOf, emitBeat } from './events.js';
 import { applyFeel, requestSlow, requestHitStop } from './time.js';
 import { addKi, isHittable, stagger, launch, knockdown } from './players.js';
 import { ballGive, ballFree, ballRadius } from './physics.js';
+import { shotFx } from './keeper.js';
 import { abilityOf, atLevel } from '../data/abilities.js';
 import { abLevel, abOnce, abGuard } from './ability.js';
 import { pitchOf, pitchHazard } from './hazards.js';
@@ -44,8 +46,8 @@ function shotPrep(v) {
 
 /** 난이도 줄 (GDD 11.6): 상대 컴퓨터 팀은 고른 난이도, 사람 팀의 AI 동료는 언제나 '보통' (N8). ai/util.diffOf 와 같은 규칙. */
 function diffOf(match, team) {
-  const D = BALANCE.ai.difficulty;
-  return match.teams[team].human >= 0 ? D.normal : D[match.cfg.difficulty[team]] || D.normal;
+  const D = BALANCE.ai.difficulty, R = match.core.diffRow;
+  return match.teams[team].human >= 0 ? D.normal : R ? R[team] : D[match.cfg.difficulty[team]] || D.normal;
 }
 
 /**
@@ -448,6 +450,20 @@ function cleanDone(match, a, victim) {
   abOnce(match, a, 'ab_clean', victim, true);
 }
 
+/**
+ * 공을 따낸 사람의 슬라이딩을 '완벽한 태클' 로 보여 줄까 (POLISH_SPEC 3.2 · 4.2). 따낼 확률은 이미 정해진 뒤라 경기의 결과는 그대로이고, 사건의 perfect 와 6틱의 멈춤만 달라진다.
+ * 드러난 공에 닿았거나(exposed), 정면(θ ≤ front)에서 따냈거나, 차려고 힘을 모으던 상대에게서 앞이나 옆(θ ≤ side)으로 따냈을 때. gap 틱 안에는 두 번 보여 주지 않는다.
+ */
+function finestTackle(match, victim, th, exposed, R) {
+  const v = match.players[victim];
+  if (!exposed && !(th <= R.front) && !((v.state === 'charge' || v.state === 'kick') && th <= R.side)) return false;
+  // 간격은 경기 시계로 잰다: 골 연출의 길이는 화면이 있는 경기와 없는 경기가 달라 simTick 으로 재면 같은 씨앗이 갈라진다 (keeper.resetSlowGaps 와 같은 까닭)
+  const fx = shotFx(match), now = match.cfg.mode === 'practice' ? match.simTick : (match.period - 1) * match.cfg.halfTicks + match.clock.ticks;
+  if (now - fx.cleanT < R.gap) return false;
+  fx.cleanT = now;
+  return true;
+}
+
 /** 슬라이딩이 공에 먼저 닿으면: 깔끔한 탈취(수비 [30%, 75%]) 또는 차 냄. */
 function slideBall(match, a) {
   const act = a.act;
@@ -481,8 +497,12 @@ function slideBall(match, a) {
   }
   if (outcome === 'win' || (outcome === '' && rand(match.rng.sim) < p)) {
     act.got = 'clean'; act.from = victim;
+    const TH = dramaOf(match, 'thud');
+    if (TH && a.ctrl >= 0 && victim >= 0) perfect = finestTackle(match, victim, th, perfect, TH.finest);      // 컴퓨터의 태클은 드러난 공에 닿은 것만 그대로
     emitTackle(match, a, victim, 'clean', 'slide', th, perfect);
+    const mine = a.ctrl >= 0 || (victim >= 0 && match.players[victim].ctrl >= 0);        // 공을 넘기면 조종도 바뀔 수 있다: 먼저 읽는다
     ballGive(match, a, 'steal', 'slide', a.ctrl >= 0);       // steal{how:'slide', cls:'tackle_clean'} + 그 등급의 시간 (physics.ballGive)
+    if (perfect && mine && TH) requestHitStop(match, TH.perfectTackle, 'global');      // 완벽한 태클의 무게 (POLISH_SPEC 3.2): 사람이 하거나 당한 것만, 모두의 멈춤
     if (cl > 0) cleanDone(match, a, victim);
   } else {
     act.got = 'ball';
@@ -582,7 +602,8 @@ const TRICK_BEAT = 60;       // 드리블 기술에 속은 수비를 이 틱 안
 
 /**
  * 제침 (2.9절, FEEL F-21): 공 가진 선수가 beatRadius 안에서 앞을 막던 수비를 지나 beatBy m 넘게 앞서면 beat{by, victim, how}.
- * 수비마다 '앞에 있었다'(beatSide)만 기억한다. 같은 수비에게는 beatGapTicks 에 한 번.
+ * 수비마다 '앞에 있었다'(beatSide)와 그동안 가장 가까웠던 거리 · 가장 빨리 다가온 빠르기를 기억한다. 같은 수비에게는 beatGapTicks 에 한 번.
+ * real = 화면과 소리가 '제쳤다' 고 말할 만한 것 (POLISH_SPEC 3.4): 바짝 붙은 수비를 빠르게 지났거나 스핀 · 회피 · 기술로 벗겼고, 같은 선수의 것을 gap 틱 안에 말하지 않았다. 스위치가 꺼져 있으면 늘 참. 기록과 미션은 real 을 보지 않는다.
  */
 function beats(match) {
   const b = match.ball;
@@ -590,6 +611,7 @@ function beats(match) {
   const BT = ST.beaten;
   const c = b.mode === 'owned' && b.owner >= 0 ? match.players[b.owner] : null;
   const sp = c ? hyp2(c.vx, c.vz) : 0;
+  const DB = dramaOf(match, 'beat');
   for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const d = l_[i_];
     const pl = core.pl[d.id];
     if (pl.beatCd > 0) pl.beatCd = Math.max(0, pl.beatCd - d.ts);
@@ -598,13 +620,21 @@ function beats(match) {
     const dist = hyp2(rx, rz);
     if (dist > BT.beatRadius) { pl.beatSide = 0; continue; }
     const along = (rx * c.vx + rz * c.vz) / sp;
-    if (along > 0) pl.beatSide = 1;
-    else if (along < -BT.beatBy && pl.beatSide === 1) {
+    if (along > 0) {
+      if (pl.beatSide !== 1) { pl.beatSide = 1; pl.beatNear = 99; pl.beatIn = 0; }
+      if (dist < pl.beatNear) pl.beatNear = dist;
+      const inn = -(rx * (d.vx - c.vx) + rz * (d.vz - c.vz)) / Math.max(dist, 1e-3);
+      if (inn > pl.beatIn) pl.beatIn = inn;
+    } else if (along < -BT.beatBy && pl.beatSide === 1) {
       pl.beatSide = 0;
       if (pl.beatCd <= 0) {
         pl.beatCd = BT.beatGapTicks;
-        const how = c.state === 'spin' || (core.ab && match.simTick - pl.abSeenT < TRICK_BEAT) ? 'spin' : c.state === 'dodge' ? 'dodge' : d.state === 'slide' || d.state === 'down' || d.state === 'stagger' ? 'knock' : 'dribble';
-        emitBeat(match, c.id, d.id, how);
+        const trick = !!core.ab && match.simTick - pl.abSeenT < TRICK_BEAT;
+        const how = c.state === 'spin' || trick ? 'spin' : c.state === 'dodge' ? 'dodge' : d.state === 'slide' || d.state === 'down' || d.state === 'stagger' ? 'knock' : 'dribble';
+        const me = core.pl[c.id];
+        const real = !DB || (!(match.simTick - me.beatAt < DB.gap) && (trick || how === 'spin' || how === 'dodge' || (how === 'dribble' && pl.beatNear <= DB.near && pl.beatIn >= DB.closing && sp >= DB.minSpeed)));
+        if (real) me.beatAt = match.simTick;
+        emitBeat(match, c.id, d.id, how, real);
       }
     }
   }

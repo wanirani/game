@@ -60,7 +60,8 @@ export default function help(ui, params = {}) {
       kit.item(el('button', 'k2-sub k2-help-tips', foot, t('help.tips')), {
         key: 'tips', sfx: 'ui_ok',
         press: () => {
-          if (ctx.save) { ctx.save.setSetting('tips.intro', false); ctx.save.setSetting('tips.gauge', false); }
+          if (ctx.save) for (const [k, v] of Object.entries(ctx.save.settings.tips)) if (v) ctx.save.setSetting('tips.' + k, k === 'games' ? 0 : false);      // 해낸 줄 · 안내가 나온 경기의 수까지 모두 처음으로
+          if (ctx.save) ctx.save.setSetting('tips.again', true);
           tell('help.tips.done', true);
           anim(sub, [{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'linear' });
           return undefined;

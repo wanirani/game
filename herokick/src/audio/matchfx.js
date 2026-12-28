@@ -80,6 +80,8 @@ const TAIL_MUSIC = -8;      // dB — 그동안 화면의 트로트
 const STACK = /^tackle_/;   // 센 타격과 같은 틱에 겹치면 물러서는 소리
 const CROSS_LEAD = 26;      // 크로스가 닿기 이만큼(틱) 앞에서 바람 소리를 시작한다
 const SAVE_BEAT = 11;       // 세이브 박자의 간격(틱)
+/** 골문 앞의 큰 순간들 (POLISH_SPEC 4.1 · 4.2 · 4.3): 같은 것이 다시 나기까지의 틱. rally = 따라붙는 팀의 응원이 커져 있는 틱, rallies = 한 경기에 몇 번까지 */
+const MOMENT = Object.freeze({ line: 600, press: 240, barge: 180, alive: 300, clap: 180, rally: 1200, rallies: 2 });
 
 class MatchFx {
   /** 관중 반응의 연출가 (소리가 잠겨 있어도 돈다 — 관중 그림이 crowdState() · bus 'crowd:react' 로 같은 반응을 읽는다) */
@@ -139,6 +141,16 @@ class MatchFx {
     for (const n of this._stand.late) for (const key of Object.keys((this._packs.packs['audio/pack/' + n + '.mp3'] || { items: {} }).items)) this._files.delete(key);
   }
 
+  /** 경기마다: 큰 순간들의 기억을 비운다 (index.js begin) */
+  _clearMoments() {
+    const M = this._mo;
+    M.line = M.press = M.alive = M.clap = M.big = M.barge = -9999;
+    M.left = 0; M.buzz = false;
+    M.rally = -1; M.rallyN = 0; M.rallyAt = -1;
+    this._tens = 0;
+    if (this.crowd) this.crowd.setRally(false);
+  }
+
   _onEvent(ev) {
     this._direct(ev);
     if (this._ready && !this.muted) { if (this.stands) this.stands.onEvent(ev, this.match); if (this.calls) this.calls.onEvent(ev, this.match); }
@@ -166,6 +178,101 @@ class MatchFx {
     this._watchPrompt(match);
     this._watchHush(match);
     this._watchFlight(match);
+    this._watchAlive(match);
+    this._watchRally(match);
+  }
+
+  /** 살아 있는 공 (POLISH_SPEC 4.1): 튀어나온 공이 아직 누구의 것도 아니다 — '툭' 하나와 관중의 작은 솟음 */
+  _watchAlive(m) {
+    const M = this._mo, left = m.core && m.core.alive > 0 ? m.core.alive : 0, up = left > M.left;
+    M.left = left;
+    if (!up || m.tick - M.alive < MOMENT.alive || m.phase !== 'play' || m.cine || m.clash || (m.ball && m.ball.sp)) return;
+    M.alive = m.tick;
+    if (!this._ready || this.muted) return;
+    this.play('loose_pop', { x: m.ball.x, z: m.ball.z, tier: 'B' });
+    this.crowd.react('alive', 0.8, this._attacking(m));
+  }
+
+  /** 공이 있는 쪽의 골문을 노리는 팀 */
+  _attacking(m) { return m.teams && m.teams[0].dir === (m.ball.x > 0 ? 1 : -1) ? 0 : 1; }
+
+  /** 따라붙는 팀 (4.3): 다음 킥오프부터 rally 틱 동안 그 팀의 응원이 한 단계 커져 있다 */
+  _watchRally(m) {
+    const M = this._mo;
+    if (M.rallyAt < 0) return;
+    if (m.tick - M.rallyAt < MOMENT.rally && m.phase !== 'ended') return;
+    M.rallyAt = M.rally = -1;
+    if (this.crowd) this.crowd.setRally(false);
+  }
+
+  /** 골 · 킥오프: 한 골 차로 좁히거나 동점을 만든 골이면 다음 킥오프에 응원이 커진다. 다시 벌어지면 그친다 */
+  _rallyEv(ev, m) {
+    const M = this._mo, s = m && m.score;
+    if (!s) return;
+    if (ev.type === 'goal') {
+      const gap = s[1 - ev.team] - s[ev.team];
+      M.rally = (gap === 0 || gap === 1) && !ev.golden && M.rallyN < MOMENT.rallies ? ev.team : -1;
+      M.rallyAt = -1;
+      if (this.crowd) this.crowd.setRally(false);
+    } else if (M.rally >= 0 && M.rallyAt < 0) {
+      M.rallyAt = m.tick; M.rallyN++;
+      if (this.crowd) this.crowd.setRally(true, M.rally);
+    }
+  }
+
+  /** 골라인에서 걷어냈다: 몸에 맞은 둔한 소리와 낮은 울림, 12틱 뒤 "어~" 와 박수 */
+  _line(ev) {
+    const M = this._mo, m = this.match, t = m ? m.tick : 0;
+    if (t - M.line < MOMENT.line) return;
+    M.line = t;
+    const at = this._pos(ev);
+    this.play('block_thud', { ...at, tier: 'A', power: 0.8 });
+    this.play('sub_thump', { ...at, tier: 'A', gain: 0.8 });
+    if (this.voice.dip) this.voice.dip();
+    if (this.mix.give) this.mix.give();
+    if (this.stands) this.stands.hold(0.32, true);
+    if (this.calls) this.calls.hit(0.32);
+    this.duck(BALANCE.feel.audio.duck.A[0], BALANCE.feel.audio.duck.A[1]);
+    this.crowd.react('line', 1, 1 - ev.team);
+  }
+
+  /** 완벽한 태클의 큰 몫은 사람의 선수가 태클했거나 당했을 때만 (4.2 — 그림의 feel.js 와 같은 조건) */
+  _bigTackle(ev) { return !!ev.perfect && ev.result === 'clean' && (!!ev.deliberate || this._humanCtrl(ev.by) || this._humanCtrl(ev.victim)); }
+
+  /** 태클로 따냈다: 내 팀의 것이면 두 음이 뛰어오른다. 완벽하면 그 밑에 낮은 울림을 깔고 (합친 크기는 여느 태클과 같다) 관중이 박수로 답한다 */
+  _tackle(ev) {
+    const at = this._pos(ev), over = this._stack('tackle_win'), big = this._bigTackle(ev), M = this._mo, t = this.match ? this.match.tick : 0;
+    const gain = [1, 0.6, 0.5][over] * (big ? 0.66 : 1);
+    if (big && M.big !== t) { M.big = t; this.play('sub_thump', { ...at, tier: 'B', gain: over ? 0.28 : 0.38 }); }
+    if (!this._humanTeam(this._teamOf(ev.by))) return;
+    this.play('tackle_win', { ...at, delay: over > 1 ? 0.06 : 0.02, gain });
+    if (big && !this.stands && t - M.clap >= MOMENT.clap) { M.clap = t; this._abilityCrowd('clap', 0.12); }      // 녹음한 응원석은 제 틈을 스스로 지킨다 (stands.js)
+  }
+
+  /**
+   * 이 틱의 어깨치기가 공을 떼어 냈는가 (tackle.how 'barge', 180틱에 한 번 — POLISH_SPEC 4.4). 맞는 소리가 '퍽' 대신 어깨가 닿는 소리와 낮은 울림이 된다.
+   * 상대가 땅에 닿는 소리(body_fall)는 넘어질 때 제 사건(knockdown)이 낸다
+   */
+  _bargeWin() {
+    const M = this._mo, m = this.match, t = m ? m.tick : 0;
+    if (M.barge === t) return true;
+    if (t - M.barge < MOMENT.barge) return false;
+    for (const e of (m && m.events) || []) if (e.type === 'tackle' && e.how === 'barge' && (e.result === 'clean' || e.result === 'ball')) { M.barge = t; return true; }
+    return false;
+  }
+
+  /** 등지고 돌려 받음: 3틱 뒤 공을 한 번 더 건드리는 밝은 소리 */
+  _press(ev) {
+    const M = this._mo, t = this.match ? this.match.tick : 0;
+    if (t - M.press < MOMENT.press) return;
+    M.press = t;
+    this.play('touch', { ...this._pos(ev), delay: 0.05, pitch: 1.18, gain: this._humanCtrl(ev.by) ? 1.1 : 0.6 });
+  }
+
+  /** 1대1을 막음 · 연속 선방 (save.lone · twice): 덮치거나 쳐내는 소리에 밝은 한 번을 더한다. 잡은 공은 제 '턱' 이 이미 났다 */
+  _bigSave(ev) {
+    if (ev.kind !== 'smother' && ev.kind !== 'catch') this.play('parry_slap', { ...this._pos(ev), tier: 'A', power: 0.7 });
+    this.play('save_now', { ui: true, delay: 0.05, gain: this._humanTeam(this._teamOf(ev.gk)) || this._humanSide() < 0 ? 0.9 : 0.5 });
   }
 
   /** 필살 슛이 떠났다: 차오르는 바람을 비행의 길이만큼 */
@@ -242,17 +349,19 @@ class MatchFx {
   /**
    * 찬스 긴장 (F-19 — ui/notices.js): level 0 없음 · 1 찬스 · 2 1대1 · 3 골든골 막판. 관중이 숨을 모으고(swell),
    * 2 이상이면 심장 박동을 짧게 깐다 (골든골의 _heart 와 같은 소리, 더 작게).
+   * foe = 상대가 우리 골문 앞에 혼자 온 때 (POLISH_SPEC 4.1): 같은 숨과 박동을 절반 크기로
    */
-  tension(level) {
+  tension(level, foe = false) {
     const T = BALANCE_HUD.tension;
     const lv = level | 0;
     if (lv === (this._tens | 0)) return;
     this._tens = lv;
     if (!this._ready || this.muted || !this.crowd) return;
-    if (lv >= 1) this.crowd.swell((T.crowd ?? 0.55) * (lv >= 2 ? 1 : 0.6), T.crowdSec ?? 0.6);
+    const half = foe ? 0.5 : 1;
+    if (lv >= 1) this.crowd.swell((T.crowd ?? 0.55) * (lv >= 2 ? 1 : 0.6) * half, T.crowdSec ?? 0.6);
     if (lv >= 2 && this._dir && this._dir.golden < 0) {
       const now = this.ac.currentTime;
-      for (let i = 0; i < 2; i++) this._thump(now + 0.04 + i / T.heartHz, dB(T.heartDb));
+      for (let i = 0; i < 2; i++) this._thump(now + 0.04 + i / T.heartHz, dB(T.heartDb) * half);
     }
   }
 
@@ -266,12 +375,12 @@ class MatchFx {
 
   /**
    * 골든골 (F-19 · F-32): 노래 대신 심장 박동과 낮은 북이 긴장을 준다. 응원석의 북이 돌고 있으면 그 박(1초)에 맞추고 3단계부터 사이에 하나 더,
-   * 응원석이 없으면 단계가 오를수록 빨라진다
+   * 응원석이 없으면 단계가 오를수록 빨라진다. 마지막 공격(match.clock.last)이 이어지는 동안에도 같은 박동이 뛴다 (POLISH_SPEC 4.1)
    */
   _heart() {
     const d = this._dir;
     const m = this.match;
-    if (d.golden < 0 || d.ended || this.muted || !m || m.phase !== 'play') return;
+    if (d.ended || this.muted || !m || m.phase !== 'play' || (d.golden < 0 && !(m.clock && m.clock.last >= 0))) return;
     const now = this.ac.currentTime;
     if (this._heartAt > now + 0.3) return;
     const F = BALANCE.feel.musicFx, g0 = this.stands && this.stands.g0, stage = Math.max(0, d.golden);
@@ -382,6 +491,7 @@ class MatchFx {
   /** 경기의 흐름: 마지막 10초 · 골든골의 긴장과 끝난 뒤의 곡. 잠금 전에도 돌아 원하는 곡을 기억한다 (풀리면 그 곡으로) */
   _direct(ev) {
     const d = this._dir;
+    if (ev.type === 'goal' || (ev.type === 'whistle' && ev.kind === 'kickoff')) this._rallyEv(ev, this.match);
     switch (ev.type) {
       case 'clock':
         if (ev.kind === 'count' && Number.isFinite(ev.secondsLeft)) {
@@ -492,6 +602,8 @@ class MatchFx {
     const A = BALANCE.feel.audio;
     const at = this._pos(ev);
     let gain = 1;
+    const barge = ev.type === 'hit' && ev.source === 'barge' && ev.cls === 'heavy' && this._bargeWin();
+    if (barge) { name = 'shoulder'; gain = 1.1; this.play('sub_thump', { ...at, tier: 'B', delay: 2 / 60, gain: 0.36 }); }
     let tier = c.tier;
     let power = Number.isFinite(ev.mag) ? clamp(ev.mag, 0, 1) : Number.isFinite(ev.speed) ? clamp(ev.speed / A.speedRef, 0, 1) : 0.5;
     let body = 1;
@@ -543,7 +655,7 @@ class MatchFx {
     if ((CLS_RANK[ev.cls] ?? 0) >= from && (ev.type === 'hit' || ev.cls === 'special_hit')) this.crowd.react('heavy');
     if (ev.cls === 'kick_perfect') this.stinger('perfect');
     // 서서 뺏기도 슬라이딩 · 어깨치기처럼 묵직하게: 뺏는 소리 밑에 큰 타격을 깐다
-    if (ev.type === 'steal' && A.stealUnder[ev.how]) this.play(A.stealUnder[ev.how], { ...at, tier: 'B', power: 0.55, gain: dB(A.stealUnderDb[ev.how] || 0) });
+    if (ev.type === 'steal' && A.stealUnder[ev.how] && !(ev.how === 'barge' && this._bargeWin())) this.play(A.stealUnder[ev.how], { ...at, tier: 'B', power: 0.55, gain: dB(A.stealUnderDb[ev.how] || 0) });
   }
 
   /**
@@ -623,11 +735,12 @@ class MatchFx {
   _event(ev) {
     const at = () => this._pos(ev);
     switch (ev.type) {
-      case 'whistle': if (WHISTLE[ev.kind] && !(ev.kind === 'kickoff' && this._passingKickoff()) && !(this.stands && this.stands.whistle(ev.kind))) this.play(WHISTLE[ev.kind], { gain: WHISTLE_GAIN }); if (ev.kind === 'half') this.voice.announce('half', { delay: 0.6 }); break;
+      case 'whistle': if (WHISTLE[ev.kind] && !(ev.kind === 'kickoff' && this._passingKickoff()) && !(this.stands && this.stands.whistle(ev.kind))) this.play(WHISTLE[ev.kind], { gain: WHISTLE_GAIN }); if (ev.kind === 'half') { this._mo.buzz = false; this.voice.announce('half', { delay: 0.6 }); } break;
       case 'phase': if (ev.phase === 'fulltime' && this.match && this.match.period === 3 && !(this.match.golden && this.match.golden.judged)) this.play(WHISTLE.full, { gain: WHISTLE_GAIN }); break;      // 골든골로 끝난 경기: 종료 휘슬 사건이 따로 없다
       case 'clock':
-        if (CLOCK[ev.kind]) this.play(CLOCK[ev.kind]);
-        if (ev.kind === 'buzzer') { this.voice.announce('buzzer', { delay: 0.2 }); this.crowd.react('chance'); }
+        if (ev.kind === 'last') { this._mo.buzz = true; this.play('buzzer'); this.crowd.react('last', 1, ev.team); break; }      // 마지막 공격: 버저는 여기서 한 번 — 이어서 나간 슛의 'buzzer' 에서는 다시 울리지 않는다
+        if (CLOCK[ev.kind] && !(ev.kind === 'buzzer' && this._mo.buzz)) this.play(CLOCK[ev.kind]);
+        if (ev.kind === 'buzzer') { this._mo.buzz = false; this.crowd.react('chance'); }      // '버저비터!' 는 들어간 뒤에 외친다 (_goal)
         break;
       case 'kickoff': this._kickoff(ev); break;
       case 'golden': this._golden(ev); break;
@@ -645,7 +758,9 @@ class MatchFx {
       case 'specialDenied': if (this._humanTeam(this._teamOf(ev.by))) this.play('denied'); break;
       case 'special': this._special(ev, this.match); break;
       case 'specialResult': this._result(ev); break;
-      case 'tackle': if ((ev.result === 'clean' || ev.result === 'ball') && this._humanTeam(this._teamOf(ev.by))) { const over = this._stack('tackle_win'); this.play('tackle_win', { ...at(), delay: over > 1 ? 0.06 : 0.02, gain: [1, 0.6, 0.5][over] }); } break;
+      case 'tackle': if (ev.result === 'clean' || ev.result === 'ball') this._tackle(ev); break;
+      case 'lineClear': this._line(ev); break;
+      case 'trap': if (ev.press) this._press(ev); break;
       case 'summon': if (ev.stage) this.play('summon_' + ev.stage, at()); break;
       case 'clash': this._clash(ev, this.match); break;
       case 'flight': this._flightEv(ev, this.match); break;
@@ -662,7 +777,7 @@ class MatchFx {
         else if (ev.style === 'knuckle' && !this._abilityNow(ev.by, 'start')) this.play('knuckle_flutter', { ...at(), delay: 0.08 });
         break;
       case 'pass': if (ev.kind === 'headerPass') this._hat(ev); break;
-      case 'save': if (ev.kind === 'smother') this.play('smother', { ...at(), tier: 'B' }); break;
+      case 'save': if (ev.kind === 'smother') this.play('smother', { ...at(), tier: 'B' }); if (ev.lone || ev.twice) this._bigSave(ev); break;
       case 'goal': this._goal(ev); break;
       case 'kick': if (this._charge.voice && this._charge.by === ev.by) { this._charge.voice.stop(); this._charge.voice = null; } break;
       case 'shotCharged': this._chargeEv(ev); break;
@@ -675,7 +790,7 @@ class MatchFx {
       case 'edge': this.play('edge_riser', { ...at(), tier: 'A' }); break;
       case 'passAim': if (this._humanCtrl(ev.by) || this._humanSide() < 0) this.play('pass_aim', { ui: true, gain: this._humanCtrl(ev.by) ? 1 : 0.5 }); break;
       case 'oneTwo': this._oneTwoTick = ev.tick ?? (this.match ? this.match.tick : 0); this.play('one_two', { ui: true }); this.stinger('oneTwo'); break;
-      case 'beat': if (!abilityWordNow(this.match, ev.by) && !this._abilitySaid(ev.by)) this.play('beat', { ...at(), tier: 'B' }); break;
+      case 'beat': if (ev.real !== false && !abilityWordNow(this.match, ev.by) && !this._abilitySaid(ev.by)) this.play('beat', { ...at(), tier: 'B' }); break;
       case 'ability': this._ability(ev); break;
       case 'knockdown': this._voice(ev.victim, 'hit'); break;
       case 'switchPlayer': if (ev.human >= 0 && !ev.auto) this.play('ui_switch', { ui: true }); break;
@@ -774,10 +889,12 @@ class MatchFx {
       this.crowd.react('clash');
     } else if (ev.stage === 'result') {
       this._fly = null;
-      if (ev.result === 'goal') return;                                     // 뚫은 슛은 골이 이어 말한다
+      const ring = ev.saveId || this._ringGk !== ev.gk ? '' : this._ring; this._ring = '';
+      if (ev.result === 'goal') { if (ring === 'late') this.play('prompt_miss', { ui: true }); return; }      // 뚫은 슛은 골이 이어 말한다
       const side = this._humanSide(), foe = side >= 0 && this._teamOf(ev.gk) !== side;
       this._judged = match ? match.tick : 0;
       this.play(foe ? 'sp_lose' : 'sp_save', { ui: true, delay: 0.1, gain: foe ? 0.7 : 1 });
+      if (ev.bare || (ring === 'bare' && !foe)) this.play('save_now', { ui: true, delay: 0.04, gain: foe ? 0.5 : 0.9 });      // 맨손으로 막았다 (specials/clash.js)
       if (CLASH_CALL[ev.result]) this.voice.announce(CLASH_CALL[ev.result], { delay: 0.35, force: true });
     }
   }
@@ -793,9 +910,9 @@ class MatchFx {
   }
 
   _prompt(ev) {
-    if (ev.stage === 'show') this.play('prompt_show', { ui: true });
-    else if (ev.stage === 'press') this.play(PROMPT[ev.grade] || 'prompt_ok', { ui: true });
-    else if (ev.stage === 'expire') this.play('prompt_miss', { ui: true });
+    // 필살 슛 앞의 고리를 놓친 소리는 공이 닿은 결과가 골일 때만 낸다 (_clash). 빠른 일반 슛의 고리는 골키퍼가 막은 틱에 저절로 끝나므로 소리가 없다
+    if (ev.stage === 'show') { this.play('prompt_show', { ui: true }); this._ring = ev.kind === 'normal' || !this._humanTeam(ev.team) ? '' : 'late'; this._ringGk = ev.gk; }
+    else if (ev.stage === 'press') { this.play(PROMPT[ev.grade] || 'prompt_ok', { ui: true }); this._ring = ev.kind === 'bare' && ev.grade !== 'miss' ? 'bare' : ''; }
   }
 
   _entSpawn(ev) {
@@ -828,14 +945,17 @@ class MatchFx {
     if (!ev.own) this.stinger(sting);
     // 외침은 '골!!' 글자와 함께(공이 그물에 닿을 때), 넣은 영웅의 목소리는 화면이 그에게 넘어갈 때
     const G = BALANCE.match.goal;
-    this.voice.announce(ev.own ? 'ownGoal' : 'goal', { delay: G.bannerDelay / BALANCE.tickRate, force: true });
+    this.voice.announce(ev.own ? 'ownGoal' : this._timeUp() ? 'buzzer' : 'goal', { delay: G.bannerDelay / BALANCE.tickRate, force: true });
     if (!ev.own) this._voice(ev.scorer, 'goal', (G.netCamTicks + 22) / BALANCE.tickRate);
   }
 
   /** 시간이 다 된 뒤의 골 다음에 스쳐 가는 킥오프인가 (sim/rules.js lastGoal): 곧바로 종료 휘슬이 온다 — 킥오프 휘슬은 불지 않는다 */
-  _passingKickoff() {
+  _passingKickoff() { return this._timeUp() && this.match.phaseLen <= 2 && this.match.phase === 'kickoff'; }
+
+  /** 이 반의 시계가 0:00 에 닿았는가 */
+  _timeUp() {
     const c = this.match && this.match.clock;
-    return !!c && this.match.period !== 3 && this.match.phaseLen <= 2 && this.match.phase === 'kickoff' && c.limit > 0 && c.ticks >= c.limit;
+    return !!c && this.match.period !== 3 && c.limit > 0 && c.ticks >= c.limit;
   }
 
   _matchEnd(ev) {

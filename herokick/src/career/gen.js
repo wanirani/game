@@ -104,6 +104,16 @@ export function leagueOf(state, clubId) {
   return null;
 }
 
+/** 도전 난이도가 상대 선수단의 종합 능력에 더하는 값 (squadOf 의 boost). 경기에 넣는 선수단(match.js)과 에이스를 고르는 선수단(gear.js 의 starSlot)이 함께 쓴다: 둘이 다르면 에이스로 알리는 선수와 가장 센 선수가 갈린다 */
+export const boostOf = (state) => (isSoft(state) ? softOf(state).ovr : state.opts.difficulty * CB.opts.diffOvr);
+
+/** 난이도의 네 칸: -1 쉬움 · 'soft' 조금 쉽게 · 0 보통 · 1 어려움. 저장에는 difficulty 0 에 soft: true 로 적는다: 그 칸을 모르는 옛 판은 '보통' 으로 읽는다 */
+export const isSoft = (state) => state.opts.soft === true && state.opts.difficulty === 0;
+/** '조금 쉽게' 가 이 단계의 상대에게 거는 값 { ovr 종합 능력, opp sim 능력치 } */
+export const softOf = (state) => CB.opts.soft[Math.min(state.club ? state.club.tier : 0, CB.opts.soft.length - 1)];
+export const diffOf = (state) => (isSoft(state) ? 'soft' : state.opts.difficulty);
+export const DIFFS = [-1, 'soft', 0, 1];
+
 /**
  * 구단의 일반 선수 다섯 (칸 순서). boost = 도전 난이도의 OVR 더하기.
  * 이름 · 얼굴 · 번호는 boost 와 상관없이 같다(난수를 뽑는 차례가 같다).

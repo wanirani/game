@@ -540,7 +540,27 @@ function gkHoldRow(o, p, match, view) {
   return set(o, 'carry', 'loop');
 }
 
-function gkDiveRow(o, p, view) {
+/**
+ * 공이 닿는 순간에 손이 공에 가 있게 하는 무게: 닿기 4틱 앞에서 차올라 닿고 8틱 뒤에 빠진다 (POLISH_SPEC 4.5).
+ * 가까운 공은 몸을 던지고 1–8틱 만에 닿으므로 다이빙의 예정 틱(stateLen)이 아니라 공이 오는 빠르기로 센다. 놓친 공은 지나간 때부터 빠진다
+ */
+const HAND = B.gk.armReach + B.player.radius + B.ball.radius, UP = 4, DOWN = 8, SNAP = 5, PASS = [0.3, 0.95];      // PASS = 공이 몸에서 이만큼(m)보다 가까우면 팔이 따라가지 않는다. SNAP = 몸을 던지고 이만큼의 틱에 걸쳐 차오른다: 더 빠르면 팔이 튄다 (animprobe gk_dive)
+function reachW(p, view, match) {
+  const m = view.memo, s = view.s, b = match && match.ball, first = smoothstep(0, SNAP, s + 1);      // t0 = 공이 닿은 틱, w0 = 마지막 무게 (이 상태에서는 다른 쓰임이 없다)
+  if (m.t0 === undefined) {
+    if (p.act && p.act.result === 'pending') {
+      if (!b || b.mode !== 'free') return (m.w0 = 0);
+      const dx = p.x - b.x, dz = p.z - b.z, vx = b.vx || 0, vz = b.vz || 0, d = Math.sqrt(dx * dx + dz * dz);
+      if (vx * dx + vz * dz < 0) return (m.w0 = Math.max(0, (m.w0 || 0) - 1 / DOWN));      // 이미 지나간 공은 쫓지 않는다: 팔이 뒤로 휙 돌아간다
+      const near = smoothstep(0, 1, 1 - ((d - HAND) / Math.max(4, Math.sqrt(vx * vx + vz * vz))) * ((B.tickRate || 60) / UP));
+      return (m.w0 = Math.min(first, near) * smoothstep(PASS[0], PASS[1], d));      // 몸 곁을 스쳐 지나가는 공을 따라 팔이 휘둘리지 않게
+    }
+    m.t0 = s; m.w0 = Math.min(first, (m.w0 || 0) + 0.35);
+  }
+  return m.w0 * clamp(1 - (s - m.t0) / DOWN, 0, 1);
+}
+
+function gkDiveRow(o, p, view, match) {
   const a = p.act || {};
   const len = Math.max(2, p.stateLen || 40), rec = B.gk.diveRecoverTicks;
   const sEv = Math.max(1, len - rec);
@@ -558,7 +578,8 @@ function gkDiveRow(o, p, view) {
     set(o, c, 'seg', 'gk');
     segOf(o, [0, sEv, len], [Math.min(0.17, tBody * 0.5), tBody, Math.min(1.33, D)]);
     o.overlay = 'reach_ball';
-    o.ovW = clamp(view.s / (0.6 * sEv), 0, 1) * (view.s < sEv ? 1 : clamp(1 - (view.s - sEv) / 8, 0, 1));
+    const w = reachW(p, view, match);
+    o.ovW = view.memo.t0 !== undefined ? w : Math.max(w, clamp(view.s / (0.6 * sEv), 0, 1) * (view.s < sEv ? 1 : clamp(1 - (view.s - sEv) / DOWN, 0, 1)));
     return o;
   }
   // 몸 앞으로 오는 공: 낮으면 떠안기, 가슴 높이는 두 손으로 막기, 높으면 잡기, 아주 높으면 손끝으로 넘기기.
@@ -571,6 +592,7 @@ function gkDiveRow(o, p, view) {
   if (memo.gkClip === 'block_hit') { o.at = 0.03; return set(o, 'block_hit', 'state', 'gk'); }
   set(o, memo.gkClip, 'sync', 'gk');
   o.ev = 'contact'; o.sEv = sEv; o.sEnd = len;
+  o.overlay = 'reach_ball'; o.ovW = reachW(p, view, match);
   return o;
 }
 
@@ -903,7 +925,7 @@ export function resolveAnim(p, match, view) {
     case 'launched': launchedRow(o, p, view); break;
     case 'down': case 'getup': downRow(o, p, view); break;
     case 'stun': stunRow(o, p); break;
-    case 'gkDive': gkDiveRow(o, p, view); break;
+    case 'gkDive': gkDiveRow(o, p, view, match); break;
     case 'gkHold': gkHoldRow(o, p, match, view); break;
     case 'emote': emoteRow(o, p, view, match); break;
     case 'out': onceThen(o, view, 'sit_down', 'sit_idle', 'loop'); o.cat = 'emote'; break;

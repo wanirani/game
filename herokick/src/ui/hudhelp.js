@@ -17,8 +17,9 @@
 //   태클 단추   공 가진 상대가 가까우면(hint.tk) 그 머리 위에 권하는 단추, 닿으면 이름까지 진하게.
 //   필살기      켜지는 순간 안내 칸이 금색으로 부푼다 · 못 쓴 까닭을 선수 곁에 90틱 · 수비 때 멀면 거리와 '더 가까이'. hint.dOk · dWhy · dDist 만 읽는다.
 //   체력 막대   조종 선수 발밑. 달리면 줄어드는 것이 보인다 (부록 B.4 '달리기를 찾을 수 있게').
-//   첫 경기 안내 열 줄을 한 번만 (차례는 cuelook_hud.js, 설정 tips.intro). 벌써 본 사람에게는 나중에 더한 카메라 거리 줄만 한 번(tips.view). 패스 · 슛 · 크로스는 우리 공일 때, 태클 · 전환은 상대 공일 때 꺼낸다. 조작법 화면에서 다시 볼 수 있다.
-//               첫 차지의 '금색에서 떼면 강슛' 한 줄은 tips.gauge.
+//   첫 경기 안내 열두 줄을 세 경기에 걸쳐 한 경기에 넷까지 (차례는 cuelook_hud.js). 사람이 그 일을 해내면 체크가 차고 끝나고(설정 tips.<이름>), 못 해낸 줄은 다음 경기에 먼저 나온다.
+//               안내가 나온 경기의 수는 tips.games, 다 끝났으면 tips.intro. 공격의 줄은 우리 공일 때, 수비의 줄은 상대 공일 때 꺼낸다. 조작법 화면에서 처음부터 다시 볼 수 있다.
+//               첫 차지의 '금색에서 떼면 퍼펙트 슛' 한 줄은 tips.gauge.
 // 글자는 한 화면에 둘까지(알림 띠 · 칭찬도 센다): 헤딩 → 필살 거부 → 게이지 안내 → 태클 → 첫 안내 → 패스 종류 → 거리 순으로 준다.
 // 옮길 수 있는 글자는 공 · 골문 · HUD 판 · 터치 단추를 비켜 놓는다. 읽기만 한다 (match · 입력 기록 core.hx). DOM 은 값이 바뀔 때만 고친다.
 
@@ -132,11 +133,15 @@ export class HudHelp {
     this.gauge = { lift: -1, wordY: Infinity, on: false, by: -1, t: 0, pf: 0, pt: 0, max: SH.autoReleaseTicks, enterTick: -1, overTick: -1, relTick: -1, relT: 0, grade: '' };
     this.pass = { by: -1, to: -1, kind: '', tick: -1 };
     this.sta = { lastBusy: -1e9 };
-    this.tips = { on: false, last: -1, now: '', age: 0, rest: TP.startTicks, waited: 0, left: [], done: false, w: 0, x1: undefined, wide: undefined, up: undefined, h: 0, y: 0, held: undefined, team: undefined };
+    // did 해낸 줄 · all 주소 tips=1 (적지 않는다) · old 벌써 끝낸 사람 · level 이번 경기가 몇째 경기의 안내인가 · check 체크가 남은 틱 · hold 체크를 보일 때를 기다린 틱 · ran 달린 틱 · me 앞 그림의 내 선수 · passBy 내가 찬 패스 · spBy 내가 시작한 필살기
+    this.tips = { did: { move: false, pass: false, shoot: false, tackle: false, sprint: false, switch: false, cross: false, header: false, curl: false, through: false, special: false, view: false }, all: false, old: false, counted: false, level: 0, check: 0, hold: 0, rang: false, ran: 0, moved: 0, off: 0, me: -1, passBy: -1, spBy: -1,
+      on: false, last: -1, now: '', age: 0, rest: TP.startTicks, waited: 0, left: [], done: false, w: 0, x1: undefined, wide: undefined, up: undefined, h: 0, y: 0, held: undefined, team: undefined };
     this.gaugeTip = { tick: -1 };
-    this.deny = { reason: '', tick: -1e9 };
+    this.deny = { reason: '', tick: -1e9 }; this.denyAt = -1;
     this.sp = { ready: false, t0: -1e9, far: 0, tick: -1, dist: 0 };
     this.cue = { pass: { to: -1, strong: false }, tackle: { to: -1, level: 0, by: '' }, glide: new Glide(C.pass.moveTicks) };
+    this.tipDirty = '';                                               // 아직 저장소에 쓰지 않은 안내의 설정
+    this.stick = { z: null, x: 0, y: 0, hx: 0, hy: 0 };                // 스틱의 판 · 창에서 HUD 의 자리 · 손을 뗀 스틱의 가운데
     this.zones = []; this.zoneAge = 1e9; this.zoneW = 0; this.zoneH = 0;
     this.ballBox = { x0: 0, y0: 0, x1: 0, y1: 0, on: false };
     this.goals = [{ on: false, q: new Array(8).fill(0) }, { on: false, q: new Array(8).fill(0) }];
@@ -193,6 +198,7 @@ export class HudHelp {
     this.passEl = el('div', 'hud-passhint', R);
     this.recvEl = el('div', 'hud-recv', R);
     this.recvTri = el('div', 'hud-recv-tri', this.recvEl);
+    this.bobT = -1;                                                // 또렷한 표시가 들썩이기 시작한 때 (ms). -1 = 가만히
     this.edgeEl = el('div', 'hud-edge', R);
     this.edgeTri = el('div', 'hud-edge-tri', this.edgeEl);
     this.edgeNum = el('div', 'hud-edge-num', this.edgeEl);
@@ -205,13 +211,16 @@ export class HudHelp {
     this.headCap = this._chip(R, 'hud-headcap');
     // 태클 단추 · 필살기 까닭 · 거리
     this.tackEl = this._chip(R, 'hud-tack');
-    this.denyEl = el('div', 'hud-deny', R);
+    this.denyEl = el('div', 'hud-denyat', R);                     // 옮기는 칸. 떠는 것은 안의 칸이다: 한 번 떤 칸은 그 뒤로 옮길 때마다 브라우저가 규칙을 처음부터 다시 맞춘다
+    this.denyIn = el('div', 'hud-deny', this.denyEl);
     this.farEl = el('div', 'hud-far', R);
     // 체력 막대
     this.staEl = el('div', 'hud-sta', R);
     this.staFill = el('div', 'hud-sta-fill', this.staEl);
     // 첫 경기 안내
     this.tipEl = el('div', 'hud-tip', R);
+    this.tipCheck = el('span', 'hud-tip-check', this.tipEl);      // 해냈다는 체크: 판을 지을 때 만들어 숨겨 둔다
+    this.tipFill = el('i', '', this.tipCheck);
     this.tipText = el('span', 'hud-tip-text', this.tipEl);
     for (const e of [this.hintsEl, this.tagEl, ch, this.chargeTip, this.chargeRel, this.passEl, this.recvEl, this.edgeEl, ...this.mateEls, this.headEl, this.headCap.box, this.tackEl.box, this.denyEl, this.farEl, this.staEl, this.tipEl]) toggle(e, 'hud-hidden', true);
     this.zoneAge = 1e9;
@@ -236,6 +245,7 @@ export class HudHelp {
   }
 
   end() {
+    this._tipFlush();
     this.root = null;
     this.tips.on = false;
     this.gauge.on = false; this.gauge.relTick = -1;
@@ -247,6 +257,7 @@ export class HudHelp {
     if (ev.type === 'kickoff' && (m.period || 1) !== this.capsPeriod) { this.capsPeriod = m.period || 1; this.capsUntil = m.tick + CAPS_TICKS; }
     const p = m && m.players ? m.players[ev.by] : null;
     const human = !!(p && p.ctrl >= 0 && m.teams[p.team] && m.teams[p.team].human >= 0);
+    if (this.tips.on) this._tipEvent(ev, p, human);
     if (!human) return;
     const g = this.gauge;
     switch (ev.type) {
@@ -288,6 +299,7 @@ export class HudHelp {
     this._charge(m, p, alpha);
     this._tackle(m, alpha);
     this._tips(m, play);
+    if (this.tipDirty && (!play || (this.ctx.loop && this.ctx.loop.paused))) this._tipFlush();
     this._passHint(m, p, alpha, play);
     this._target(m, p, alpha, head);
     this._far(m, play);
@@ -430,7 +442,12 @@ export class HudHelp {
         if (z) this.padBox = P ? { x0: Math.min(P.x0, z.x0), y0: Math.min(P.y0, z.y0), x1: Math.max(P.x1, z.x1), y1: Math.max(P.y1, z.y1) } : { ...z };
         if (k === 's') this.sBox = out[out.length - 1] || null;
       }
-      if (tp.stickEl) add(tp.stickEl);
+      if (tp.stickEl) {
+        const n0 = out.length, S = this.stick;
+        add(tp.stickEl);
+        S.z = out.length > n0 ? out[n0] : null; S.x = o.left; S.y = o.top;
+        if (S.z && !(tp.stick && tp.stick.id >= 0)) { S.hx = (S.z.x0 + S.z.x1) / 2; S.hy = (S.z.y0 + S.z.y1) / 2; }
+      }
     } else if (this.slots.s) {
       let r = this.hintsEl.getBoundingClientRect();
       if (!(r.width > 4) && this.hud.cardEl) r = this.hud.cardEl.getBoundingClientRect();        // 단추 안내가 물러난 뒤에는 조종 선수 판 곁에 말한다
@@ -438,15 +455,29 @@ export class HudHelp {
     }
   }
 
+  /** 떠 있는 스틱이 손가락 밑으로 옮겨 갔다(touch.js, 창의 px). 떼면 null: 제자리로. 재지 않고 그 자리의 판만 옮긴다 → 이름표가 스틱 위에 서지 않는다 */
+  stickAt(x, y) {
+    const S = this.stick, Z = S.z;
+    if (!Z) return;
+    const cx = x === null ? S.hx : x - S.x, cy = x === null ? S.hy : y - S.y, w = (Z.x1 - Z.x0) / 2, h = (Z.y1 - Z.y0) / 2;
+    if (!(cx > 0)) { this.moved(); return; }
+    Z.x0 = cx - w; Z.x1 = cx + w; Z.y0 = cy - h; Z.y1 = cy + h;
+  }
+
   /** 골문을 가리는 넓이 */
   _goalCover(r) { if (this.goalsOld) this._goalQuads(); let a = 0; for (const G of this.goals) if (G.on) a += quadIn(G.q, r); return a; }
 
-  /** 옮길 수 있는 글자의 자리: 후보 [cx, cy, …] 가운데 공 · 골문 · 판을 가장 덜 가리는 곳. 비슷하면 앞의 것, 있던 자리를 되도록 지킨다 */
-  _place(e, cands) {
+  /** 옮길 수 있는 글자의 자리: 후보 [cx, cy, …] 가운데 공 · 골문 · 판을 가장 덜 가리는 곳. 비슷하면 앞의 것, 있던 자리를 되도록 지킨다. stay = 고른 자리를 그대로 두고 공과 겹칠 때만 다시 고른다 */
+  _place(e, cands, stay = false) {
     const key = e.__key === undefined ? e.textContent : e.__key;       // 부르는 쪽이 글자를 대신할 열쇠를 적어 둔다 (글자를 이어 붙이지 않게)
     if (e.__mk !== key || e.__mh !== this.H || !e.__w) { e.__mk = key; e.__mh = this.H; e.__w = e.offsetWidth; e.__h = e.offsetHeight; }
     const w = e.__w, h = e.__h, W = this.W, H = this.H, R = this._pr;
     let best = 0, bestC = Infinity, bx = 0, by = 0, over = 0;
+    if (stay && e.__pick >= 0) {
+      const i = e.__pick, cx = clamp(cands[i], w / 2 + 6, W - w / 2 - 6), cy = clamp(cands[i + 1], h / 2 + 6, H - h / 2 - 6);
+      R.x0 = cx - w / 2; R.x1 = cx + w / 2; R.y0 = cy - h / 2; R.y1 = cy + h / 2;
+      if (!this.ballBox.on || !(overlap(R, this.ballBox) > 0)) { moveTo(e, cx - w / 2, cy - h / 2); setStyle(e, 'visibility', ''); return; }
+    }
     for (let i = 0; i < cands.length; i += 2) {
       const cx = clamp(cands[i], w / 2 + 6, W - w / 2 - 6), cy = clamp(cands[i + 1], h / 2 + 6, H - h / 2 - 6);
       R.x0 = cx - w / 2; R.x1 = cx + w / 2; R.y0 = cy - h / 2; R.y1 = cy + h / 2;
@@ -578,7 +609,8 @@ export class HudHelp {
       slot('c', K.c, '', pad, false);
     }
     const plain = plainTeam(m, m.teams.indexOf(team));       // 필살기를 배운 선수가 없으면 두 칸을 비운다
-    slot('s', K.s, plain && h.s !== 'gkSave' ? '' : lab(h.s) || t('hint.special'), pad, all || this.sp.ready || h.s === 'mash', h.s === 'none' && !wait, this.sp.ready, h.s === 'mash');
+    const bare = h.s === 'gkSave' && !!m.prompt && m.prompt.kind === 'bare';      // 기력이 없는 골키퍼의 고리: 필살 세이브가 아니라 맨손이다
+    slot('s', K.s, plain && h.s !== 'gkSave' ? '' : bare ? t('hint.gkBare') : lab(h.s) || t('hint.special'), pad, all || bare || this.sp.ready || h.s === 'mash', h.s === 'none' && !wait, this.sp.ready, h.s === 'mash');
     toggle(this.slots.s.box, 'hud-pop', this.sp.ready && m.tick - this.sp.t0 < C.special.popTicks);
     slot('ult', K.ult, plain ? '' : t('hint.ultReady'), pad, !!h.ult, false, true, false);
     if (isOn(this.hintsEl, 'hud-hidden') === any) this.moved();
@@ -591,7 +623,7 @@ export class HudHelp {
     const S = this.ctx.settings;
     if (!S || !S.tips || S.tips.gauge || (m.cfg && m.cfg.mode === 'practice')) return;
     this.gaugeTip.tick = m.tick;
-    if (this.ctx.save) this.ctx.save.setSetting('tips.gauge', true);
+    this._tipSeen('gauge');
   }
 
   /** 터치 B 단추 둘레의 슛 게이지 고리 (FOOTBALL2 4.5 — 엄지가 머리 위 막대를 가려도 보이게). 막대와 같은 규칙, 모양은 hudhelp.css .tp-gauge */
@@ -752,8 +784,12 @@ export class HudHelp {
       if (overlap(R, this.ballBox) > 0) show = false;
     }
     toggle(this.recvEl, 'hud-hidden', !show);
+    if (!show || !strong) this.bobT = -1;
     if (show) {
-      moveTo(this.recvEl, s.x, s.y);
+      // 또렷한 표시의 들썩임(0.3초에 4u 오르고 0.3초에 내린다)은 자리에 더한다: 옮기는 칸 안에서 CSS 애니메이션이 돌면 브라우저가 그림마다 그 규칙을 다시 맞춘다
+      const now = strong ? performance.now() : 0;
+      if (strong && this.bobT < 0) this.bobT = now;
+      moveTo(this.recvEl, s.x, strong ? s.y - 2 * (this.hud.u || 1) * (1 - Math.cos((Math.PI * (now - this.bobT)) / 300)) : s.y);
       setStyle(this.recvTri, 'width', px(w)); setStyle(this.recvTri, 'height', px(h));
       toggle(this.recvEl, 'hud-strong', strong);
     }
@@ -920,10 +956,12 @@ export class HudHelp {
     const on = !!s && s.on && this._grant();
     toggle(this.denyEl, 'hud-hidden', !on);
     if (!on) return;
-    setText(this.denyEl, t('cue.deny.' + this.deny.reason));
-    toggle(this.denyEl, 'hud-shake', age < 12);
+    setText(this.denyIn, t('cue.deny.' + this.deny.reason));
+    toggle(this.denyIn, 'hud-shake', age < 12);
     const f = { x: s.x, y: s.y }, up = this._at(p, 2.6, alpha, this._dn), k = this.scale;
-    this._place(this.denyEl, [f.x, f.y + 40 * k, f.x, up.y - 14 * k, f.x + 96 * k, f.y, f.x - 96 * k, f.y]);
+    const stay = this.denyAt === this.deny.tick;                      // 새 거절에만 자리를 고른다: 매 그림 다시 고르면 글이 좌우로 뛴다
+    if (!stay) { this.denyAt = this.deny.tick; this.denyEl.__pick = -1; }
+    this._place(this.denyEl, [f.x, f.y + 40 * k, f.x, up.y - 14 * k, f.x + 96 * k, f.y, f.x - 96 * k, f.y], stay);
   }
 
   /** 필살 수비의 기력은 있는데 상대가 멀다: 필살기 단추 곁에 거리와 '더 가까이' */
@@ -944,11 +982,10 @@ export class HudHelp {
     const busy = !!(p && (p.sprinting || (p.stamina ?? STA_MAX) < STA_MAX - 0.5));
     if (busy) this.sta.lastBusy = m.tick;
     const show = !!p && play && !this.gauge.side && m.tick - this.sta.lastBusy <= ST.hideTicks;      // 게이지가 발밑에 서 있는 동안은 비킨다
-    toggle(this.staEl, 'hud-hidden', !show);
-    if (!show) return;
-    const f = this._scr(p.px + (p.x - p.px) * alpha, 0, p.pz + (p.z - p.pz) * alpha, this._s);
-    toggle(this.staEl, 'hud-hidden', !f.on);
-    if (!f.on) return;
+    const f = show ? this._scr(p.px + (p.x - p.px) * alpha, 0, p.pz + (p.z - p.pz) * alpha, this._s) : null;
+    const on = !!f && f.on;                                      // 한 번에 정한다: 켰다가 끄면 발이 화면 밖인 그림마다 모양을 두 번 센다
+    toggle(this.staEl, 'hud-hidden', !on);
+    if (!on) return;
     const scale = this.scale;
     const w = Math.max(ST.widthMin, ST.width720 * scale), h = Math.max(ST.heightMin, ST.height720 * scale);
     setStyle(this.staEl, 'width', px(w));
@@ -959,30 +996,88 @@ export class HudHelp {
     toggle(this.staEl, 'hud-tired', !!p.exhausted);
   }
 
-  // ── 첫 경기 안내 ──
+  // ── 첫 경기 안내 (POLISH_SPEC 5.4) ──
 
-  /** 이번 경기에 안내를 띄울까: 본 적이 없고(tips.intro), 사람이 장치로 하는 보통 경기. 주소 tips=1 이면 늘, tips=0 이면 안 띄운다.
-   *  개발 바로 시작(auto=match — 시험 도구)은 tips=1 일 때만 */
+  /** 이번 경기에 꺼낼 줄: 사람이 장치로 하는 보통 경기에서, 해내지 못한 줄을 앞 경기의 것부터 넷까지. 안내를 벌써 끝낸 사람(tips.intro)에게는 나중에 생긴 두 줄을 한 경기에 하나씩.
+   *  주소 tips=1 은 열 줄을 늘 차례대로(적지 않는다), tips=0 은 없음. 개발 바로 시작(auto=match — 시험 도구)은 tips=1 일 때만 */
   _tipsBegin() {
     const T = this.tips;
-    T.on = false; T.last = -1; T.now = ''; T.age = 0; T.rest = TP.startTicks; T.waited = 0; T.off = 0; T.moved = 0; T.left = []; T.done = false;
+    T.on = false; T.last = -1; T.now = ''; T.age = 0; T.rest = TP.startTicks; T.waited = 0; T.off = 0; T.moved = 0; T.ran = 0; T.left = []; T.done = false;
+    T.all = false; T.old = false; T.counted = false; T.level = 0; T.check = 0; T.hold = 0; T.rang = false; T.passBy = -1; T.spBy = -1; T.me = -1;
+    for (const id in T.did) T.did[id] = false;
+    if (this.tipCheck) toggle(this.tipCheck, 'hud-hidden', true);
     const m = this.hud.match;
     const p = this.ctx.params || {};
     const S = this.ctx.settings || {};
     if (!m || !m.cfg || p.tips === false) return;
     const humans = Array.isArray(m.cfg.humans) ? m.cfg.humans : [];
     T.team = humans.length ? humans[0].team : 0;
-    T.left = humans.length && plainTeam(m, humans[0].team) ? TIP.order.filter((id) => id !== 'special') : TIP.order.slice();
+    const plain = humans.length > 0 && plainTeam(m, T.team);      // 필살기를 배운 선수가 없는 팀에게 필살기 줄은 없다
     const real = humans.some((h) => h && h.device && h.device !== 'script');
     const mode = m.cfg.mode || 'quick';
     if (!real || mode === 'practice' || mode === 'demo') return;
-    if (p.tips === true) { T.on = true; return; }
+    if (p.tips === true) { T.on = T.all = true; T.left = TIP.order.filter((id) => id !== 'special' || !plain); return; }
     if (p.auto) return;
-    if (S.tips && S.tips.intro) {                                          // 안내를 벌써 끝낸 사람: 나중에 더한 카메라 거리 한 줄만 한 번 (거리를 바꿔 본 사람은 안다)
-      if (S.tips.view || (S.camera && S.camera !== 'normal')) return;
-      T.left = ['view'];
+    const did = S.tips || {}, games = did.games | 0;
+    if (games >= TIP.games.length) { if (!did.intro) this._tipSeen('intro'); return; }      // 셋째 경기까지 다 물었다
+    if (did.intro) {
+      T.old = true;
+      T.left = TIP.late.filter((id) => !did[id]).slice(0, 1);
+    } else {
+      if (!did.view && S.camera && S.camera !== 'normal') this._tipSeen('view');            // 거리를 바꿔 본 사람은 안다
+      for (T.level = games; T.level < TIP.games.length && !T.left.length; T.level++) T.left = [].concat(...TIP.games.slice(0, T.level + 1)).filter((id) => !did[id] && (id !== 'special' || !plain)).slice(0, TIP.max);
     }
-    T.on = true;
+    for (const id in T.did) T.did[id] = !!did[id];
+    T.on = T.left.length > 0;
+  }
+
+  /** 사람이 해낸 일 → 그 줄 (사건은 cuelook_hud.js tips 의 표). 움직이기와 달리기는 _tips 가 틱으로 센다 */
+  _tipEvent(ev, p, human) {
+    const T = this.tips, mine = human || (ev.by >= 0 && ev.by === T.me);      // 패스를 찬 틱에 조종이 받는 동료로 넘어가면 찬 사람은 이미 내 선수가 아니다
+    switch (ev.type) {
+      case 'pass': if (p && p.team === T.team) T.passBy = mine ? ev.by : -1; break;
+      case 'passDone':
+        if (ev.by !== T.passBy) break;
+        T.passBy = -1;
+        this._tipDid('pass');
+        if (ev.kind === 'cross' || ev.kind === 'through') this._tipDid(ev.kind);
+        break;
+      case 'shot':
+        if (!mine) break;
+        if (ev.band === 'perfect' || ev.grade === 'perfect') this._tipDid('shoot');
+        if (ev.kind !== 'normal') this._tipDid('header');
+        break;
+      case 'steal': if (mine && (ev.how === 'slide' || ev.how === 'strike' || ev.how === 'barge')) this._tipDid('tackle'); break;
+      case 'switchPlayer': if (ev.team === T.team && ev.auto === false) this._tipDid('switch'); break;
+      case 'curve': if (mine) this._tipDid('curl'); break;
+      case 'special': if (mine && ev.phase === 'windup') T.spBy = ev.by; break;      // 컴퓨터 동료도 필살 수비를 쓴다: 내가 시작한 것만 해낸 것이다
+      case 'specialResult': if (ev.team === T.team && ev.by === T.spBy) this._tipDid('special'); break;
+      case 'matchEnd': if (!T.all && !T.old && T.counted && T.level >= TIP.games.length) this._tipSeen('intro'); break;
+      default: break;
+    }
+  }
+
+  /** 줄 하나를 해냈다: 적어 두고, 화면에 서 있던 줄이면 체크를 채우고, 아직 뜨지 않은 줄이면 띄우지 않는다 */
+  _tipDid(id) {
+    const T = this.tips, here = T.now === id && T.age > 0;
+    if (!T.on || T.check > 0 && here) return;
+    if (!T.all) {
+      if (T.did[id] || (T.old && !TIP.late.includes(id))) return;
+      T.did[id] = true;
+      this._tipSeen(id);
+      if (!T.old && Object.values(T.did).every(Boolean)) this._tipSeen('intro');
+    } else if (!here && id !== 'move') return;
+    if (here) { T.check = TIP.check; T.hold = 0; T.rang = false; return; }
+    if (T.now === id) this._tipNext();
+    else T.left = T.left.filter((x) => x !== id);
+  }
+
+  /** 서 있던 줄을 거두고 다음 줄까지 쉰다 */
+  _tipNext() {
+    const T = this.tips, id = T.now;
+    T.left = T.left.filter((x) => x !== id);
+    T.now = ''; T.rest = TP.gapTicks; T.waited = 0; T.check = 0;
+    toggle(this.tipCheck, 'hud-hidden', true);
   }
 
   /** 안내 판의 자리: 터치 단추와 스틱 사이의 가운데에 서고, 공이나 내 선수가 그 밑을 지나면 비친다 */
@@ -1007,7 +1102,7 @@ export class HudHelp {
     const fb = this._fb();
     if (device === 'touch') return t('tip.' + id + (id === 'tackle' && !fb ? '.touch.classic' : '.touch'));
     let key = 'tip.' + id;
-    if ((id === 'pass' || id === 'cross') && !fb) key += '.classic';
+    if ((id === 'pass' || id === 'cross' || id === 'through') && !fb) key += '.classic';      // 옛 방식의 패드에는 로빙 · 스루 단추가 없다
     if ((id === 'switch' || id === 'tackle') && fb) key += '.football';
     return tk(key, device);
   }
@@ -1026,21 +1121,40 @@ export class HudHelp {
     return !own || !(own.team === this.tips.team ? TIP.theirs : TIP.ours).includes(id);
   }
 
-  /** 본 안내를 적어 둔다 (설정 tips.<id>) */
-  _tipSeen(id) { const S = this.ctx.settings; if (this.ctx.save && S && S.tips && !S.tips[id]) this.ctx.save.setSetting('tips.' + id, true); }
+  /** 안내의 설정 한 칸. 값은 곧바로 바꾸고, 저장소에 쓰는 일은 공이 멎은 때로 미룬다 (경기가 도는 그림에서 저장하지 않는다) */
+  _tipSeen(id, v = true) { const S = this.ctx.settings; if (this.ctx.save && S && S.tips && S.tips[id] !== v) { S.tips[id] = v; this.tipDirty = id; } }
+  /** 다른 판이 낸 한 번뿐인 안내(기세)를 보았다고 적는다 */
+  know(id) { this._tipSeen(id); }
+  _tipFlush() { const id = this.tipDirty, S = this.ctx.settings; if (id) { this.tipDirty = ''; this.ctx.save.setSetting('tips.' + id, S.tips[id]); } }
 
   _tips(m, play) {
     const T = this.tips;
-    if (!T.on || T.done) { toggle(this.tipEl, 'hud-hidden', true); return; }
+    if (!T.on) { toggle(this.tipEl, 'hud-hidden', true); return; }
     if (T.last < 0) T.last = m.tick;
     const dt = Math.max(0, m.tick - T.last);
     T.last = m.tick;
     const live = m.phase === 'play' && !special(m);
-    // 벌써 스틱을 밀어 달리고 있는 사람에게 '밀어 움직입니다' 라고 하지 않는다
     const me = humanPlayer(m);
-    if (T.moved < TIP.moved && me && Math.hypot(me.moveX || 0, me.moveZ || 0) > 0.3 && (T.moved += dt) >= TIP.moved) {
-      T.left = T.left.filter((id) => id !== 'move');
-      if (T.now === 'move') { T.now = ''; T.rest = TP.gapTicks; T.waited = 0; }
+    T.me = me ? me.id : -1;
+    if (T.moved < TIP.moved && me && Math.hypot(me.moveX || 0, me.moveZ || 0) > 0.3 && (T.moved += dt) >= TIP.moved) this._tipDid('move');
+    if (T.ran < TIP.ran && me && me.sprinting && (T.ran += dt) >= TIP.ran) this._tipDid('sprint');
+    if (T.done) { toggle(this.tipEl, 'hud-hidden', true); return; }
+    if (T.check > 0) {                                                       // 해냈다: 글 앞의 체크가 차고 사라진다
+      const can = m.phase === 'play' && !staged(m) && this._grant();
+      if (can) {
+        if (!T.rang) { T.rang = true; const au = this.ctx.audio; if (au && typeof au.play === 'function') au.play('prompt_ok', { ui: true }); }
+        T.check -= dt;
+      } else if ((T.hold += dt) > TIP.hold) T.check = 0;                     // 골이 났거나 연출이 길다: 조용히 거둔다
+      if (T.check > 0) {
+        toggle(this.tipEl, 'hud-hidden', !can);
+        if (!can) return;
+        toggle(this.tipCheck, 'hud-hidden', false);
+        scaleTo(this.tipFill, clamp((TIP.check - T.check) / TIP.fill, 0, 1), 24);
+        toggle(this.tipEl, 'hud-up', this.lowText);
+        this._tipRoom(m);
+        return;
+      }
+      this._tipNext();
     }
     // 공이 다른 팀으로 넘어가 맞지 않게 된 줄은 거둔다. 읽을 만큼 보였으면 본 것으로 치고, 아니면 접어 두었다가 공이 돌아오면 이어서 보인다 (한 줄은 한 경기에 한 번)
     T.off = T.now && !this._tipFits(m, T.now) ? T.off + dt : 0;
@@ -1049,13 +1163,10 @@ export class HudHelp {
     else if (away) T.held = true;
     if (live && !T.held) { if (T.now) T.age += dt; else if (T.rest > 0) T.rest -= dt; else T.waited += dt; }
     T.held = false;
-    if (T.now && T.age >= TIP.show) {
-      if (T.now === 'view') this._tipSeen('view');
-      T.left = T.left.filter((id) => id !== T.now); T.now = ''; T.rest = TP.gapTicks; T.waited = 0;
-    }
+    if (T.now && !T.all && T.age >= TIP.read && (T.old || T.now === 'view') && !T.did[T.now]) { T.did[T.now] = true; this._tipSeen(T.now); }      // 해낼 일이 없는 줄(카메라)과 벌써 끝낸 사람의 새 줄은 읽을 만큼 보이면 끝이다
+    if (T.now && T.age >= TIP.show) this._tipNext();                         // 해내지 못했다: 적지 않으므로 다음 경기에 다시 나온다
     if (!T.left.length) {
       T.done = true;
-      this._tipSeen('intro');
       toggle(this.tipEl, 'hud-hidden', true);
       return;
     }
@@ -1065,6 +1176,7 @@ export class HudHelp {
     if (away) showing = false;
     if (showing && !this._grant()) { showing = false; T.held = true; }       // 다른 글자가 둘이면 비켜서고, 그동안 시계를 멈춘다
     if (fresh) {
+      if (!T.counted) { T.counted = true; if (!T.all) this._tipSeen('games', T.old ? ((this.ctx.settings.tips || {}).games | 0) + 1 : T.level); }      // 안내가 나온 경기의 수
       setText(this.tipText, this._tipText(T.now));
       this.tipEl.dataset.tip = T.now;
       this.tipEl.classList.remove('hud-tip-in');

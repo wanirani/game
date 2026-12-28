@@ -2,7 +2,7 @@
 // tools/feelprobe.mjs — 느낌 검사 도구 (FEEL_SPEC 4장). 읽기만 한다.
 //   node tools/feelprobe.mjs sim     [--matches 24] [--seed 1] [--half 120] [--cutin full] [--diff normal] [--jobs 4]
 //   node tools/feelprobe.mjs browser [--cases shot_perfect,gk_catch,...] [--views diagonal,broadcast,close] [--port 8799] [--shots 0] [--bot 0]
-//   node tools/feelprobe.mjs audio
+//   node tools/feelprobe.mjs audio   [--root 다른 트리]   끝에 골문 앞의 큰 순간들(M1–M4: 그림 · 소리 · 진동이 사건마다 한 번 — feelprobe/moments.mjs)
 //   node tools/feelprobe.mjs flight  (= --only flight) [--part special,shot,play] [--ids a,b] [--seeds 3] [--shot-seeds 5] [--root 다른 트리] [--size 1000x609] [--f9 1]
 //                                     날아가는 공이 화면에서 읽히는가 (PLAY3_SPEC 3.2 F5–F11 · F15 — 진짜 카메라로 투영, 브라우저 없음. F9 만 그림에서 잰다)
 //   node tools/feelprobe.mjs all     [--out .work/feelprobe/<날짜>]
@@ -41,7 +41,7 @@ async function doBrowser() {
 async function doAudio() {
   const { runAudio } = await import('./feelprobe/audio.mjs');
   console.log('[audio] 오프라인 렌더…');
-  const r = await runAudio({ port: args.port ? +args.port : 0 });
+  const r = await runAudio({ port: args.port ? +args.port : 0, root: args.root ? path.resolve(args.root) : null });
   sections.push({ mode: 'audio', title: 'audio — 오프라인 렌더', metrics: r.metrics, detail: r.detail, notes: r.notes, seconds: r.seconds, budgetSec: budget.audio });
 }
 async function doFlight() {

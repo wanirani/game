@@ -3,7 +3,7 @@
 // 포인트는 여기서 임시로 나누고 [이대로 올리기] 에서 한꺼번에 정한다. 문서를 바꾸는 것은 컨트롤러다.
 // 올리거나 훈련하고 나면 이 화면에 머물며 무엇이 얼마나 올랐는지 하나씩 세어 보인다(told). 나눌 포인트가 없으면 결정 판이 앞으로 가는 길이다.
 // params = { state, focus, told: null | { was, bars } | { train }, next: 앞으로 가는 단추를 늘 보일까, onDrill(id): 훈련 종목은 화면을 닫지 않고 바로 저장한다 }
-// → 'back' | 'tab.*' | { act: 'spend', pts } | { act: 'train' } | { act: 'reset' } | { act: 'look' } | { act: 'style' } | { act: 'name' } | { act: 'onward' }
+// → 'back' | 'tab.*' | { act: 'spend', pts } | { act: 'train' } | { act: 'reset' } | { act: 'look' } | { act: 'style' } | { act: 'name' } | { act: 'book' }(기록장) | { act: 'onward' }
 
 import { t } from '../text.js';
 import { el, cue, num, tint, shirtOf, careerBar, fig, pf, attrRow, lookRows, lookView, bodyOf, reel, pop } from './career_parts.js';
@@ -71,7 +71,7 @@ export default function careerPlayer(ui, { state: st, focus = null, told = null,
       const rl = reel(kit);
       if (told) gains(kit, rl, R, told, m, p.role);
       else {
-        shirtOf(kit, R, { club, gear: wornKit(st), name: p.name, no: p.no, w: kit.phone ? 90 : 150 });
+        shirtOf(kit, R, { club, gear: wornKit(st), name: p.name, no: p.no, w: kit.phone ? 90 : 132 });
         const f = el('div', 'cr-figs', R);
         ovr = fig(f, p.ovr, t('career.look.ovr'));
         fig(f, st.season.my.m ? (st.season.my.rateSum / st.season.my.m).toFixed(1) : '-', t('career.look.rating'));
@@ -88,6 +88,7 @@ export default function careerPlayer(ui, { state: st, focus = null, told = null,
       el('p', null, facts, [nation ? nation.ko : '', t('career.me.age', { n: m.age })].filter(Boolean).join(', '));
       el('p', null, facts, `${t('career.foot.' + p.foot)}, ${p.h}cm ${p.w}kg`);
       el('p', null, facts, `${t('career.look.total')} ${t('career.me.total.line', { m: tot.m, g: tot.g, a: tot.a })}`);
+      kit.item(el('button', 'k2-item cr-link cr-soft cr-tobook', facts, t('career.book.title')), { key: 'book', value: { act: 'book' } });
 
       // 결정 판과 곁 단추
       const price = trainPrice(st), poor = st.wallet.coin < price, used = m.apUsed.some((v) => v > 0);

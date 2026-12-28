@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/stands/trim.py - painted trim sheets for the stands kit (one per hero ground).
+"""tools/stands/trim.py - painted trim sheets for the stands kit (one per hero ground, and the town stadium of the career).
 
     /opt/hk-venv/bin/python tools/stands/trim.py [ids...] [--sheet out.png]
 
@@ -586,7 +586,31 @@ def desert(r):
     return t
 
 
-GROUNDS = dict(grass=grass, dirt=dirt, beach=beach, moon=moon, ice=ice, volcano=volcano, palace=palace, desert=desert)
+def track(r):
+    """the town stadium of the career (plan V3): a running track between the boards and the seats, weathered concrete, chairs in two worn colours.
+    The track lies on the 'aisle' tile (plan: apron 'aisle'): one lane of 1 m per repeat with its white line at the foot; on the stairs the same line is the nosing"""
+    t = {}
+    c, h = slab(r, '#A8A69E', 2); c = grime(c, 0.3, 0.5); t['step'] = P(c, h, r)
+    c, h = slab(r, '#7C7B76', 2); c = grime(c, 0.4); t['riser'] = P(c, h, r)
+    c, h = seats(r, ['#2F7C8C', '#2F7C8C', '#D8CDB2', '#2A7080'], '#12303A'); t['seat'] = P(c, h, r, n=1200, amt=0.3)
+    c, h = slab(r, '#CFC8B8', 2); c = c * (0.88 + 0.2 * V)[..., None]
+    c, h = band(c, h, 0.50, 0.74, flat('#2F7C8C'), 0.52); c, h = band(c, h, 0.86, 1.0, flat('#E9E4D8'), 0.75)
+    t['para'] = P(grime(c, 0.6, 0.24), h, r, n=1500, amt=0.35)
+    c, h = blocks(r, ['#C9C0AC', '#C2B8A2', '#D0C8B6'], rows=4, n=6, tone=0.06, jitter=0.1); t['wall'] = P(grime(c, 0.4), h, r)
+    f = (U * 10) % 1; h = 0.4 + 0.4 * smooth(0.3, 0.42, f) * (1 - smooth(0.8, 0.92, f)); c = flat('#C6D3D6') * (0.95 + 0.05 * fbm(r, 40))[..., None]
+    c = mix(c, flat('#A87F62'), smooth(1.2, 2.4, fbm(r, 26, 0.5)) * 0.35); c = np.where((np.abs(V - 0.02) < 0.02)[..., None], c * 0.7, c); t['roof'] = P(c, h, r, along=np.pi / 2, depth=0.6)
+    c = flat('#DCDFDC') * (0.95 + 0.05 * noise(r, 60, 6))[..., None]; h = 0.5 - 0.5 * np.abs(V - 0.5) ** 2 * 4; t['wood'] = P(c, h, r, along=0, depth=0.7, n=900)
+    c = flat('#EFEBE0') * (0.96 + 0.04 * noise(r, 60, 6))[..., None]; h = 0.5 - 0.5 * np.abs(V - 0.5) ** 2 * 4; t['cap'] = P(c, h, r, along=0, depth=0.6, n=700)
+    # the track: fine rubber grain, a little paler where the feet go, one white line a lane (5 cm of the metre)
+    c = flat('#B4553C') * (1 + 0.05 * noise(r, 2.2) + 0.05 * fbm(r, 60, 3))[..., None]; c = c * (0.94 + 0.10 * np.exp(-((V - 0.52) / 0.24) ** 2))[..., None]
+    ln = rect(-1, 2, 0.0, 0.06); wear = 0.86 + 0.14 * smooth(-1.6, 0.4, fbm(r, 18, 2)); c = mix(c, flat('#EFE9DC'), ln * wear)
+    h = 0.45 + 0.05 * noise(r, 1.6); t['aisle'] = P(c, h, r, along=0, depth=0.45, n=700, amt=0.22)
+    gx, gy = np.abs((U * 8) % 1 - 0.5), np.abs((V * 4) % 1 - 0.5); cell = np.clip(1.25 - 2.2 * np.maximum(gx, gy * 1.0) ** 1.6 * 2, 0, 1)
+    t['glow'] = flat('#FFF1CC') * (0.35 + 0.75 * cell)[..., None]
+    return t
+
+
+GROUNDS = dict(grass=grass, dirt=dirt, beach=beach, moon=moon, ice=ice, volcano=volcano, palace=palace, desert=desert, track=track)
 
 
 def sheet(pid):
@@ -611,7 +635,8 @@ if __name__ == '__main__':
     for pid in ids:
         im = sheet(pid)
         p = os.path.join(OUT, pid + '.webp')
-        im.save(p, quality=84, method=6)
+        im.save(p + '.tmp', 'WEBP', quality=84, method=6)      # a new file, then renamed over: copies of the game share these files by hard link
+        os.replace(p + '.tmp', p)
         print(pid, os.path.getsize(p))
         ims.append(im)
     if sheet_out:

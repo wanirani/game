@@ -40,7 +40,7 @@ export const SPECIALS = [
     id: 'S12', tier: LOW, by: { FW: { need: [['p.cross', '=']], txt: 'fw' }, MF: { need: [['a', '=']], txt: 'mf' }, DF: { need: [['p.long', '=']], hand: true, txt: 'df' }, GK: { need: [['t.run', '=']], n: 9, long: [12, 14], txt: 'gk' } },
     prize: { coupon: { off: 100, max: 6 } },
   },
-  { id: 'S13', tier: LOW, scale: true, most: ['o.sh', 1], by: { FW: {}, MF: {}, DF: {} }, prize: { train: 2, coin: 1 } },
+  { id: 'S13', tier: LOW, scale: true, most: ['o.sh', 2], by: { FW: {}, MF: {}, DF: {} }, prize: { train: 2, coin: 1 } },
   { id: 'S14', tier: LOW, win: true, need: [['t.g.h1', 1], ['t.g.h2', 1]], prize: { coin: 1.5, pop: 1 } },
   { id: 'S15', tier: LOW, hand: true, by: { FW: { need: [['p.key', '=']], n: 2, long: [3, 4], txt: 'fw' }, MF: { need: [['p.thr', '=']], n: 4, long: [6, 8], txt: 'mf' }, DF: { need: [['p.thr', '=']], n: 4, long: [6, 8], txt: 'mf' } }, prize: { coin: 2 } },
   { id: 'S16', tier: LOW, by: { FW: { need: [['g.first', '=']], txt: 'fw' }, MF: { need: [['g', '=']], txt: 'mf' }, DF: { need: [['p.key', '=']], txt: 'df' } }, prize: { pop: 1.5, train: 2 } },
@@ -60,3 +60,6 @@ export const SPECIALS = [
   { id: 'P07', tier: PRO, need: [['t.g.h1', 1], ['t.g', '=']], n: 2, long: [3, 4], wide: { need: [['t.g', '=']], win: true }, prize: { coupon: { off: 100, max: 6 } } },
   { id: 'P08', tier: PRO, len: 3, even: true, most: ['o.g', 1], long: [2, 3], by: { FW: {}, MF: {}, DF: {}, GK: { win: true, txt: 'win' } }, prize: { coin: 4, pop: 1 } },
 ];
+
+/** 새로 내지 않는 자리: 단계 → 포지션 → id 들. 그 리그에서 너무 쉬운 것이다 (missions.js 의 MISSION_SKIP 과 같다). 저장에 이미 걸린 것은 그대로 끝까지 센다 */
+export const SPECIAL_SKIP = Object.freeze({ 0: { FW: ['S15'], DF: ['S05', 'S15', 'S16'] }, 2: { FW: ['P03'], GK: ['P03'] }, 3: { FW: ['S21'], DF: ['P03'] } });

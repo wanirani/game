@@ -171,7 +171,7 @@ export class Stage {
       const pitch = keep.pitch, night = keep.night;
       // RV-01: the rebuilt arena keeps the live crowd mood object (tension, celebrate / despair, wave survive the swap) and gets
       // the same teams as begin() gave the old one (sections, ultras, tifo, confetti palette, LED / jumbotron team codes)
-      this._arenaFor(pitch, night, keep.crowdMood, keep.venue).then((a) => {
+      this._arenaFor(pitch, night, keep.crowdMood, keep.venue, keep.ground).then((a) => {
         if (this.active !== keep) return;
         this._activate(a);
         keep.dispose();
@@ -202,8 +202,8 @@ export class Stage {
     return this._assets;
   }
 
-  _arenaFor(pitch, night = false, mood = null, venue = null) {
-    const key = pitch.id + (night ? (night === 'lit' ? ':lit' : ':night') : '') + (venue ? ':' + venue.key : '');
+  _arenaFor(pitch, night = false, mood = null, venue = null, ground = null) {
+    const key = pitch.id + (night ? (night === 'lit' ? ':lit' : ':night') : '') + (venue ? ':' + venue.key : '') + (ground ? ':' + ground.key : '');
     // 파일을 잃은 채로 지은 경기장은 다시 짓는다. 서 있는 것은 새 것이 들어설 때 _activate 가 치운다
     if (this._short.has(key) && this._arenas.has(key)) {
       this._arenas.get(key).then((a) => { if (a && a !== this.active) a.dispose(); else if (a) a.short = true; }, () => {});
@@ -212,7 +212,7 @@ export class Stage {
     if (!this._arenas.has(key)) {
       this._short.delete(key);
       const A = this.ctx.assets, before = A ? A.givenUp : 0;
-      const p = this._assetsReady().then(({ catalog, layouts }) => buildArena({ pitch, catalog, layouts, quality: this.ctx.quality, night, assets: this.ctx.assets, text: this._text, mood, venue, calm: () => calmMode(this.ctx) }));
+      const p = this._assetsReady().then(({ catalog, layouts }) => buildArena({ pitch, catalog, layouts, quality: this.ctx.quality, night, assets: this.ctx.assets, text: this._text, mood, venue, ground, calm: () => calmMode(this.ctx) }));
       this._arenas.set(key, p);
       p.then(() => { if (A && A.givenUp !== before) this._short.add(key); }, () => this._arenas.delete(key));
       this._trimCache(key);
@@ -258,7 +258,7 @@ export class Stage {
     try {
       const pitch = this._pitchOf(info);
       const V = info && info.context && info.context.venue ? await again(() => import('./stage/venue.js')) : null, venue = V ? V.resolveVenue(info.context) : null;
-      this._loaded = await this._arenaFor(pitch, venue ? false : this.night || (V && V.litNight(info.context) ? 'lit' : false), null, venue);
+      this._loaded = await this._arenaFor(pitch, venue ? false : this.night || (V && V.litNight(info.context) ? 'lit' : false), null, venue, V && !venue ? V.groundPlan(info.context) : null);
     } catch (err) {
       warn(this.ctx, 'load failed: ' + errText(err));
       this._loaded = null;

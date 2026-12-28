@@ -267,7 +267,7 @@ export const STAGE = Object.freeze({
       for (const w of ['fl', 'fr', 'bl', 'br']) n['wheel_' + w].rotation.x = -x / 0.42;
       const open = go < 0 ? 0.04 * span(c.u, 0.8, 1) : in2(go / 0.16) + (go > 0.16 ? -0.16 * bounce(span(go, 0.16, 0.42), 1) : 0);
       n.hatch_l.rotation.z = -112 * open * D; n.hatch_r.rotation.z = 112 * open * D;
-      o.glow = go < 0 ? 0.25 + 0.5 * span(c.u, 0.7, 1) : 1.1 + 1.5 * Math.exp(-go * 4);
+      o.glow = go < 0 ? 0.25 + 0.5 * span(c.u, 0.7, 1) : 1.1 + 0.5 * Math.exp(-go * 4);
       o.shade = [1.15, 2.2];
       if (c.u > 0.04) cue('burst', 9.6, 0, 5, 0.8);
       if (c.u > 0.74) cue('stop', x - 1.6, 0, z, 0.8);

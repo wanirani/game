@@ -22,8 +22,11 @@ export const CUE_HUD = Object.freeze({
   special: Object.freeze({ popTicks: 6, deniedTicks: 90, farMax: 22, farDelay: 20, line: 0.7 }),
   // 슛 게이지: 폭 · 높이 · 발밑에서 떨어지는 거리(u, 새 화면 단위) · 뗀 자리를 보이는 틱 · 사라지는 틱 · 뗀 뒤 의성어 위로 비켜서는 높이(px)와 걸리는 틱 · 금색 칸과 막대의 폭(px)
   gauge: Object.freeze({ width: 140, widthMin: 120, height: 13, heightMin: 12, under: 7, releaseHold: 8, releaseFade: 4, releaseLift: 48, releaseMove: 3, zoneMin: 24, widthMax: 216 }),
-  // 첫 경기 안내: 차례 · 한 줄을 보이는 틱 · 읽었다고 칠 틱 · 맞는 때를 기다리는 가장 긴 틱 · 우리 공 · 상대 공일 때에 꺼낼 줄 (나머지는 아무 때나). 달리기는 경기 시작 10초 안에 (FOOTBALL2 B.4)
-  tips: Object.freeze({ show: 240, read: 90, wait: 720, off: 40, moved: 20, ours: Object.freeze(['pass', 'shoot', 'cross']), theirs: Object.freeze(['tackle', 'switch']), order: Object.freeze(['move', 'sprint', 'pass', 'shoot', 'view', 'cross', 'header', 'tackle', 'special', 'switch']) }),
+  // 첫 경기 안내 (POLISH_SPEC 5.4): games = 경기마다의 줄, late = 안내를 벌써 끝낸 사람에게 보일 새 줄, max = 한 경기의 줄 수, order = 주소 tips=1 이 늘 차례대로 보이는 열 줄 (시험 도구).
+  // show 한 줄을 보이는 틱 · read 읽었다고 칠 틱 · wait 맞는 때를 기다리는 가장 긴 틱 · moved, ran 해냈다고 칠 움직인 틱과 달린 틱 · check 체크가 서 있는 틱(그 가운데 fill 동안 찬다) · hold 체크를 보일 때를 기다리는 틱.
+  // ours, theirs = 우리 공 · 상대 공일 때에 꺼낼 줄 (나머지는 아무 때나). 끝내는 사건은 hudhelp.js _tipEvent
+  tips: Object.freeze({ show: 240, read: 90, wait: 720, off: 40, moved: 20, ran: 60, check: 24, fill: 14, hold: 90, max: 4, games: Object.freeze([Object.freeze(['move', 'pass', 'shoot', 'tackle']), Object.freeze(['sprint', 'switch', 'cross', 'header']), Object.freeze(['curl', 'through', 'special', 'view'])]), late: Object.freeze(['curl', 'through']),
+    ours: Object.freeze(['pass', 'shoot', 'cross', 'curl', 'through']), theirs: Object.freeze(['tackle', 'switch']), order: Object.freeze(['move', 'sprint', 'pass', 'shoot', 'view', 'cross', 'header', 'tackle', 'special', 'switch']) }),
   // 한 화면의 글자 수 (점수판 · 카드 · 단추 안내처럼 늘 있는 판은 빼고)
   texts: Object.freeze({ max: 2 }),
 });

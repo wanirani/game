@@ -20,13 +20,14 @@ import { breathe } from '../../core/slice.js';
 const PARTY_AT = (BALANCE.match && BALANCE.match.goal && BALANCE.match.goal.netCamTicks) || 0;   // 골의 축포가 시작되는 골 단계의 틱
 
 /**
- * buildArena({ pitch, catalog, layouts, quality, night, assets, text, mood }) → Promise<Arena>
+ * buildArena({ pitch, catalog, layouts, quality, night, assets, text, mood, venue, ground }) → Promise<Arena>
  * Arena = { id, key, pitch, night, root, stats, sync(match), onEvent(ev), update(dt, worldDt, camera, center),
  *           setTeams(c0, c1, match, keepMood), reset(keepMood), crowdMood, crowd, crowdFx, gust, hazards, weather, dispose() }
+ * ground: stands of its own for a career league that plays on a hero pitch: { key, plan, share } (venue.js groundPlan).
  * mood: an existing crowd mood to keep (Stage passes the live one when a quality change rebuilds the arena mid-match).
  * The crowd (crowd.js 28 KB + crowdmood.js) loads with literal dynamic imports like the show (R11, RV-10): not title-path bytes.
  */
-export async function buildArena({ pitch, catalog, layouts, quality, night = false, assets = null, text = null, mood: moodIn = null, venue = null, calm = () => false }) {
+export async function buildArena({ pitch, catalog, layouts, quality, night = false, assets = null, text = null, mood: moodIn = null, venue = null, ground: own = null, calm = () => false }) {
   // 도전 모드의 구장 (CAREER_SPEC 11장): 색 · 배치 · 소품 목록 · 관중을 바꾼다. 영웅 경기는 venue 가 null 이라 받지도 않는다 (R11)
   const dress = venue ? await (await again(() => import('./venue.js'))).applyVenue({ venue, pitch, catalog, quality, assets }) : null;
   if (dress) { pitch = dress.pitch; catalog = dress.catalog; }
@@ -35,7 +36,7 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   const layout = dress ? { entries: dress.entries, source: 'venue' } : layoutFor(pitch, layouts, catalog);
   // the hero grounds have a real arena (stands.js + standplans.js): seats all round, roofs, people at the boards. Career venues lay out their own
   const arenaMod = dress ? null : await again(() => Promise.all([import('./stands.js'), import('./standplans.js')])).catch(() => null);
-  const plan = arenaMod ? arenaMod[1].planOf(pitch) : null;
+  const plan = arenaMod ? (own && own.plan) || arenaMod[1].planOf(pitch) : null;
   const entries = thinEntries(plan ? arenaMod[0].applyPlan(plan, layout.entries) : layout.entries, quality.propDensity ?? 1);
 
   const [ground, goals, props, hazards, stands] = await Promise.all([
@@ -47,6 +48,10 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   ]);
   if (stands) Object.assign(props.anchors, stands.anchors, { scoreboard: stands.anchors.screens });
   if (stands) arenaMod[0].paintFences(props, plan);
+  if (stands && own) {      // as many people as the screen said, at every quality
+    const [V, C] = await again(() => Promise.all([import('./venue.js'), import('./crowd.js')]));
+    V.seatShares(props.anchors, own.share, C.takenShare(quality.crowdDensity ?? 1));
+  }
   await breathe();
   const sky = buildSky(pitch.look, night);
   // 하늘은 바깥 바닥(구멍 없는 800 m 판)이 화면을 다 덮으면 한 점도 안 보인다. 그 바닥이 이번 그림에 있을 때만
@@ -72,7 +77,7 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   // event spectacle (STADIUM_SPEC 6): fireworks, gerbs, LED ribbon, jumbotron / ticker — same lazy pattern (R11)
   await breathe();
   let dir = null;
-  if (!dress || dress.show.director) try { dir = (await again(() => import('./director.js'))).buildDirector({ pitch, quality, night, show, props, crowd, board, text, assets, calm }); } catch (e) { dir = null; console.warn('[hk:stage] stadium director failed', e && e.message); }
+  if (!dress || dress.show.director) try { dir = (await again(() => import('./director.js'))).buildDirector({ pitch: plan && plan.ads ? { ...pitch, ads: plan.ads } : pitch, quality, night, show, props, crowd, board, text, assets, calm }); } catch (e) { dir = null; console.warn('[hk:stage] stadium director failed', e && e.message); }
 
   if (dir && dir.boards && dir.boards.ready) await dir.boards.ready;
   root.add(sky.mesh, ground.group, goals.group, props.group, hazards.group, board.group);
@@ -111,8 +116,8 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   const release = () => { const ev = held, m = heldMatch; held = null; heldMatch = null; party(ev, m); };
   return {
     id: pitch.id,
-    key: pitch.id + (night ? (night === 'lit' ? ':lit' : ':night') : '') + (venue ? ':' + venue.key : ''),
-    venue, pitch, night, root, stats, hazards, weather, goals, crowd, crowdMood: mood, crowdFx: cfx, director: dir, stands, placed: props.placed,
+    key: pitch.id + (night ? (night === 'lit' ? ':lit' : ':night') : '') + (venue ? ':' + venue.key : '') + (own ? ':' + own.key : ''),
+    venue, ground: own, pitch, night, root, stats, hazards, weather, goals, crowd, crowdMood: mood, crowdFx: cfx, director: dir, stands, placed: props.placed,
     veil: null,                                                            // 골 보기 동안 감춘 소품 (sight.js). (match) → 아직이면 true, 되돌렸으면 false
     get gust() { return hazards.gust; },
     sync(match) {

@@ -31,10 +31,11 @@ export const ROLE = Object.freeze({
 
 export const dirOf = (team) => (team === 0 ? 1 : -1);
 
-/** GDD 11.6: 상대(AI) 팀은 고른 난이도, 사람 팀의 AI 동료 · 골키퍼는 언제나 '보통'. */
+/** GDD 11.6: 상대(AI) 팀은 고른 난이도(색깔을 입힌 줄, POLISH_SPEC 3.5), 사람 팀의 AI 동료 · 골키퍼는 언제나 '보통'. 줄이 없는 옛 경기는 표에서 읽는다. */
 export function diffOf(match, team) {
   if (match.teams[team].human >= 0) return DIFF.normal;
-  return DIFF[match.cfg.difficulty[team]] || DIFF.normal;
+  const R = match.core.diffRow;
+  return R ? R[team] : DIFF[match.cfg.difficulty[team]] || DIFF.normal;
 }
 
 /** 필살 수비 사용 확률: 사람 팀의 AI 동료만 ai.ally.defSpecialUse (GDD 11.6). */

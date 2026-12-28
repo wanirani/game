@@ -52,10 +52,25 @@
 .hud-mini > img { display: block; width: 100%; height: calc(32 * var(--u)); background: var(--tc); }
 .hud-mini.hud-ctrl > img { outline: calc(2.5 * var(--u)) solid #fff; }
 .hud-mini.hud-down > img { filter: grayscale(1) brightness(.5); }
-.hud-mini-ki { display: flex; gap: calc(2 * var(--u)); margin-top: calc(3 * var(--u)); }
+/* 기력 칸 셋(얼굴 줄 · 카드): 찬 칸과 빈 칸은 바탕 하나로, 차오르는 한 칸만 b 를 늘인다 (ui/domset.js kiTo). 칸마다 잘라 내기와 변형을 두면(열한 곳에 예순여섯 칸)
+   무엇이든 움직이는 그림마다 층을 나누는 값이 늘고, 차오름까지 바탕에 넣으면 기력이 바뀌는 그림이 비싸다 */
+.hud-mini-ki, .hud-card-ki {
+  --g: calc(2 * var(--u)); --d: calc((100% - 2 * var(--g)) / 3);
+  position: relative;
+  background: linear-gradient(90deg, var(--ka, var(--off)) var(--d), transparent 0 calc(var(--d) + var(--g)), var(--kb, var(--off)) 0 calc(2 * var(--d) + var(--g)), transparent 0 calc(2 * var(--d) + 2 * var(--g)), var(--kc, var(--off)) 0);
+}
+.hud-mini-ki > b, .hud-card-ki > b { position: absolute; left: 0; top: 0; width: var(--d); height: 100%; background: var(--gold); transform: scaleX(0); transform-origin: 0 50%; }
+.hud-k1 { --ka: var(--gold); } .hud-k1 > b { left: calc(var(--d) + var(--g)); }
+.hud-k2 { --ka: var(--gold); --kb: var(--gold); } .hud-k2 > b { left: calc(2 * var(--d) + 2 * var(--g)); }
+.hud-k3 { --ka: var(--gold); --kb: var(--gold); --kc: var(--gold); }
+.hud-mini-ki { --off: rgba(255, 255, 255, .26); height: calc(6 * var(--u)); margin-top: calc(3 * var(--u)); }
 .hud-noki .hud-mini-ki, .hud-noki .hud-card-ki { display: none; }
-.hud-dot { position: relative; flex: 1 1 0; height: calc(6 * var(--u)); background: rgba(255, 255, 255, .26); overflow: hidden; }
-.hud-dot b { position: absolute; inset: 0; background: var(--gold); transform: scaleX(0); transform-origin: 0 50%; }
+/* 기세 (뒤진 팀의 기력이 더 빨리 찬다): 기력 막대 바로 밑, 점수판 쪽 끝에 달린 작은 글. 20틱 동안 켜지고 깜빡이지 않는다. 미션 줄이 있으면 그 아래 */
+.hud-surge { position: absolute; right: 0; top: 100%; padding: calc(1 * var(--u)) calc(8 * var(--u)) calc(2 * var(--u)); background: rgba(11, 12, 16, .78); color: var(--gold); font-feature-settings: "tnum"; font-size: max(14px, calc(17 * var(--u))); line-height: 1.2; white-space: nowrap; opacity: 0; transition: opacity .333s linear; }
+.hud-panel-r > .hud-surge { right: auto; left: 0; }
+.hud-surge.hud-on { opacity: 1; }
+.hud-noki .hud-surge, .hud-practice .hud-surge { display: none; }
+.hud-has-mis .hud-surge { top: calc(100% + 24 * var(--u)); }
 .hud-mini-me { position: absolute; right: calc(-3 * var(--u)); top: calc(-4 * var(--u)); font-size: max(13px, calc(15 * var(--u))); line-height: 1; font-style: normal; color: var(--gold); text-shadow: 0 0 2px #000, 0 1px 2px #000; }
 
 /* ── 멈춤 단추 (HUD 에서 포인터를 받는 유일한 것) ── */
@@ -89,9 +104,7 @@
 .hud-card-row { display: flex; align-items: baseline; gap: calc(7 * var(--u)); }
 .hud-card-name { font-family: var(--cut); font-size: max(13px, calc(18 * var(--u))); line-height: 1.12; letter-spacing: -.025em; white-space: nowrap; }
 .hud-card-cap { font-size: max(13px, calc(13 * var(--u))); line-height: 1; color: var(--gold); white-space: nowrap; }
-.hud-card-ki { display: flex; gap: calc(2 * var(--u)); }
-.hud-seg { flex: 1 1 0; height: calc(9 * var(--u)); background: rgba(255, 255, 255, .22); overflow: hidden; }
-.hud-fill { width: 100%; height: 100%; background: var(--gold); transform-origin: 0 50%; transform: scaleX(0); }
+.hud-card-ki { flex: none; --off: rgba(255, 255, 255, .22); height: calc(9 * var(--u)); }
 .hud-card-sta { height: calc(4 * var(--u)); background: rgba(255, 255, 255, .22); overflow: hidden; }
 .hud-card-sta-fill { height: 100%; background: var(--good); transform-origin: 0 50%; }
 .hud-card-sta-fill.hud-tired { background: var(--bad); }

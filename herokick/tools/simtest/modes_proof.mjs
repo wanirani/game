@@ -1,13 +1,13 @@
 // 모드 로직(컵 대회 · 드림팀 · 수련)의 인수 검사 (ui-modes, ARCHITECTURE 18.4 M4).
-// 실행: node tools/simtest/modes_proof.mjs [--quick] [--seed N]   (herokick 폴더에서. 실패가 있으면 종료 코드 1)
+// 실행: node tools/simtest/modes_proof.mjs [--quick] [--seed N] [--drill cross,guard]   (herokick 폴더에서. 실패가 있으면 종료 코드 1)
 //   (1) 컵: 사람 팀의 경기까지 화면 없이 자동으로 돌려 우승 팀이 나올 때까지. 걸음마다(라운드 경계 포함) 저장하고
 //       새 저장 객체로 다시 읽어(새로 고침 흉내) 같은지, 다시 읽은 컵으로 이어 가는지. 같은 시드면 같은 대진 · 같은 결과.
 //   (2) 드림팀: 올바른 편성 하나와 틀린 편성(같은 영웅 둘 · 골키퍼 둘 · 주장 없음 …)의 막는 이유, 저장 · 읽기 · 지우기,
 //       드림팀으로 화면 없는 경기 한 판.
-//   (3) 수련: 과제 10개마다 장면을 놓고, 시범 입력(createDemo)으로 두 조작 방식 모두 통과 · 아무것도 안 하면 실패. 기록 저장.
+//   (3) 수련: 과제 12개마다 장면을 놓고, 시범 입력(createDemo)으로 두 조작 방식 모두 통과 · 아무것도 안 하면 실패. 기록 저장.
 //       글(data/text_practice.js)은 방식 · 장치마다 단추 칩이 비지 않는지. 사람 흉내(반응 0.2~0.3초, 때와 방향의 오차)로 과제를 깰 수 있는지.
 //   해설: 2^31 을 넘는 시드로도 40열쇠의 줄이 모두 나오는지.
-// --quick 은 (1)의 같은 시드 다시 돌리기를 결과 비교 대신 대진 비교만 한다.
+// --quick 은 (1)의 같은 시드 다시 돌리기를 결과 비교 대신 대진 비교만 한다. --drill 은 (3)을 그 과제들로만 돌린다.
 import { loadData, listTeams, getTeam, BALANCE } from '../../src/data/index.js';
 import { checkMatch, checkEvent } from '../schema.mjs';
 
@@ -23,6 +23,7 @@ const { capTable } = await import('../../src/ui/screens/help_body.js');
 
 const args = process.argv.slice(2);
 const QUICK = args.includes('--quick');
+const ONLY = (() => { const i = args.indexOf('--drill'); return i >= 0 ? args[i + 1].split(',') : null; })();
 const SEED = (() => { const i = args.indexOf('--seed'); return i >= 0 ? Number(args[i + 1]) : 20261219; })();
 
 let fails = 0;
@@ -289,8 +290,9 @@ function drillTextProblems(id) {
   return bad;
 }
 
+const DRILLS = P.DRILLS.filter((d) => !ONLY || ONLY.includes(d.id));
 const psave = createSave({ storage: memStorage() });
-for (const d of P.DRILLS) {
+for (const d of DRILLS) {
   const textBad = drillTextProblems(d.id);
   const pass = runDrill(d.id, 'demo');
   const classic = runDrill(d.id, 'demo', { scheme: 'classic' });
@@ -305,9 +307,9 @@ for (const d of P.DRILLS) {
     pass.run.status === 'passed' && classic.run.status === 'passed' && idle.run.status === 'failed' && textBad.length === 0 && rec.newBest && pass.schemaErr + idle.schemaErr === 0 && idle.run.ticks >= idle.run.limit && dbg === 'passed',
     `${textBad.slice(0, 3).join(', ')}demo football ${(pass.run.ticks / 60).toFixed(1)}s, classic ${classic.run.status === 'passed' ? (classic.run.ticks / 60).toFixed(1) + 's' : 'failed'} (debug ${dbg}) [${pg.goals.map((g) => g.id + ' ' + g.shown + '/' + g.need).join(', ')}]  idle ${ig.done}/${ig.total} goals at ${(idle.run.ticks / 60).toFixed(0)}s, served ${idle.run.served}`);
 }
-{
+if (!ONLY) {
   const recs = P.loadPracticeRecords(psave);
-  check('practice: records saved per drill (herokick.practice)', P.practiceDoneCount(psave) === 10 && P.DRILLS.every((d) => recs[d.id].done && recs[d.id].clears === 1 && recs[d.id].bestSec > 0));
+  check('practice: records saved per drill (herokick.practice)', P.practiceDoneCount(psave) === 12 && P.DRILLS.every((d) => recs[d.id].done && recs[d.id].clears === 1 && recs[d.id].bestSec > 0));
   // 더 느린 통과는 최고 기록을 바꾸지 않는다
   const slow = { ...runDrill('combo', 'demo').run };
   slow.ticks += 600;
@@ -328,7 +330,7 @@ for (const d of P.DRILLS) {
   const bad = [];
   for (const t of listTeams()) {
     if (t.id === 'kor') continue;
-    for (const scheme of SCHEMES) for (const d of P.DRILLS) {
+    for (const scheme of SCHEMES) for (const d of DRILLS) {
       const r = runDrill(d.id, 'demo', { home: t.id, seed: 2, scheme });
       if (r.run.status !== 'passed') bad.push(`${t.id}:${d.id}/${scheme}`);
     }
@@ -508,6 +510,42 @@ for (const d of P.DRILLS) {
         yield* wait(r.i(70, 120));
       }
     },
+    *cross(s, h, r) {
+      for (;;) {
+        while (!s.live() || !s.me().hasBall) yield;
+        yield* wait(r.i(12, 18));
+        const { served } = s.run, me = s.me();
+        if (!me.hasBall) continue;
+        go(h, me, { x: me.x + 1, z: 0 });                                   // 골문 쪽으로 (대각선 아무 데나)
+        yield* wait(r.i(5, 12));
+        const n = r.i(15, 40);
+        if (h.device === 'touch') { yield* wait(BALANCE.input.touch.lobHoldTicks); h.press('LOB', n - BALANCE.input.touch.lobHoldTicks + 1); } else h.press(h.has('LOB') ? 'LOB' : 'A', n);
+        yield* wait(n + 2);
+        h.stick(0, 0);
+        // 머리 위 고리가 금색일 때 누른다: 띠의 한가운데에서 때가 어긋난다
+        const off = r.g(5);
+        for (let i = 0; i < 200 && s.live() && s.run.served === served; i++) {
+          const g = s.m.teams[0].hint;
+          if (g.hd >= 0 && g.hd <= (g.hdLo + g.hdHi) / 2 + off) { h.press('B', r.i(4, 9)); break; }
+          yield;
+        }
+        yield* wait(40);
+      }
+    },
+    *guard(s, h, r) {
+      for (;;) {
+        while (!s.live()) yield;
+        yield* wait(r.i(12, 18));
+        const { served } = s.run, key = h.has('SLIDE') ? 'SLIDE' : 'HIT', near = 1.8 + 1.4 * r.u();
+        for (let i = 0; i < 400 && s.live() && s.run.served === served; i++) {
+          if (i % 9 === 0) go(h, s.me(), s.foe());
+          if (s.foe().hasBall && far(s.foe(), s.me()) < near) { h.press(key, r.i(4, 9)); break; }
+          yield;
+        }
+        yield* wait(r.i(30, 50));
+        h.stick(0, 0);
+      }
+    },
     *clash(s, h, r) {
       let ring = null; let off = 0; let gap = 0;
       for (;;) {
@@ -537,7 +575,7 @@ for (const d of P.DRILLS) {
     return run;
   }
 
-  for (const d of P.DRILLS) {
+  for (const d of DRILLS) {
     const parts = []; let ok = true;
     for (const [scheme, device] of HANDS) {
       const runs = Array.from({ length: SEEDS }, (_, i) => humanRun(d.id, scheme, device, i + 1));

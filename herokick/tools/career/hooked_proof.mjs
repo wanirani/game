@@ -7,7 +7,9 @@
 // settings  설정의 '저장' 탭: 저장하기 · 불러오기, 칸 셋, 칸의 창, 돌아오는 자리
 // shop      스타일 상점: 미리 보기의 선수가 무대에 크게 서 있고, 물건마다 새로 움직이고, 하나 사서 쓰면 저장에 남는다 (소유자의 화면, 손가락, 글자 1.3배)
 // sound     새 소리 다섯을 귀 없이 잰다 (길이 · 꼭대기 값)
-// easier    권역에서 세 판 내리 지면 '한 칸 낮춰도 괜찮아' 가 뜨고, 설정에서 따르면 다음 경기의 상대가 약해진다 (소유자의 화면 1000×609, 손가락)
+// easier    권역에서 두 판 내리 지면 기록 화면에 감독님의 말씀과 '다음 경기는 조금 쉽게' 단추가 나오고, 한 번 누르면 저장에 남고, '되돌리기' 로 돌아가고,
+//           다시 누르면 다음 경기의 상대가 조금 약해진다. AI 와 내 팀은 그대로다 (소유자의 화면 1000×609, 손가락, POLISH_SPEC 6.1)
+// coach     진 까닭 한 줄과 '30초 해 보기': 과제가 우리 팀으로 열리고 같은 경기 기록으로 돌아온다. 까닭을 고르는 손과 과제 guard 가 없는 나무에서는 SKIP (POLISH_SPEC 7.2)
 // harder    동네에서 두 골 넘는 차로 세 판 내리 이기면 '한 칸 올려 보자' 가 뜨고, 따르면 다음 경기의 AI 와 상대가 세진다 (1280×720, 자판)
 // league    시험판 7 의 저장(권역 4라운드)을 브라우저 저장소에 그대로 두고 연다: 초대장 → 지금 가기 → 서명 → 기사 → 떡케이크 리그의 첫 경기 → 기록 → 껐다 켜기 (1000×609, 손가락)
 //           --real 이면 경기를 감지 않고 손가락으로 끝까지 뛴다(5–8분). 없으면 20초쯤 뛰고 감는다. --zoom 1.3 글자 크기
@@ -175,6 +177,66 @@ async function advice(want, { tier, score, touch }) {
   ok(`${note}: 다음 경기의 상대가 ${want < 0 ? '약해진다' : '세진다'}`, was.opp === now.opp && (b - a) * want > 0.2, `${now.opp} 필드 넷의 평균 ${a.toFixed(2)} → ${b.toFixed(2)}`);
   ok(`${note}: 다음 경기의 AI 도 한 칸 ${want < 0 ? '내려간다' : '올라간다'}`, LV.indexOf(now.ai) - LV.indexOf(was.ai) === want, `${was.ai} → ${now.ai}`);
   ok(`${note}: 내 팀은 그대로`, JSON.stringify(was.me) === JSON.stringify(now.me));
+}
+
+/** 진 뒤에 권하는 '조금 쉽게' 한 칸 (POLISH_SPEC 6.1): 경기는 진짜로 흐르고 점수만 정한다 */
+async function offer({ tier, score }) {
+  const T = (await mod('src/data/career/text_career.js')).TEXT_CAREER, tap = async (k, rest = 300) => {
+    const at = await page.evaluate((x) => { const it = window.__hk.ctx.ui.cur.items.find((i) => i.key === x), n = it && (it.node || it.el); if (!n) return null; const b = n.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, k);
+    if (!at) throw new Error('누를 것이 없다: ' + k);
+    await page.touchscreen.tap(...at); await page.waitForTimeout(rest);
+  };
+  const said = () => page.evaluate(() => [...document.querySelectorAll('.cr-tip-t')].filter((n) => n.checkVisibility({ visibilityProperty: true })).map((n) => n.textContent)), has2 = (k) => page.evaluate((x) => window.__hk.ctx.ui.cur.items.some((i) => i.key === x), k);
+  const force = (sc) => page.evaluate(async (v) => { const hk = window.__hk; for (let i = 0; i < 40 && !['fulltime', 'end', 'over'].includes(hk.match.phase); i++) { hk.match.score[0] = v[0]; hk.match.score[1] = v[1]; await hk.ffwd(8); } hk.resume(); }, sc);
+  await seat(tier); await key('Enter'); await until('career_hub', 600);
+  for (let n = 1; n <= 2; n++) {
+    if ((await name()) === 'career_hub') { await tap('go', 0); await until('career_prematch', 700); }
+    // 동네에서 막 올라온 선수다: 새 리그의 첫 경기 앞에는 '새 무대' 의 말과 단추가 있고 (6.1), 둘째 경기 앞에는 없다
+    if (n === 1) { const w = await said(); ok('easier: 새 리그의 첫 경기 앞에 한 번 권한다', (await has2('tip')) && w.includes(T['career.tip.stage']), JSON.stringify(w)); await shot('easier_stage'); }
+    else ok('easier: 둘째 경기 앞에는 단추가 없다', !(await has2('tip')));
+    await tap('go', 0); await matchReady(); await force(score); await until('career_post', 3200, 60000);
+    if (n === 1) { ok('easier: 한 판 진 뒤에는 단추가 없다', !(await has2('tip'))); await tap('next', 0); await until('career_prematch', 500); }
+  }
+  ok('easier: 두 판을 진 기록 화면에 감독님의 말씀과 단추가 있다', (await has2('tip')) && (await said()).includes(T['career.note.easier']), JSON.stringify(await said()));
+  await shot('easier_post');
+  await tap('tip', 700); const a = (await state()).opts; await shot('easier_on');
+  ok('easier: 한 번 누르면 바로 남는다', a.soft === true && a.difficulty === 0 && (await said()).includes(T['career.tip.done']), JSON.stringify(a));
+  await tap('tip', 700); const b = (await state()).opts;
+  ok("easier: '되돌리기' 로 돌아간다", b.soft === undefined && b.difficulty === 0, JSON.stringify(b));
+  await tap('tip', 700); await tap('next', 0); await until('career_prematch', 900); await shot('easier_pre');
+  const was = await page.evaluate(async () => { const M = await import('/src/career/match.js'), st = (await import('/src/ui/career.js')).careerState(window.__hk.ctx), c = M.kickoff(M.setOption(st, 'level', 0)).intent.config; return { ai: c.difficulty[1], opp: c.away.id, me: c.home.lineup.map((d) => d.stats), them: c.away.lineup.map((d) => d.stats) }; });
+  await tap('go', 0); await matchReady();
+  const now = await page.evaluate(() => { const c = window.__hk.match.cfg; return { ai: c.difficulty[1], opp: c.away.id, me: c.home.slots.map((x) => x.def.stats), them: c.away.slots.map((x) => x.def.stats) }; });
+  const sum = (l) => l.slice(1).reduce((x, y) => x + ['speed', 'power', 'shot', 'pass', 'defense', 'tech'].reduce((m, k) => m + (y[k] || 0), 0), 0) / 24, v = [sum(was.them), sum(now.them)];
+  ok('easier: 다음 경기의 상대가 조금 약해진다', was.opp === now.opp && v[1] < v[0] - 0.1, `${now.opp} 필드 넷의 평균 ${v[0].toFixed(2)} → ${v[1].toFixed(2)}`);
+  ok('easier: AI 와 내 팀은 그대로', JSON.stringify([was.ai, was.me]) === JSON.stringify([now.ai, now.me]), JSON.stringify(now.ai));
+  await force([3, 0]); await until('career_post', 2600, 60000); await shot('easier_won');
+  ok('easier: 이기면 권하지 않고, 고른 칸은 그대로다', !(await has2('tip')) && (await state()).opts.soft === true);
+}
+
+/** 진 까닭 한 줄과 '30초 해 보기' (POLISH_SPEC 7.2 · 7.5): 누르면 우리 팀으로 그 과제가 열리고, 끝나면 같은 경기 기록으로 돌아온다. 저장은 그대로다 */
+async function coach() {
+  const tap = async (k) => {
+    const at = await page.evaluate((x) => { const it = window.__hk.ctx.ui.cur.items.find((i) => i.key === x), n = it && (it.node || it.el); if (!n) return null; const b = n.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, k);
+    if (!at) throw new Error('누를 것이 없다: ' + k);
+    await page.touchscreen.tap(...at);
+  };
+  const line = () => page.evaluate(() => { const n = document.querySelector('.cr-foot-l'); return n ? n.textContent : ''; }), score = () => page.evaluate(() => { const n = document.querySelector('.cr-score'); return n ? n.textContent : ''; });
+  await seat(1); await key('Enter'); await until('career_hub', 600);
+  await tap('go'); await until('career_prematch', 700); await tap('go'); await matchReady();
+  await page.evaluate(async () => { const hk = window.__hk; for (let i = 0; i < 40 && !['fulltime', 'end', 'over'].includes(hk.match.phase); i++) { hk.match.score[0] = 0; hk.match.score[1] = 1; await hk.ffwd(8); } hk.resume(); });
+  await until('career_post', 5000, 60000); await shot('coach_post');
+  if (!(await page.evaluate(() => window.__hk.ctx.ui.cur.items.some((i) => i.key === 'try')))) { console.log(`SKIP  coach: 단추가 없다 (ui/coach.js 가 까닭을 고르고 과제 guard 가 들어온 나무에서 돈다). 지금의 글: ${await line()}`); return; }
+  const was = { text: await line(), score: await score(), save: JSON.stringify(await state()) };
+  await tap('try'); await matchReady();
+  const m = await page.evaluate(() => { const hk = window.__hk, c = hk.match.cfg; return { mode: c.mode, home: c.home.id, slot: c.options.mySlot, style: c.options.foeStyle ?? null, drill: hk.ctx.ui.drill && hk.ctx.ui.drill.lesson }; });
+  ok('coach: 그 과제가 우리 팀으로 열린다. 상대의 색깔은 없다', m.mode === 'practice' && m.home === JSON.parse(was.save).club.id && m.slot >= 0 && m.style === null && !!m.drill, JSON.stringify(m));
+  await page.waitForTimeout(900); await shot('coach_drill');
+  await page.evaluate(async () => { const hk = window.__hk; for (let i = 0; i < 30 && hk.match && hk.ctx.ui.drill && hk.ctx.ui.drill.run.status === 'running'; i++) await hk.ffwd(6); hk.resume(); });
+  await until('career_post', 1500, 60000); await shot('coach_back');
+  ok('coach: 끝나면 같은 경기 기록으로 돌아온다', (await line()) === was.text && (await score()) === was.score, JSON.stringify([await line(), await score()]));
+  ok('coach: 저장은 한 글자도 달라지지 않았다', JSON.stringify(await state()) === was.save);
+  await tap('next'); await until('career_prematch', 500); ok('coach: 거기서 다음 경기로 간다', (await name()) === 'career_prematch');
 }
 
 // ── 새 리그의 첫날 저녁 ───────────────────────────────────────────────────────
@@ -368,14 +430,15 @@ const RUN = {
     ok('shop: 산 뒤에도 선수가 그대로 크다', ((await figure()) || {}).tall > 150, JSON.stringify(await figure()));
     await shot('shop_after');
   },
-  easier: () => advice(-1, { tier: 1, score: [0, 2], touch: true }),
+  easier: () => offer({ tier: 1, score: [0, 2] }),
+  coach,
   harder: () => advice(1, { tier: 0, score: [3, 0], touch: false }),
   league,
 };
 
 for (const p of parts) {
   const n = bad.length;
-  await fresh(['easier', 'shop', 'league'].includes(p) ? { size: '1000x609', touch: true } : {});
+  await fresh(['easier', 'coach', 'shop', 'league'].includes(p) ? { size: '1000x609', touch: true } : {});
   try { await RUN[p](); } catch (e) { ok(`${p}: 끝까지 돌았다`, false, String((e && e.message) || e).slice(0, 300)); await shot('fail_' + p).catch(() => {}); }
   ok(`${p}: 콘솔 오류 · 예외 · 못 찾은 파일 0`, bad.length === n, [...new Set(bad.slice(n))].slice(0, 6).join(' | '));
 }

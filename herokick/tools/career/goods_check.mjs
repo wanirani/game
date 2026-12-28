@@ -182,7 +182,7 @@ ok('기술의 칸이 없는 선수에게 abOf 는 null, 손에 익힌 것은 사
 // ── 6. 선수 정의 · 사건 · 힌트 ───────────────────────────────────────────────
 
 ok('playerdef.js 의 물건 이름이 물건의 표와 같다', [is('칸', Object.keys(PD.GEAR_IDS).sort(), [...WEAR_KEYS].sort()), ...WEAR_KEYS.map((k) => is(k, [...(PD.GEAR_IDS[k] || [])].sort(), GEAR.filter((x) => (TATTOO_KEYS.includes(k) ? x.slot === 'tt' && PD.GEAR_IDS[k].includes(x.id) : x.slot === k)).map((x) => x.id).sort())), ...G.gearIn('tt').filter((x) => !x.at.every((k) => PD.GEAR_IDS[k].includes(x.id))).map((x) => x.id)]);
-ok("enums: 사건 'ability' 와 힌트 'ab' 는 맨 뒤에 하나씩", [is('EVENTS', E.EVENTS.indexOf('ability'), E.EVENTS.length - 1), is('HINT_C', E.HINT_C, ['spin', 'dodge', 'tech', 'none', 'ab']), is('느린 장면의 이름', SLOW_TAG.ability, 'ability')]);
+ok("enums: 사건 'ability' 와 힌트 'ab' 는 뒤에 하나씩 (사건은 그다음에 시험판 9 의 'lineClear' 만)", [is('EVENTS', E.EVENTS.slice(-2), ['ability', 'lineClear']), is('하나', E.EVENTS.filter((x) => x === 'ability').length, 1), is('HINT_C', E.HINT_C, ['spin', 'dodge', 'tech', 'none', 'ab']), is('느린 장면의 이름', SLOW_TAG.ability, 'ability')]);
 
 const START = { seed: 7, halfSeconds: 30, headless: true, humans: [{ team: 0, device: 'script' }] };
 const m = sim.createMatch({ home: 'kor', away: 'fra', ...START });

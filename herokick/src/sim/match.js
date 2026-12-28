@@ -12,7 +12,7 @@
 import {
   BALANCE, PITCH_DEFAULT, dataReady, getPitch, resolveTeam, resolveKits,
 } from '../data/index.js';
-import { DIFFICULTIES, DEVICES, RECV_ASSISTS, FLIGHT_SLOWS } from '../data/enums.js';
+import { DIFFICULTIES, DEVICES, RECV_ASSISTS, FLIGHT_SLOWS, FOE_STYLES } from '../data/enums.js';
 import { getBall, hasBall, BALL_DEFAULT } from '../data/balls.js';
 import { playerDefOf, validateLineup } from '../data/playerdef.js';
 import { hashSeed, makeRng } from '../core/rng.js';
@@ -32,7 +32,7 @@ const OPT = BALANCE.modes.options;
 const KI = BALANCE.ki;
 // ball: 경기 공 id (FOOTBALL2 6.1 — 모르는 id 는 실패가 아니라 기본 공). controlScheme: 사람 단추를 푸는 방식 (부록 B.5 — 없으면 'classic')
 const TOP_KEYS = ['home', 'away', 'pitch', 'halfSeconds', 'difficulty', 'seed', 'humans', 'mode', 'options', 'practice', 'headless', 'debug', 'ball', 'controlScheme'];
-const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'golden', 'intro', 'replay', 'recvAssist', 'flightSlow', 'saveReplay', 'mySlot'];
+const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'golden', 'intro', 'replay', 'recvAssist', 'flightSlow', 'saveReplay', 'mySlot', 'drama', 'foeStyle'];
 const PRACTICE_KEYS = ['infiniteKi', 'dummy', 'noClock'];
 const MODES = ['quick', 'cup', 'practice', 'demo', 'career', 'league', 'worldcup'];
 const CUTINS = ['full', 'short', 'off'];
@@ -100,6 +100,18 @@ function bool(v, def, what) {
   return v;
 }
 
+/**
+ * 골문 앞과 막판의 규칙 (balance_drama.js): 참(모두) · 거짓(하나도 없음) · 켤 토막의 목록. 정하지 않으면 보통 경기는 drama.on, 도전 모드(mySlot)는 drama.career 다.
+ * 정해진 값을 cfg 에 남긴다: 저장했다가 다시 연 경기도 같은 규칙으로 이어지고, dramaOf 는 이 칸만 본다.
+ */
+function normDrama(v, career) {
+  const D = BALANCE.drama;
+  const d = v === undefined ? (career ? D.career : D.on) : v;
+  if (typeof d === 'boolean') return d;
+  if (!Array.isArray(d) || d.some((k) => typeof k !== 'string' || !D[k] || typeof D[k].on !== 'boolean')) fail(`bad options.drama ${JSON.stringify(d)}`);
+  return d.slice();
+}
+
 function normOptions(o) {
   const src = o === undefined ? {} : o;
   if (!isPlain(src)) fail('options must be an object');
@@ -123,6 +135,8 @@ function normOptions(o) {
     saveReplay: bool(src.saveReplay, false, 'options.saveReplay'),   // 슈퍼세이브 뒤의 다시 보기 창 (specials/saveview.js) — 그림이 틀 수 있을 때만 켠다
     recvAssist: pick(src.recvAssist, RECV_ASSISTS, OPT.recvAssist, 'options.recvAssist'),   // 받기 도움 (PLAY3 2.1)
     flightSlow: pick(src.flightSlow, FLIGHT_SLOWS, OPT.flightSlow, 'options.flightSlow'),   // 필살 슛 비행 길이 (PLAY3 2.7)
+    drama: normDrama(src.drama, src.mySlot !== undefined),
+    ...(FOE_STYLES.includes(src.foeStyle) ? { foeStyle: src.foeStyle } : null),       // 컴퓨터 팀의 색깔 (POLISH_SPEC 3.5). 모르는 이름은 색깔이 없는 것과 같다
   };
 }
 
@@ -188,6 +202,42 @@ function anyAbility(cfg) {
   return false;
 }
 
+/** 색깔을 입는 팀 (POLISH_SPEC 3.5): 사람이 없는 팀. 사람이 없는 경기(재는 도구)는 1번 팀, 두 사람의 경기는 없다(-1). */
+function styledTeam(cfg) {
+  if (!cfg.options.foeStyle || cfg.humans.length > 1) return -1;
+  return cfg.humans.length ? 1 - cfg.humans[0].team : 1;
+}
+
+/**
+ * 난이도 줄의 사본에 색깔(BALANCE.ai.style)을 합친다. 안의 칸(finish)은 안에서 합치므로 표에 없는 칸은 그대로 남는다. 색깔마다 센 점 하나와 빈틈 하나가 있다:
+ * press 들이대기 | 뒤가 빈다 · counter 잠그고 역습 | 가까이에서만 찬다 · short 짧은 패스 | 주먹이 약하다 · long 먼 슛 | 앞이 막혀도 차서 몸에 맞는다 · body 몸싸움 | 피하지 못한다 · trick 재주꾼 | 패스가 샌다.
+ * play = 줄에 없는 버릇. 줄의 값만으로는 역습 · 짧은 패스 · 먼 슛이 200경기를 모아도 보이지 않았다 (패스 길이 +0%, 먼 슛 −15%).
+ *   hunt 공이 팀에서 본 x > hunt 에 있으면(0 = 상대가 제 진영에서 공을 잡으면) 둘째도 달려든다 · sit/sitX 공이 팀에서 본 x > sitX 에 있으면 달려들지 않고 sit m 물러서서 기다린다
+ *   direct 공을 딴 뒤 directFor 틱 동안 앞으로 주는 패스의 덤 (그동안 공격수 둘이 마지막 수비 뒤로 달리고, 모는 선수도 2.6 m 만 비면 달린다)
+ *   passNear passRef m 보다 가까운 동료의 덤(5 m 멀어질 때마다 같은 만큼 감점) · support 받아 주는 동료가 서는 거리 [가까이, 멀리] m
+ *   far 12 m 넘는 슛의 덤(문턱도 그만큼 낮다) · dribble 모는 값의 덤
+ */
+function withStyle(row, id) {
+  const S = id ? BALANCE.ai.style[id] : null;
+  if (!S) return row;
+  row.only = { ...BALANCE.ai.finishOnly };                     // 사람이 없는 경기(재는 도구)의 마무리에도 같은 색깔이 보이게 (ai/field.js finishOf)
+  for (const w of ['set', 'mul', 'add']) if (S[w] && S[w].finish) mergeRow(row.only, S[w].finish, w === 'set' ? (a, b) => b : w === 'mul' ? (a, b) => a * b : (a, b) => a + b);
+  mergeRow(row, S.set, (a, b) => b);
+  mergeRow(row, S.mul, (a, b) => a * b);
+  mergeRow(row, S.add, (a, b) => a + b);
+  if (S.play) row.play = JSON.parse(JSON.stringify(S.play));                        // 표에 없던 버릇 (field.js · team.js 가 있을 때만 읽는다)
+  const C = BALANCE.ai.styleCap;
+  for (const k of Object.keys(C)) row[k] = Math.max(C[k][0], Math.min(C[k][1], row[k]));
+  return row;
+}
+function mergeRow(row, part, f) {
+  if (!part) return;
+  for (const k of Object.keys(part)) {
+    if (typeof part[k] === 'object') mergeRow(row[k], part[k], f);
+    else row[k] = f(row[k], part[k]);
+  }
+}
+
 /** sim-core 만 쓰는 칸 (매 경기 새로). */
 function makeCore(cfg) {
   const pl = [];
@@ -221,6 +271,10 @@ function makeCore(cfg) {
     ballPhys: { ...getBall(cfg.ball).phys },
     // 처음 쓰일 때 붙던 칸 (미리 두어야 경기 중에 모양이 바뀌지 않는다): 슛 연출(keeper.shotFx) · 받기 앞 터치(physics.js) · 드러난 공의 틱(combat.js) · 단추 기록(input.js)
     shotFx: null, recvFt: 0, expT: 0, hx: null,
+    // POLISH_SPEC 9.3 (0 · −1 은 없음. 칸이 없는 옛 경기도 그렇게 읽는다). diffRow 는 팀마다의 난이도 줄의 사본(경기의 상태에는 데이터 객체를 담지 않는다. 색깔은 이 사본에만 더한다), alive · story 는 drama.watchDrama 만 적는다
+    diffRow: cfg.difficulty.map((d, t) => withStyle(JSON.parse(JSON.stringify(BALANCE.ai.difficulty[d])), t === styledTeam(cfg) ? cfg.options.foeStyle : null)),
+    alive: 0,
+    story: { how: '', team: -1, tick: -9999, gk: -1 },
     ...(ab ? { ab: true, abSlowAt: -999 } : null),       // 기술의 느린 장면을 마지막으로 건 simTick (ability.js)
   };
 }
@@ -291,7 +345,7 @@ export function buildMatch(config, mods) {
     tick: 0, simTick: 0,
     phase: intro ? 'intro' : 'kickoff', phaseTick: 0, phaseLen: -1,
     period: 1,
-    clock: { ticks: 0, limit: cfg.halfTicks, running: false, buzzer: 0 },
+    clock: { ticks: 0, limit: cfg.halfTicks, running: false, buzzer: 0, last: -1, lastUsed: false, buzzed: false },      // last 마지막 공격의 팀 | −1 · lastUsed 이 반에 이미 썼나 · buzzed 버저 사건을 냈나 (POLISH_SPEC 3.1)
     score: [0, 0],
     kickoffTeam: 0,
     teams: [makeTeam(cfg, 0, cfg.home, kits[0]), makeTeam(cfg, 1, cfg.away, kits[1])],

@@ -5,7 +5,7 @@
 | 무엇 | 파일 | 만드는 법 |
 |---|---|---|
 | 부품 44개 (줄, 계단, 난간, 벽, 지붕 7종, 벤치 지붕, 선수 통로, 전광판, 조명탑, 현수막, 사진 기자 …) | `assets/props/stands_kit.glb`, 목록 `index.stands.json` | `/opt/hk-venv/bin/python tools/stands/kit.py` (Blender, 5초) |
-| 구장별 손그림 칠판 (512 × 768, 12칸) | `assets/tex/stands/<구장>.webp` | `/opt/hk-venv/bin/python tools/stands/trim.py [구장 …] [--sheet 확인.png]` |
+| 구장별 손그림 칠판 (512 × 768, 12칸) | `assets/tex/stands/<구장>.webp` (`track` = 핫케이크 리그의 구장) | `/opt/hk-venv/bin/python tools/stands/trim.py [구장 …] [--sheet 확인.png]` |
 | 광고 (지어낸 스폰서, 전광판용 · 천막용) | `assets/tex/stands/ads_led.webp`, `ads_cloth.webp` | `node tools/stands/ads.mjs` |
 | 설계 | `src/gfx/stage/standplans.js` | 손으로 쓴다. 낱말 풀이는 파일 머리에 있다 |
 | 쌓는 코드 | `src/gfx/stage/stands.js` | `buildStands({ pitch, plan, quality, night, assets })` |
@@ -26,12 +26,12 @@
 
 ## 도전 모드 구장 V2–V7 (CAREER_SPEC 11장)
 
-설계는 `venuePlan('V2' … 'V7')` 에 써 두었고 화면으로 확인했다. 아직 경기에 잇지 않았다.
+설계는 `venuePlan('V2' … 'V7')` 에 있다. **V3 은 핫케이크 리그의 구장으로 이어져 있다** (아래 '이어진 길'). 나머지는 화면으로 확인만 했고 아직 경기에 잇지 않았다.
 
 | 등급 | 설계 | 자리 수(그림) |
 |---|---|---|
 | V2 | 한쪽에 세 줄 나무 의자, 조명 기둥 4 | 159 |
-| V3 | 앞줄을 23 m 까지 물려 트랙 자리를 비움(`front.apron` 7 m), 본부석만 지붕 | 1,617 |
+| V3 | 앞줄을 23 m 까지 물려 트랙을 깔았다(`front.apron` 7 m), 본부석만 지붕 | 1,617 |
 | V4 | 사방 한 층 7줄, 본부석 지붕, 조명탑 4 | 1,500 |
 | V5 | 두 층 + 지붕, 위층 끝 LED 띠, 모서리 전광판 | 2,596 |
 | V6 | `upper` 를 두 개 쓴 세 층, LED 두 단 | 3,317 |
@@ -42,7 +42,14 @@
 1. `context.venue.tier` 가 V2 이상이면 `planOf(pitch)` 대신 `venuePlan(tier)` 를 쓴다. 지금은 `dress`(V0 · V1 의 꾸밈)가 있으면 관중석을 아예 부르지 않으므로 그 조건을 `dress && !venuePlan(tier)` 로 바꾼다.
 2. 사람 수는 `style.fill` 과 각 면의 `fill`(0–1)로 정한다: `resolveVenue().crowd.fill` 을 곱한 사본을 넘긴다. 구단마다 다르게 하려면 시드로 `cloth.seq` · `board` · `glow` 와 `far[0].cols` 의 순서를 바꾼 사본을 넘긴다. 설계는 얼어 있으니(`Object.freeze`) 펼쳐서 새로 만든다.
 3. 간판: `boards.js` 는 구장 종류로 광고 판을 고른다. 동네 · 지역 이름(V2 · V3)은 `ads_cloth`, 전국 · 세계 이름(V4 부터)은 `ads_led` 를 쓰면 된다. 간판 수(V2 6–8개)는 울타리 조각을 덜 세워 줄인다.
-4. V3 의 트랙 바닥은 그림이 없다. `apron` 자리에 `step` 칸이 깔리므로 트랙 칠판을 `trim.py` 에 한 장 더 그리고 `trim: 'track'` 으로 부른다.
+
+### 이어진 길 (V3, POLISH_SPEC 6.4)
+
+- `src/gfx/stage/venue.js` 의 `groundPlan(context)` 가 핫케이크의 경기에만 `{ key, plan, share }` 를 준다. `plan` 은 V3 의 사본이고, 현수막의 차례(`cloth.seq`)와 간판의 틀(`board`)은 구장 주인의 이름이 고른다. `stage.js` 가 `buildArena({ …, ground })` 로 넘기고 `arena.js` 는 `planOf(pitch)` 자리에 이 설계를 쓴다. 조명, 골 장면, 관중 소리, 전광판의 연출은 영웅 경기의 길 그대로다. `src/data/career/venues.js` 의 표에는 V3 의 줄을 더하지 않는다: 줄이 생기면 그 셋이 함께 바뀐다.
+- 사람 수: `share = min(1, 0.96 × 말한 수 / 2500)`. `seatShares()` 가 지은 관중석의 자리를 세어 덩이마다 `fill` 을 적는다. 합은 `share` 그대로이고, 사람은 본부석 가운데부터 모이고 모서리가 늦게 찬다. 화질이 낮아도 같은 몫이 찬다.
+- 간판: 설계의 `ads: 'cloth'` 가 `boards.js` 에서 천 간판(`ads_cloth`)을 고른다.
+- 바닥: `track.webp` 의 `aisle` 칸이 트랙이다(`style.apron: 'aisle'`). 한 장이 1 m 이고 아랫변의 흰 줄이 레인의 금이다. 계단도 같은 칸을 쓰므로 흰 줄이 계단코가 된다.
+- 검사와 사진: `node tools/career/venue_check.mjs --pure --ground` (브라우저, 1–2분).
 
 ## 운동장 둘레에서 일하는 사람
 

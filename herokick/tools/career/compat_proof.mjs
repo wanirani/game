@@ -52,6 +52,17 @@ if (process.argv.includes('--make')) {
     const offers = s.season.end.offers;
     if (offers.length) { s = G.acceptOffer(s, 0).state; for (let k = 0; k < 2; k++) s = playOne(G, s, k); out[role + '_season2'] = s; }
   }
+  // 윗 리그까지 올라간 저장 (그 판에 climb.mjs 가 있으면), 상점이 있는 판이면 신발 · 문신 · 기술을 사서 걸친 저장
+  const root = path.resolve(process.argv[i + 1]), g = (f) => import(pathToFileURL(path.join(root, f)).href);
+  if (fs.existsSync(path.join(root, 'tools/career/climb.mjs'))) for (const t of [2, 3]) { const s = await (await g('tools/career/climb.mjs')).climb(t); out['FW_tier' + t] = playOne(G, s, 0); }
+  if (out.FW_tier3 && fs.existsSync(path.join(root, 'src/career/gear.js'))) {
+    const [GE, AB, D] = await Promise.all(['src/career/gear.js', 'src/career/ability.js', 'src/data/career/gear.js'].map(g));
+    let s = JSON.parse(JSON.stringify(out.FW_tier3)); s.wallet.coin = 9000;
+    let n = 0; for (const slot of D.GEAR_SLOTS) for (const x of D.gearIn(slot)) { const r = GE.buyGear(s, x.id); if (r.ok) { s = r.state; n += 1; break; } }
+    for (const x of ['shot', 'drib', 'play'].flatMap((k) => AB.abilList(s, k).slice(0, 2))) { const r = AB.buyAbil(s, x.id); if (r.ok) { s = r.state; n += 1; } }
+    for (let k = 0; k < 3 && !G.seasonOver(s); k++) s = playOne(G, s, k);
+    if (n) out.FW_shop = s;
+  }
   const file = path.join(DIR, process.argv[i + 2] + '.json');
   fs.writeFileSync(file, JSON.stringify(out));
   console.log(file, Object.keys(out).length, '표본', Math.round(fs.statSync(file).size / 1024) + ' KB');
@@ -84,6 +95,13 @@ for (const f of fs.readdirSync(DIR).filter((x) => x.endsWith('.json')).sort()) {
       if (!G.seasonOver(s)) { G.preview(s); s = season(G, s); }
       check(tag + ': 이어서 시즌 끝까지 한다', G.seasonOver(s) && G.validateCareer(s).ok, JSON.stringify(G.validateCareer(s).errors));
       check(tag + ': 다시 저장하고 열어도 같다', G.migrate(JSON.parse(JSON.stringify(s))).ok);
+      // 기록장: 옛 경기의 한 경기 최고는 다 적혀 있지 않다. 평범한 첫 경기를 최고라 하지 않고, 그 뒤로는 저장에 경기마다 적혀 있는 것(골 · 도움 · 평점)만 '시즌 최고' 라 한다. 공 뺏기와 선방은 옛 경기를 몰라 말하지 않는다
+      if (!a.book && a.club && !G.seasonOver(b) && (a.history.length || a.season.my.m > 0)) {
+        const run = (st, rec) => { const k = G.kickoff(st), c = k.intent.context.career, L = Array.from({ length: 10 }, (_, id) => ({ id, team: id < 5 ? 0 : 1, rec: { goals: 0, assists: 0, shots: 0, passes: 3, steals: 0, knockdowns: 0, saves: 0, clashWins: 0, dodges: 0, specials: 0, ults: 0 } })); Object.assign(L[c.mySlot].rec, rec); return G.applySummary(k.state, { score: [1, 2], players: L, events: [], goals: [], timeline: [] }, c); };
+        const one = run(JSON.parse(JSON.stringify(b)), { goals: 1, shots: 2, steals: 1 });
+        check(tag + ': 옛 저장의 첫 경기는 신기록이 아니다', one.ok && one.report.fresh.length === 0, JSON.stringify(one.report.fresh));
+        if (!G.seasonOver(one.state)) { const two = run(one.state, { goals: 12, shots: 14, steals: 40 }); check(tag + ': 그다음의 큰 골은 말하고, 모르는 뺏기는 말하지 않는다', two.ok && two.report.fresh.includes('g') && !two.report.fresh.includes('st') && two.state.book.late === true, JSON.stringify(two.report.fresh)); }
+      }
       // 미션 (CAREER_SPEC 6.5): 킥오프한 라운드는 저장에 적힌 셋 그대로, 아직 뛰지 않은 라운드는 열자마자 새 셋, 스페셜은 두 라운드 안에
       const old = (st) => st.season.missions.match.every((id) => /^M/.test(id)), fresh = (st) => st.season.missions.match.every((id) => /^N/.test(id));
       let q = JSON.parse(JSON.stringify(b)), first = a.quest ? 4 : 2;       // 스페셜이 이미 도는 저장(시험판 7)은 하나를 끝낸 뒤 두셋에서 네 라운드를 쉰다

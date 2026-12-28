@@ -17,7 +17,7 @@ import { BALANCE_HUD } from '../data/balance_hud.js';
 import { COMMENTARY } from '../data/commentary.js';
 import { t, keyDevice, KEY_NAMES, addText } from './text.js';
 import { NOTICE_TEXT } from '../data/text_notices.js';
-import { noticeTier, commentaryPick, CommentaryGate, chanceLevel, newNoticeState, humanTeamOf, endsGrade, isGrade } from './tiers.js';
+import { noticeTier, holdNotice, commentaryPick, CommentaryGate, chanceLevel, newNoticeState, humanTeamOf, endsGrade, isGrade } from './tiers.js';
 import { RESULT_NOTICE } from './cuelook.js';
 import './text_hud.js';
 import { AB_WORD, abilityWord, abilityWordNow } from '../data/ability_show.js';
@@ -33,9 +33,11 @@ const CSS_HREF = 'css/notices.css';
 const BUF_KEYS = ['a', 'b', 'c', 's', 'ult'];
 const SIZE = PR.size || { small: 0.85, normal: 1, big: 1.2 };
 /** 칭찬 글자의 크기 (u) · 판이 설 수 있는 높이 (u, 위에서부터 — 공이나 과제 판이 있으면 다음 자리) */
-const POP_U = { B: 26, A: 36, S: 44, P: 56 };       // P = 퍼펙트 슛: 찬 선수 곁에 크게 찍힌다 (_popNear)
+const POP_U = { B: 26, A: 36, S: 44, P: 56, W: 32 };      // P = 퍼펙트 슛 · 완벽한 태클: 그 선수 곁에 크게 찍힌다 (_popNear) · W = 빗나간 까닭: 위 가운데 (_popMid)
 const POP_AT = [72, 146, 220, 294];
+const BANNER = 6;                                        // boxes 에서 위 가운데 알림 띠의 차례
 const UNDER = 18;                                        // 도전 모드의 미션 줄(misline.js)이 서 있으면 칭찬은 그만큼 아래에서
+const SURGED = 18;                                       // 그쪽 얼굴 줄 밑에 기세의 글(hud.js)이 달려 있으면 또 그만큼
 const CHAIN_NOTES = PR.chainNotes || [1, 1.26, 1.5, 2];
 const RANK = { 1: 'big', 2: 'normal' };
 /** 기술의 붓글씨('팬텀!' · '쾅!' …)가 찍힌 동안 내지 않는 말: 같은 플레이를 다시 말하는 칭찬과 해설. 나머지 작은 말은 글자가 걷힌 뒤로 미룬다 */
@@ -86,7 +88,7 @@ export class Notices {
     this.bufPrev = new Int32Array(BUF_KEYS.length);
     this.flash = new Int8Array(BUF_KEYS.length);
     this.brushTo = -1;                                   // 기술의 붓글씨가 걷히는 틱
-    this.chance = { level: 0, cool: -1e9, said: 0 };
+    this.chance = { level: 0, cool: -1e9, said: 0, foe: false, foeCool: -1e9 };
     this.lateSaid = 0;
     this.chainShown = 0; this.chainWait = false;
     this.lastLine = null; this.goalExtra = '';
@@ -129,6 +131,7 @@ export class Notices {
       box(this.chainEl, () => this.chainShown > 0), box(this.comm.box, () => L[4] > 0),
       box(this.hud.bannerText, () => this.hud.banners.life > 0 && this.hud.banners.rank < 3, () => this.hud.banners.seq),      // '골!!' 은 제 자리 고르기가 따로 있다 (hud.js _goalSide)
       box(this.hud.comboEl, () => this.hud.combo.life > 0),
+      ...this.hud.surge.map((e) => box(e, () => isOn(e, 'hud-on'))),
     ];
     this.begin(match);
   }
@@ -138,7 +141,7 @@ export class Notices {
     const text = el('div', 'nt-pop-t', box);
     const sub = el('div', 'nt-pop-s', box);
     box.style.display = 'none';
-    return { box, text, sub, stamp: false, t0: 0, len: 0, step: -1, key: '' };
+    return { box, text, sub, stamp: false, mid: false, t0: 0, len: 0, step: -1, key: '' };
   }
 
   begin(match) {
@@ -149,7 +152,7 @@ export class Notices {
     this.bufPrev.fill(0);
     this.flash.fill(0);
     this.brushTo = -1;
-    this.chance.level = 0; this.chance.cool = -1e9; this.chance.said = 0;
+    this.chance.level = 0; this.chance.cool = -1e9; this.chance.said = 0; this.chance.foe = false; this.chance.foeCool = -1e9;
     this.lateSaid = 0;
     this.chainShown = 0; this.chainWait = false;
     this.lineSeed = (match && match.cfg && match.cfg.seed) >>> 0;
@@ -166,11 +169,13 @@ export class Notices {
   }
 
   _hideAll() {
+    this.sayTo = 0;
     for (let i = 1; i <= 2; i++) this.pops[i].box.style.display = 'none';
     toggle(this.alert.box, 'nt-on', false);
     toggle(this.comm.box, 'nt-on', false);
     toggle(this.sp.box, 'nt-on', false);
     toggle(this.chainEl, 'nt-on', false);
+    toggle(this.root, 'nt-has-mid', false);
   }
 
   end() {
@@ -256,6 +261,7 @@ export class Notices {
     const slot = n.tier <= 2 ? 0 : n.tier === 4 ? 3 : n.side === 'theirs' ? 2 : n.side === 'hit' ? -1 : 1;
     if (slot < 0) { this.hud._combo(n.vars ? n.vars.n : 3); return; }        // 연타는 맞은 쪽 옆 (기존 그림)
     if (n.icon === 'steal' && n.delay > 12) return;      // 늦은 '공을 뺏었다!' 는 내지 않는다 (큰 글자 뒤에서 기다리는 사이 공이 다시 넘어가면 거꾸로 읽힌다)
+    if (this.pending[slot] && this.pending[slot].top && !n.top) return;      // 기다리는 까닭 한 줄과 완벽한 태클을 다른 칭찬이 밀어내지 않는다
     if (n.delay > 0) { n.dueAt = (match.tick | 0) + n.delay; this.pending[slot] = n; return; }
     this._show(slot, n, match);
   }
@@ -273,17 +279,18 @@ export class Notices {
       let name = '';
       if (p) { try { name = this.ctx.data.getHero(this.ctx.data.whoOf(match, p)).name; } catch { name = ''; } }
       sub = name ? t(n.own ? 'banner.ownScorer' : 'banner.scorer', { name }) : '';
-      const extra = n.hatTrick ? t('banner.hatTrick') : n.chain ? t('banner.chainGoal', { n: n.chain }) : this.goalExtra || '';
+      const extra = n.buzzer ? t('banner.buzzer') : n.hatTrick ? t('banner.hatTrick') : n.chain ? t('banner.chainGoal', { n: n.chain }) : this.goalExtra || '';
       if (extra) sub = sub ? sub + '  ' + extra : extra;
       const tm = match.teams[n.team];
       this.hud.banner(t(n.key), { rank: 'goal', color: tm ? tm.colors.primary : '#FFFFFF', ticks: n.ticks, sub });
       return;
     }
     let vars = n.vars, key = n.key;
-    if (n.prompt) { const dev = this.hud.ui && this.hud.ui.touch && this.hud.ui.touch.visible ? 'touch' : keyDevice(this.ctx); vars = { key: (KEY_NAMES[dev] || KEY_NAMES.kb).S }; if (dev === 'touch') key = 'banner.prompt.touch'; }
+    if (n.prompt) { const dev = this.hud.ui && this.hud.ui.touch && this.hud.ui.touch.visible ? 'touch' : keyDevice(this.ctx); vars = { key: (KEY_NAMES[dev] || KEY_NAMES.kb).S }; if (dev === 'touch') key = n.key + '.touch'; }      // 필살기로 막아라! · 맨손으로 막아라! (글은 text_hud.js)
     const won = n.winner >= 0 ? match.teams[n.winner] : null;
-    this.hud.banner(t(key, vars), { rank: n.tier === 1 ? 'big' : (n.key.startsWith('banner.golden') ? 'big' : RANK[n.tier]), color: n.color, ticks: n.ticks, sub: won ? t('result.teamWin', { team: won.name }) : '' });
+    this.hud.banner(t(key, vars), { rank: n.tier === 1 || n.cls === 'S' ? 'big' : (n.key.startsWith('banner.golden') ? 'big' : RANK[n.tier]), color: n.color, ticks: n.ticks, sub: won ? t('result.teamWin', { team: won.name }) : '' });
     this.word.key = n.key; this.word.seq = this.hud.banners.seq;
+    this._reMid();
   }
 
   /** 수비 필살기 · 특수 세이브의 결과 (PLAY3 2.8): 필살기 이름 한 줄 + 결과 글자. 성공은 밝게, 실패는 잿빛, 상대에게 당한 것은 붉게, 30초 안에 되풀이되면 작게 */
@@ -306,6 +313,7 @@ export class Notices {
     this.life[5] = this._now() + Math.max(len, this._bandLeft() + RESULT_NOTICE.clear);
     toggle(this.root, 'nt-has-sp', true);
     this._remeasure(3);
+    this._reMid();
   }
 
   /** 골이 났다: '골!!' 은 공이 그물에 닿을 때 뜬다 (match.goal.bannerDelay). 그 앞에 플레이에서 남은 글자는 모두 거둔다 — 칭찬 팝업 · 수비 결과 · 연타 · 알림 줄 · 앞의 큰 글자.
@@ -349,24 +357,25 @@ export class Notices {
 
   _popup(slot, n, match) {
     const best = slot === 1 && !!n.best && n.kmh > 0 && this.st.bestKmh >= (PR.bestFrom ?? 60);
-    const sub = n.kmh > 0 ? t('banner.speed', { v: n.kmh }) + (best ? '  ' + t('banner.best') : '') : '';
+    const sub = n.sub ? t(n.sub) : n.kmh > 0 ? t('banner.speed', { v: n.kmh }) + (best ? '  ' + t('banner.best') : '') : '';
     // hud.popup 을 거친다 (feelprobe 가 그 함수를 감싸 기록한다)
-    this.hud.popup(t(n.key, n.vars), { side: slot === 2 ? 'theirs' : 'mine', cls: n.cls, sub, best, color: n.color, ticks: n.ticks, stampAt: n.pk === 'perfect' && slot === 1 ? n.at : -1 });
+    this.hud.popup(t(n.key, n.vars), { side: slot === 2 ? 'theirs' : 'mine', cls: n.cls, sub, best, color: n.color, ticks: n.ticks, stampAt: (n.pk === 'perfect' || n.pk === 'perfectTackle') && slot === 1 ? n.at : -1, mid: !!n.top && slot === 1 });
     if (this.pops) this.pops[slot === 2 ? 2 : 1].key = n.key;
+    if (n.top && this.pending[slot]) this.pending[slot] = null;      // 까닭이 선 자리로 앞의 칭찬이 뒤늦게 들어오지 않게
     // 짧은 스팅어 (F-17 · F-32): 내 편의 A 칭찬에만
     const au = this.ctx.audio;
     if (au && slot === 1 && n.cls !== 'B' && typeof au.stinger === 'function') {
-      const kind = n.pk === 'perfect' ? 'perfect' : n.pk === 'superSave' ? 'save' : n.pk === 'post' ? 'post' : null;
+      const kind = n.pk === 'perfect' ? 'perfect' : n.pk === 'superSave' || n.pk === 'twice' ? 'save' : n.pk === 'post' ? 'post' : null;
       if (kind) au.stinger(kind, 0.7);
     }
   }
 
-  /** 칭찬 판 한 개 (hud.popup 이 부른다). opts = { side 'mine'|'theirs', cls, sub, best, color, ticks, stampAt = 이 선수 곁에 크게 찍는다 } */
+  /** 칭찬 판 한 개 (hud.popup 이 부른다). opts = { side 'mine'|'theirs', cls, sub, best, color, ticks, stampAt = 이 선수 곁에 크게 찍는다, mid = 위 가운데에 선다 (stampAt 도 있으면 곁에 설 곳이 없을 때) } */
   popup(text, opts = {}) {
     if (!this.root || !text) return;
     const slot = opts.side === 'theirs' ? 2 : 1, P = this.pops[slot], u = this.hud.u || 1;
     const mul = SIZE[(this.ctx.settings || {}).popupSize] ?? 1, mine = this.st ? this.st.mine : 0;
-    setVar(P.box, '--nt-fs', Math.max(18, (POP_U[opts.stampAt >= 0 ? 'P' : opts.cls || 'A'] ?? POP_U.A) * mul * u).toFixed(1) + 'px');
+    setVar(P.box, '--nt-fs', Math.max(18, (POP_U[opts.stampAt >= 0 ? 'P' : opts.mid && opts.cls === 'B' ? 'W' : opts.cls || 'A'] ?? POP_U.A) * mul * u).toFixed(1) + 'px');
     setVar(P.box, '--nt-bar', `var(--c${slot === 1 ? mine : 1 - mine})`);
     setText(P.text, text);
     setText(P.sub, opts.sub || '');
@@ -376,9 +385,13 @@ export class Notices {
     if (opts.color) P.box.style.setProperty('--nt-c', opts.color); else P.box.style.removeProperty('--nt-c');
     P.box.style.display = '';
     const B = this.boxes[slot - 1];
-    P.stamp = opts.stampAt >= 0;
+    P.stamp = opts.stampAt >= 0 || !!opts.mid; P.mid = false;
     toggle(P.box, 'nt-stamp', P.stamp);
-    if (B && !(P.stamp && this._popNear(P.box, B, u, opts.stampAt))) { toggle(P.box, 'nt-near', false); this._popAt(P.box, B, u); }
+    if (B && !(opts.stampAt >= 0 && this._popNear(P.box, B, u, opts.stampAt))) {
+      if (opts.mid) { P.mid = true; toggle(P.box, 'nt-near', true); this._popMid(P.box, B, u); }
+      else { toggle(P.box, 'nt-near', false); this._popAt(P.box, B, u); }
+    }
+    if (slot === 1) toggle(this.root, 'nt-has-mid', P.mid);
     P.t0 = this._now(); P.len = opts.ticks || 48; P.step = -1; P.key = '';
     this._animPop(P, slot, P.t0);
     this.life[slot] = P.t0 + P.len;
@@ -397,13 +410,20 @@ export class Notices {
     toggle(box, 'nt-near', true);
     this._rect(B);
     const w = B.x1 - B.x0, h = B.y1 - B.y0, away = path.length > 2 && path[path.length - 2] < path[0] ? 1 : -1, pad = 16 * u;
-    const zones = (help && help.zones) || [];
+    const zones = (help && help.zones) || [], hit = (z, R) => z.x0 < R.x1 && z.x1 > R.x0 && z.y0 < R.y1 && z.y1 > R.y0;
+    const bn = this.boxes[BANNER], more = [];                          // 이름표 · 위의 알림 띠 · 대사 자막에도 붙지 않는다
+    if (help && help.tagOn) more.push(help._tb);
+    if (help && help.meOn) more.push(help._mb);
+    if (bn && bn.on()) { this._rect(bn); more.push(bn); }
+    const sub = this._subBox();
+    if (sub) more.push(sub);
     const free = (x, y) => {
       const R = { x0: x - pad, y0: y - pad, x1: x + w + pad, y1: y + h + pad };
       if (x < 12 * u || x + w > W - 12 * u || y < 62 * u || y + h > H - 110 * u) return false;
       if (R.x0 < fx + 14 * u && R.x1 > fx - 14 * u && R.y0 < fy + pad && R.y1 - pad > hy) return false;
       for (let i = 0; i < path.length; i += 2) if (path[i] > R.x0 && path[i] < R.x1 && path[i + 1] > R.y0 && path[i + 1] < R.y1) return false;
-      for (const z of zones) if (z.x0 < R.x1 && z.x1 > R.x0 && z.y0 < R.y1 && z.y1 > R.y0) return false;
+      for (const z of zones) if (hit(z, R)) return false;
+      for (const z of more) if (hit(z, R)) return false;
       return !(help && help._goalCover && help._goalCover({ x0: x, y0: y, x1: x + w, y1: y + h }) > 0);
     };
     const up = hy - h - 4 * u, side = away * (w / 2 + 30 * u);
@@ -417,10 +437,25 @@ export class Notices {
     return false;
   }
 
+  /** 위 가운데: 점수판 바로 아래. 거기 낱말이나 결과 · 과제 판이 서 있으면 그 아래로 */
+  _popMid(box, B, u) {
+    const W = this.hud.W || 1280, R = this.root, zones = (this.hud.help && this.hud.help.zones) || [];
+    this._rect(B);
+    const w = B.x1 - B.x0, h = B.y1 - B.y0, x = (W - w) / 2;
+    let y = (R.classList.contains('hud-practice') ? 126 : R.classList.contains('hud-tagged') ? 78 : 56) * u;
+    for (const i of [3, BANNER]) { const Q = this.boxes[i]; if (Q && Q.on()) { this._rect(Q); if (Q.y0 < y + h) y = Math.max(y, Q.y1 + 6 * u); } }
+    for (const z of zones) if (z.x0 < x + w && z.x1 > x && z.y0 < y + h && z.y1 > y) y = z.y1 + 6 * u;
+    setVar(box, '--nt-x', x.toFixed(1) + 'px'); setVar(box, '--nt-y', y.toFixed(1) + 'px');
+    B.x0 = x; B.x1 = x + w; B.y0 = y; B.y1 = y + h;
+  }
+
+  /** 가운데 위에 다른 큰 글자가 섰다: 거기 서 있던 까닭 한 줄은 그 아래로 비킨다 */
+  _reMid() { const P = this.pops && this.pops[1]; if (P && P.mid && this.life[1] > 0) this._popMid(P.box, this.boxes[0], this.hud.u || 1); }
+
   /** 판의 높이: 얼굴 줄 바로 아래. 공이 거기 있거나 곧(40틱) 지나가면, 또는 과제 판이 서 있으면 한 칸씩 아래로 */
   _popAt(box, B, u) {
-    const m = this.hud.match, help = this.hud.help, H = this.hud.H || 720;
-    const down = this.hud.root && this.hud.root.classList.contains('hud-has-mis') ? UNDER : 0;
+    const m = this.hud.match, help = this.hud.help, H = this.hud.H || 720, surge = this.hud.surge && this.hud.surge[box.classList.contains('nt-right') ? 1 : 0];
+    const down = (this.hud.root && this.hud.root.classList.contains('hud-has-mis') ? UNDER : 0) + (surge && isOn(surge, 'hud-on') && surge.offsetWidth > 0 ? SURGED : 0);
     setVar(box, '--nt-y', (POP_AT[0] + down) * u + 'px');
     this._rect(B);
     const h = B.y1 - B.y0, pad = 12 * u;
@@ -437,6 +472,14 @@ export class Notices {
     for (const k of POP_AT) { const at = k + down; if (at * u + h < H * 0.7 && clear(at * u)) { y = at * u; break; } }
     setVar(box, '--nt-y', y.toFixed(1) + 'px');
     B.y0 = y; B.y1 = y + h;
+  }
+
+  /** 지금 떠 있는 대사 자막(ui/subtitle.js)의 자리, 없으면 null */
+  _subBox() {
+    const host = this.ctx.dom && this.ctx.dom.hud, e = this.subEl && this.subEl.isConnected ? this.subEl : (this.subEl = host ? host.querySelector('.hk-sub') : null);
+    if (!e || !e.classList.contains('hk-sub-on')) return null;
+    const o = host.getBoundingClientRect(), r = e.getBoundingClientRect();
+    return { x0: r.left - o.left, y0: r.top - o.top, x1: r.right - o.left, y1: r.bottom - o.top };
   }
 
   /** 글자의 자리 (HUD 기준 px, 움직임을 빼고). 뜰 때 한 번만 잰다 */
@@ -464,11 +507,14 @@ export class Notices {
   }
 
   _alertShow(text, color, ticks) {
-    const A = this.alert;
+    const A = this.alert, now = this._now(), long = ticks >= 100;
+    if (!long && now < this.sayTo) return;                 // 읽을 문장(상대의 색깔 · 기세 · 수련의 도움말)이 서 있는 동안 짧은 알림이 그것을 밀어내지 않는다
+    this.sayTo = long ? now + ticks : 0;
     setText(A.text, text);
     if (color) A.box.style.setProperty('--nt-c', color); else A.box.style.removeProperty('--nt-c');
+    setVar(A.box, '--nt-d', ((ticks || 48) / 60 - 0.14).toFixed(2) + 's');
     restart(A.box, 'nt-on');
-    this.life[3] = this._now() + (ticks || 48);
+    this.life[3] = now + (ticks || 48);
     this._remeasure(2);
   }
 
@@ -512,6 +558,8 @@ export class Notices {
     if (au && typeof au.comment === 'function') au.comment(c.key, line, { style: def.style });
     if (!this.root || (this.ctx.settings || {}).commentary !== true) return;
     setText(this.comm.text, line);
+    const sub = this._subBox();                                        // 대사 자막이 떠 있으면 해설은 그 위 한 칸에
+    setVar(this.comm.box, '--nt-up', sub ? Math.max(0, Math.round((this.hud.H || 720) - sub.y0 - 130 * (this.hud.u || 1))) + 'px' : '0px');
     restart(this.comm.box, 'nt-on');
     this.life[4] = this._now() + (CM.lineTicks ?? 150);
     this._remeasure(5);
@@ -553,6 +601,7 @@ export class Notices {
     const due = this.gate.due(tick);
     if (due && !(tick < this.brushTo && SAME_LINE.has(due.key))) this._say(due, match);
     if (this.chainWait && tick >= this.brushTo) { this.chainWait = false; if (this.chainShown > 0) restart(this.chainEl, 'nt-on'); }
+    if (this.st.hold.id >= 0) { const h = holdNotice(match, this.st); if (h && tick >= this.brushTo) this._queue(h, match); }
     this._skipped(match, tick);
     this._expire(tick);
     for (let i = 1; i <= 2; i++) if (this.life[i] > 0) this._animPop(this.pops[i], i, tick);
@@ -596,7 +645,7 @@ export class Notices {
     for (let i = 1; i <= 5; i++) {
       if (L[i] <= 0 || tick < L[i]) continue;
       L[i] = 0;
-      if (i <= 2) this.pops[i].box.style.display = 'none';
+      if (i <= 2) { this.pops[i].box.style.display = 'none'; if (i === 1) toggle(this.root, 'nt-has-mid', false); }
       else if (i === 5) { toggle(this.sp.box, 'nt-on', false); toggle(this.root, 'nt-has-sp', false); }
       else if (i === 3) toggle(this.alert.box, 'nt-on', false);
       else toggle(this.comm.box, 'nt-on', false);
@@ -632,10 +681,10 @@ export class Notices {
     if (m.clock && m.clock.limit > 0) left = (m.clock.limit - m.clock.ticks) / 60;
     const close = m.score ? Math.abs(m.score[0] - m.score[1]) <= (L.maxDiff ?? 1) : false;
     const lateOn = m.phase === 'play' && m.period === 2 && close;
-    const clock = this.hud.clockEl;
+    const clock = this.hud.clockEl, last = m.phase === 'play' && !!m.clock && m.clock.last >= 0;      // 마지막 공격: 0:00 에 선 시계 (붉은 색은 hud.js _score 가 끈다)
     if (clock) {
-      toggle(clock, 'nt-late', lateOn && left <= (L.orangeSec ?? 60) && left > 10);
-      toggle(clock, 'nt-pulse', lateOn && left <= (L.pulseSec ?? 30) && left > 10);
+      toggle(clock, 'nt-late', last || (lateOn && left <= (L.orangeSec ?? 60) && left > 10));
+      toggle(clock, 'nt-pulse', last || (lateOn && left <= (L.pulseSec ?? 30) && left > 10));
     }
     if (lateOn && this.lateSaid < 1 && left <= (L.orangeSec ?? 60) && left > (L.pulseSec ?? 30)) { this.lateSaid = 1; this._offer('last60', tick); }
     if (lateOn && this.lateSaid < 2 && left <= (L.pulseSec ?? 30) && left > 10) { this.lateSaid = 2; this._offer('last30', tick); }
@@ -651,14 +700,19 @@ export class Notices {
       else if (lv > C.said) { C.said = lv; this._offer(lv >= 2 ? 'oneOnOne' : 'chance', tick); }
       if (lv === 0) C.said = 0;
       C.level = lv;
-      const au = this.ctx.audio;
-      if (au && typeof au.tension === 'function') au.tension(lv);
+      this._pulse(C.foe ? 0 : lv, false);      // 상대의 1대1 에서 곧바로 내 찬스로: 소리 쪽은 같은 단계를 잇달아 받으면 무시하므로 0 을 한 번 거친다
+      if (C.foe) { C.foe = false; if (lv > 0) this._pulse(lv, false); }
     }
+    // 상대가 우리 골문 앞에 혼자 왔다: 말은 하지 않고, 어둠과 심장 박동을 절반으로 (POLISH_SPEC 4.1)
+    const foe = lv === 0 && m.phase === 'play' && st.humanTeam >= 0 && (C.foe || tick >= C.foeCool) && chanceLevel(m, 1 - st.humanTeam) >= 2;
+    if (foe !== C.foe) { C.foe = foe; if (!foe) C.foeCool = tick + (TS.coolTicks ?? 480); this._pulse(foe ? 2 : 0, foe); }
     const V = TS.vignette || {};
-    const vig = golden ? (V.golden ?? 0.04) : C.level >= 2 ? (V.oneOnOne ?? 0.06) : 0;
+    const vig = golden ? (V.golden ?? 0.04) : C.level >= 2 ? (V.oneOnOne ?? 0.06) : foe ? (V.oneOnOne ?? 0.06) / 2 : 0;
     setVar(this.vig, '--nt-vig', String(vig));
     toggle(this.vig, 'nt-on', vig > 0);
   }
+
+  _pulse(level, foe) { const au = this.ctx.audio; if (au && typeof au.tension === 'function') au.tension(level, foe); }
 
   _offer(key, tick) {
     const c = { key, prio: 30, interrupt: false, voiced: false, vars: null, at: 0 };

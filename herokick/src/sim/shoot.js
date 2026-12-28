@@ -47,6 +47,7 @@
 //                                      공중 슛 kind volley|header|overhead|diving|scissor · style null · grade = 타이밍. 감아차기는 찬 틱에 curve 사건도 낸다
 //   ball.shot 의 새 칸: band · grade · dist(찬 자리–골문) · kx(찬 자리 x) · pre(예고 슬로 '' | 'aerial' | 'save' | 'edge' — 한 슛에 하나, FEEL 1.3) ·
 //                       topAdj · adj · wy0(애프터터치) · lvx/lvy/lvz · nm · edge · posted(골대에 맞음) (watchShot)
+//                       why(골대 언저리로 밀려난 까닭 'over' | 'tap' | 'press' | 'far' | 'late' | '') · mine(사람이 조종해 찼다) · rebound(튀어나온 공 'spill' | 'post' | 'block' | '') (POLISH_SPEC 9.2)
 //
 // 연출 계약 (S6, FEEL F-08 · F-09 · F-13 — 슬로는 time.requestSlow 의 태그 SLOW_TAG.aerial / save / edge):
 //   edge{by, x, y, z, slow}    edge.ticks 틱 안에 골라인을 지날 슛의 예측 교차점이 골대 · 크로스바 안쪽 inside ~ 바깥 outside(위 over) m,
@@ -68,6 +69,7 @@ import { requestHitStop, requestSlow, SLOW_TAG } from './time.js';
 import { abilityOf, atLevel } from '../data/abilities.js';
 import { abOf, abLevel, abOnce, abPass, shotMods } from './ability.js';
 import { shotFx, strongShot, gkBlock, gkReach } from './keeper.js';
+import { dramaOf, reboundOf, standing } from './drama.js';
 import { surfaceAt, pitchOf } from './hazards.js';
 import { onHumanPass } from './switching.js';
 import { groundPassSpeed, lobPassSpeed, pickReceiver, lobReceiver, lockReceiver, lockedReceiver, startDodge, startSpin, bestCross, mateInBox, airMeet } from './actions.js';
@@ -474,6 +476,61 @@ export function shotError(match, p, ux, uz, perfect, over, scale) {
   return { h: gauss(match.rng.sim) * sd, v: gauss(match.rng.sim) * sd * E.verticalScale };
 }
 
+// ── 아까운 슛 (POLISH_SPEC 2.3, 숫자는 BALANCE.drama.miss) ──────────────────────
+
+const OFF = { tz: 0, h: 0, why: '' };
+
+/** 차는 사람을 앞이나 옆에서 막아선 상대 필드 선수가 pressureRadius m 안에 있는가. 골키퍼와 등 뒤의 상대, 서 있지 않은 상대는 세지 않는다 */
+function facedUp(match, p) {
+  const fx = Math.sin(p.yaw); const fz = Math.cos(p.yaw);
+  for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const o = l_[i_];
+    if (o.team === p.team || o.isGK || !standing(o)) continue;
+    const dx = o.x - p.x; const dz = o.z - p.z;
+    if (dx * fx + dz * fz >= 0 && hyp2(dx, dz) <= SH.error.pressureRadius) return true;
+  }
+  return false;
+}
+
+/** 빈 골문인가: 상대 골키퍼가 공과 두 골대를 잇는 세모 안에 서 있지 않다 (쓰러졌거나, 공보다 앞에 나왔거나, 옆으로 비켜났다) */
+function openGoal(match, p) {
+  const gk = opponentGK(match, p);
+  if (!gk || !standing(gk)) return true;
+  const b = match.ball;
+  const gx = attackGoalX(p);
+  const f = (gk.x - b.x) / ((gx - b.x) || 1e-6);                      // 공에서 골라인까지 가운데 골키퍼의 자리 (0…1)
+  if (f <= 0) return true;
+  const u = Math.min(1, f);
+  return Math.abs(gk.z - b.z * (1 - u)) > F.goal.halfWidth * u + PL.radius;
+}
+
+/**
+ * 퍼펙트가 아닌 골문 슛이 골대 언저리로 밀려나는가. 까닭마다의 확률을 더해(max 까지) 난수 한 번으로 정하고, 가장 큰 까닭이 why 다.
+ * 골문까지 near[0] m 안이면 0 이고 near[1] m 에서 온전하다. 빈 골문에는 쓰지 않는다: 코앞의 골은 들어가야 한다.
+ * steady 중거리 한 방(도전 모드의 기술)을 쓴 슛: 멀다는 까닭은 세지 않는다.
+ * band 땅 슛의 단계(공중 슛은 null) · timing 공중 슛의 때(땅 슛은 null) · d 골문까지 m · tz · h 겨냥 · low 일부러 깐 슛(크로스바를 넘지 않고 옆으로만 밀린다). 꺼진 경기는 null 이고 난수를 뽑지 않는다.
+ */
+function missShape(match, p, band, timing, d, tz, h, low = false, steady = false) {
+  const M = dramaOf(match, 'miss');
+  if (!M || d <= M.near[0] || openGoal(match, p)) return null;
+  let sum = 0; let top = 0; let why = '';
+  const over = band === 'over';
+  if (over) { sum = top = M.over; why = 'over'; } else if (band === 'tap') { sum = top = M.tap; why = 'tap'; }
+  if (facedUp(match, p)) { sum += M.press; if (M.press > top) { top = M.press; why = 'press'; } }
+  const far = steady ? 0 : Math.min(M.far.max, (d - M.far.from) * M.far.perM);
+  if (far > 0) { sum += far; if (far > top) { top = far; why = 'far'; } }
+  const late = timing === 'sloppy' ? M.late : timing === 'ok' ? M.ok : 0;
+  if (late > 0) { sum += late; if (late > top) { top = late; why = 'late'; } }
+  if (sum <= 0) return null;
+  const rng = match.rng.sim;
+  if (rand(rng) >= Math.min(M.max, sum) * clamp01((d - M.near[0]) / (M.near[1] - M.near[0]))) return null;
+  const o = OFF;
+  o.tz = tz; o.h = h; o.why = why;
+  if (over && !low && rand(rng) < M.high[2]) { o.h = F.goal.height + M.high[0] + rand(rng) * (M.high[1] - M.high[0]); return o; }
+  const side = Math.abs(tz) > 0.3 ? Math.sign(tz) : rand(rng) < 0.5 ? -1 : 1;
+  o.tz = side * (F.goal.halfWidth + M.wide[0] + rand(rng) * (M.wide[1] - M.wide[0]));
+  return o;
+}
+
 const PATH = [];
 const VEL = { x: 0, y: 0, z: 0 };
 const SPIN = { x: 0, y: 0, z: 0 };
@@ -511,18 +568,20 @@ function perfectSlow(match, p) {
   fx.shotT = match.simTick;
 }
 
-/** x = { style, grade, band, t, pre } (사건 계약의 칸 · pre = 이미 건 예고 슬로). */
+/** x = { style, grade, band, t, pre, why } (사건 계약의 칸 · pre = 이미 건 예고 슬로 · why = 골대 언저리로 밀려난 까닭). */
 export function finishShot(match, p, kind, c, perfect, over, v, tx, ty, tz, x) {
   const b = match.ball;
   const dist = hyp2(tx - b.x, tz - b.z);
   const onTarget = predictOnTarget(match, dirOf(p.team));
   const style = x && x.style ? x.style : null;
   const ground = !!(x && x.band);
+  const rebound = reboundOf(match, p.team);
   b.shot = {
     by: p.id, team: p.team, kind, charge: c, perfect, over, speed: v, onTarget, tick: match.simTick, after: SH.aftertouch.ticks, curved: false,
     style, knuckle: style === 'knuckle', wobble: 0,
     band: ground ? x.band : null, grade: x ? x.grade : null, dist, kx: b.x, pre: x && x.pre ? x.pre : '', posted: false,
     topAdj: 0, adj: 0, wy0: b.wy, lvx: b.vx, lvy: b.vy, lvz: b.vz, nm: false, edge: false,
+    why: x && x.why ? x.why : '', mine: p.ctrl >= 0, rebound,
   };
   const st = match.teams[p.team].stats;
   st.shots += 1; p.rec.shots += 1;
@@ -530,7 +589,7 @@ export function finishShot(match, p, kind, c, perfect, over, v, tx, ty, tz, x) {
   emit(match, 'shot', {
     by: p.id, team: p.team, kind, charge: c, perfect, over, speed: v, x: b.x, y: b.y, z: b.z, tx, ty, tz, onTarget, dist,
     style, grade: x ? x.grade : null, band: ground ? x.band : null, t: ground ? x.t : null,
-    pf: ground ? p.pf : null, pt: ground ? p.pt : null, power: v / p.d.shotMax,
+    pf: ground ? p.pf : null, pt: ground ? p.pt : null, power: v / p.d.shotMax, ...(rebound ? { rebound } : null),
   });
   if (ground && perfect) perfectSlow(match, p);
 }
@@ -547,6 +606,8 @@ export function releaseShot(match, p) {
   const t = a.t == null ? Math.round(a.charge * SH.chargeMaxTicks) : a.t;
   const band = a.band || shotBand(Math.max(t, SH.tapTicks), a.perfect, a.over);
   const g = gradeOf(band, t, a.charge, p.d.shotMax);
+  const Q = band === 'perfect' ? dramaOf(match, 'perfect') : null;                            // 금색 칸의 값 (POLISH_SPEC 2.9): 퍼펙트의 빠르기에만 곱한다
+  if (Q) { g.v *= Q.speed; g.top *= Q.speed; }
   // 종류는 차는 틱의 거리로 (보는 방향으로 차는 슛은 무회전 · 감아차기 · 칩이 아니다)
   let style = a.style || groundStyle(band, a.goal ? d : 0);
   if (!a.goal && (style === 'curl' || style === 'chip')) style = 'drive';
@@ -566,6 +627,13 @@ export function releaseShot(match, p) {
       d = hyp2(ux, uz) || 1;
       ux /= d; uz /= d;
     }
+  }
+  const off = a.goal && !a.perfect ? missShape(match, p, band, null, d, tz, h, style === 'low', !!M && M.steady) : null;       // 골대 언저리로 밀려난 슛
+  if (off) {
+    tz = off.tz; h = off.h; errScale *= BALANCE.drama.miss.err;
+    ux = tx - b.x; uz = tz - b.z;
+    d = hyp2(ux, uz) || 1;
+    ux /= d; uz /= d;
   }
   let wy = 0;
   const side = tz >= 0 ? 1 : -1;
@@ -607,7 +675,7 @@ export function releaseShot(match, p) {
     else setWobble(b, { t0: match.simTick, A0: KN.amp, p1, p2, p3 });
   }
   if (bd && match.phase === 'play') { IDS[0] = p.id; requestHitStop(match, bd.hitStop, bd.scope === 'global' ? 'global' : 'local', IDS); }
-  finishShot(match, p, 'normal', a.charge, a.perfect, a.over, v, tx, h, tz, { style, grade: shotGrade(band), band, t: tRec });
+  finishShot(match, p, 'normal', a.charge, a.perfect, a.over, v, tx, h, tz, { style, grade: shotGrade(band), band, t: tRec, why: off ? off.why : '' });
   if (curl) curveEvent(match, p, b);
   if (M) shotDone(match, p, M);
 }
@@ -1323,6 +1391,8 @@ export function releaseAerial(match, p, duelDone = false) {
   if (humanCross(match, p) && Math.abs(b.z) > HC.nearPostZ && stickOf(p).m < IN.aimNeutral) tz = Math.sign(b.z) * SH.aim.autoSide;
   // 오버헤드는 골문을 등지고(스틱도 골문 반대로 당긴 채) 찬다: 스틱으로 구석을 고르지 않고 골키퍼 반대쪽 (5.3 — 공중 슛도 4.3 의 자동 조준)
   if (p.sub === 'overhead') { tx = attackGoalX(p); tz = autoSide(match, p) * AE.overhead.aimZ; }
+  const off = perfect ? null : missShape(match, p, null, a.timing, hyp2(tx - b.x, tz - b.z), tz, AE.aim.height);
+  if (off) tz = off.tz;
   let ux = tx - b.x; let uz = tz - b.z;
   const d = hyp2(ux, uz) || 1;
   ux /= d; uz /= d;
@@ -1333,7 +1403,7 @@ export function releaseAerial(match, p, duelDone = false) {
   const th = solveElevation(match, b.x, b.y, b.z, ux, uz, d, v, 0, AA.height, AA.elMin, AA.solveMax);
   // 오버헤드는 등진 자세가 바른 자세다: '돌아서 차는' 오차(error.offBalance)를 받지 않는다 — 어려움은 aerial.overhead.errorScale 이 맡는다
   const oh = p.sub === 'overhead';
-  const err = shotError(match, p, oh ? Math.sin(p.yaw) : ux, oh ? Math.cos(p.yaw) : uz, false, false, def.errorScale * tErr);
+  const err = shotError(match, p, oh ? Math.sin(p.yaw) : ux, oh ? Math.cos(p.yaw) : uz, false, false, def.errorScale * tErr * (off ? BALANCE.drama.miss.err : 1));
   const ang = yawOf(ux, uz) + err.h;
   const el = clamp(th + err.v, AA.elMin, AA.elMax);
   ux = Math.sin(ang); uz = Math.cos(ang);
@@ -1344,7 +1414,7 @@ export function releaseAerial(match, p, duelDone = false) {
     : perfect ? 'kick_perfect' : p.sub === 'scissor' ? 'kick_shot' : 'volley';
   VEL.x = ux * hz; VEL.y = v * Math.sin(el); VEL.z = uz * hz;
   ballKick(match, p, VEL, null, { kind: p.sub, foot: a.foot === 'head' ? 'head' : 'R', cls, mag: 1 });
-  finishShot(match, p, p.sub, 1, perfect, false, v, tx, AA.height, tz, { style: null, grade: a.timing, band: null, t: null, pre: a.slow ? 'aerial' : '' });
+  finishShot(match, p, p.sub, 1, perfect, false, v, tx, AA.height, tz, { style: null, grade: a.timing, band: null, t: null, pre: a.slow ? 'aerial' : '', why: off ? off.why : '' });
   if (hd > 0) { b.shot.ab = 'ab_head'; abOnce(match, p, 'ab_head', -1, !!b.shot.onTarget); }
   b.pass = null;                                   // 골문으로 간 공은 더는 크로스 · 패스가 아니다 (E4: 헤딩 고리 · 받기 도움 · 패스 성공이 이 공을 따라가지 않게)
 }
@@ -1513,7 +1583,7 @@ export function watchShot(match) {
       const NM = SH.nearMiss;
       if ((zOut > 0 || yOut > 0) && zOut <= NM.wide && yOut <= NM.over) {
         const over = Math.max(0, yOut) * NM.wide >= Math.max(0, zOut) * NM.over;
-        emitNearMiss(match, s.by, over ? 'over' : 'wide', Math.round(Math.max(0, over ? yOut : zOut) * 100) / 100, sgn * plane, cy, cz);
+        emitNearMiss(match, s.by, over ? 'over' : 'wide', Math.round(Math.max(0, over ? yOut : zOut) * 100) / 100, sgn * plane, cy, cz, s.why, s.mine);
       }
     } else if (!s.edge) {
       const vxs = b.vx * sgn;

@@ -72,7 +72,8 @@ const U = { x: 0, z: 0 };
 export function initTeamMemory(T) {
   T.ai = {
     n: 0,                 // 팀 0 의 것만 thinkAI 의 틱 세기로 쓴다 (match.tick 은 headless 와 다르므로 쓰지 않는다)
-    poss: 0, had: 0,      // 소유 번호 (필살 슛은 한 번의 소유에 한 번)
+    poss: 0, had: 0, possN: -999,      // 소유 번호 (필살 슛은 한 번의 소유에 한 번) · 그 소유가 시작된 틱
+    lgP: -1, xcP: -1, xcBy: -1,                                   // 중거리 슛을 굴린 소유 · 크로스를 올린 소유와 선수 (POLISH_SPEC 3.3)
     dfPoss: -1, dfT: 0,   // 필살 수비: 마지막으로 굴린 상대 소유 번호 · 다음에 굴릴 수 있는 틱 (field.defenseSpecial)
     supId: -1, supC: -1, supAt: -999, supX: 0, supZ: 0,           // 받아 주기 자리
     s2Id: -1, s2C: -1, s2At: -999, s2X: 0, s2Z: 0,                // 둘째 받아 주기 자리 (PLAY3 2.2)
@@ -233,7 +234,7 @@ function readBall(match, C, T) {
   else if (b.mode === 'special' && b.sp) C.attack = b.sp.by >= 0 && match.players[b.sp.by].team === t;
   else C.attack = b.lastTouchTeam === t;
   // 소유 번호: 상대(또는 처음)에서 우리에게 넘어온 순간마다 하나 (같은 편끼리의 패스는 같은 소유)
-  if (C.ours && !T.ai.had) T.ai.poss += 1;
+  if (C.ours && !T.ai.had) { T.ai.poss += 1; T.ai.possN = match.teams[0].ai.n; }
   if (C.ours) T.ai.had = 1;
   else if (C.theirs) T.ai.had = 0;
   if (!C.loose) T.ai.humLoose = 0;
@@ -263,7 +264,7 @@ function bySlot(match, team, slot) {
 // ── 공격 (§5.2) ────────────────────────────────────────────────────────────────
 
 /** 받아 주기 자리: 공 가진 선수의 predictSec 뒤 자리에서 dist m · 앞 대각선(앞이 막히면 옆 · 뒤 대각선), 빈 곳 · 열린 길 · 동료와 띄움. */
-function supportSpot(match, C, T, c, q, n) {
+function supportSpot(match, C, T, c, q, n, D) {
   const mem = T.ai;
   if (mem.supId === q.id && mem.supC === c.id && n - mem.supAt < SUP.refreshTicks) return;
   mem.supId = q.id; mem.supC = c.id; mem.supAt = n;
@@ -278,6 +279,8 @@ function supportSpot(match, C, T, c, q, n) {
   }
   // 우리 3분의 1 에서는 뒤 대각선 대신 옆 (골문 앞으로 돌려주지 않게)
   // 공격수가 가운데 · 공격 3분의 1 에서 몰면 MF 는 그 뒤 대각선(under)에서 받쳐 준다 — 돌려받을 길이자 남는 수비 (§5.2 · R8)
+  const SD = D.play && D.play.support ? D.play.support : SUP.dist;        // 짧은 패스의 색깔은 가까이 와서 받는다 (POLISH_SPEC 3.5)
+  const gap = Math.min(SUP.minSpacing, SD[0] - 0.5);
   const under = q.slot === 'MF' && c.slot !== 'DF' && c.slot !== 'MF' && c.x * dir > -THIRD;
   const A = front ? (c.x * dir < -THIRD ? SIDE_ANG : SUP.recycle) : under ? SUP.under : SUP.fwd;
   let best = -1e9;
@@ -285,7 +288,7 @@ function supportSpot(match, C, T, c, q, n) {
     const ang = A[0] + ((A[1] - A[0]) * ia) / 2;
     const ca = Math.cos(ang); const sa = Math.sin(ang);
     for (let id = 0; id < 3; id++) {
-      const d = SUP.dist[0] + ((SUP.dist[1] - SUP.dist[0]) * id) / 2;
+      const d = SD[0] + ((SD[1] - SD[0]) * id) / 2;
       for (let s = -1; s <= 1; s += 2) {
         let x = px + ca * d * dir;
         let z = pz + s * sa * d;
@@ -294,7 +297,7 @@ function supportSpot(match, C, T, c, q, n) {
         if (Math.abs(z) > W - 1.5) { sc -= 1.5; z = clamp(z, -W + 1.5, W - 1.5); }
         sc += Math.min(nearestOppDist(match, team, x, z), 6) - 0.08 * dist(q.x, q.z, x, z) + 0.08 * Math.abs(z);
         if (laneBusy(match, team, c.x, c.z, x, z, 1.0)) sc -= 2;
-        if (dist(c.x, c.z, x, z) < SUP.minSpacing) sc -= 3;
+        if (dist(c.x, c.z, x, z) < gap) sc -= 3;
         for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const m = l_[i_];
           if (m.team !== team || m === c || m === q || !isField(m)) continue;
           if (dist(m.x, m.z, x, z) < SUP.mateSpacing) sc -= 2;
@@ -309,7 +312,7 @@ function supportSpot(match, C, T, c, q, n) {
  * 둘째 받아 주기 (PLAY3 2.2, OFFER-2 — 사람 팀에만): 공 가진 선수의 0.5초 뒤 자리에서 방위 S2.bearings 개 × S2.dist m 의 후보 가운데, 상대에게서 멀고
  * 길이 열려 있고 앞쪽 · 넓은 쪽이며 첫째 받아 주기 · 남는 선수와 방위가 다른 자리. S2.every 틱마다 다시 고른다.
  */
-function offer2Spot(match, C, T, c, q, outlet, n) {
+function offer2Spot(match, C, T, c, q, outlet, n, D) {
   const mem = T.ai;
   const same = mem.s2Id === q.id && mem.s2C === c.id;
   if (same && n - mem.s2At < S2.every) return;
@@ -336,7 +339,7 @@ function offer2Spot(match, C, T, c, q, outlet, n) {
     if (ux * u1x + uz * u1z > cos1) ang -= 3;
     if (outlet && ux * u2x + uz * u2z > cos2) ang -= 1.5;
     for (let j = 0; j < S2.dist.length; j++) {
-      const d = S2.dist[j];
+      const d = D.play && D.play.support ? D.play.support[0] + 1.5 * j : S2.dist[j];
       const x = px + ux * d; const z = pz + uz * d;
       if (Math.abs(x) > L - 2 || Math.abs(z) > W - 1.5) continue;
       let sc = ang + S2.wideW * Math.abs(z) - 0.08 * dist(q.x, q.z, x, z);
@@ -521,9 +524,10 @@ function analyzeAttack(match, C, T, D, c, mode) {
       }
     }
   }
+  const brk = !boxOn && !!D.play && !!D.play.direct && n - mem.possN <= D.play.directFor;
   const run = boxOn ? null : pickRun(match, C, T, c, sup, n);
   if (!boxOn && mem.runId >= 0 && !run) mem.runId = -1;
-  if (sup) supportSpot(match, C, T, c, sup, n);
+  if (sup) supportSpot(match, C, T, c, sup, n, D);
   const s = mem.bxSide;
   for (let i = C.team * 5; i < C.team * 5 + 5; i++) {
     const q = match.players[i];
@@ -557,6 +561,11 @@ function analyzeAttack(match, C, T, D, c, mode) {
       setRole(q, ROLE.BOX, SPOT.x, SPOT.z, go ? MV.boxGo : MV.box);
       continue;
     }
+    // 잠그고 역습 (POLISH_SPEC 3.5): 공을 딴 뒤 directFor 틱은 공격수 둘이 모두 마지막 수비 뒤로 전력으로 달린다 (받쳐 주기는 MF 의 몫)
+    if (brk && (q.slot === 'FW1' || q.slot === 'FW2') && (q !== sup || (usable(mf) && mf !== outlet))) {
+      setRole(q, ROLE.RUN, Math.min(lastDefenderX(match, C) + RUN.behindLast, RUN.maxX) * dir, clamp(q.z, -9, 9), MV.supportRun);
+      continue;
+    }
     if (q === sup) { setRole(q, ROLE.SUPPORT, mem.supX, mem.supZ, MV.support); continue; }
     if (q === run) {
       const x = Math.min(lastDefenderX(match, C) + RUN.behindLast, RUN.maxX);
@@ -564,24 +573,24 @@ function analyzeAttack(match, C, T, D, c, mode) {
       continue;
     }
     // 둘째 받아 주기: 사람 팀의 남는 하나 (골키퍼가 가졌거나 상자로 달려드는 때가 아니면). 컴퓨터 팀은 지금까지의 대형 — 둘 다 받쳐 주면 폭이 좁아진다
-    if (sup && !boxOn && (!S2.humanOnly || match.teams[C.team].human >= 0) && dist(q.x, q.z, c.x, c.z) <= S2.maxFromCarrier) {
+    if (sup && !boxOn && (!S2.humanOnly || match.teams[C.team].human >= 0 || (D.play && D.play.support)) && dist(q.x, q.z, c.x, c.z) <= S2.maxFromCarrier) {
       // 첫째가 공보다 앞에 없으면 남는 선수는 앞의 제자리를 지킨다 — 둘 다 뒤에 서면 앞으로 누른 패스가 아무에게도 가지 않는다
       if ((mem.supX - c.x) * dir < S2.ahead) {
         formSpot(q, c.x, c.z, true, SPOT);
         if ((SPOT.x - c.x) * dir >= S2.ahead) { setRole(q, ROLE.FORM, SPOT.x, SPOT.z, MV.formAtt); continue; }
       }
-      offer2Spot(match, C, T, c, q, outlet, n);
+      offer2Spot(match, C, T, c, q, outlet, n, D);
       // 공보다 앞의 자리로 가는 길이면 일찍 달린다 — 몰고 가는 사람보다 느리면 앞에 설 수 없다
       setRole(q, ROLE.SUPPORT, mem.s2X, mem.s2Z, mem.s2X * dir - Math.max(q.x * dir, c.x * dir) > S2.ahead ? MV.supportRun : MV.support);
       continue;
     }
     setForm(q, c.x, c.z, true);
   }
-  spaceAttack(match, C, c);
+  spaceAttack(match, C, c, D.play && D.play.support ? Math.min(SUP.minSpacing, D.play.support[0] - 0.5) : SUP.minSpacing);
 }
 
 /** 공격 자리의 띄움: 공 가진 선수에게서 minSpacing 밖으로, 대형 자리는 다른 동료의 자리에서 mateSpacing 밖으로. */
-function spaceAttack(match, C, c) {
+function spaceAttack(match, C, c, room) {
   for (let i = C.team * 5; i < C.team * 5 + 5; i++) {
     const q = match.players[i];
     if (!isField(q) || q === c) continue;
@@ -589,11 +598,11 @@ function spaceAttack(match, C, c) {
     if (r === ROLE.BOX || r === ROLE.RECEIVE || r === ROLE.CHASE) continue;
     const dx = TX[i] - c.x; const dz = TZ[i] - c.z;
     const d = Math.sqrt(dx * dx + dz * dz);
-    if (d < SUP.minSpacing) {
+    if (d < room) {
       let ux; let uz;
       if (d > 1e-3) { ux = dx / d; uz = dz / d; } else { ux = -C.dir; uz = 0; }
-      TX[i] = clamp(c.x + ux * SUP.minSpacing, -OUT_X, OUT_X);
-      TZ[i] = clamp(c.z + uz * SUP.minSpacing, -OUT_Z, OUT_Z);
+      TX[i] = clamp(c.x + ux * room, -OUT_X, OUT_X);
+      TZ[i] = clamp(c.z + uz * room, -OUT_Z, OUT_Z);
     }
   }
   for (let i = C.team * 5; i < C.team * 5 + 5; i++) {
@@ -876,6 +885,7 @@ function analyzeDefend(match, C, T, D) {
     capSwarm(match, C, b.x, b.z);
     return;
   }
+  const PY = D.play;                                    // 색깔의 버릇 (POLISH_SPEC 3.5). 색깔이 없으면 없다
   let k = rankClaim(match, C, c);
   const cxr = c.x * dir;
   const hum = match.teams[C.team].ctrl;
@@ -896,7 +906,7 @@ function analyzeDefend(match, C, T, D) {
   let goalSide = 0;
   for (let i = C.team * 5; i < C.team * 5 + 5; i++) { const q = match.players[i]; if (isField(q) && q.x * dir < cxr - 1) goalSide++; }
   const trap = Math.abs(c.z) > W - DEF.trapTouchline || (cxr < -THIRD && goalSide >= DEF.trapGoalSide);
-  let nPress = trap ? Math.max(1, D.pressers) : 1;
+  let nPress = trap || (PY && cxr > PY.hunt) ? Math.max(1, D.pressers) : 1;
   // 사람 팀: 1순위가 사람인데 압박하지 않으면(멀거나 다가가지 않음) 2순위 AI 동료도 압박 (§5.8)
   const T0 = match.teams[C.team];
   if (T0.ctrl >= 0 && k > 1 && RANK_ID[0] === T0.ctrl) {
@@ -929,10 +939,11 @@ function analyzeDefend(match, C, T, D) {
   while (nPress > 1 && RANK_T[nPress - 1] > late) nPress--;
   // 공을 두고 IDLE.second 틱 넘게 가만히 서 있으면 둘째도 붙는다 (PLAY3 2.10)
   if (nPress === 1 && k > 1 && idleTicks(match, c) >= IDLE.second) nPress = 2;
+  const goalSideBy = PY && PY.sit && cxr > PY.sitX ? PY.sit : DEF.pressGoalSide;       // 잠그고 역습: 공이 멀면 나가지 않고 물러서서 기다린다
   for (let r = 0; r < nPress; r++) {
     const q = match.players[RANK_ID[r]];
     const lead = Math.min(RANK_T[r] / 60, 0.5);
-    setRole(q, ROLE.PRESS, c.x + ux * DEF.pressGoalSide + c.vx * lead, c.z + uz * DEF.pressGoalSide + c.vz * lead, MV.press, c.id);
+    setRole(q, ROLE.PRESS, c.x + ux * goalSideBy + c.vx * lead, c.z + uz * goalSideBy + c.vz * lead, MV.press, c.id);
     mask &= ~(1 << q.id);
   }
   // 커버: 다음 순위 (DF 가 6틱 안이면 DF), 공 가진 선수 → 골문 선에서 압박 뒤 coverDist, 가운데로 coverInside

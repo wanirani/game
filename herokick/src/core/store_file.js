@@ -205,15 +205,22 @@ export function keepPicks(rows, was, at = 0) {
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const int = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
 
-/** 팀마다: 승과 우승은 큰 쪽, 패는 승이 많은 쪽의 것 */
-function bestRecords(a, b) {
+/** 이긴 나라의 표(records.teams[…].beat = { 상대: 가장 높은 난이도 0 ~ 3 }) 둘을 합친다: 나라마다 큰 쪽. 둘 다 없으면 null (옛 저장에 새 칸을 만들지 않는다) */
+function bestBeat(a, b) {
+  const out = {};
+  for (const x of [a, b]) for (const [id, v] of Object.entries(isObj(x) ? x : {})) if (Number.isInteger(v) && v >= 0) out[id] = Math.max(v, id in out ? out[id] : 0);
+  return Object.keys(out).length ? { beat: out } : null;
+}
+
+/** 팀마다: 승과 우승은 큰 쪽, 패는 승이 많은 쪽의 것, 이긴 나라의 표는 나라마다 큰 쪽 */
+export function bestRecords(a, b) {
   const teams = { ...((a && a.teams) || {}) };
   for (const [id, y] of Object.entries((b && isObj(b.teams) && b.teams) || {})) {
     if (!isObj(y)) continue;
     const x = teams[id];
     if (!isObj(x)) { teams[id] = y; continue; }
     const top = int(y.w) > int(x.w) || (int(y.w) === int(x.w) && int(y.l) < int(x.l)) ? y : x;
-    teams[id] = { ...x, w: int(top.w), l: int(top.l), cups: Math.max(int(x.cups), int(y.cups)) };
+    teams[id] = { ...x, w: int(top.w), l: int(top.l), cups: Math.max(int(x.cups), int(y.cups)), ...bestBeat(x.beat, y.beat) };
   }
   return { ...(a || b), teams };
 }
@@ -248,7 +255,8 @@ export function mergeProfile(cur, inc, defaults) {
   const put = (key, value, name) => { out.set.push([key, plain(value)]); if (name && !out.gained.includes(name)) out.gained.push(name); };
   const best = { records: bestRecords, practice: bestDrills, arcade: bestArcade };
   for (const k of Object.keys(best)) { if (!isObj(inc[k])) continue; const v = best[k](cur[k], inc[k]); if (!same(v, cur[k])) put(k, v, k); }
-  if (!cur.last && isObj(inc.last)) put('last', inc.last, null);
+  // 고른 것이 아직 없으면(모드만 적혀 있어도) 파일의 것. 이 기기에서 마지막으로 한 모드는 남긴다
+  if (isObj(inc.last) && !(isObj(cur.last) && cur.last.home)) put('last', { ...inc.last, ...(isObj(cur.last) ? cur.last : null) }, null);
   if (!cur.cup && isObj(inc.cup) && inc.cup.kind !== 'none') put('cup', inc.cup, 'cup');
   const dream = [0, 1, 2].map((i) => (cur.dream && cur.dream[i]) || null);
   (Array.isArray(inc.dream) ? inc.dream : []).slice(0, 3).forEach((d, i) => {

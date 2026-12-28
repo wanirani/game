@@ -93,19 +93,25 @@
 .k2-cup .k2-cup-facts > div:last-child { border-bottom: 1px solid var(--rule); }
 .k2-cup .k2-cup-facts span { font-size: var(--t6); color: var(--dim); margin-right: auto; }
 .k2-cup .k2-cup-fact > b { font-size: max(15px, calc(19 * var(--u))); }
+/* 떨어진 컵의 '한 칸 쉽게 새 대회': 아래 줄의 제자리에는 금 우승컵이 서 있어서 왼쪽 빈 자리로 옮기고 판을 깐다 */
+.k2-cup.k2-cup-champ > .k2-subs { left: var(--edge); right: auto; }
+.k2-cup.k2-cup-champ > .k2-subs > .k2-sub { color: var(--paper); background: var(--plate2); }
+.k2-cup.k2-cup-champ > .k2-subs > .k2-sub:active, .k2-cup.k2-cup-champ > .k2-subs > .k2-sub.k2-down { background: var(--c); color: var(--on); }
 .k2-cup .k2-cup-final > img { height: calc(30 * var(--u)); }
 .k2-cup .k2-cup-final > i { font-style: normal; font-size: max(13px, calc(16 * var(--u))); }
 .k2-cup .k2-cup-final > b { font-size: calc(27 * var(--u)); padding: 0 calc(4 * var(--u)); }
 
-/* ── 수련 ── 왼쪽에 과제 열하나, 오른쪽 위에 팀과 공, 오른쪽 아래에 설명과 목표 */
+/* ── 수련 ── 왼쪽에 과제 열둘과 자유 연습, 오른쪽 위에 팀과 공, 오른쪽 아래에 설명과 목표 */
 .k2-practice .k2-bg::after { background: linear-gradient(90deg, rgba(11, 12, 16, .9) 0%, rgba(11, 12, 16, .8) 50%, rgba(11, 12, 16, .68) 72%, rgba(11, 12, 16, .62) 100%); }
 .k2-practice .k2-prac-list { position: absolute; left: var(--edge); top: calc(var(--top) + 6 * var(--u)); bottom: calc(14 * var(--u)); width: calc(500 * var(--u)); }
-.k2-practice .k2-prac-list > .k2-line { height: calc((100% - 2px) / 11); min-height: 44px; }
+.k2-practice .k2-prac-list > .k2-line { height: calc((100% - 2px) / 13); min-height: 44px; }      /* 열세 줄: 낮은 화면에서는 끝 줄이 걸쳐 보여 더 있음을 알린다 */
 .k2-practice .k2-prac-n { flex: none; width: calc(34 * var(--u)); font-size: max(14px, calc(17 * var(--u))); color: var(--dim); }
 .k2-practice .k2-prac-list > .k2-line.k2-on > .k2-prac-n { color: var(--ink); }
 .k2-practice .k2-prac-box { flex: none; width: calc(14 * var(--u)); height: calc(14 * var(--u)); min-width: 12px; min-height: 12px; margin-left: calc(14 * var(--u)); border: 2px solid var(--mute); }
 .k2-practice .k2-prac-box.k2-prac-done { background: var(--good); border-color: var(--good); }
 .k2-practice .k2-prac-list > .k2-line.k2-on > .k2-prac-box.k2-prac-done { background: #0b8f47; border-color: #0b8f47; }
+.k2-practice .k2-prac-medal { display: grid; place-items: center; width: max(22px, calc(23 * var(--u))); height: max(22px, calc(23 * var(--u))); margin: 0 -4px 0 calc(9 * var(--u)); border: 0; border-radius: 50%; font-style: normal; font-weight: 700; font-size: max(13px, calc(14 * var(--u))); line-height: 1; color: var(--ink); }
+.k2-practice .k2-prac-m1 { background: #d08b52; } .k2-practice .k2-prac-m2 { background: #c9d1de; } .k2-practice .k2-prac-m3 { background: var(--gold); }
 .k2-practice .k2-prac-info { position: absolute; right: var(--edger); bottom: calc(var(--acth) + 14 * var(--u)); width: calc(360 * var(--u)); }
 .k2-practice .k2-prac-info > b { display: block; width: max-content; font-size: var(--t2); line-height: 1.05; white-space: nowrap; }
 .k2-practice .k2-prac-info > p { margin: calc(10 * var(--u)) 0 calc(14 * var(--u)); font-size: max(14px, calc(17 * var(--u))); }

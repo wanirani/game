@@ -3,6 +3,7 @@
 // (이름이 바뀌어도 게임이 고른 소리를 그대로 잰다), 그 소리들을 /src/audio/sfx.js 의 renderSfx 로 OfflineAudioContext 에 그려
 // node 에서 FFT 로 잰다. A1 3층 · A2 단계 구분 · A3 빠진 소리.
 import path from 'node:path';
+import { runMoments } from './moments.mjs';
 import { createRequire } from 'node:module';
 import { THRESHOLDS, ROOT, custom } from './lib.mjs';
 
@@ -172,7 +173,7 @@ export async function runAudio(opts = {}) {
   const t0 = Date.now();
   const pw = loadPlaywright();
   const { startServer } = await import(path.join(ROOT, 'tools/serve.mjs'));
-  const srv = await startServer({ port: opts.port || 0, quiet: true });
+  const srv = await startServer({ port: opts.port || 0, quiet: true, ...(opts.root ? { root: opts.root } : null) });
   const browser = await pw.chromium.launch();
   const notes = []; const metrics = []; const detail = {};
   try {
@@ -246,6 +247,9 @@ export async function runAudio(opts = {}) {
         metrics.push(custom('A2 perfect ping', '퍼펙트 2–3 kHz 핑 봉우리', pf ? pf.pingHz : null, '2000–3000 Hz', !pf ? 'n/a — needs kick_perfect 소리' : ok ? 'PASS' : 'FAIL', { unit: 'Hz' }));
       }
     }
+    // M 골문 앞의 큰 순간들 (POLISH_SPEC 4.1 · 4.2)
+    const mo = await runMoments(page, { custom, renderMixes, rate: RATE });
+    metrics.push(...mo.metrics); detail.moments = mo.detail;
   } finally {
     await browser.close();
     await srv.close();

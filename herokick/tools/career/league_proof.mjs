@@ -48,7 +48,8 @@ function marks(G, s, n) {
   }
   return out;
 }
-const samples = () => Object.fromEntries(fs.readdirSync(DIR).filter((x) => x.endsWith('.json')).sort().flatMap((f) => Object.entries(cp(JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')))).map(([k, d]) => [f.replace('.json', '') + '.' + k, d])));
+// 새 리그가 들어오기 앞의 저장만 (시험판 6 · 7). 그 뒤의 표본(t72 · t8)은 compat_proof 가 연다
+const samples = () => Object.fromEntries(fs.readdirSync(DIR).filter((x) => /^t[67]\.json$/.test(x)).sort().flatMap((f) => Object.entries(cp(JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')))).map(([k, d]) => [f.replace('.json', '') + '.' + k, d])));
 
 if (arg('--make')) {
   const G = await game(path.resolve(arg('--make'))), out = {};
@@ -216,12 +217,12 @@ part('추천: 새 리그를 모르고 건너뛰지 않는다. 초대를 받았�
   check(`추천대로만 옮긴 스물네 커리어 다섯 시즌씩: 규칙이 맞고 한 번에 한 단계만 오른다 (건너뛰는 제안 ${skips}번, 낮은 순위에 온 위의 제안 ${kept}번)`, !bad.length && jumped === 0 && top === 3 && skips > 0 && kept > 0, bad[0] || J([jumped, top, skips, kept]));
 }
 
-part('미션: 재어 보니 너무 쉽거나 너무 어려운 줄은 그 리그에 나오지 않는다. 뺀 줄이 없는 자리는 단계를 모르는 옛 부름과 같다');
+part('미션: 재어 보니 너무 쉽거나 너무 어려운 줄은 그 리그에 나오지 않는다. 단계를 모르는 옛 부름은 동네의 것이고, 두 리그는 빼는 표만 다르다');
 {
   const { offerMissions, swapFor, skipped } = await import(pathToFileURL(path.join(ROOT, 'src/career/missions.js')).href);
   const { MISSION_SKIP, MATCH_MISSIONS } = await import(pathToFileURL(path.join(ROOT, 'src/data/career/missions.js')).href);
   const known = new Set(MATCH_MISSIONS.filter((m) => !m.old).map((m) => m.id));
-  check('빼는 표는 단계 0 – 3 에만 있고(동네는 미드필더의 두 줄, 권역은 수비수의 두 줄) 아는 줄만 적는다', same(Object.keys(MISSION_SKIP), ['0', '1', '2', '3']) && same(MISSION_SKIP[0], { MF: ['N27', 'N57b'] }) && same(MISSION_SKIP[1], { DF: ['N23', 'N28'] }) && Object.values(MISSION_SKIP).every((t) => Object.values(t).flat().every((id) => known.has(id))));
+  check('빼는 표는 단계 0 – 3 에만 있고(동네는 다섯 줄, 권역은 수비수의 두 줄) 아는 줄만 적는다', same(Object.keys(MISSION_SKIP), ['0', '1', '2', '3']) && same(MISSION_SKIP[0], { FW: ['N08'], MF: ['N27', 'N57b'], DF: ['N47'], GK: ['N71'] }) && same(MISSION_SKIP[1], { DF: ['N23', 'N28'] }) && Object.values(MISSION_SKIP).every((t) => Object.values(t).flat().every((id) => known.has(id))));
   let bad = 0, moved = 0, n = 0;
   for (const role of ['FW', 'MF', 'DF', 'GK']) for (let seed = 1; seed <= 30; seed++) {
     const past = [[], [], [], []];
@@ -229,12 +230,14 @@ part('미션: 재어 보니 너무 쉽거나 너무 어려운 줄은 그 리그�
       const o = { seed, season: 1, round, role, past: past[tier].slice(-6) }, ids = offerMissions({ ...o, tier });
       const all = [...ids, ...[0, 1, 2].map((i) => swapFor(ids, i, { ...o, tier }))];
       if (all.some((id) => id === null || skipped(id, role, tier))) bad++;
-      if (tier < 2 && !MISSION_SKIP[0][role] && !(MISSION_SKIP[tier] || {})[role] && !same(ids, offerMissions(o))) moved++;      // 단계를 모르는 부름은 동네로 본다
+      // 단계를 모르는 부름은 동네로 본다. 권역은 두 표의 줄을 잠깐 비우고 견준다: 빼는 표 말고 다른 것은 없어야 한다 (9.1 부터 동네는 네 포지션 모두 뺀 줄이 있다)
+      if (tier === 0 && !same(ids, offerMissions(o))) moved++;
+      if (tier === 1) { const lists = [MISSION_SKIP[0][role], MISSION_SKIP[1][role]].filter(Boolean), was = lists.map((l) => l.splice(0)); if (!same(offerMissions({ ...o, tier }), offerMissions(o))) moved++; lists.forEach((l, i) => l.push(...was[i])); }
       past[tier].push(ids); n++;
     }
   }
   check(`셋과 바꾼 것에 뺀 줄이 없고 늘 셋이 찬다 (${n}번)`, bad === 0, bad);
-  check('뺀 줄이 없는 자리(미드필더 말고, 권역은 수비수도 말고)는 한 글자도 다르지 않다', moved === 0, moved);
+  check('단계를 모르는 부름은 동네와 같고, 빼는 표를 비우면 권역도 같다', moved === 0, moved);
 }
 
 part('C: 새 커리어와 조건이 모자란 저장은 지금의 규칙대로. 떡케이크 리그의 한 시즌, 그 위와 아래');

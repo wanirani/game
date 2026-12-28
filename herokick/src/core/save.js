@@ -42,9 +42,14 @@ export function defaultSettings() {
     controlScheme: BALANCE.input.schemeDefault,
     // 스틱 기준 (FOOTBALL2 8.1): 'camera' 화면 위 = 스틱 위(기본) | 'world' 경기장 좌표 그대로. scenes/match.js 가 장치 입력을 sim 에 넘기기 직전에 돌린다
     stickFrame: BALANCE.input.stickFrame,
-    // 첫 경기 안내 (부록 B.4 · 4.5): 본 것은 true. intro = 첫 경기의 안내 줄들(ui/cuelook_hud.js CUE_HUD.tips.order), gauge = 첫 차지의 '금색에서 떼면 강슛' (ui/hudhelp.js).
-    // view = 카메라 거리 안내: 나중에 더한 줄이라, 첫 경기 안내를 벌써 끝낸 사람에게는 이 줄만 한 번. 조작법 화면의 '안내 다시 보기' 가 intro · gauge 를 false 로 돌린다
-    tips: { intro: false, gauge: false, view: false },
+    // 첫 경기 안내 (POLISH_SPEC 5.4, ui/hudhelp.js): move … view 열두 줄은 사람이 해내면(카메라 거리는 읽으면) true. games = 안내가 나온 경기의 수(셋까지), intro = 전부 끝남.
+    // gauge = 첫 차지의 '금색에서 떼면 퍼펙트 슛'. 조작법 화면의 '처음 안내 다시 보기' 가 모두 처음으로 돌린다
+    tips: {
+      intro: false, gauge: false, view: false, games: 0,
+      move: false, pass: false, shoot: false, tackle: false, sprint: false, switch: false, cross: false, header: false, curl: false, through: false, special: false,
+      surge: false,                    // 기세('기세 x1.25')가 무엇인지 읽었다
+      again: false,                    // '처음 안내 다시 보기' 를 눌렀다: 도전 모드의 경기 수로 안내를 건너뛰지 않는다
+    },
   };
 }
 
@@ -100,7 +105,8 @@ const RULES = Object.freeze({
   pad: objOrNull,
   controlScheme: oneOf(BALANCE.input.schemes),
   stickFrame: oneOf(['camera', 'world'], { field: 'world' }),
-  'tips.intro': bool, 'tips.gauge': bool, 'tips.view': bool,
+  'tips.intro': bool, 'tips.gauge': bool, 'tips.view': bool, 'tips.games': (v) => (Number.isInteger(v) ? Math.min(3, Math.max(0, v)) : undefined),
+  'tips.move': bool, 'tips.pass': bool, 'tips.shoot': bool, 'tips.tackle': bool, 'tips.sprint': bool, 'tips.switch': bool, 'tips.cross': bool, 'tips.header': bool, 'tips.curl': bool, 'tips.through': bool, 'tips.special': bool, 'tips.surge': bool, 'tips.again': bool,
 });
 
 /** 설정 하나를 거른다 → 받을 값 | undefined (모르는 열쇠 · 틀린 값) */

@@ -1,4 +1,4 @@
-// src/ui/practice.js — 연습과 수련 과제 10개 (GDD 16.1, ARCHITECTURE 8.1 · 8.7 · 11.4 · 12.6절). 담당 ui (모드 로직).
+// src/ui/practice.js — 연습과 수련 과제 12개 (GDD 16.1, ARCHITECTURE 8.1 · 8.7 · 11.4 · 12.6절). 담당 ui (모드 로직).
 //# allFunctionsCalledOnLoad
 //
 // 화면이 없는 순수 로직이다. 경기 장면은 수련 경기(drillIntent)를 열고, 매 sim.step 바로 뒤에 drillTick(run, match, sim) 을 부른다.
@@ -60,7 +60,7 @@ function drill(id, n, o) {
 }
 
 /**
- * 수련 과제 10개 (GDD 16.1 의 차례). dummy · difficulty 는 상대(팀 1) 허수아비, infiniteKi 는 기력 무한.
+ * 수련 과제 12개 (GDD 16.1 의 차례, ⑪ ⑫ 는 POLISH_SPEC 7.5). dummy · difficulty 는 상대(팀 1) 허수아비, infiniteKi 는 기력 무한.
  * goals 의 need 를 모두 채우면 통과, limitSec 초(진행 시간)가 지나면 실패. unit 'm' 는 거리(미터).
  * 이름 · 설명 · 목표 · 한 줄 안내 글자: data/text_practice.js 의 'practice.drill.<id>' · 'practice.drill.<id>.desc' ·
  * 'practice.goal.<id>.<goal>' · 'practice.how.<id>.<goal>' (단추 이름은 화면이 지금 배치로 채운다).
@@ -76,7 +76,11 @@ export const DRILLS = Object.freeze([
   drill('dodge', 8, { limitSec: 180, dummy: 'defend', difficulty: 'legend', infiniteKi: false, goals: [['dodge', 2], ['perfect', 1], ['counter', 1]] }),
   drill('special', 9, { limitSec: 120, goals: [['spShot', 1], ['spDribble', 1], ['spDefense', 1]] }),
   drill('clash', 10, { limitSec: 150, goals: [['save', 2], ['perfect', 1]] }),
+  drill('cross', 11, { limitSec: 120, goals: [['cross', 2], ['header', 1]] }),
+  drill('guard', 12, { limitSec: 90, dummy: 'attack', difficulty: 'easy', infiniteKi: false, goals: [['steal', 2]] }),
 ]);
+/** 코치의 '30초 해 보기' (POLISH_SPEC 7.5): 같은 과제를 목표 절반 · 30초로. 과제의 목록 · 기록에는 없다 */
+const SHORT_SEC = 30;
 
 const TAKES = Object.freeze(['ab_cut', 'ab_clean']);      // 상대가 공을 가지고 시작하는 기술
 const MISSED = Object.freeze({ ab_phantom: 'wait', ab_step: 'wait', ab_roulette: 'wait', ab_burst: 'open', ab_through: 'pass' });      // 기술은 나왔는데 이루지 못한 까닭. 없으면 슛이 빗나간 것
@@ -139,9 +143,19 @@ export function drillConfig(drillId, opts = {}) {
   };
 }
 
-/** 수련 과제를 여는 Intent (12.6절) → { type: 'match', config, context: { mode: 'practice', cup: null, lesson: drillId } } */
+/**
+ * 수련 과제를 여는 Intent (12.6절) → { type: 'match', config, context: { mode: 'practice', cup: null, lesson: drillId } }. opts 는 drillConfig 의 것 그대로.
+ * 코치의 '30초 해 보기' (POLISH_SPEC 7.5)만 더 넘기는 칸: team = 내 팀 (home 과 같은 모양), mySlot = 내 선수의 칸, back = { me, career, slot } 끝나고 돌아갈 도전 모드의 저장,
+ * short = 짧은 길(목표 절반 · 30초, 기록하지 않는다): context.short 를 createDrillRun 이 받는다. back 이 있으면 context.trial 을 단다: 끝나면 screens/practice.js 의 afterPractice 가 그 저장으로 돌아간다.
+ */
 export function drillIntent(drillId, opts = {}) {
-  return { type: 'match', config: drillConfig(drillId, opts), context: { mode: 'practice', cup: null, lesson: drillId } };
+  const { team, mySlot, back } = opts;
+  const config = drillConfig(drillId, team ? { ...opts, home: team } : opts);
+  if (mySlot >= 0) config.options.mySlot = mySlot;
+  const context = { mode: 'practice', cup: null, lesson: drillId };
+  if (opts.short) context.short = true;
+  if (back) context.trial = { id: drillId, me: back.me, career: back.career, slot: back.slot, drill: drillId };
+  return { type: 'match', config, context };
 }
 
 /**
@@ -212,18 +226,18 @@ function teamHasKind(home, kind) {
 
 /**
  * 새 진행 상태. opts = { home, scheme, device }. home = 수련할 팀(drillConfig 와 같은 것) — 팀에 없는 기술의 목표는 need 0 으로 둔다
- * (필살 돌파를 가진 영웅이 없는 드림팀의 ⑨ 과제). scheme · device = 사람의 조작 방식 · 장치 (지금은 과제가 이것으로 갈리지 않는다).
+ * (필살 돌파를 가진 영웅이 없는 드림팀의 ⑨ 과제). short = 짧은 길(목표 절반 · 30초), mine = 내 선수의 칸(도전 모드): 장면마다 그 선수로 시작한다. scheme · device = 사람의 조작 방식 · 장치 (지금은 과제가 이것으로 갈리지 않는다).
  */
 export function createDrillRun(drillId, opts = {}) {
   const d = getDrill(drillId);
-  const goals = d.goals.map((g) => ({ id: g.id, need: g.need, n: 0 }));
+  const goals = d.goals.map((g) => ({ id: g.id, need: opts.short ? Math.ceil(g.need / 2) : g.need, n: 0 }));
   if (d.id === 'special' && !teamHasKind(opts.home, 'dribble')) goals.find((g) => g.id === 'spDribble').need = 0;
   return {
     v: 1, drill: d.id, status: 'running',
-    ticks: 0, limit: d.limitSec * TPS,
+    ticks: 0, limit: (opts.short ? SHORT_SEC : d.limitSec) * TPS, short: !!opts.short,
     goals,
     stage: 'serve', wait: 0, since: 0, served: 0, last: NONE,
-    mem: { actor: NONE, swing: NONE, until: NONE, drop: false, done: false, pass: null, shot: null, free: 0, lost: 0, dctrl: NONE, x: 0, z: 0, cross: '', glide: 0, yaw: 0, victim: NONE, carrier: NONE, shooter: 0, servedAt: 0, trial: opts.trial ? opts.trial.id : '', me: opts.trial ? opts.trial.me : NONE },
+    mem: { actor: NONE, swing: NONE, until: NONE, drop: false, done: false, pass: null, shot: null, free: 0, lost: 0, dctrl: NONE, x: 0, z: 0, cross: '', glide: 0, yaw: 0, victim: NONE, carrier: NONE, shooter: 0, servedAt: 0, trial: opts.trial ? opts.trial.id : '', me: opts.trial ? opts.trial.me : NONE, mine: opts.mine > 0 ? opts.mine : NONE },
   };
 }
 
@@ -716,6 +730,51 @@ const RULES = {
       return run.since > 420;
     },
   },
+
+  cross: {
+    // 경기와 같은 한 줄기다: 옆에서 올리면 조종이 받는 동료로 넘어가고 머리 위에 고리(hint.hd)가 뜬다. 거기서 누르면 헤딩이다
+    count(run, m, e, actor) {
+      if (e.type === 'pass' && e.kind === 'cross' && e.by === actor) { bump(run, 'cross'); run.mem.pass = { by: e.by, t: m.tick }; }
+      else if (e.type === 'shot' && e.by === actor) run.mem.shot = { by: e.by, t: m.tick, head: e.kind === 'header' || e.kind === 'diving' };
+      else if (e.type === 'goal' && e.team === 0 && !e.own && run.mem.shot && run.mem.shot.head && e.scorer === run.mem.shot.by) bump(run, 'header');
+    },
+    serve(run, m, actor) {
+      const [a, b] = mates(m, actor), w = run.served % 2 ? -1 : 1;
+      // 상대는 가운데 줄까지 비켜 선다 (PARK1 은 크로스를 올리는 자리다)
+      const away = [6, 7, 8, 9].map((id, i) => place(id, midX(-2 + 2 * i), wideZ(i % 2 ? 11 : -11), -PI2));
+      return { scenarios: [...parkAll(m, [actor, a, b]), ...away, place(actor, lineX(14.5), wideZ(9 * w), -w * PI2 + PI2), place(a, lineX(14), wideZ(-1.5 * w), PI2), place(b, lineX(12), wideZ(4 * w), PI2), give(actor)], done: true };
+    },
+    again(run, m) {
+      if (run.mem.shot && run.mem.shot.t >= run.mem.servedAt) return RULES.shot.again(run, m);
+      if (run.mem.pass) return attemptOver(m, run) || m.tick - run.mem.pass.t > 150;
+      return attemptOver(m, run) || run.mem.lost > 60 || run.since > 600;
+    },
+  },
+
+  guard: {
+    keepAway: true,
+    count(run, m, e, actor) {
+      // 어떤 태클이든(슬라이딩 · 발 뻗기 · 어깨치기) 공을 빼앗으면 친다. 필살 수비로 뺏어도 뺏은 것이다
+      if (e.type === 'tackle' && e.by === actor) { if (e.result === 'clean' || e.result === 'ball') { bump(run, 'steal'); run.mem.done = true; } }
+      else if (e.type === 'steal' && e.by === actor && e.how === 'special') { bump(run, 'steal'); run.mem.done = true; }
+    },
+    serve(run, m, actor) {
+      const c = nextOpponent(m, run, [7, 8, 9, 6]), s = pl(m, actor).state;
+      if (c === NONE || (s !== 'idle' && s !== 'move')) return null;
+      run.mem.victim = c;
+      run.mem.done = false;
+      const z = [0, -4, 4][run.served % 3];
+      // 상대의 기력은 비운다: 필살 슛의 컷인이 뺏는 연습을 끊지 않는다
+      return { scenarios: [...parkAll(m, [actor, c]), { type: 'ki', team: 1, value: 0 }, place(actor, midX(-9), z * 0.5, PI2), place(c, midX(2), z, -PI2), give(c)], done: true };
+    },
+    again(run, m) {
+      const c = pl(m, run.mem.victim), me = pl(m, m.teams[0].ctrl);
+      if (run.mem.done) return run.since > 30;
+      if (m.phase !== 'play' || m.ball.mode === 'held' || (ownerTeam(m) === 0 && run.since > 45)) return true;
+      if (ownerTeam(m) === 1 && m.ball.owner !== c.id) return true;                      // 다른 상대에게 내줬다
+      return c.x < me.x - 5 || run.mem.free > 40 || run.since > 480;                      // 나를 지나갔다
+    },
+  },
 };
 
 /**
@@ -761,7 +820,9 @@ export function drillTick(run, match, sim) {
     if (run.wait <= 0) run.stage = 'serve';
   }
   if (run.stage === 'serve' && ready(m) && sim && T0.ctrl >= 0) {
-    const s = R.serve(run, m, T0.ctrl);
+    // 도전 모드에서 왔으면 장면마다 내 선수로 시작한다: 공을 주면 자동 전환이 그 선수로 바꾼다 (격돌은 골키퍼의 일이고, 필살기 과제는 가진 사람을 스스로 고른다)
+    const mine = run.mem.mine > 0 && T0.ctrl !== run.mem.mine && run.drill !== 'clash' && run.drill !== 'special';
+    const s = !mine ? R.serve(run, m, T0.ctrl) : ['idle', 'move'].includes(pl(m, run.mem.mine).state) ? { scenarios: [give(run.mem.mine)], done: false } : null;
     if (s) {
       for (const sc of s.scenarios) sim.debugScenario(m, sc);
       if (s.done) {
@@ -776,7 +837,7 @@ export function drillTick(run, match, sim) {
 
 /** 과제를 처음부터 (같은 경기에서 다시) — 셈과 시간을 0 으로, 다음 틱에 장면을 다시 놓는다 → 새 run */
 export function restartDrill(run, opts = {}) {
-  const next = createDrillRun(run.drill, opts);
+  const next = createDrillRun(run.drill, { ...opts, short: run.short });
   for (const g of next.goals) g.need = run.goals.find((x) => x.id === g.id).need;
   return next;
 }
@@ -992,6 +1053,30 @@ export function createDemo(drillId) {
         else if (m.clash && m.clash.stage === 'struggle') c.s = tap(true);
         break;
       }
+      case 'cross': {
+        // 상자 쪽을 보고 로빙 한 번(크로스 구역에서는 크로스가 된다). 조종이 받는 동료로 넘어오면 고리의 금색 띠 한가운데에서 슛
+        if (!live) break;
+        if (me.hasBall) {
+          if (st.used) break;
+          st.hold += 1;
+          steer(c, me, lineX(17), 0);
+          c.lob = st.hold > 4 && st.hold <= 7; st.used = st.hold > 7;
+          break;
+        }
+        const h = m.teams[0].hint;
+        if (run.mem.pass && h.hd >= 0 && h.hd <= (h.hdLo + h.hdHi) / 2) c.b = tap(!st.head || st.head !== run.served);
+        if (c.b) st.head = run.served;
+        break;
+      }
+      case 'guard': {
+        // 달려오는 상대의 앞을 지키고 서 있다가 닿을 거리에 들면 미끄러진다
+        if (!live) break;
+        const v = pl(m, run.mem.victim), d = dist(v, me.x, me.z);
+        if (st.used) { if (me.state === 'idle' || me.state === 'move') { st.used = false; st.hold = 0; } else break; }
+        steer(c, me, v.x + v.vx * 0.15, v.z + v.vz * 0.15, d < CB.slide.length + 1.1 ? 1 : 0.7);
+        if (v.hasBall && d < CB.slide.length + 1.1 && (me.state === 'idle' || me.state === 'move')) { c[key.slide] = true; st.used = true; }
+        break;
+      }
       default: break;
     }
     return c;
@@ -1020,6 +1105,13 @@ export function loadPracticeRecords(save) {
   return out;
 }
 
+/** 메달 0 없음 · 1 동(통과) · 2 은(제한 시간의 3분의 2 안) · 3 금(3분의 1 안). 시간이 없는 옛 통과는 동이다 (POLISH_SPEC 7.5) */
+export function medalOf(id, rec) {
+  if (!rec || !rec.done) return 0;
+  const k = rec.bestSec === null ? 1 : rec.bestSec / getDrill(id).limitSec;
+  return k <= 1 / 3 ? 3 : k <= 2 / 3 ? 2 : 1;
+}
+
 /** 기록 한 줄의 글자 (최고 기록이 없으면 통과 횟수만) — text.js 열쇠와 값 */
 export function recordLine(rec) {
   if (!rec || !rec.done) return { key: 'practice.noRecord', vars: null };
@@ -1033,7 +1125,7 @@ export function recordLine(rec) {
 export function recordDrill(save, run) {
   const all = loadPracticeRecords(save);
   const cur = all[run.drill];
-  if (!run || run.status !== 'passed') return { record: cur, newBest: false };
+  if (!run || run.short || run.status !== 'passed') return { record: cur, newBest: false };
   const sec = Math.round((run.ticks / TPS) * 10) / 10;
   const newBest = cur.bestSec === null || sec < cur.bestSec;
   const record = { done: true, bestSec: newBest ? sec : cur.bestSec, clears: cur.clears + 1 };

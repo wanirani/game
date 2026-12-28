@@ -61,9 +61,9 @@ const growOf = (x) => { const m = (x.special ? SPECIALS : MATCH_MISSIONS).find((
 /** 사람 대신(능숙한 · 처음 하는 대신의 가운데)이 AI 보다 얼마나 더 해내나, 두 단계 평균 %p */
 const apart = (r, ts = [0, 1]) => ts.reduce((a, t) => a + (r.plain[t] + r.weak[t]) / 2 - r.rate[t], 0) / ts.length;
 /** 위의 두 단계에서 이 줄이 나오는 자리 (0 = 떡케이크, 1 = 핫케이크) */
-const proAt = (x) => [0, 1].filter((i) => x.special || !MI.skipped(x.id, x.role, i + 2));
+const proAt = (x) => [0, 1].filter((i) => !(x.special ? QU.skippedSpecial : MI.skipped)(x.id, x.role, i + 2));
 /** 동네와 권역에서 이 줄이 나오는 자리 (시험판 8 부터 권역에서도 빼는 줄이 있다) */
-const lowAt = (x) => [0, 1].filter((t) => x.special || !MI.skipped(x.id, x.role, t));
+const lowAt = (x) => [0, 1].filter((t) => !(x.special ? QU.skippedSpecial : MI.skipped)(x.id, x.role, t));
 
 function gate(data) {
   const bad = [];

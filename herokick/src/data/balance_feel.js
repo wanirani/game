@@ -117,7 +117,7 @@ export const BALANCE_FEEL = {
   globalHitStopMax: 15,
   localHitStopOffscreenScale: 0.5,
   // 느린 화면의 들어감 · 나옴 [틱] (sim/time.js): 한 칸에 꺾이면 화면이 끊긴 것처럼 읽힌다. 없는 tag 는 바로 걸리고 바로 풀린다
-  slowRamp: { heavy: [3, 6], counter: [4, 6], clash: [4, 8], defense: [6, 6], shot: [2, 6], aerial: [3, 6], save: [3, 5], edge: [3, 4], dodge: [2, 8], result: [4, 8], ability: [2, 6] },
+  slowRamp: { heavy: [3, 6], counter: [4, 6], clash: [4, 8], defense: [6, 6], shot: [2, 6], aerial: [3, 6], save: [3, 5], edge: [3, 4], line: [2, 4], dodge: [2, 8], result: [4, 8], ability: [2, 6] },
   slowmoCooldownTicks: 120, // 선택적 슬로모션(heavy)끼리의 최소 간격. 격돌·골·절묘한 회피는 항상 나온다
   victimJitter: { amp: 0.13, end: 0.05, hz: 30 }, // 멈춘 동안 맞은 쪽이 떠는 폭(m): 맞은 순간 amp → 풀릴 때 end. 때린 쪽은 떨지 않는다
   // 크기의 사다리: 작은 타격 → 큰 타격이 화면에서 다른 크기로 읽히게 흔들림 · 줌 · 글자를 여섯 단으로 가른다 (720p 기준 px)
@@ -132,6 +132,10 @@ export const BALANCE_FEEL = {
     dribble_hit: { tier: 'B', hitStop: 4, scope: 'local', shakePx: 6, shakeSec: 0.16, zoom: [-1, 0.04, 0.2], kick: 2, flash: { target: 'victim', alpha: 0.9, frames: 3 }, haptic: 25 },
     // 수비 필살기가 통한 틱 (specialResult): 카메라가 공으로 당겨 가고(pull [몫, 틱]), 공이 있는 자리에 큰 말이 뜬다(wordSec 초)
     defense_result: { tier: 'A', hitStop: 0, scope: 'global', shakePx: 14, shakeSec: 0.32, zoom: [-3, 0.1, 0.35], zoomHold: 0.45, kick: 0, flash: null, haptic: [45, 30, 60], pull: [0.55, 54], ringHush: [0.28, 0.5], wordSec: 0.75 },
+    // POLISH_SPEC 4.1: 골문 앞의 큰 순간들. 정지와 느림은 sim 이 건다 (BALANCE.drama.thud · lineSlow): 여기의 hitStop 은 맞은 쪽이 떠는 길이로만 쓰인다
+    line_clear: { tier: 'A', hitStop: 6, scope: 'global', shakePx: 13, shakeSec: 0.28, zoom: [-2.5, 0.05, 0.25], kick: 3, flash: null, haptic: 40 }, // 골라인에서 걷어냄 (사건 lineClear)
+    tackle_perfect: { tier: 'B', hitStop: 6, scope: 'global', shakePx: 13, shakeSec: 0.24, zoom: [-2.5, 0.05, 0.22], kick: 4, flash: { target: 'ball', alpha: 1.0, frames: 4 }, haptic: 45 }, // 사람의 선수가 낀 완벽한 태클
+    trap_press: { tier: 'C', hitStop: 0, scope: 'local', shakePx: 0, shakeSec: 0, zoom: null, kick: 0, flash: { target: 'ball', alpha: 0.9, frames: 8 }, haptic: 12 }, // 등지고 돌려 받음 (trap.press)
   },
   // 맞은 뒤의 몇 걸음 (fx/wake.js): 끌린 자국 · 흙먼지 · 뺏은 공의 팀 색 줄. sec = 따라가는 초, minSpeed = 이보다 느리면 자국이 없다(m/s)
   // limb = 때리는 손 · 차는 발이 지나간 획: 골반에 견준 빠르기가 from(m/s)을 넘는 동안만 [굵기 m], len 세계 초
@@ -189,6 +193,7 @@ export const BALANCE_FEEL = {
       kick_pass: 0, shot_tap: 0, shot_half: 15, shot_full: 25, shot_over: 20, volley: 30, header_shot: 30, kick_perfect: [35, 20, 45], overhead: 60, shot_through: 50,
       body_block: 20, dribble_hit: 25, clash_tap: 15, gk_catch: 30, gk_parry: 30, gk_block: 30, knockdown: 30, perfect_dodge: 30, post: 35,
       special_release: 60, special_hit: 60, defense_result: [45, 30, 60], clash: [100, 50, 150], goal: 200, hazard: 40,
+      line_clear: 40, tackle_perfect: 45, near_miss: 15, trap_press: 12, barge_win: 45, // POLISH_SPEC 4.1 · 4.4 (barge_win: 내 선수가 어깨로 밀어 공을 떼어 냄). 아까운 슛은 내 슛만, 걷어내기는 내 선수가 했을 때만 (feel.js)
     },
     touchAll: ['clash', 'goal'], touchGapMs: 120,
     kbBoost: 1.2, kbFrom: 'B', // 키보드 대체: 진동이 없는 기기에서 이 등급부터 줌 펀치 · 카메라 킥에 곱할 배율 (haptics.js keyboardBoost — 그림 쪽이 읽는다)
@@ -258,6 +263,6 @@ export const BALANCE_FEEL = {
     steal_light: { tier: 'C', hitStop: 2, scope: 'local', shake: 0.04, shakePx: 2, shakeSec: 0.1, zoom: null, kick: 0, flash: { target: 'ball', alpha: 0.8, frames: 2 }, slowmo: null, sound: 'steal_light', haptic: 15 }, // 가로채기 · 발 뻗기
     tackle_clean: { tier: 'B', hitStop: 5, scope: 'global', shake: 0.2, shakePx: 10, shakeSec: 0.2, zoom: [-2, 0.05, 0.2], kick: 3, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'tackle_clean', haptic: 40 }, // 공만 따낸 슬라이딩
     gk_block: { tier: 'B', hitStop: 5, scope: 'global', shake: 0.14, shakePx: 8, shakeSec: 0.2, zoom: [-2, 0.05, 0.2], kick: 2, flash: null, slowmo: null, sound: 'gk_block', haptic: 35 },
-    near_miss: { tier: 'A', hitStop: 0, scope: 'local', shake: 0.0, shakePx: 0, shakeSec: 0.0, zoom: [-1.5, 0.1, 0.4], kick: 0, flash: null, slowmo: null, sound: 'near_whoosh', haptic: 0 },
+    near_miss: { tier: 'A', hitStop: 0, scope: 'local', shake: 0.0, shakePx: 0, shakeSec: 0.0, zoom: [-1.5, 0.1, 0.4], kick: 0, flash: null, slowmo: null, sound: 'near_whoosh', haptic: 15, hapTier: 'C' }, // 진동은 내 슛만 (nearMiss.mine — feel.js)
   },
 };

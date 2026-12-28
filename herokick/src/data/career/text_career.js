@@ -112,9 +112,10 @@ export const TEXT_CAREER = {
   'career.pay.base': '경기 수당', 'career.pay.result': '승리 수당', 'career.pay.draw': '무승부 수당', 'career.pay.contrib': '활약 수당', 'career.pay.mvp': '오늘의 선수', 'career.pay.mission': '미션',
 
   // 알림 띠
-  'career.note.lv': '레벨 {n}! 포인트를 {ap}개 얻었습니다', 'career.note.attr': '훈련으로 {attr} +1', 'career.note.easier': '감독님 말씀: 요즘 힘들지? 난이도를 한 칸 낮춰도 괜찮아', 'career.note.harder': '감독님 말씀: 요즘 너무 쉽지? 난이도를 한 칸 올려 보자', 'career.tip.go': '난이도 바꾸기',
+  'career.note.lv': '레벨 {n}! 포인트를 {ap}개 얻었습니다', 'career.note.attr': '훈련으로 {attr} +1', 'career.note.easier': '감독님 말씀: 요즘 힘들지? 조금 쉽게 해도 괜찮아', 'career.note.harder': '감독님 말씀: 요즘 너무 쉽지? 난이도를 한 칸 올려 보자', 'career.tip.go': '난이도 바꾸기',
   'career.note.cap': '이 무대에서 오를 수 있는 끝까지 왔습니다', 'career.note.bank': '쌓아 둔 경험치로 레벨이 올랐습니다', 'career.note.news': '새 기사가 나왔습니다', 'career.note.first': '첫 승리입니다!',
   'career.note.free': '첫 경기 전에는 포인트를 무료로 되돌립니다',
+  'career.tip.soft': '다음 경기는 조금 쉽게', 'career.tip.done': '다음 경기부터 조금 쉬워집니다. 보상은 같습니다.', 'career.tip.undo': '되돌리기', 'career.tip.stage': '새 무대의 상대는 더 빠릅니다.',
 
   // 선수 탭
   'career.me.spend': '포인트 쓰기', 'career.me.ok': '이대로 올리기',
@@ -155,7 +156,7 @@ export const TEXT_CAREER = {
   'career.sign.name': '서명', 'career.sign.hello': '환영합니다, {name} 선수', 'career.sign.again': '올해도 함께합니다, {name} 선수', 'career.sign.back': '아직 생각해 볼게요',
 
   // 선택지 · 저장
-  'career.opt.title': '도전 모드 설정', 'career.opt.diff': '난이도', 'career.opt.diff.-1': '쉬움', 'career.opt.diff.0': '보통', 'career.opt.diff.1': '어려움',
+  'career.opt.title': '도전 모드 설정', 'career.opt.diff': '난이도', 'career.opt.diff.-1': '쉬움', 'career.opt.diff.0': '보통', 'career.opt.diff.1': '어려움', 'career.opt.diff.soft': '조금 쉽게',
   'career.opt.len': '경기 길이', 'career.opt.len.0.75': '짧게', 'career.opt.len.1': '보통', 'career.opt.len.1.5': '길게', 'career.opt.same': '무엇을 골라도 보상은 같습니다',
   'career.opt.autoAp': '포인트 자동으로 쓰기',
 };

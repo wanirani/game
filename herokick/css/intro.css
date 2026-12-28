@@ -38,7 +38,8 @@
 #hk-screens > .ti-over { position: absolute; inset: 0; z-index: 4; pointer-events: none; }      /* 시작 누름의 빛: 타이틀이 닫혀도 남는다 */
 
 /* 깜빡이는 안내 · 네 귀퉁이 */
-.ti-go { left: 0; right: 0; bottom: calc(64 * var(--t)); text-align: center; font: max(16px, calc(38 * var(--t))) / 1 var(--font-title); letter-spacing: 0.08em; color: #fff; -webkit-text-stroke: max(3px, calc(7 * var(--t))) #0b0c10; paint-order: stroke fill; text-shadow: 0 calc(3 * var(--t)) calc(14 * var(--t)) rgba(0, 0, 0, 0.7); }
+.ti-go { left: 0; right: 0; bottom: calc(64 * var(--t)); text-align: center; font: max(16px, calc(38 * var(--t))) / 1 var(--font-title); letter-spacing: 0.08em; color: #fff; --e: max(1.6px, calc(3.2 * var(--t))); --d: max(1.2px, calc(2.3 * var(--t)));
+  text-shadow: var(--e) 0 0 #0b0c10, calc(-1 * var(--e)) 0 0 #0b0c10, 0 var(--e) 0 #0b0c10, 0 calc(-1 * var(--e)) 0 #0b0c10, var(--d) var(--d) 0 #0b0c10, calc(-1 * var(--d)) var(--d) 0 #0b0c10, var(--d) calc(-1 * var(--d)) 0 #0b0c10, calc(-1 * var(--d)) calc(-1 * var(--d)) 0 #0b0c10, 0 calc(3 * var(--t)) calc(14 * var(--t)) rgba(0, 0, 0, 0.7); }
 .ti-go b, .ti-gline b { font-weight: 400; }
 .ti-live .ti-go b { animation: ti-blink 0.9s steps(1) infinite; }
 .ti-live .ti-hit b { animation-duration: 0.08s; }

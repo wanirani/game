@@ -111,11 +111,12 @@ export const CB = {
     { n: 7, cup: 2, half: 120, ai: 'hard', ovr: [67, 79], W: 520, crowd: [8000, 60000], xf: 3.3, g: 1.0, pcap: 80, lvCap: 52, pneed: 56 },
     { n: 7, cup: 2, half: 120, ai: 'legend', ovr: [76, 90], W: 800, crowd: [25000, 80000], xf: 3.8, g: 1.0, pcap: 100, lvCap: 60, pneed: 70 },
   ],
-  opts: { diffOvr: 4, easyOpp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 }, lengths: [0.75, 1, 1.5], lengthStep: 10, minHalf: 30, lossAdvice: 3, winAdvice: { run: 3, by: 2 } },   // 5.1 선택지, 16.3 의 조언(잇달아 진 경기 수 · 잇달아 크게 이긴 경기 수와 골 차). easyOpp = '쉬움' 에서 상대에게 더 거는 값 (tiers[].opp 와 같은 모양)
+  opts: { diffOvr: 4, easyOpp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 }, soft: [{ ovr: -2, opp: { speed: -0.75, shot: -1, pass: -1, defense: -1, power: -0.5 } }, { ovr: -4, opp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 } }], lengths: [0.75, 1, 1.5], lengthStep: 10, minHalf: 30, lossAdvice: 2, lossBig: 3, winAdvice: { run: 3, by: 2 } },   // 5.1 선택지, 16.3 의 조언(잇달아 진 경기 수 · 한 번에 크게 진 골 차 · 잇달아 크게 이긴 경기 수와 골 차). easyOpp = '쉬움' 에서 상대에게 더 거는 값 (tiers[].opp 와 같은 모양). soft = '조금 쉽게'(저장의 opts.soft)가 단계마다 상대에게 거는 값. 판단(AI 의 단계)과 보상은 '보통' 그대로다. 둘째 단계부터는 능력치를 '쉬움' 만큼 내린다: 절반만 내리면 서툰 봇의 승률이 '보통' 과 거의 같았다. 첫 단계는 상대의 판단이 이미 가장 낮아 '쉬움' 과 같아지므로 절반이다
+  styleFrom: 2,                                 // 이 단계부터 상대 구단에 색깔이 있다 (club_style.js · POLISH_SPEC 6.3)
   forfeit: { goals: 3, rate: 4 },               // 13.4 의 9: 경기 포기는 0 대 3. 경험치 · 수당 · 인기도는 없다
 
   rate: {                                       // 6.2. 횟수는 모두 60초 반으로 바꾼 값
-    min: 4, max: 10, clash: 0.3, dodge: 0.2, win: 0.3, loss: -0.3,
+    min: 4, max: 10, clash: 0.3, dodge: 0.2, line: 0.3, lone: 0.2, win: 0.3, loss: -0.3,      // line 골라인에서 걷어냄 · lone 1대1을 막음 (내 선수)
     FW: { base: 5.5, g: 1.0, a: 0.6, st: 0.25, kd: 0.15, sv: 0, p: 0.02, miss: -0.15, conc: 0 },
     MF: { base: 5.5, g: 1.0, a: 0.7, st: 0.30, kd: 0.15, sv: 0, p: 0.03, miss: -0.10, conc: -0.05 },
     DF: { base: 5.85, g: 1.2, a: 0.8, st: 0.60, kd: 0.45, sv: 0, p: 0.03, miss: -0.10, conc: -0.30 },

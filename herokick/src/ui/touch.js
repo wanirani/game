@@ -267,6 +267,7 @@ export class Touch {
         entry.sub = el('span', 'tp-btn-sub', face);   // 누르고 있으면 되는 것 (길게 로빙 · 길게 크로스)
         entry.up = el('div', 'tp-btn-up', b, t('touch.swipeThrough'));   // 밀면 되는 것: 단추 위의 화살표와 '스루'
         entry.up.hidden = true;
+        entry.fill = el('div', 'tp-btn-fill', b);     // 누르는 동안 차오르는 고리. 제 칸이라야 값이 바뀔 때 단추 안을 다 다시 맞추지 않는다
       }
       if (B.key === 's') {
         const dots = el('div', 'tp-ki', face);
@@ -585,8 +586,12 @@ export class Touch {
     toggle(this.stickEl, 'tp-live', true);
     setVar(this.stickEl, 'left', (this.stick.x0 - zr.left).toFixed(1) + 'px');
     setVar(this.stickEl, 'top', (this.stick.y0 - zr.top).toFixed(1) + 'px');
+    this._stickAt(this.stick.x0, this.stick.y0);
     this._stickMove(x, y);
   }
+
+  /** 이름표가 비켜설 자리로 스틱의 자리를 알린다 (ui/hudhelp.js) */
+  _stickAt(x, y) { const h = this.ui && this.ui.hud && this.ui.hud.help; if (h && h.stickAt) h.stickAt(x, y); }
 
   _stickMove(x, y) {
     if (this.stick.id < 0) return;
@@ -609,6 +614,7 @@ export class Touch {
     this.stickEl.style.removeProperty('top');
     mark(this.stickEl, 'left', undefined); mark(this.stickEl, 'top', undefined);
     setVar(this.knob, 'transform', 'translate(-50%, -50%)');
+    this._stickAt(null, 0);
   }
 
   _phase() { const m = this.ctx.match; return m ? m.phase : ''; }
@@ -653,7 +659,7 @@ export class Touch {
     setText(e.label, text);
     const em = Math.max(...text.split(' ').map(emOf)) * WORD_W, room = e.d * (text.includes(' ') ? 0.74 : 0.84);
     const fs = Math.min(e.fs, room / Math.max(1, em));
-    setVar(e.el, '--tp-fs', fs.toFixed(1));
+    setVar(e.label, '--tp-fs', fs.toFixed(1));
     toggle(e.label, 'tp-two', text.includes(' ') && emOf(text) * WORD_W * fs > e.d * 0.72);
   }
 
@@ -716,7 +722,7 @@ export class Touch {
         off = !!hint && !hint.sw && !wait;
         label = t('hud.switch');
       } else if (act) {
-        const name = act[B.key] || 'none';
+        const name = B.key === 's' && act.s === 'gkSave' && m.prompt && m.prompt.kind === 'bare' ? 'gkBare' : act[B.key] || 'none';      // 기력이 없는 골키퍼의 고리: 필살 세이브가 아니라 맨손이다 (hudhelp.js _hints 와 같다)
         const none = name === 'none';
         off = none && !wait;
         label = t(name === 'ab' ? hintAb(hint.ab) : !none ? hintKey(name) : wait ? B.fallback : this._offName(B, at, m, ti));
@@ -781,7 +787,7 @@ export class Touch {
     if (e.up.hidden === feet) e.up.hidden = !feet;                       // 위로 밀면 스루
     toggle(e.el, 'tp-two', feet && !sent);
     toggle(e.el, 'tp-filling', k > 0);
-    if (k > 0) setVar(e.el, '--tp-fill', k.toFixed(2));
+    if (k > 0) setVar(e.fill, '--tp-fill', k.toFixed(2));
   }
 
   /** 닿는 태클(hint.tk 2)의 단추와, 퍼펙트로 맞는 헤딩의 단추를 켠다. 다가가는 중(tk 1 · 크로스가 오는 중)이면 테두리만 밝힌다 */

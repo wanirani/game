@@ -1,16 +1,18 @@
 // src/ui/screens/halftime.js — 하프타임 판 (GDD 2.3 · BALANCE.match.halftime). 담당 ui.
 //# allFunctionsCalledOnLoad
-// 경기의 phase 가 'halftime' 인 동안 HUD 위에 뜨는 판: 점수 · 두 팀의 전반 기록 · 넘기기 안내.
+// 경기의 phase 가 'halftime' 인 동안 HUD 위에 뜨는 판: 점수 · 두 팀의 전반 기록 · (지고 있을 때만) 코치의 한마디 · 넘기기 안내.
 // 판은 읽기만 한다 — 넘기기는 시뮬레이션이 사람의 버튼(skipAfter 틱 뒤)으로 한다. 누를 수 있는 칸이 없다.
 // mountHalftime 은 ui 의 MatchHud 가, default(ui.show('halftime')) 는 uilab 이 쓴다.
 
 import { t } from '../text.js';
 import { BALANCE } from '../../data/index.js';
 import { el, anim } from '../stagekit.js';
+import { setText } from '../domset.js';
 import { statRows, scoreLine, statTable } from './result.js';
+import { coachLine, SAID } from '../coach.js';
 import '../text_front.js';
 
-/** match → 결과 화면과 같은 모양의 요약 조각 { home, away, score, teams[{…stats, possession}] } */
+/** match → 결과 화면과 같은 모양의 요약 조각 { home, away, score, teams[{…stats, possession}], goals(코치가 필살기 골을 센다) } */
 export function halfSummary(match, plain = false) {
   const st = (i) => (match.teams[i] && match.teams[i].stats) || {};
   const pt = (st(0).possessionTicks || 0) + (st(1).possessionTicks || 0);
@@ -18,17 +20,25 @@ export function halfSummary(match, plain = false) {
   return {
     home: { name: match.teams[0].name }, away: { name: match.teams[1].name },
     colors: [match.teams[0].colors && match.teams[0].colors.primary, match.teams[1].colors && match.teams[1].colors.primary],
-    score: match.score.slice(), teams: [team(0), team(1)], plain,
+    score: match.score.slice(), teams: [team(0), team(1)], goals: ((match.core && match.core.goals) || []).slice(), plain,
   };
 }
 
-/** 판 하나: 낱말 · 점수 · 두 팀의 전반 기록 · 안내 */
+/** 전반에 뒤진 사람에게 까닭 한 줄 (POLISH_SPEC 7.2). 앞섰거나 비겼으면, 사람이 없거나 둘이면 '' */
+export function halfCoach(s, cfg, plain = false) {
+  const h = (cfg && cfg.humans) || [], me = h.length === 1 ? h[0].team : -1;
+  SAID.half = '';                                      // 지난 경기의 하프타임 말은 잊는다
+  const line = me >= 0 && s.score[me] < s.score[1 - me] ? coachLine(s, me, plain, { half: true, mem: SAID }) : null;
+  return line ? line.text : '';
+}
+
+/** 판 하나: 낱말 · 점수 · 두 팀의 전반 기록 · 코치의 한마디(자리만: 글은 나중에) · 안내 */
 function build(ui, root, s, cfg) {
   el('div', 'k2-half-shade', root);
   const word = el('h1', 'k2-cut k2-half-title', root, t('half.title'));
   const sc = scoreLine(ui, root, s, cfg), tb = statTable(root, statRows(s));
   root.style.setProperty('--c0', sc.faces[0].pair[0]); root.style.setProperty('--c1', sc.faces[1].pair[0]);
-  const hint = el('p', 'k2-half-hint', root, t('half.wait'));
+  const say = el('p', 'k2-half-coach', root), hint = el('p', 'k2-half-hint', root, t('half.wait'));
   const lay = () => sc.lay();
   lay();
   if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (root.isConnected) lay(); });
@@ -41,7 +51,7 @@ function build(ui, root, s, cfg) {
       for (const m of r.meters) anim(m, [{ transform: 'scaleX(0)' }, {}], { duration: 300, delay: 130 + i * 14 });
     });
   };
-  return { sc, tb, hint, lay, enter };
+  return { sc, tb, say, hint, lay, enter };
 }
 
 /**
@@ -52,10 +62,10 @@ export function mountHalftime(ui, host, match) {
   const root = el('div', 'k2-vars k2-half', host);
   root.style.visibility = 'hidden';
   root.setAttribute('aria-hidden', 'true');
-  const F = ui.ctx.cueHud, plain = !!F && F.plainTeam(match, 0) && F.plainTeam(match, 1);
+  const F = ui.ctx.cueHud, both = [0, 1].map((i) => !!F && F.plainTeam(match, i)), plain = both[0] && both[1];
   const v = build(ui, root, halfSummary(match, plain), match.cfg);
   const skipAfter = BALANCE.match.halftime.skipAfter;
-  let last = '', on = false;
+  let last = '', told = '', on = false;
   window.addEventListener('resize', v.lay);
   // 판이 떠 있는 동안 HUD 와 터치 패드는 보이지 않게만 한다: 단추도 빈 자리도 그대로 눌려 후반으로 넘어간다
   const pad = ui.ctx.dom && ui.ctx.dom.touch, hide = [host, pad].filter(Boolean);
@@ -77,9 +87,11 @@ export function mountHalftime(ui, host, match) {
       if (key === last) return;
       last = key;
       if (!on) show();
-      const s = halfSummary(m, plain);
+      const s = halfSummary(m, plain), score = s.score.join(':');
       s.score.forEach((n, i) => { v.sc.nums[i].textContent = String(n); });
       v.tb.set(statRows(s));
+      const me = m.cfg.humans && m.cfg.humans[0] ? m.cfg.humans[0].team : 0;
+      if (score !== told) { told = score; setText(v.say, halfCoach(s, m.cfg, both[me])); }      // 까닭은 점수마다 한 번만 고른다: 안내가 바뀔 때 다시 고르면 방금 한 말을 피해 다른 말로 바뀐다
       v.hint.textContent = t(can ? hint() : 'half.wait');
       v.hint.classList.toggle('k2-half-go', can);
     },
@@ -99,6 +111,7 @@ export default function halftime(ui, params = {}) {
     build: (root) => {
       const v = build(ui, root, s, params.match && params.match.cfg);
       v.enter();
+      if (params.match) v.say.textContent = halfCoach(s, params.match.cfg);
       v.hint.textContent = t('half.hint');
       v.hint.classList.add('k2-half-go');
     },

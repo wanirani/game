@@ -14,6 +14,8 @@
 //   골의 종류는 sim 의 골 기록(core.goals)과 같다. 자책골은 누구의 골도 아니고, 남의 몸에 맞고 들어간 공은 마지막에 닿은 사람의 골이다.
 //   kd(내 선수가 넘어뜨림)는 태클과 몸싸움만이다: 필살기 하나가 여럿을 날려 '넘어뜨리기' 를 한 번에 끝내지 않게 (시험판 8). 모자(cap)와 우리 팀의 수(t.kd · t.cap)는 필살기도 센다.
 //   패스는 동료가 받은 것만 센다(p.try 만 찬 것 모두). 크로스는 동료가 받거나 바로 슛으로 이은 것.
+//   골문 앞과 막판의 장면(POLISH_SPEC 2장 · 3장): line 골라인에서 걷어냄 · sv.lone 1대1을 막음 · sv.twice 연속 선방 · g.re 튀어나온 공을 다시 차 넣음 · t.g.last / o.g.last 시계가 0 이 된 뒤의 골 (.h1 = 그 가운데 전반의 것).
+//   near 와 near.<까닭> 만은 내 선수가 아니라 사람의 손을 센다: 사람이 조종해 찬 슛이 까닭 있게 골대에 맞거나 아깝게 빗나간 수. 코치의 한마디(ui/coach.js)가 읽는다.
 
 import { MISSION_RULE as R } from '../data/career/missions.js';
 
@@ -22,9 +24,9 @@ const FIELD = ['sh', 'sh.on', 'sh.air', 'sh.head', 'sh.perf', 'sh.curl', 'sh.far
   'g', 'g.air', 'g.head', 'g.perf', 'g.curl', 'g.far', 'g.one', 'g.h1', 'g.h2', 'g.first', 'g.answer', 'g.late',
   'a', 'a.cross', 'a.thr', 'a.h1', 'p', 'p.try', 'p.thr', 'p.cross', 'p.long', 'p.one', 'p.key', 'p.run', 'p.h1', 'p.onetwo',
   'st', 'st.cut', 'st.slide', 'st.barge', 'st.strike', 'st.high', 'st.h1', 'st.h2', 'st.star', 'st.goal', 'st.out', 'kd', 'kd.h1', 'beat', 'beat.spin', 'dodge', 'head', 'cap', 'block', 'combo',
-  'sv', 'sv.catch', 'sv.h1', 'sv.h2', 'sv.super', 'ball'];
-const TEAM = ['t.g', 't.g.h1', 't.g.h2', 't.g.first', 't.g.answer', 't.g.late', 't.g.air', 't.g.pass', 't.men', 't.a', 't.sh', 't.p', 't.run', 't.st', 't.kd', 't.cap', 't.lead1', 't.behind', 't.poss', 't.best', 't.st.star',
-  'o.g', 'o.g.h1', 'o.g.h2', 'o.g.late', 'o.sh', 'o.sh.h1', 'o.sh.on', 'o.star.sh', 'o.star.g'];
+  'sv', 'sv.catch', 'sv.h1', 'sv.h2', 'sv.super', 'ball', 'line', 'sv.lone', 'sv.twice', 'g.re', 'near', 'near.over', 'near.tap', 'near.press', 'near.far', 'near.late'];
+const TEAM = ['t.g', 't.g.h1', 't.g.h2', 't.g.first', 't.g.answer', 't.g.late', 't.g.air', 't.g.pass', 't.men', 't.a', 't.sh', 't.p', 't.run', 't.st', 't.kd', 't.cap', 't.lead1', 't.behind', 't.poss', 't.best', 't.st.star', 't.line', 't.g.re', 't.g.last', 't.g.last.h1',
+  'o.g', 'o.g.h1', 'o.g.h2', 'o.g.late', 'o.sh', 'o.sh.h1', 'o.sh.on', 'o.star.sh', 'o.star.g', 'o.g.re', 'o.g.last', 'o.g.last.h1'];
 export const KEYS = Object.freeze([...FIELD, ...TEAM]);
 
 export function newCounter({ slot, half, star = -1 }) {
@@ -74,12 +76,15 @@ const ON = {
     if (ours && !me && p && p.by === c.slot) { met(c, p, false); add(c, 'p.key'); x.cross = p.kind === 'cross'; } else if (ours && !me && c.last && c.last.by === c.slot && c.last.to === e.by) add(c, 'p.key');
     c.pass = null; c.last = null;
   },
+  nearMiss: near, ballPost: near,
+  lineClear(c, e) { if (e.team === 0) { c.n['t.line'] += 1; add(c, 'line', e.by === c.slot); } },
   curve(c, e) { if (c.shot && c.shot.by === e.by && !c.shot.curl) { c.shot.curl = true; add(c, 'sh.curl', e.by === c.slot); } },
   save(c, e) {
     if (e.by === c.slot && c.shot && c.shot.by === c.slot) onTarget(c);
     if (e.gk !== c.slot) return;
     c.n.sv += 1;
     add(c, 'sv.catch', e.kind === 'catch' || e.kind === 'smother'); add(c, c.period === 1 ? 'sv.h1' : 'sv.h2'); add(c, 'sv.super', e.super === true);
+    add(c, 'sv.lone', e.lone === true); add(c, 'sv.twice', e.twice === true);
   },
   pass(c, e) { c.pass = { by: e.by, kind: e.kind, one: e.oneTouch === true, team: e.by < 5 ? 0 : 1 }; },
   passDone(c, e) {
@@ -122,11 +127,11 @@ const ON = {
   perfectDodge(c, e) { add(c, 'dodge', e.by === c.slot); },
   combo(c, e) { if (e.by === c.slot) top(c, 'combo', e.count); },
   goal(c, e, m) {
-    const at = now(c), h1 = c.period === 1, left = m.clock.limit - m.clock.ticks, late = !h1 && left <= R.late * TICKS;
+    const at = now(c), h1 = c.period === 1, left = m.clock.limit - m.clock.ticks, late = !h1 && left <= R.late * TICKS, last = left <= 0 && c.period !== 3;      // 골든골에는 시계가 없다
     const log = m.core.goals[m.core.goals.length - 1];
     if (e.team === 0) {
       const n = c.n, first = m.score[0] + m.score[1] === 1, answer = c.down >= 0 && at - c.down <= R.answer * TICKS;
-      n['t.g'] += 1; add(c, h1 ? 't.g.h1' : 't.g.h2'); add(c, 't.g.first', first); add(c, 't.g.answer', answer); add(c, 't.g.late', late);
+      n['t.g'] += 1; add(c, h1 ? 't.g.h1' : 't.g.h2'); add(c, 't.g.first', first); add(c, 't.g.answer', answer); add(c, 't.g.late', late); add(c, 't.g.last', last); add(c, 't.g.last.h1', last && h1); add(c, 't.g.re', !!e.rebound);
       add(c, 't.g.pass', !e.own && c.chain >= R.chain); add(c, 't.a', e.assist >= 0);
       const air = log.kind === 'header' || log.kind === 'volley';
       add(c, 't.g.air', air);
@@ -136,13 +141,13 @@ const ON = {
         if (s) onTarget(c);                                               // 슛 기록 없이 밀어 넣은 골은 feed 가 유효 슛 하나로 센다
         n.g += 1; add(c, 'g.air', air); add(c, 'g.head', log.kind === 'header'); add(c, 'g.one', log.kind !== 'normal' && log.kind !== 'special');
         if (s) { add(c, 'g.perf', s.perf); add(c, 'g.curl', s.curl); add(c, 'g.far', s.far); }
-        add(c, h1 ? 'g.h1' : 'g.h2'); add(c, 'g.first', first); add(c, 'g.answer', answer); add(c, 'g.late', late);
+        add(c, h1 ? 'g.h1' : 'g.h2'); add(c, 'g.first', first); add(c, 'g.answer', answer); add(c, 'g.late', late); add(c, 'g.re', !!e.rebound);
       }
       if (e.assist === c.slot) { n.a += 1; add(c, 'a.cross', c.kind === 'cross'); add(c, 'a.thr', c.kind === 'through'); add(c, 'a.h1', h1); } else if (!e.own && c.shot && c.shot.cross && c.shot.by === e.scorer) n['a.cross'] += 1;      // 크로스를 바로 머리나 발에 댄 골은 sim 의 도움에 들지 않지만 내 크로스가 만든 골이다
       add(c, 'st.goal', c.stole >= 0 && at - c.stole <= R.quick * TICKS);
       c.down = -1;
     } else {
-      c.n['o.g'] += 1; add(c, h1 ? 'o.g.h1' : 'o.g.h2'); add(c, 'o.g.late', late); add(c, 'o.star.g', !e.own && e.scorer >= 0 && e.scorer === c.star);
+      c.n['o.g'] += 1; add(c, h1 ? 'o.g.h1' : 'o.g.h2'); add(c, 'o.g.late', late); add(c, 'o.g.last', last); add(c, 'o.g.last.h1', last && h1); add(c, 'o.g.re', !!e.rebound); add(c, 'o.star.g', !e.own && e.scorer >= 0 && e.scorer === c.star);
       c.down = at;
     }
     const d = m.score[0] - m.score[1];
@@ -155,6 +160,9 @@ const ON = {
     if (e.phase !== 'play') { c.pass = null; c.last = null; c.chain = 0; c.mine = 0; c.stole = -1; c.out = false; }
   },
 };
+
+/** 사람이 찬 슛이 까닭 있게 밀려났다 (nearMiss · ballPost 의 why. 한 슛에 하나만 온다) */
+function near(c, e) { if (e.why && e.mine === true) { c.n.near += 1; add(c, 'near.' + e.why); } }
 
 /** 상대 id 가 모자를 쓰고 나왔는가 (선수 정의의 gear.hd) */
 function capped(m, id) {

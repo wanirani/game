@@ -12,6 +12,7 @@ const [A, G, GR, M, MI, N, NM, R, RT, S, SE, T, TB, L, NA, D, TXT, NT, CBM, PD, 
   'src/data/career/leagues.js', 'src/data/career/nations.js', 'src/data/index.js', 'src/data/career/text_career.js', 'src/data/career/news_text.js', 'src/data/career/career_balance.js', 'src/data/playerdef.js', 'src/data/career/missions.js'].map(load));
 const { CB, ATTRS } = CBM;
 const [QU, CN, SP, TXM] = await Promise.all(['src/career/quest.js', 'src/career/counter.js', 'src/data/career/specials.js', 'src/data/career/text_missions.js'].map(load));
+const [BK, GE, CS, { FOE_STYLES }, { TEXT_SCREENS: TXSC }] = await Promise.all(['src/career/book.js', 'src/career/gear.js', 'src/data/career/club_style.js', 'src/data/enums.js', 'src/data/career/text_screens.js'].map(load));
 const TEXTS = { ...TXT.TEXT_CAREER, ...TXM.TEXT_MISSIONS, ...(await load('src/data/career/loop.js')).TEXT_LOOP };       // 게임도 셋을 합쳐 쓴다 (ui/career.js). 모자 사냥(S21)의 글은 loop.js 에 있다
 await D.loadData();
 
@@ -211,7 +212,7 @@ await later('match intent: shape, JSON round trip, seeds change with each kickof
   const f = M.applyForfeit(k.state, k.intent.context.career);
   eq([f.state.season.results[0], f.report.xp.gain, f.report.coin.total, f.state.season.round, f.state.wallet.coin], ['L0-3', 0, 0, 1, 0], 'forfeit is a 0:3 loss without rewards');
   let q = f.state;
-  for (let i = 0; i < 2; i++) { const z = M.kickoff(q); const y = M.applyForfeit(z.state, z.intent.context.career); q = y.state; if (i === 1) ok(y.report.notes.some((n) => n.key === 'career.note.easier'), 'three losses bring the advice'); }
+  for (let i = 0; i < 2; i++) { const z = M.kickoff(q); const y = M.applyForfeit(z.state, z.intent.context.career); q = y.state; eq(y.report.notes.some((n) => n.key === 'career.note.easier'), i === 0, `forfeit ${i + 2}: two losses in a row bring the advice, not the next one at once`); }
   s = M.setOption(M.setOption(s, 'difficulty', 1), 'lengthMul', 0.75);
   const h = M.kickoff(s).intent.config;
   eq([h.difficulty[0], h.halfSeconds], ['normal', 50], 'options'); eq(h.away.lineup.map((p) => p.name), c.away.lineup.map((p) => p.name), 'difficulty keeps the same people');
@@ -291,7 +292,7 @@ section('missions: the pool. enough different play for every position, every lin
 
 section('missions: longer matches. never fewer than in a normal match, a clean sheet becomes "one goal at most", every line has its words', () => {
   const at = (id, role, half) => MI.goalOf(DM.MATCH_MISSIONS.find((m) => m.id === id), role, half), rows = (id, role) => [60, 90, 120].map((h) => at(id, role, h));
-  eq(rows('N34', 'FW').map((g) => g.n), [3, 4, 5], 'team goals'); eq(rows('N45', 'FW').map((g) => g.most[1]), [2, 3, 4], 'shots of the other team');
+  eq(rows('N34', 'FW').map((g) => g.n), [3, 4, 5], 'team goals'); eq(['N45', 'N56'].map((id) => rows(id, 'GK').map((g) => g.most[1])), [[2, 4, 5], [1, 3, 4]], 'shots of the other team: loose balls are shot again, so a long match allows one more');
   eq(rows('N42', 'FW').map((g) => g.most[1]), [0, 1, 1], 'goals against'); eq(rows('N44', 'FW').map((g) => [g.need[0][1], g.most[1]]), [[2, 1], [2, 1], [2, 1]], 'two goals and one against at most');
   for (const m of DM.MATCH_MISSIONS.filter((x) => !x.old)) for (const role of CBM.ROLES) {
     if (!m.at[role]) continue;
@@ -563,6 +564,123 @@ await later('crowd and ground: grows with rank, derby and last round; the ground
   ok(mean(by.high) > mean(by.low) * 1.4, 'the top of the table draws more');
   ok(mean(by.last) > mean(by.mid), 'the last round draws more'); ok(!by.rival.length || mean(by.rival) > mean(by.plain), 'a derby draws more');
   console.log(`     crowd min/mean/max: neighbourhood ${a.join('/')}, regional ${b.join('/')}; works ${c2.join('/')}; full: top ${mean(by.high).toFixed(2)} bottom ${mean(by.low).toFixed(2)} last ${mean(by.last).toFixed(2)} other ${mean(by.mid).toFixed(2)} derby ${mean(by.rival).toFixed(2)} plain ${mean(by.plain).toFixed(2)}`);
+});
+
+section('difficulty: a middle step that only the opponents feel, offered after two losses or one heavy one', () => {
+  const d = S.presetDraft('striker'); d.name = '가온'; d.nameEn = 'GAON';
+  const s = T.joinClub(S.createCareer(d, 'soft'), 'kr6_yeonsan').state, at = (tier) => { const x = cp(s); x.club = { ...x.club, tier }; return x; };
+  ok(!('soft' in s.opts), 'a new career has no such field');
+  for (const v of [-1, 0, 1]) { const a = M.setOption(s, 'level', v), b = M.setOption(s, 'difficulty', v); eq(a, b, `level ${v} is the old option`); ok(!('soft' in a.opts) && G.diffOf(a) === v, `level ${v}: no trace of the new field`); }
+  const soft = M.setOption(s, 'level', 'soft');
+  eq([soft.opts.difficulty, soft.opts.soft, G.diffOf(soft)], [0, true, 'soft'], 'an older version reads it as normal'); eq(M.setOption(soft, 'level', 0), s, 'undo writes the same save again'); eq(M.setOption(M.setOption(M.setOption(s, 'level', 1), 'level', 'soft'), 'level', 1), M.setOption(s, 'level', 1), 'undo from hard goes back to hard');
+  eq([M.setOption(s, 'level', 'easy'), M.setOption(s, 'difficulty', 'soft'), M.setOption(s, 'soft', true)], [s, s, s], 'unknown values are ignored'); eq(G.diffOf({ opts: { difficulty: 1, soft: true } }), 1, 'a leftover soft beside another level counts for nothing');
+  for (const tier of [0, 1, 2, 3]) {
+    const x = at(tier), lid = L.LEAGUES.find((l) => l.tier === tier).id; x.club.id = x.leagues[lid].clubs[0];
+    for (const foe of x.leagues[lid].clubs.slice(1)) {
+      const lv = Object.fromEntries(G.DIFFS.map((v) => [v, M.setOption(x, 'level', v)])), sq = Object.fromEntries(G.DIFFS.map((v) => [v, M.oppSquad(lv[v], foe)])), mean = (v) => sum(sq[v].map((p) => sum(Object.values(p.stats))));
+      ok(mean(-1) <= mean('soft') && mean('soft') < mean(0) && mean(0) < mean(1), `tier ${tier} ${foe}: easy <= soft < normal < hard`); if (!tier) ok(mean(-1) < mean('soft'), `${foe}: in the first league soft is not easy`);
+      eq(sq.soft.map((p) => [p.name, p.no]), sq[0].map((p) => [p.name, p.no]), `${foe}: the same people`);
+      for (const v of G.DIFFS) { const raw = G.squadOf(lv[v], foe, G.boostOf(lv[v])), star = GE.starSlot(lv[v], foe), soft = v === 'soft'; ok(raw.every((p, i) => !i || p.ovr <= raw[star].ovr + (soft ? 2 : 0)), `${foe} at ${v}: the announced ace is the strongest`); if (soft) ok(star === GE.starSlot(lv[0], foe), `${foe}: the easier level keeps the ace`); }
+    }
+    eq(M.aiOf(M.setOption(x, 'level', 'soft')), M.aiOf(x), `tier ${tier}: the opponents think as before`);
+  }
+  const pay = (v) => { const z = M.kickoff(M.setOption(s, 'level', v)), g = playBot(z.intent, M.preview(M.kickoff(s).state), 'normal', R.hashRng('softpay')); const y = M.applySummary(z.state, g, z.intent.context.career).report; return [y.coin, y.xp.gain, y.pop, y.mission]; };
+  eq(pay('soft'), pay(0), 'the same match pays the same');
+  // 권하는 때
+  const run = (x, scores) => scores.map((c) => { const z = M.kickoff(x), C = z.intent.context.career; let y; if (c === 'F') y = M.applyForfeit(z.state, C); else { const g = playBot(z.intent, M.preview(z.state), 'normal', R.hashRng('adv', c)); g.score = c.split('-').map(Number); y = M.applySummary(z.state, g, C); } x = y.state; return [y.report.notes.some((n) => n.key === 'career.note.easier'), M.softWord(x) === 'career.note.easier']; }).map((p) => (p[0] === p[1] ? Number(p[0]) : 'odd')).join('');
+  for (const [scores, want, what] of [[['0-1', '1-2'], '01', 'two losses'], [['0-1', '1-1', '0-2', '0-1'], '0001', 'a draw in between'], [['0-3'], '1', 'one heavy loss'], [['F'], '0', 'one forfeit is not a heavy loss'], [['F', '0-1'], '01', 'a forfeit counts as one of two'],
+    [['0-3', '0-4', '0-1'], '101', 'after a heavy loss: not at once again, but after two more'], [['0-1', '0-1', '0-1', '0-1', '0-1'], '01010', 'every second loss'], [['2-0', '1-0', '3-0'], '000', 'never while winning'], [['0-1', '2-1', '0-1'], '000', 'one narrow loss at a time']]) eq(run(s, scores), want, `advice: ${what}`);
+  for (const v of ['soft', -1]) eq(run(M.setOption(s, 'level', v), ['0-1', '0-4', '0-3']), '000', `never at ${v}`); eq(run(M.setOption(s, 'level', 1), ['0-1', '0-2']), '01', 'also at hard');
+  let x = s; for (const c of ['0-1', '0-2']) { const z = M.kickoff(x), g = playBot(z.intent, M.preview(z.state), 'normal', R.hashRng('adv2')); g.score = c.split('-').map(Number); x = M.applySummary(z.state, g, z.intent.context.career).state; }
+  eq([x.season.advised, x.season.advisedAt, x.season.tip], [true, 1, 'easier'], 'what is written'); const y = M.setOption(x, 'level', 'soft'); eq([y.season.tip, M.softWord(y)], [undefined, ''], 'one tap: the word is gone'); ok(sum(M.preview(y).bars[1] ? Object.values(M.preview(y).bars[1]) : []) < sum(Object.values(M.preview(x).bars[1])), 'and the bars of the next opponent are lower');
+  // 새 무대의 첫 경기 앞
+  const up = cp(s); up.history = [{ s: 1, club: 'kr6_yeonsan', tier: 0, rank: 1, m: 7, g: 5, a: 1, rate: 7 }]; up.club.tier = 1;
+  eq([M.softWord(s), M.softWord(up)], ['', 'career.tip.stage'], 'a new stage, not the very first one'); const been = cp(up); been.history.push({ ...up.history[0], s: 2, tier: 1 }); const down = cp(up); down.history = [{ ...up.history[0], tier: 2 }]; const later1 = cp(up); later1.season.round = 1;
+  eq([been, down, later1, M.setOption(up, 'level', 'soft'), M.setOption(up, 'level', -1)].map(M.softWord), ['', '', '', '', ''], 'not where I have been, not after going down, only before the first match, not at soft or easy');
+});
+
+section('club styles: two leagues have them, the first two stay as they were', () => {
+  const d = S.presetDraft('striker'); d.name = '가온'; d.nameEn = 'GAON';
+  const base = T.joinClub(S.createCareer(d, 'style'), 'kr6_yeonsan').state; let seen = 0;
+  for (const lg of L.LEAGUES) {
+    const of = {}; for (const c of base.leagues[lg.id].clubs) { const y = CS.styleOfClub(c); if (y) of[y] = (of[y] || 0) + 1; eq(!!y, lg.tier >= CB.styleFrom, `${c} ${y}`); if (y) { ok(FOE_STYLES.includes(y) && !!TXSC[`career.foe.${y}`], `${c}: ${y} is known and has its line`); seen += 1; } }
+    ok(Object.values(of).every((n) => n <= 2), `${lg.id}: no style more than twice`);
+    const s = cp(base); s.club = { ...s.club, id: s.leagues[lg.id].clubs[0], tier: lg.tier }; s.season.sched = s.season.sched;
+    for (let r = 0; r < SE.roundCount(s); r++) { s.season.round = r; const k = M.kickoff(s), f = SE.currentFixture(s), want = lg.tier >= CB.styleFrom ? CS.styleOfClub(f.opp) : null; eq([k.intent.config.options.foeStyle || null, 'foeStyle' in k.intent.config.options, M.preview(s).foeStyle], [want, !!want, want], `${lg.id} round ${r + 1}: the match knows the style of its opponent`); }
+  }
+  eq(seen, 16, 'sixteen clubs with a style');
+  const low = cp(base), away = 'kr4_geoje'; low.leagues.kr_l4.clubs[low.leagues.kr_l4.clubs.indexOf(away)] = low.leagues.kr_l5.clubs[1]; low.leagues.kr_l5.clubs[1] = away; low.club = { ...low.club, id: low.leagues.kr_l5.clubs[0], tier: 1 };
+  let met = 0; for (let r = 0; r < SE.roundCount(low); r++) { low.season.round = r; if (SE.currentFixture(low).opp === away) { met += 1; ok(!('foeStyle' in M.kickoff(low).intent.config.options), 'a relegated club has no style in the league below'); } } eq(met, 1, 'it was met');
+});
+
+section('the book: every match once, forfeits as 0:3, skipped rounds only in the season line; old saves start with what they know', () => {
+  const d = S.presetDraft('striker'); d.name = '가온'; d.nameEn = 'GAON'; let games = 0, forfeits = 0;
+  const vs = {}, best = { g: 0, a: 0, st: 0, sv: 0, rt: 0 }, rng = R.hashRng('book');
+  let s = T.joinClub(S.createCareer(d, 'book'), 'kr6_yeonsan').state; eq(BK.bookOf(s), BK.bookOf({ book: BK.freshBook() }), 'a new career starts with an empty book');
+  const marks = [];
+  const play = (forfeit) => {
+    const z = M.kickoff(s), C = z.intent.context.career, f = SE.currentFixture(s), g = playBot(z.intent, M.preview(z.state), 'good', rng), y = forfeit ? M.applyForfeit(z.state, C) : M.applySummary(z.state, g, C), sc = forfeit ? [0, 3] : g.score;
+    const v = vs[f.opp] || (vs[f.opp] = [0, 0, 0, 0, 0, '']), res = sc[0] > sc[1] ? 'W' : sc[0] < sc[1] ? 'L' : 'D'; v['WDL'.indexOf(res)] += 1; v[3] += sc[0]; v[4] += sc[1]; v[5] = `${res}${sc[0]}-${sc[1]}`;
+    if (!forfeit) { const r = y.report.rec, now = { g: r.g, a: r.a, st: r.st, sv: r.sv, rt: y.report.rate }, over = Object.keys(now).filter((k) => now[k] > best[k]); eq(y.report.fresh, games ? over : [], `match ${games + 1}: the new bests`); marks.push(over.length); for (const k of over) best[k] = now[k]; } else eq(y.report.fresh, [], 'a forfeit has no new best');
+    games += 1; forfeits += forfeit ? 1 : 0; const again = M.applySummary(y.state, g, C); ok(!again.ok && JSON.stringify(again.state.book) === JSON.stringify(y.state.book), 'the same summary a second time writes nothing'); s = y.state;
+  };
+  for (let n = 1; n <= 3; n++) {
+    let k = 0;
+    if (n === 3) { for (; k < 3; k++) play(false); s.call = { from: s.season.n, tier: s.club.tier + 1 }; ok(!!SE.callOf(s), 'the letter is there'); const e = M.finishEarly(s); ok(e.ok && e.report.games.length > 0, 'left early'); eq(e.state.book.vs, s.book.vs, 'rounds that were not played are in no record'); eq(e.state.book.best, s.book.best, 'and beat no best'); s = e.state; }
+    else while (!SE.seasonOver(s)) play(n === 2 && ++k === 3);
+    if (n < 3) s = T.acceptOffer(s, s.season.end.offers.findIndex((o) => o.kind === 'stay' || o.kind === 'safe' || o.kind === 'promo')).state;
+  }
+  const b = BK.bookOf(s); eq(forfeits, 1, 'one forfeit'); eq(b.games, games, 'the sum of the records = played + forfeited'); eq(Object.fromEntries(Object.entries(s.book.vs).sort()), Object.fromEntries(Object.entries(vs).sort()), 'every record'); eq(s.book.best, best, 'the five bests');
+  eq(s.book.seasons.map((x) => [x.s, x.tier, x.rank, x.champ]), s.history.map((h) => [h.s, h.tier, h.rank, h.rank === 1]), 'one line for every season'); eq(s.book.seasons.length, 3, 'three seasons'); eq(s.book.seasons.at(-1).mvp, s.season.end.mvp, 'the award of the season');
+  const most = (k) => Math.max(...Object.values(vs).map((v) => v[k])); eq([b.won && b.won.n, b.lost && b.lost.n], [most(0) || null, most(2) || null], 'most beaten and most lost to'); const lost = Object.keys(vs).find((id) => vs[id][5][0] === 'L'); eq([b.vs(lost).last.res, b.vs('kr3_yeosu')], ['L', null], 'the last meeting; never met');
+  // 옛 저장: 칸이 없으면 아는 것만
+  const old = cp(s); delete old.book; const m = S.migrate(old); ok(m.ok && !m.fixed.includes('book'), 'an old save is filled in without a word'); eq(m.doc.book.seasons.map((x) => x.champ), s.history.map((h) => h.rank === 1), 'past titles');
+  const mid = cp(T.acceptOffer(s, s.season.end.pick).state); s = mid; play(false); play(true); const cut = cp(s); delete cut.book; const c = BK.bookOf(S.migrate(cut).doc); eq([c.games, c.seasons.length], [2, 3], 'this season is known match by match');
+  // 옛 저장에서 말하는 최고는 '시즌 최고' 다: 업데이트 전의 경기를 모두 아는 사람이 세어도 이번 시즌의 어느 경기보다 크다. 뺏기와 선방은 말하지 않는다
+  {
+    const seasons = (z) => z.season.n, truth = [], early = cp(s); let y = early, told = 0; delete y.book; y = S.migrate(y).doc; ok(y.book.late === true, 'a book made later says so');
+    const one = () => { const z = M.kickoff(y), g = playBot(z.intent, M.preview(z.state), 'good', rng), q = M.applySummary(z.state, g, z.intent.context.career), r = q.report, now = { g: r.rec.g, a: r.rec.a, rt: r.rate }, was = truth.filter((x) => x.s === seasons(y)); ok(!r.fresh.includes('st') && !r.fresh.includes('sv'), 'nothing is claimed that the old save never wrote down'); for (const k of r.fresh) { told += 1; ok(was.every((x) => now[k] > x[k]) && y.season.log.every((x) => now[k] > ({ g: x.g, a: x.a, rt: x.rate })[k]), `best of this season: ${k}`); } truth.push({ s: seasons(y), ...now }); y = q.state; };
+    for (let n = 0; n < 4; n++) { while (!SE.seasonOver(y)) one(); y = T.acceptOffer(y, y.season.end.offers.findIndex((o) => o.kind === 'stay' || o.kind === 'safe' || o.kind === 'promo')).state; }
+    ok(told > 0, 'and the best of the season is still told'); ok(TXSC['career.book.new'] !== TXSC['career.book.season'] && !!TXSC['career.book.season'], 'two different words');
+  }
+  // 상한 칸
+  for (const [mess, what] of [[[], 'a list'], [{ best: 3, vs: 'x', seasons: null }, 'wrong kinds'], [{ ...s.book, vs: { kr6_yeonsan: [1, 2] } }, 'a short record'], [{ ...s.book, best: { ...s.book.best, g: -1 } }, 'a negative best']]) { const y = cp(s); y.book = cp(mess); const z = S.migrate(y); ok(z.ok && z.fixed.includes('book'), `${what}: put right, the career is kept`); eq(z.doc.book.seasons.length, s.history.length, `${what}: the seasons come back`); const w = M.kickoff(z.doc); ok(M.applyForfeit(w.state, w.intent.context.career).ok || SE.seasonOver(z.doc), `${what}: it plays on`); }
+  eq(S.migrate(cp(s)).fixed, [], 'a sound book is left alone'); const turned = cp(s); turned.book = { seasons: turned.book.seasons, vs: turned.book.vs, best: turned.book.best }; eq(S.migrate(turned).fixed, [], 'the order of the fields does not matter');
+});
+
+section('scenes in front of goal and at the last whistle (trial 9.1): counted, rated, told in one line, kept in the book, written in the paper', () => {
+  // 세기: 사건 한 줄씩 (내 선수 3 · 상대 8)
+  const c = CN.newCounter({ slot: 3, half: 60, star: 8 }), me = { hasBall: false, rec: { shots: 0, passes: 0 } }; let tick = 0;
+  const feed = (over, ...events) => CN.feed(c, { tick: ++tick, period: 1, phase: 'play', clock: { ticks: tick, limit: 3600 }, score: [0, 0], events, ball: { shot: null }, players: Array.from({ length: 10 }, () => me), teams: [0, 1].map(() => ({ stats: { shots: 0, onTarget: 0, possessionTicks: 1 } })), core: { goals: [{ kind: 'normal' }] }, ...over });
+  const see = (...k) => k.map((x) => CN.countsAt(c)[x]);
+  feed({}, { type: 'lineClear', by: 3, team: 0 }, { type: 'lineClear', by: 2, team: 0 }, { type: 'lineClear', by: 7, team: 1 }); eq(see('line', 't.line'), [1, 2], 'a clearance off the line: mine, and the team');
+  feed({}, { type: 'nearMiss', by: 3, why: 'tap', mine: true }, { type: 'ballPost', why: 'tap', mine: true }, { type: 'nearMiss', by: 8, why: 'far', mine: false }, { type: 'nearMiss', by: 3 }); eq(see('near', 'near.tap', 'near.far'), [2, 2, 0], 'a near miss counts only with a reason and from a human foot');
+  feed({}, { type: 'save', gk: 3, by: 8, kind: 'smother', lone: true, twice: true }, { type: 'save', gk: 0, by: 8, kind: 'smother', lone: true }); eq(see('sv', 'sv.lone', 'sv.twice'), [1, 1, 1], 'a one-on-one and a double save are mine only when I am the keeper');
+  feed({ score: [1, 0] }, { type: 'goal', team: 0, scorer: 3, assist: -1, own: false, rebound: 'spill' }); feed({ score: [1, 1], clock: { ticks: 3600, limit: 3600 } }, { type: 'goal', team: 1, scorer: 8, assist: -1, own: false, rebound: 'post' }); feed({ score: [2, 1], clock: { ticks: 3650, limit: 3600 } }, { type: 'goal', team: 0, scorer: 2, assist: -1, own: false });
+  eq(see('g.re', 't.g.re', 'o.g.re', 't.g.last', 'o.g.last', 't.g.last.h1', 'o.g.last.h1'), [1, 1, 1, 1, 1, 1, 1], 'rebounds, and goals after the clock ran out, in the first half');
+  feed({ period: 2, score: [2, 2], clock: { ticks: 3600, limit: 3600 } }, { type: 'goal', team: 1, scorer: 8, assist: -1, own: false }); feed({ period: 3, score: [3, 2], clock: { ticks: 200, limit: 0 } }, { type: 'goal', team: 0, scorer: 2, assist: -1, own: false });
+  eq(see('t.g.last', 'o.g.last', 't.g.last.h1', 'o.g.last.h1'), [1, 2, 1, 1], 'the end of the second half is not the first half, and a golden goal is not a last attack');
+  // 평점: 내 선수의 걷어내기와 1대1 만, 반 길이에 맞추어
+  const rec = { saves: 2, steals: 2, passes: 5 }, none = RT.ratingOf('DF', RT.countsOf(rec, 1, 60), 'W');
+  near(RT.ratingOf('DF', RT.countsOf(rec, 1, 60, { line: 1, 'sv.lone': 1 }), 'W'), none + CB.rate.line + CB.rate.lone, 0.011, 'both are worth something'); near(RT.ratingOf('DF', RT.countsOf(rec, 1, 60, {}), 'W'), none, 0.001, 'a tally without them changes nothing');
+  // 한 줄: 큰 것부터, 내 것이 먼저
+  eq([BK.storyOf(null), BK.storyOf({}), BK.storyOf({ near: 1 }), BK.storyOf({ near: 2 }).key, BK.storyOf({ line: 1, 't.line': 1 }).key, BK.storyOf({ line: 1, 't.g.last': 1 }).key, BK.storyOf({ 't.g.last': 1, 't.g.last.h1': 1 }).key, BK.storyOf({ 't.g.last': 2, 't.g.last.h1': 1 }).key, BK.storyOf({ 't.line': 1 }).key], [null, null, null, 'career.story.near', 'career.story.line', 'career.story.last', 'career.story.last.h1', 'career.story.last', 'career.story.tline'], 'one scene of the day');
+  for (const k of ['last', 'last.h1', 'line', 'lone', 're', 'twice', 'tline', 'tre', 'near']) ok(/[가-힣]\.$/.test(TXSC['career.story.' + k] || ''), `text career.story.${k}`);
+  for (const [k] of BK.SCENES) ok(TXSC['career.big.' + k] && NT.SCENE[k], `the book and the paper have a word for ${k}`);
+  // 저장: 장면이 있던 날에만 칸이 생기고, 옛 저장은 그대로 둔다
+  const d = S.presetDraft('stopper'); d.name = '가온'; d.nameEn = 'GAON'; let s = T.joinClub(S.createCareer(d, 'scene'), 'kr6_yeonsan').state; const rng = R.hashRng('scene');
+  const play = (mis) => { const z = M.kickoff(s), g = playBot(z.intent, M.preview(z.state), 'good', rng), y = M.applySummary(z.state, { ...g, ...(mis ? { mis: { ...CN.countsFrom(g, 1), ...mis } } : {}) }, z.intent.context.career); s = y.state; return y.report; };
+  play(); ok(!('big' in s.book) && !('big' in s.season), 'no scene, no field'); eq(S.migrate(cp(s)).fixed, [], 'an old save is left as it is'); eq(S.migrate(cp(s)).doc, s, 'to the letter');
+  eq(play({ line: 2, 't.line': 2 }).story, { key: 'career.story.line', n: 2 }, 'the report tells it'); play({ 'sv.lone': 1 });
+  eq([s.book.big, s.season.big, BK.bigOf(s).line], [{ last: 0, line: 2, lone: 1, re: 0 }, { last: 0, line: 2, lone: 1, re: 0 }, 2], 'kept for the career and for the season'); eq(S.migrate(cp(s)).fixed, [], 'a sound field is left alone');
+  { const y = cp(s); y.book.big = { line: -1, x: 3 }; const z = S.migrate(y); ok(z.ok && z.fixed.includes('book'), 'a damaged field is put right'); eq(z.doc.book.big, { last: 0, line: 0, lone: 0, re: 0 }, 'only what can be read'); }
+  // 기사: 장면이 있던 시즌의 기사에만 그 줄이 나올 수 있다
+  while (!SE.seasonOver(s)) play(); const i = s.season.end.offers.findIndex((o) => o.kind !== 'promo'), old = cp(s); delete old.season.big;
+  eq(T.acceptOffer(s, i).article.slots.scene, ['line', 2], 'the paper hears of it'); ok(!('scene' in T.acceptOffer(old, i).article.slots) && !T.acceptOffer(s, i).state.season.big, 'and only of that season');
+  for (const f of ['N0', 'N1', 'N2']) for (const [j, x] of NT.BODIES[f].entries()) if (x.t.includes('{scene')) for (const [k] of BK.SCENES) {
+    const a = { fmt: f, kind: x.kind || 'join', tpl: 0, body: j, paper: 0, side: 0, s: 2, slots: { club: 'kr6_yeonsan', league: 'kr_l6', from: 'kr6_yeonsan', name: '가온', pos: 'DF', age: 18, nation: 'kor', no: 4, stat: ['DF', 7, 9], rank: 2, wage: 30, scene: [k, 3] } }, t = N.renderArticle(a).body;
+    ok(N.okArticle(a) && /3[개번]/.test(t) && !/[{}]|undefined| {2}/.test(t), `news with a scene: ${t}`); ok(!N.okArticle({ ...a, slots: { ...a.slots, scene: ['x', 1] } }), 'an unknown scene is not drawn');
+  }
 });
 
 section('stats that do not count yet: last in the list, no points go in', () => {
