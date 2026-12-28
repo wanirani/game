@@ -2228,3 +2228,4 @@ G-M6 · G-M7 · F12 와 `possession` 은 씨앗 하나만 보면 값이 크게 �
   - 10.1 컵케이크 리그: S/t10/v101 (work/PROGRESS.md, jobs/STOP). 안전 사본 `tools/wip/t10_v101.tar.xz`. 이어 갈 때 jobs/STOP 을 지우고 pool.sh 를 다시 돌린다.
   - 시험판 11: 0단계와 라(골키퍼)는 끝. 가 · 나 · 다 · 마 · 바는 거의 끝난 자리에서 멈춤(S/t11/pk/*/work/PROGRESS.md, 안전 사본 `tools/wip/t11_*.tar.xz`). 이어 갈 때 `S/t11/build.js` 를 wf_ca1c9d85-c89 에서 다시 시작하면 남은 묶음이 PROGRESS.md 부터 이어 간다. 그다음 S/t11/join.js.
   - 골키퍼로 뛰는 커리어(11.2)는 재미의 문을 넘지 못해 닫아 둔다: 능숙한 사람에게 골문의 순간이 1분에 0.6 ~ 1.5번. 훈련 놀이 '골키퍼 반사 신경' 만 쓴다(라의 보고: S/t11/join/reports/t11_ra.json 의 requests 를 다가 받아야 한다).
+- (17:50 KST) 직접 해 본 심사의 결과: `S/t10/join/reports/judge_play.json` (큰 것 일곱, 작은 것 열둘. 멈춤이나 저장 잃음은 없음). 두 사본에서 함께 고친다: S/t10/fix.js → S/t10/fix/{a,b}. 숫자의 심사(judge_num)가 끝나면 둘을 합치고 그 지적까지 고친 뒤 마지막 검사.
