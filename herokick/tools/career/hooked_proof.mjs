@@ -12,6 +12,7 @@
 // coach     진 까닭 한 줄과 '30초 해 보기': 과제가 우리 팀으로 열리고 같은 경기 기록으로 돌아온다. 까닭을 고르는 손과 과제 guard 가 없는 나무에서는 SKIP (POLISH_SPEC 7.2)
 // harder    동네에서 두 골 넘는 차로 세 판 내리 이기면 '한 칸 올려 보자' 가 뜨고, 따르면 다음 경기의 AI 와 상대가 세진다 (1280×720, 자판)
 // league    시험판 7 의 저장(권역 4라운드)을 브라우저 저장소에 그대로 두고 연다: 초대장 → 지금 가기 → 서명 → 기사 → 떡케이크 리그의 첫 경기 → 기록 → 껐다 켜기 (1000×609, 손가락)
+// old       시험판 6 · 7 · 7.2 · 8 · 9 의 저장을 하나씩 옛 판이 쓴 그대로 두고 연다: 진짜 경기 하나(감아서) → 기록 → 껐다 켜기. 떡케이크의 저장은 골이야컵의 8강이다 (TOP_SPEC 15장)
 //           --real 이면 경기를 감지 않고 손가락으로 끝까지 뛴다(5–8분). 없으면 20초쯤 뛰고 감는다. --zoom 1.3 글자 크기
 //           경기 셋은 진짜로 뛰고 점수만 정해 둔다. --size 1000x609 로 크기를, --early 1000 으로 '기록 화면을 1초 만에 넘기면 조언을 보는가' 를 판정한다
 
@@ -29,7 +30,7 @@ const SIZE = opt('--size', '');
 const EARLY = Number(opt('--early', 0));
 const ZOOM = opt('--zoom', '');
 const REAL = args.includes('--real'); if (REAL) args.splice(args.indexOf('--real'), 1);
-const parts = args.length ? args : ['play', 'quit', 'settings', 'shop', 'sound', 'easier', 'harder', 'league'];
+const parts = args.length ? args : ['play', 'quit', 'settings', 'shop', 'sound', 'easier', 'harder', 'league', 'old'];
 const has = (file, text) => fs.readFileSync(path.join(ROOT, file), 'utf8').includes(text);
 const need = [['src/ui/flow.js', "next === 'career'"], ['src/data/index.js', 'export function whoOf'], ['src/core/input.js', 'NAV_DIRS'], ['src/ui/screens/settings.js', 'career_save.js'], ['src/ui/hud.js', 'clubArt'], ['src/audio/index.js', 'sfx_career.js']];
 const miss = need.filter(([f, x]) => !has(f, x));
@@ -90,7 +91,7 @@ async function seat(tier, change = (x) => x, query = '') {
   const d = S.presetDraft('striker');
   d.name = '가온'; d.nameEn = 'GAON';
   let s = T.joinClub(S.createCareer(d, 'advice.' + tier), L.clubsOf('kr_l6')[0]).state;
-  for (let g = 0; s.club.tier < tier && g < 12; g++) { s = await playSeason(s, 'good', R.hashRng('advice', tier, g)); s = T.acceptOffer(s, s.season.end.pick).state; }
+  for (let g = 0; s.club.tier < tier && g < Math.max(12, 4 * tier); g++) { s = await playSeason(s, 'good', R.hashRng('advice', tier, g)); s = T.acceptOffer(s, s.season.end.pick).state; }
   await boot('screen=menu&seed=7'); await until('menu');
   const put = await page.evaluate(async (doc) => {
     const { store } = await (await import('/src/core/store_wire.js')).gameStore(window.__hk.ctx);
@@ -319,6 +320,35 @@ async function league() {
   await at('12_again');
 }
 
+/** 옛 저장 다섯: 열기 → 경기 앞 → 진짜 경기 → 기록 → 다시 켜기. 킥오프해 둔 저장(…_kickoff)은 그 경기를 다시 한다 */
+async function old() {
+  const { seal } = await mod('src/core/store_code.js'), tail = '&textzoom=' + (ZOOM || 1.3);
+  const tap = async (k, rest = 300) => {
+    const at = await page.evaluate((x) => { const it = window.__hk.ctx.ui.cur.items.find((i) => i.key === x); if (!it) return null; const b = it.el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, k);
+    if (!at) throw new Error(`누를 것이 없다: ${k} (${await name()})`);
+    await page.touchscreen.tap(...at); await page.waitForTimeout(rest);
+  };
+  const enter = async () => { await boot('screen=career&seed=7' + tail); await until('career_slots', 700); const p = await page.evaluate(() => { const b = window.__hk.ctx.ui.cur.el.querySelector('.cr-slot').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }); await page.touchscreen.tap(...p); };
+  for (const [file, key] of [['t6', 'FW_kickoff'], ['t7', 'FW_mid'], ['t72', 'MF_round3'], ['t8', 'FW_tier3'], ['t9', 'T2_r2'], ['t9', 'GK_T2']]) {
+    const doc = JSON.parse(fs.readFileSync(path.join(HERE, 'tools/career/saves', file + '.json'), 'utf8'))[key], tag = `old: ${file} ${key}`;
+    if (!doc) { ok(tag + ' 표본이 있다', false); continue; }
+    await boot('screen=menu&seed=7' + tail); await until('menu');
+    await page.evaluate((x) => { localStorage.clear(); localStorage.setItem('herokick.doc.career.1', x); }, JSON.stringify(seal('career.1', doc, 1, 1, 1766700000)));
+    await enter(); await until('career_hub', 900);
+    const s0 = await state(), cup = await page.evaluate(async () => { const C = await import('/src/career/cup.js'), d = C.dayOf((await import('/src/ui/career.js')).careerState(window.__hk.ctx)); return d && d.kind === 'cup' ? d.stage : -1; });
+    ok(`${tag}: 그 선수로 열린다`, s0.me.name === doc.me.name && s0.v === 3 && JSON.stringify(s0.wallet) === JSON.stringify(doc.wallet) && JSON.stringify(s0.season.results) === JSON.stringify(doc.season.results), `${s0.me.name} · ${s0.season.n}시즌 ${s0.season.round}라운드${cup < 0 ? '' : ' · 컵의 날'}`);
+    await shot(`old_${file}_${key}_1hub`);
+    await tap('go', 0); await until('career_prematch', 700); await tap('go', 0); await matchReady();
+    const last = await page.evaluate(async () => { const hk = window.__hk; for (let i = 0; i < 90 && !['fulltime', 'end', 'over'].includes(hk.match.phase); i++) await hk.ffwd(8); const v = [hk.match.phase, hk.match.period, [...hk.match.score]]; hk.resume(); return v; });
+    await until('career_post', 3500, 60000); await shot(`old_${file}_${key}_2post`);
+    const s1 = await state(), moved = cup < 0 ? s1.season.round === s0.season.round + 1 : s1.season.cup.my.length === s0.season.cup.my.length + 1 && s1.season.round === s0.season.round;
+    ok(`${tag}: 진짜 경기의 결과가 적혔다`, moved, `${JSON.stringify(last)} → ${cup < 0 ? s1.season.results.at(-1) : s1.season.cup.my.at(-1)}`);
+    await enter(); await until('career_hub', 700);
+    const s2 = await state(), bare = (d) => JSON.stringify({ ...d, rev: 0, updatedAt: 0, sum: '' });
+    ok(`${tag}: 껐다 켜도 글자까지 같다`, bare(s1) === bare(s2));
+  }
+}
+
 const RUN = {
   async play() {
     await boot('screen=menu&seed=7');
@@ -434,11 +464,12 @@ const RUN = {
   coach,
   harder: () => advice(1, { tier: 0, score: [3, 0], touch: false }),
   league,
+  old,
 };
 
 for (const p of parts) {
   const n = bad.length;
-  await fresh(['easier', 'coach', 'shop', 'league'].includes(p) ? { size: '1000x609', touch: true } : {});
+  await fresh(['easier', 'coach', 'shop', 'league', 'old'].includes(p) ? { size: '1000x609', touch: true } : {});
   try { await RUN[p](); } catch (e) { ok(`${p}: 끝까지 돌았다`, false, String((e && e.message) || e).slice(0, 300)); await shot('fail_' + p).catch(() => {}); }
   ok(`${p}: 콘솔 오류 · 예외 · 못 찾은 파일 0`, bad.length === n, [...new Set(bad.slice(n))].slice(0, 6).join(' | '));
 }

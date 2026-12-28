@@ -38,6 +38,8 @@ function tierOf(q) { const w = q.weatherScale ?? 1; return w >= 0.95 ? 2 : w >= 
 export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, weather, hazards, calm = () => false }) {
   const id = pitch.id, look = pitch.look, th = THEME[id] || {};
   const tier = tierOf(quality), bloom = !!(quality.post && quality.post.bloom > 0);
+  const dusk = night === 'dusk';                          // the lamps are lit but throw no beams and no pools on the grass; no stars, no painted sky band
+  if (dusk) night = false;
   const dark = night || !!look.sky.stars;
   const rnd = seeded('ambient:' + id);
   const R = (a, b) => a + rnd() * (b - a);
@@ -91,7 +93,7 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
   if (pool && aur) { pool.uAurC0.value.set(aur.colors[0]); pool.uAurC1.value.set(aur.colors[1]); }
 
   // ── prop animation hooks ──
-  const floodMats = emissiveOf('floodlight').map((m) => [m, m.emissiveIntensity * (dark ? 1 : 0.12)]);   // D6: lamps unlit by day
+  const floodMats = emissiveOf('floodlight').map((m) => [m, m.emissiveIntensity * (dark ? 1 : dusk ? 0.6 : 0.12)]);   // D6: lamps unlit by day
   for (const [m, k] of floodMats) m.emissiveIntensity = k;
   const flkU = { value: new THREE.Vector3(0, 0.22, 1) }, lavaU = { value: new THREE.Vector3(0, 0.3, 0.5) };
   const lanterns = [];
@@ -120,7 +122,7 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
   const dunes = th.dunes ? matsOf(th.dunes).map((m) => [m.elements[12] * 0.55, 6, m.elements[14] * 0.55]) : [];
   const stands = (props.anchors && props.anchors.stand) || [];
 
-  if (sky.loadBand && night !== 'lit') sky.loadBand(id).catch(() => false);   // Fable band tex/sky/<id>.webp (R9: no request when the manifest lacks it). 조명을 켠 저녁은 별과 남색 하늘뿐이다: 낮의 띠를 어둡게 하면 갈색으로 보인다
+  if (sky.loadBand && night !== 'lit' && !dusk) sky.loadBand(id).catch(() => false);   // Fable band tex/sky/<id>.webp (R9: no request when the manifest lacks it). 조명을 켠 저녁은 별과 남색 하늘뿐이다: 낮의 띠를 어둡게 하면 갈색으로 보인다
 
   // ── state ──
   let rig = null, m = null, realT = 0, worldT = 0, warm = 0;

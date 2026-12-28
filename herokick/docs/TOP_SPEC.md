@@ -3,7 +3,7 @@
 이 문서 하나로 시험판 10 을 만들 수 있게 썼습니다. 규칙, 숫자, 글자, 저장의 칸, 함수의 이름, 파일의 주인, 확인할 값까지 정했고, 만드는 사람은 여기 없는 결정을 새로 하지 않아도 됩니다. 도전 모드의 바탕은 `docs/CAREER_SPEC.md`, 꾸미기와 기술은 `docs/SHOP_SPEC.md`, 한 판 안의 순간은 `docs/POLISH_SPEC.md` 이고, 여기서는 바뀌는 것과 새로 생기는 것만 적습니다.
 
 - **합친 글:** 세 설계(`scratchpad/t10/season/SEASON.md` 시즌과 규칙, `scratchpad/t10/clubs/WORLD.md` 구단과 구장과 소리와 기사, `scratchpad/t10/build/BUILD.md` 저장과 코드와 재기)를 하나로 모은 것입니다. 셋이 서로 다르게 적은 곳은 이 문서에서 모두 정했고, 무엇을 왜 골랐는지는 0.2 의 표에 있습니다. **셋과 이 문서가 다르면 이 문서가 맞습니다.**
-- **읽는 나무:** 줄 번호는 모두 시험판 9 를 합치는 나무(`scratchpad/t9/join/herokick`)를 2026-12-27 에 읽은 때의 것입니다. 그 나무는 아직 바뀌고 있으므로, 고치기 전에 글과 이름으로 줄을 다시 찾으십시오. 줄마다의 고칠 곳은 18.4 의 표에 있습니다.
+- **읽는 나무:** 줄 번호는 모두 시험판 9 를 합치는 나무(`scratchpad/t9/join/herokick`)를 2026-12-27 에 읽은 때의 것이었고, **0단계를 마친 나무에서 다시 찾아 고쳐 적었습니다**(`파일:줄` «글» 로 적은 곳 전부). 시험판 9 의 마지막 고침이 이 위에 얹히므로, 고치기 전에 글과 이름으로 줄을 다시 찾으십시오. 0단계가 이 문서와 다르게 넣은 것은 18.1 끝의 표에 모았습니다. 줄마다의 고칠 곳은 18.4 의 표에 있습니다.
 - **함께 넘기는 자료 셋:** `scratchpad/t10/plan/draft/clubs_top.draft.js`(구단 스물넷), `news_top.draft.js`(기사 164줄), `texts.draft.js`(화면의 글 64줄과 간판의 글)입니다. 게임에 그대로 옮겨 쓰는 초안이고, 이 문서의 표와 글자가 다르면 자료가 맞습니다.
 - **표시:** `[10.0]` `[10.1]` `[10.2]` 는 그것이 나가는 판입니다. `[뒤]` 는 그 판의 맨 끝에 놓아 늦으면 빼도 되는 것이고, `[나중]` 은 시험판 10 에서 만들지 않는 것입니다.
 - **근거의 등급:** **잰 값** 은 게임을 돌려 센 것, **계산** 은 표와 식으로 낸 것, **제안** 은 재어서 맞출 시작 값입니다. 등급이 없는 수는 지금 코드에 있는 값입니다.
@@ -23,7 +23,7 @@
 5. **컵 상대의 세기는 라운드마다 정한 띠 안에 넣습니다.** 우리 구단보다 8강 0~3, 4강 2~5, 결승 4~8 높습니다(제안). 경기 전 화면의 막대는 정말로 뛰는 세기를 보여 줍니다.
 6. **컵의 우승은 6W, 인기도 +4, 신문 1면, 다음 시즌까지 가슴의 작은 금색 별(`[뒤]`)입니다.** 준우승은 3W, 4강은 2W 입니다. 윗리그 구단을 이기면 그 경기의 인기도가 두 배입니다.
 7. **'결과만 보기' 는 T2 부터 라운드 수의 3분의 1까지입니다**(7라운드 두 번, 11라운드 세 번). 기본 수당과 기본 경험치만 줍니다. 컵, 맞수전, 마지막 두 라운드, 이미 킥오프한 경기에는 쓸 수 없습니다.
-8. **시즌을 시작할 때 '이번 시즌의 약속' 셋 가운데 하나를 고릅니다**(T2 부터). 지키면 1W, 2W, 3.5W 이고 못 지켜도 잃는 것이 없습니다. **계약 카드**(연봉형, 성장형, 인기형)는 T4 부터 고릅니다.
+8. **시즌을 시작할 때 '이번 시즌의 약속' 셋 가운데 하나를 고릅니다**(T2 부터). 지키면 1.3W, 1.7W, 2.5W 이고 못 지켜도 잃는 것이 없습니다. **계약 카드**(연봉형, 성장형, 인기형)는 T4 부터 고릅니다.
 9. **시즌 상은 일곱 가지이고 상패와 인기도와 기록실의 별로 줍니다.** 코인은 주지 않습니다. 모든 포지션이 셋 이상을 받을 수 있습니다.
 10. **T4 와 T5 는 해마다 두 구단씩 자리를 바꿉니다.** 다른 리그 사이는 지금처럼 한 구단씩입니다. 열두 구단 리그의 상금은 12W, 6W, 3W 입니다.
 11. **상대의 컴퓨터는 `normal` 과 `hard` 의 두 줄을 섞은 몫으로 움직입니다**(T4 0.15, T5 0.40, 제안). 구단마다 몫이 다릅니다. `hard` 로 바로 올리면 사람이 이기는 비율이 크게 떨어지기 때문입니다.
@@ -63,7 +63,7 @@
 | 15 | '여덟 리그'(`docs/POLISH_SPEC.md` 14.2) | 시험판 10 이 끝나면 열린 리그는 여섯 | T0 부터 T5 까지입니다. |
 | 16 | 색깔마다 할 일이 다른 스페셜 Q01: SEASON 은 한 줄에 `byStyle` | 여섯 줄(Q01a ~ Q01f)과 거르는 칸 `foe` | 저장과 글자를 고르는 함수가 상대의 색깔을 몰라도 됩니다. |
 | 17 | 약속 V03 과 V08 의 수: SEASON 은 일부가 빈칸 | 5.2 의 표 | `mission_rates.json` 의 비율에서 다시 셈했습니다. |
-| 18 | 컵 스페셜 K07 의 수: SEASON 은 3번 | 4번(90초 6번) | 3번은 거의 언제나 이뤄집니다. |
+| 18 | 컵 스페셜 K07 의 수: SEASON 은 3번 | 7번(90초 10번), 수비수는 6번(90초 9번) | 사람이 뛰는 팀은 한 경기에 5 ~ 13번 쓰러뜨립니다. 4번(90초 6번)은 거의 언제나 이뤄졌습니다. |
 | 19 | 컵의 우승 장면: SEASON 은 영웅 컵의 화면을 다시 쓰기 | 있는 그림으로 새 화면 `careerCupWin` | 영웅 컵의 우승 화면은 영웅의 모습과 영웅 컵의 저장에 묶여 있습니다(`src/ui/screens/cup.js` 264줄 근처). |
 | 20 | 시상식: BUILD 는 새 파일 `career_awards.js` | `career_season_end.js` 의 첫 장 | 화면의 흐름에 새 길이 생기지 않습니다. |
 | 21 | 구단 화면의 일정과 순위표: BUILD 는 칸을 좁히기 | 여덟 칸의 창, 여덟 줄의 표 | 글자 크기 1.3 에서도 지금의 크기로 읽힙니다. |
@@ -269,7 +269,7 @@ SEASON 의 `league_mc.mjs` 로 1,500시즌씩, `src/career/quicksim.js` 의 식,
 - 최종 점수는 이미 해시로 정해진 값이고, 골이 든 시각은 `hashRng('lgt', seed, season, round, 짝의 번호)` 로 골마다 0 이상 1 미만의 수를 뽑아 0.5 보다 작으면 전반입니다(제안). 경기의 시뮬레이션에는 아무것도 넣지 않습니다. 컨텍스트의 `context.career.other = { club, gf, ga }`(전반까지의 점수)로 넘깁니다.
 - 결과 화면에서는 다른 구장의 최종 결과가 지금처럼 모두 나옵니다.
 - **`[뒤]` 후반의 띠:** 공이 멈춘 때(골, 터치라인, 골킥)에만 위쪽에 작은 띠로 최대 두 번 알립니다. 소리는 없습니다. 늦으면 뺍니다.
-- 이 규칙은 T2 부터 모든 리그에 적용합니다. T0 과 T1 의 다른 경기는 내 경기가 끝난 뒤에 저장된 난수의 흐름으로 정해지므로(`src/career/season.js:18` «const HASHED = 2;») 하프 타임에는 아직 알릴 점수가 없습니다.
+- 이 규칙은 T2 부터 모든 리그에 적용합니다. T0 과 T1 의 다른 경기는 내 경기가 끝난 뒤에 저장된 난수의 흐름으로 정해지므로(`src/career/season.js:20` «const HASHED = 2;») 하프 타임에는 아직 알릴 점수가 없습니다.
 
 ---
 
@@ -282,7 +282,7 @@ SEASON 의 `league_mc.mjs` 로 1,500시즌씩, `src/career/quicksim.js` 의 식,
 | 항목 | 규칙 |
 |---|---|
 | 여는 리그 | T2, T3, T4, T5. 동네와 권역의 일정 띠에는 잠긴 금색 칸 하나와 "골이야컵은 떡케이크 리그부터 나갑니다" 라는 글만 둔다. |
-| 나오는 구단 | 여덟. 내 구단은 내 리그의 자리 하나를 차지한다. 화면의 설명은 "예선을 거쳐 올라온 여덟 구단이 겨룹니다" 이다. |
+| 나오는 구단 | 여덟. 내 구단은 내 리그의 자리 하나를 차지한다. 화면의 설명은 "여덟 구단이 세 번의 단판으로 겨룹니다" 와 상금이다. |
 | 리그마다의 자리 `SB.cup.seats` | 열린 리그가 T3 까지면(10.0) T2 넷 · T3 넷, T4 까지면(10.1) T2 둘 · T3 셋 · T4 셋, T5 까지면(10.2) 둘씩 |
 | 언제 뽑나 | 시즌이 시작되고 내 구단이 정해진 뒤 한 번. 뽑힌 대진은 새 리그가 열려도 그 시즌에는 그대로다. |
 | 형식 | 8강, 4강, 결승. 단판이고 비기면 골든골이다. |
@@ -328,6 +328,8 @@ SEASON 의 `cup_mc.mjs` 로 6,000번씩 센 값(계산): 네 리그가 모두 �
 - **경기 전 화면의 막대에는 띠를 거친 뒤의 세기를 그립니다.** 숨은 도움이나 벌은 없습니다.
 - 몫을 더하는 규칙과 난이도에 따른 줄임은 6.1 에 있습니다. T2 와 T3 의 리그 경기에는 섞기가 없지만 컵의 4강과 결승에는 있습니다. 그 두 경기는 `measured.json` 의 리그 기록과 섞이지 않습니다.
 
+**재어서 고친 값(10.0).** 띠는 8강 +1 ~ +3, 4강 +10 ~ +12, 결승 +17 ~ +19 입니다(`FB.cup.band`). 표의 제안대로는 세 경기를 모두 너무 쉽게 이겼습니다. 이긴 비율은 `docs/NEXT.md` 의 10.0 에 있습니다. T4 와 T5 는 그 리그를 열 때 다시 잽니다.
+
 **이기는 비율.** 어림은 사람의 힘을 능력치의 덤으로 바꾸어 식에 넣은 값이라서 거칩니다. 17장의 대로 경기로 재어 맞춥니다.
 
 | | 8강 | 4강 | 결승 | 우승까지 |
@@ -343,15 +345,16 @@ T5 의 잘함(51%)이 목표보다 높습니다. 재어서 그대로이면 T5 �
 
 | 경기 | 구장 | 말하는 관중(제안) | 하늘 |
 |---|---|---|---|
-| 8강 | **낮은 리그 구단의 홈.** 같은 리그이면 `hashRng('cuph', seed, season.n, 단계)` 가 정한다. | 그 구단의 평소 + 10%p | T3 이상의 구장이면 조명을 켠 저녁, T2 의 시민 구장은 지금의 빛 |
-| 4강 | 같은 규칙 | 평소 + 15%p | 같음 |
+| 8강 | **낮은 리그 구단의 홈.** 같은 리그이면 `hashRng('cuph', seed, season.n, 단계)` 가 정한다. | 그 구단의 평소 + 33%p (재면 좌석의 80% 남짓) | T3 이상의 구장이면 조명을 켠 저녁, T2 의 시민 구장은 지금의 빛 |
+| 4강 | 같은 규칙 | 평소 + 46%p, 94% 까지 | 같음 |
 | 결승 | 중립. **열린 리그 가운데 가장 큰 구장**(10.0 은 V3, 10.1 은 V4, 10.2 는 V5). 이름은 언제나 '골이야 주경기장' | 그 단계의 끝값의 97%: V3 2,425명, V4 7,760명, V5 29,100명 | 조명을 켠 저녁 |
 
 - **평소의 관중**은 `CB.crowd` 의 식을 그대로 쓰되, 순위 대신 두 구단의 `base` 평균을 끌어당기는 값으로 씁니다: `mix = 0.6 × (base 홈 + base 원정) / 2 + 0.15 × 난수 + 더하는 값`, 난수는 `hashRng('cupcrowd', seed, season.n, 단계)` 입니다. 폭은 홈 구단이 있는 단계의 `crowd` 입니다.
+- 여는 장면의 띠(대진, 단계와 구장, 관중)는 세 날 모두 섭니다. 리그에서는 시즌의 첫 경기에만 섭니다. 심사에서 8강과 4강이 리그의 경기와 구별되지 않았습니다.
 - 구장과 소리는 `context.venue.tier` 하나로 정해집니다. 낮은 리그 구단의 홈으로 가면 그림과 소리가 저절로 그 리그의 것이 됩니다.
 - 결승이 V3 인 10.0 에서는 천 간판 대신 이미 있는 전광 간판(`ads_led`)을 겁니다. 그래서 처음부터 결승에는 금색 전광이 있습니다(8.4).
 - **구장의 이름도 홈 구단의 리그로 정합니다.** 지금의 `preview` 는 `venueName` 에 언제나 내 리그의 단계를 넘기므로, 그대로 두면 떡케이크 구단의 시민 구장에서 하는 8강에 큰 경기장의 이름이 붙습니다. 컵의 날에는 `venueName(홈 구단의 단계, 홈 구단)` 이고 결승은 '골이야 주경기장' 입니다. 바닥은 T2 부터 T5 까지 모두 잔디라서 바뀌지 않습니다.
-- 결승의 관중석은 두 끝이 두 구단의 색이고 옆은 반씩입니다. 지금의 큰 구장이 이미 이렇게 앉히므로 고칠 줄이 없습니다(`src/gfx/stage/crowd.js:204` «return u > 0 ? [0.94, 0] : [0, 0.94];»).
+- 결승의 관중석은 두 끝이 두 구단의 색이고 옆은 반씩입니다. 지금의 큰 구장이 이미 이렇게 앉히므로 고칠 줄이 없습니다(`src/gfx/stage/crowd.js:213` «return u > 0 ? [0.94, 0] : [0, 0.94];»).
 - 떡케이크에서 뛰는 사람은 10.2 뒤에 케이크 구단을 **자기 구장**으로 부르고, 결승에서 처음으로 V5 를 밟습니다. 아직 가지 못한 무대를 미리 보여 주는 장치입니다.
 
 ### 3.5 골든골
@@ -433,9 +436,9 @@ dayOf(state) → null                                        시즌이 끝났거
 - `context.cup` 은 영웅 컵의 칸입니다. **언제나 `null` 로 두고** `context.career.cup = { id: 'kr_cup', stage, final }` 을 씁니다. `context.cup` 을 채우면 결과 화면과 흐름이 영웅 컵의 길로 갑니다.
 - 써 보기와 연습의 킥오프는 `kickoff(state, { plain: true })` 로 부르고, 그 길에서는 `aiMix`, `stylePow`, `golden` 을 넣지 않습니다.
 - **컵 경기의 뒤에 부르는 것과 부르지 않는 것.** 평점, 경험치, 훈련 기회, 수업, 수당, 후원, 인기도는 리그와 같은 함수로 셈하고, 그 뒤에 `bookMatch`, `noteMatch`, `_after` 를 부릅니다. `finish` 의 조언 부분(`easierNow`, 이어서 크게 이겼을 때의 말, `delete s.season.tip`), `_turnRound`, `_closeSeason` 은 지나지 않습니다. 조언의 두 셈은 `season.results` 의 끝을 '방금 끝난 경기' 로 읽는데 컵은 거기에 적지 않아서, 그대로 부르면 지난 리그 경기를 두고 한 번 더 말합니다. 컵의 스페셜은 `_judgeSpecial` 이 아니라 `judgeCup` 이 봅니다.
-- **컵의 날에는 미션이 없습니다.** 킥오프는 `context.career` 에 `mission: null`, `pay: 0`, `special: { id: cup.sp, sum: 0, step: 0 }` 을 적습니다. 지금의 킥오프는 고른 미션의 코인을 바로 읽으므로(`src/career/match.js:160` «const pick = p.missions[p.pick]»), 미션의 묶음이 비어 있으면 그 자리에서 멈춥니다. 갈라야 하는 곳은 이 줄 하나입니다. 경기 화면은 빈 미션을 이미 견딥니다: `src/career/missions.js:124` «if (!m || » 가 `null` 을 돌려주고 `src/ui/misline.js:38` «if (mis) rows.push(» 가 그 줄을 건너뜁니다.
-- **이긴 쪽을 넘기는 곳은 넷입니다.** 지금은 `rateAll`(`src/career/match.js:191` «const res = s[p.team] > s[1 - p.team]»), `applySummary` 의 `res`, `payOf`, `bookMatch` 가 저마다 골 수로 이기고 진 것을 정합니다. 컵의 날에는 넷 모두 `summary.winner` 에서 나온 한 값을 받습니다. 하나라도 빠지면 판정으로 이긴 경기가 무승부의 수당이나 평점을 받습니다.
-- `bookMatch(doc, summary, foe, { res, rate })`: 결과의 글자와 내 평점을 넷째 칸으로 받습니다. 지금은 `season.results` 와 `season.log` 의 마지막 줄을 읽는데(`src/career/book.js:62` «add(b, foe, S.results[S.results.length - 1]);») 컵은 두 곳에 적지 않기 때문입니다. 넷째 칸이 없으면 지금과 똑같이 읽습니다. `season.cup.my` 의 글자는 끝에 `g` 나 `j` 가 붙어서 책의 규칙(`src/career/book.js:20` «const RES = /^([WDL])»)에 맞지 않으므로, 떼고 넘깁니다.
+- **컵의 날에는 미션이 없습니다.** 킥오프는 `context.career` 에 `mission: null`, `pay: 0`, `special: { id: cup.sp, sum: 0, step: 0 }` 을 적습니다. 지금의 킥오프는 고른 미션의 코인을 바로 읽으므로(`src/career/match.js:175` «const pick = p.missions[p.pick]»), 미션의 묶음이 비어 있으면 그 자리에서 멈춥니다. 갈라야 하는 곳은 이 줄 하나입니다. 경기 화면은 빈 미션을 이미 견딥니다: `src/career/missions.js:124` «if (!m || » 가 `null` 을 돌려주고 `src/ui/misline.js:40` «if (mis) rows.push(» 가 그 줄을 건너뜁니다.
+- **이긴 쪽을 넘기는 곳은 넷입니다.** 지금은 `rateAll`(`src/career/match.js:215` «const res = s[p.team] > s[1 - p.team]»), `applySummary` 의 `res`, `payOf`, `bookMatch` 가 저마다 골 수로 이기고 진 것을 정합니다. 컵의 날에는 넷 모두 `summary.winner` 에서 나온 한 값을 받습니다. 하나라도 빠지면 판정으로 이긴 경기가 무승부의 수당이나 평점을 받습니다.
+- `bookMatch(doc, summary, foe, { res, rate })`: 결과의 글자와 내 평점을 넷째 칸으로 받습니다. 넷째 칸이 없으면 `season.results` 와 `season.log` 의 마지막 줄을 읽는데(`src/career/book.js:115` «add(b, foe, cup ? cup.res.replace(» 0단계에 넣음) 컵은 두 곳에 적지 않기 때문입니다. 넷째 칸이 없으면 지금과 똑같이 읽습니다. `season.cup.my` 의 글자는 끝에 `g` 나 `j` 가 붙어서 책의 규칙(`src/career/book.js:25` «const RES = /^([WDL])»)에 맞지 않으므로, 떼고 넘깁니다.
 
 ---
 
@@ -523,9 +526,9 @@ dayOf(state) → null                                        시즌이 끝났거
 
 | 수준 | 상(제안) | 이뤄지는 비율의 목표(보통 실력) |
 |---|---|---|
-| 쉬움 | 1W | 55~75% |
-| 보통 | 2W | 35~55% |
-| 도전 | 3.5W, 인기도 +1.5, 기록실의 별 | 12~30% |
+| 쉬움 | 1.3W | 55~75% |
+| 보통 | 1.7W | 35~55% |
+| 도전 | 2.5W, 인기도 +1.5, 기록실의 금색 별(그 시즌의 줄에 `지킨 도전 약속 ★`) | 12~30% |
 
 | id | 수준 | 약속 | T2 (7R, 60초) | T3 (7R, 90초) | T4 · T5 (11R, 90초) | 나오는 조건 |
 |---|---|---|---|---|---|---|
@@ -540,7 +543,7 @@ dayOf(state) → null                                        시즌이 끝났거
 | V09 | 보통 | 골이야컵 결승에 오르기 | | | | 컵에 나가는 시즌 |
 | V10 | 도전 | 우승 | 1위 | 1위 | 1위 | |
 | V11 | 도전 | 골이야컵 우승 | | | | 컵에 나가는 시즌 |
-| V12 | 도전 | 지난 시즌에 순위가 높았던 세 구단을 모두 이기기(승격과 강등을 마친 뒤 이 리그에 있는 구단 가운데, 나를 빼고 지난 시즌의 순위가 높은 셋) | | | | 지난 시즌에도 이 리그에 있던 구단이 나를 빼고 셋 이상일 때 |
+| V12 | 도전 | 지난 시즌 상위 세 구단을 모두 이기기(승격과 강등을 마친 뒤 이 리그에 있는 구단 가운데, 나를 빼고 지난 시즌의 순위가 높은 셋) | | | | 지난 시즌에도 이 리그에 있던 구단이 나를 빼고 셋 이상일 때 |
 | V13 | 도전 | 포지션의 상 받기 | FW 골든붓, MF 도움닫기상, DF 수비니어상, GK 골든 고무장갑 | 같음 | 같음 | |
 
 **포지션의 기록 (V03 / V08, 제안).** 한 시즌에 넣거나 하는 수입니다. 리그의 경기만 셉니다.
@@ -555,7 +558,7 @@ dayOf(state) → null                                        시즌이 끝났거
 - **어떻게 정했나(계산):** `tools/career/mission_rates.json` 의 떡케이크와 핫케이크 줄에서 '한 번 이상', '두 번 이상' 의 달성률을 푸아송 분포로 되돌려 한 경기의 평균을 구했습니다. AI 와 사람 대신의 가운데 값으로 공격수 골은 T2 0.79, T3 1.17, 미드필더의 골과 도움은 0.67, 0.98, 수비수의 공 뺏기는 1.9, 2.2 쯤입니다. 그 평균으로 셈한 달성률이 V03 은 64~71%, V08 은 37~51% 입니다(골키퍼는 57~65%, 52~54%). T4 와 T5 는 상대가 세지는 만큼 조금 낮춰 어림했습니다. 모두 재어서 고칩니다(문 K3).
 - V09 와 V11 은 컵의 이기는 비율에서 바로 나오므로 통과의 범위를 따로 둡니다. 3.3 의 목표(보통 55~70 / 45~60 / 38~55%)를 곱하면 결승에 오르는 비율은 25~42%, 우승은 9~23% 입니다. 그래서 V09 는 25~45%, V11 은 9~25% 이면 통과입니다. 위의 표(보통 35~55, 도전 12~30)를 그대로 대면 문 K2 와 K3 이 함께 초록이 될 수 없습니다.
 - V12 를 '지난 시즌의 1, 2, 3위' 라고 적지 않는 까닭: 가장 높은 열린 리그가 아니면 1위(T4 에서는 2위까지)가 윗리그로 올라가므로 그 셋이 한 리그에 남는 일이 거의 없고, 이 약속이 한 번도 나오지 않습니다.
-- 골키퍼의 줄은 이미 있는 저장을 위한 것입니다. 새 골키퍼는 지금 만들 수 없지만(`src/data/career/career_balance.js:50` «closed: ['GK']»), 전에 만든 골키퍼의 저장은 계속 뜁니다.
+- 골키퍼의 줄은 이미 있는 저장을 위한 것입니다. 새 골키퍼는 지금 만들 수 없지만(`src/data/career/career_balance.js:53` «closed: ['GK']»), 전에 만든 골키퍼의 저장은 계속 뜁니다.
 - 뽑기는 `hashRng('wish', seed, 다음 시즌의 번호, 제안한 구단의 id)` 이고, 닫힌 시즌의 `season.wish.show` 에 있던 줄은 뺍니다. 같은 수준에 남은 줄이 없으면 빼지 않습니다. 제안마다 셋이 다르므로 제안을 견주는 재미가 하나 늘어납니다.
 - **진행은 읽을 때 셉니다.** `wishOf(state)` → `{ id, need, now, left, state: 'on' | 'ok' | 'lost' }`. 경기마다 세는 칸을 두지 않습니다. 시즌이 닫힐 때 같은 함수로 한 번 더 세어 `season.wish.done` 과 `season.end.wish` 를 적습니다.
 - V02 와 V07 은 넘긴 라운드를 셈에서 뺍니다. V07 의 '이어서' 는 넘긴 라운드를 건너뛰어 잇습니다. V06 은 두 조건을 모두 봅니다.
@@ -754,7 +757,7 @@ T5 에서 시즌을 마치면 시즌 끝 화면이 정직하게 말합니다: "�
 - 진짜 이름은 어디에도 적지 않고, 어떤 말장난이 무엇에서 왔는지도 적지 않습니다. 얼굴과 머리는 씨앗에서 나온 그대로 두고 누구를 닮게 그리지 않습니다.
 - 놀리지 않습니다. 지는 것, 가난, 도시의 사정, 사고, 사람의 몸을 웃음거리로 삼지 않습니다. 웃음은 언제나 구단이 제 버릇을 두고 하는 것입니다.
 - `tools/career/wordplay_check.mjs` 는 새 자료를 모릅니다. 이름 목록에 구장 24, 서포터스 24, 별 11, 간판 선수 12의 이름과 등의 글자를 더하고, 글 목록에 한 줄과 이야기 72를 더합니다. 이 검사는 `WP_STARS` 가 36명인지도 세므로 새 선수는 그 표에 넣지 않습니다. 초안의 이름은 그 파일의 같은 함수로 모두 보았고 걸린 것이 0 입니다(WORLD 의 기록).
-- 길이의 문: 구장 9자 안, 서포터스 9자 안, 이야기와 한 줄 38자 안이고 모두 '니다' 로 끝납니다. 드문 글자(뚜 껑 될 폅 퇴 팁 룸 벤)가 있으므로 이 글을 그리는 화면은 `rareFont(ui.ctx, 글)` 을 함께 부릅니다.
+- 길이의 문: 구장 9자 안, 서포터스 9자 안, 이야기와 한 줄 38자 안이고 모두 '니다' 로 끝납니다. 드문 글자(뚜 껑 될 폅 퇴 팁 룸 벤)가 있으므로 이 글을 그리는 화면은 `rareFont(ui.ctx, 글)` 을 함께 부릅니다. 글꼴 파일은 0단계가 새 글과 초안의 글까지 넣어 다시 구웠습니다(`tools/pipeline/menu_fonts.py --also`). 글을 더 고치면 다시 구워야 합니다: `check.mjs` 의 글자 검사가 빠진 글자를 말해 줍니다.
 
 ### 7.2 옷의 색: 다섯 구단을 고칩니다 [10.0]
 
@@ -1056,7 +1059,7 @@ share = floor + (top - floor) * Math.min(1, crowd / full)
 | 4,500 | 0.70 · 1,190 | 17,500 | 0.71 · 1,860 |
 | 8,000 | 0.96 · 1,640 | 30,000 | 0.90 · 2,370 |
 
-사람은 지금처럼 본부석 가운데부터 모입니다. T4 와 T5 의 **리그 경기에서만** 원정 응원석을 한쪽 끝에 두고, 색 옷을 입는 몫을 홈 70, 원정 30 쯤으로 합니다(제안). 지금의 큰 구장은 언제나 두 구단을 반씩 앉히므로(`src/gfx/stage/crowd.js:202` «const weights = (s) => {») 이 셈에 줄이 하나 필요합니다(18.4 의 구장 표). T3 의 구장, 컵의 결승, 영웅 경기는 지금처럼 반씩입니다.
+사람은 지금처럼 본부석 가운데부터 모입니다. T4 와 T5 의 **리그 경기에서만** 원정 응원석을 한쪽 끝에 두고, 색 옷을 입는 몫을 홈 70, 원정 30 쯤으로 합니다(제안). 지금의 큰 구장은 언제나 두 구단을 반씩 앉히므로(`src/gfx/stage/crowd.js:210` «const weights = (s) => {») 이 셈에 줄이 하나 필요합니다(18.4 의 구장 표). T3 의 구장, 컵의 결승, 영웅 경기는 지금처럼 반씩입니다.
 
 ### 8.3 하늘과 날씨
 
@@ -1281,7 +1284,7 @@ T2 와 T3 의 서명 화면에는 약속 셋만 같은 자리에 더합니다 [1
 | `cupfinal` | 컵 준우승 | 그 리그의 틀. 두 틀이 같은 줄을 쓴다 | 10.0 |
 
 - **한 라운드(컵의 날 포함)에 저장하는 기사는 하나입니다.** 겹치면 표의 위에서부터 고릅니다: `double`, `cupwin`, `champ`, `award`, `upset`, `starcatch`, `cupfinal`. 서명의 셋은 시즌을 넘기는 화면에서 나오므로 겹치지 않습니다. 시즌의 마지막 경기에서 `double` 이 정해지면 `cupwin` 은 이미 컵의 날에 나왔으므로 둘 다 남습니다.
-- **이번 경기가 만든 기사는 `report.news` 에 갈래의 이름으로 적습니다**(없으면 칸도 없습니다). 지금은 경기 뒤 화면의 신문 버튼이 스페셜을 해낸 날에만 나오고(`src/ui/screens/career_post.js:230` «r.special.state === 'done'»), 누르면 언제나 마지막 스페셜 기사를 엽니다(`src/ui/career.js:278` «a.kind === 'special'»). 고치지 않으면 `upset`, `starcatch`, `cupfinal` 의 기사가 만들어지고도 그날 읽을 길이 없습니다. 버튼은 `report.news` 가 있거나 스페셜을 해냈을 때 나오고, 여는 기사는 `report.news` 의 갈래 가운데 마지막 것입니다.
+- **이번 경기가 만든 기사는 `report.news` 에 갈래의 이름으로 적습니다**(없으면 칸도 없습니다). 지금은 경기 뒤 화면의 신문 버튼이 스페셜을 해낸 날에만 나오고(`src/ui/screens/career_post.js:328` «r.special.state === 'done'»), 누르면 언제나 마지막 스페셜 기사를 엽니다(`src/ui/career.js:283` «a.kind === 'special'»). 고치지 않으면 `upset`, `starcatch`, `cupfinal` 의 기사가 만들어지고도 그날 읽을 길이 없습니다. 버튼은 `report.news` 가 있거나 스페셜을 해냈을 때 나오고, 여는 기사는 `report.news` 의 갈래 가운데 마지막 것입니다.
 - 지금처럼 `CB.news.keep` 까지만 남습니다.
 - `slots` 에 더하는 칸은 모두 없어도 되고 저장 버전을 올리지 않습니다: `foe`(구단 id), `foeL`(기사를 만든 날의 상대 단계 0 ~ 5. 상대가 오르내려도 기사는 바뀌지 않습니다), `award`(상의 id), `say`(0 ~ 2). `okArticle`(`news.js` 119줄 근처)은 모르는 값을 만나면 기사를 버리지 않고 그 칸만 쓰지 않습니다.
 - `renderArticle` 의 `vars` 에 `ground`, `fans`(`topClub(club)` 이 있을 때), `cup`('골이야컵'), `award`(상의 이름), `foe`, `foeLeague`, `star`(기사의 `foe` 구단의 별)를 더합니다. `usable` 은 `{ground` 나 `{fans` 가 든 줄을 `topClub` 이 없는 구단에서 건너뜁니다.
@@ -1441,14 +1444,14 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 { id: 'K04', tier: [2, 5], when: 'cup', hand: true, by: { FW: { need: [['t.st.star', '=']], n: 1, long: [2, 3], txt: 'all' }, MF: { need: [['t.st.star', '=']], n: 1, long: [2, 3], txt: 'all' }, DF: { need: [['t.st.star', '=']], n: 2, long: [3, 4], txt: 'all' }, GK: { need: [['sv', '=']], n: 1, long: [2, 3], hand: false, txt: 'gk' } }, prize: { pop: 2 } },
 { id: 'K05', tier: [2, 5], when: 'cup', by: { FW: { need: [['g', '=']], txt: 'fw' }, MF: { need: [['g+a', '=']], txt: 'mf' }, DF: { need: [['p.key', '=']], txt: 'df' }, GK: { need: [['sv', '=']], n: 1, long: [2, 3], txt: 'gk' } }, prize: { pop: 1.5, train: 1 } },
 { id: 'K06', tier: [2, 5], when: 'cup', cup: { up: true }, win: true, prize: { coin: 2, pop: 1 } },
-{ id: 'K07', tier: [2, 5], when: 'cup', cup: { from: 1 }, hand: true, need: [['t.kd', '=']], n: 4, long: [6, 8], prize: { coin: 2 } },
+{ id: 'K07', tier: [2, 5], when: 'cup', cup: { from: 1 }, hand: true, need: [['t.kd', '=']], n: 7, long: [10, 14], by: { FW: {}, MF: {}, DF: { n: 6, long: [9, 12] }, GK: {} }, prize: { coin: 2 } },
 { id: 'K08', tier: [2, 5], when: 'cup', cup: { from: 2 }, win: true, need: [['t.g.h2', '=']], prize: { coin: 2, pop: 1 } },
 ```
 
 - 뽑기는 `quest.js` 의 새 함수 `cupSpecial(state, { stage, up })` 이고 난수는 `hashRng('cup-sp', seed, season.n, stage)` 입니다. 조건에 맞는 줄에서 이번 시즌의 앞 단계에 나온 것을 빼고 하나를 고릅니다. `K06` 과 `K08` 은 조건이 맞는 날에 무게가 세 배입니다. 뽑은 id 는 대진이 정해질 때(그 단계가 열릴 때) `season.cup.sp` 에 적습니다. 뒤의 판에서 표가 바뀌어도 그날의 약속이 바뀌지 않게 하려는 것입니다.
 - 판정은 `judgeCup(id, role, half, counts, result)` 이 하고 지금의 `_judgeSpecial` 이 쓰는 안쪽 함수를 함께 씁니다. `quest.on`, `quest.seen`, `quest.tally` 는 건드리지 않습니다.
 - **골든골은 전반도 후반도 아닙니다.** `src/career/counter.js` 는 `period === 1` 이 아니면 후반으로 셉니다. 그런 곳이 셋입니다(82줄의 선방, 108줄의 공 뺏기, 124줄부터의 골). `period === 3` 이면 `sv.h2`, `st.h2`, `t.g.h2`, `g.h2`, `o.g.h2`, `t.g.late`, `g.late`, `o.g.late` 를 올리지 않게 고칩니다. `t.g.first` 와 `g.first` 는 셉니다. 형편을 말하는 `statusOf` 는 고칠 것이 없습니다. 전반이 지났는지만 보기 때문입니다(`src/career/missions.js:150` «const past = period > 1 || over;»). 리그 경기에는 `period 3` 이 없으므로 T0 ~ T3 의 셈은 그대로입니다.
-- `K07` 의 SEASON 값은 3번이었습니다. 동네 리그의 `S10`(팀이 6번, 수비수)과 견주어 90초 반에는 거의 언제나 이뤄질 값이라서 4번(90초 6번)으로 올렸습니다(제안).
+- `K07` 의 SEASON 값은 3번이었습니다. 동네 리그의 `S10`(팀이 6번, 수비수)과 견주어 90초 반에는 거의 언제나 이뤄질 값입니다. 재어서 7번(90초 10번), 수비수는 6번(90초 9번)으로 정했습니다. AI 끼리의 경기는 1번 안팎이라 이 줄은 '사람 대신' 으로만 잽니다.
 
 글은 14.4 에 있습니다.
 
@@ -1494,6 +1497,8 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 
 **T1 → T2 가 문턱에 가깝습니다.** 재어서 1.7 을 넘으면 이 차례로 낮춥니다: 약속 1 · 2 · 3.5W → 1 · 1.5 · 3W, 그다음 T2 의 컵 우승 6W → 5W. 수당의 표는 건드리지 않습니다.
 
+**재어서 고친 값(10.0).** 약속은 1 · 1.5 · 3W, T2 의 컵 우승은 4W 입니다. 5W 로는 1.71배였고 4W 로는 1.65 ~ 1.70배입니다. 이 비율은 시즌에 들어온 것(경기의 코인, 시즌 상금, 컵, 약속, 계약금)을 뛴 경기로 나눈 값입니다.
+
 ### 13.4 상점에서 살 것
 
 상점의 모두는 63,650 코인입니다(꾸밈 42개 22,020, 스타일 30개 33,330, 기술 12개 8,300). 한 시즌이 차지하는 몫은 T4 보통 7.3%, T5 보통 11.7% 입니다. T4 에서 가장 비싼 기술(1,800)은 다섯 경기, 가장 비싼 꾸밈(3,800)은 열 경기 반의 값입니다. **그래서 새 물건을 만들지 않습니다.** 새것이 셋보다 적은 경기가 이어서 두 번 나오지 않게 하는 일(문 K5)은 컵, 약속, 신문, 별 잡기가 맡습니다.
@@ -1526,7 +1531,9 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | `src/data/career/text_missions.js` | 14.4 (표의 뒤에) | 마 |
 | `src/data/career/news_text.js` | 14.5 | 마 |
 
-두 새 파일은 `src/ui/career.js` 65줄 근처의 `addText(…)` 두 줄로 등록합니다. 타이틀이 받는 파일이 이 둘을 부르면 안 됩니다.
+두 새 파일은 `src/ui/career.js` 의 `open` 이 다른 글 묶음과 함께 `addText(…)` 로 등록합니다(0단계에 넣음). 타이틀이 받는 파일이 이 둘을 부르면 안 됩니다.
+
+**0단계에 들어간 것:** 14.1, 14.2, 14.3, 14.4 의 열쇠와 글 전부. **마가 넣을 것:** 14.5 의 기사 164줄(`docs/career/top_draft/news_top.draft.js`). `news_text.js` 의 표가 길어지면 `_makeArticle` 이 뽑는 기사가 달라져서 '앞 판과 글자까지 같다' 를 0단계에서 증명할 수 없기 때문입니다. 전광 간판의 글(`LED_TICK`, `ADS_TOWN`, `ADS_NATION`)은 `texts.draft.js` 에 두었고 다가 옮깁니다.
 
 ### 14.1 T4 와 T5 의 화면 글 (`text_top.js`) [10.1, 10.2]
 
@@ -1548,7 +1555,7 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | `career.star.foe` | {club}의 별 {name} 선수입니다. |
 | `career.star.face` | {club}의 간판 {name} 선수입니다. |
 | `career.star.sp` | 필살기는 {sp}입니다. |
-| `career.star.none` | {club}에는 별이 없습니다. 다섯 명이 고릅니다. |
+| `career.star.none` | {club}에는 별이 없습니다. 다섯 명의 실력이 고릅니다. |
 | `career.star.tip.fast.0` | 공을 받기 전에 붙으세요. |
 | `career.star.tip.fast.1` | 뒷공간을 먼저 막으세요. |
 | `career.star.tip.finish.0` | 골문 앞에서 등을 돌리게 하세요. |
@@ -1557,7 +1564,7 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | `career.star.tip.pass.1` | 패스가 가는 길목에 서세요. |
 | `career.star.tip.wall.0` | 정면으로 가지 말고 옆으로 돌리세요. |
 | `career.star.tip.wall.1` | 멀리서 차 보세요. |
-| `career.star.tip.keep.0` | 낮고 구석으로 차세요. |
+| `career.star.tip.keep.0` | 낮게, 구석으로 차세요. |
 | `career.star.tip.keep.1` | 한 번 접고 차세요. |
 | `career.star.mate` | 우리 팀의 별 {name} 선수와 함께 뜁니다. |
 | `career.star.me` | 우리 팀의 별은 {name} 선수입니다. |
@@ -1600,7 +1607,7 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | `career.hub.league.5` | 이름난 별들이 모인 리그입니다. 상대의 별을 먼저 보세요. |
 
 - `career.stage.crowd` 와 구장 이름은 10.0 의 컵에서도 쓰므로 이 파일은 10.0 부터 있습니다.
-- 드문 글자(벤 쌀 싫)가 있는 화면은 `rareFont` 를 함께 부릅니다.
+- 드문 글자(벤 쌀 싫)가 있는 화면은 `rareFont` 를 함께 부릅니다. 굽는 일은 7.1 의 끝에 있습니다.
 
 ### 14.2 컵, 약속, 상, 걸린 것 (`text_cup.js`) [10.0, 카드는 10.1, 목표판은 10.2]
 
@@ -1611,17 +1618,18 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | `career.cup.r.3` | 우승 |
 | `career.cup.day` | 골이야컵 {round} |
 | `career.cup.locked` | 골이야컵은 떡케이크 리그부터 나갑니다. |
-| `career.cup.open` | 골이야컵에 나갑니다! 여덟 구단이 세 번의 단판으로 겨룹니다. |
+| `career.cup.open` | 골이야컵에 나갑니다! |
 | `career.cup.nextyear` | 다음 시즌부터 골이야컵에 나갑니다. |
-| `career.cup.about` | 예선을 거쳐 올라온 여덟 구단이 겨룹니다. |
+| `career.cup.about` | 여덟 구단이 세 번의 단판으로 겨룹니다. |
+| `career.cup.prize` | 우승하면 {n} 코인을 받습니다. |
 | `career.cup.ko` | 지면 끝납니다 |
 | `career.cup.draw` | 비기면 골든골로 가립니다. |
 | `career.cup.say.0` | 큰 구단은 주전 몇 명을 쉬게 했습니다. |
 | `career.cup.say.1` | 컵에는 쉬운 상대가 없습니다. |
 | `career.cup.say.2` | 두 구단 모두 가장 좋은 다섯이 나옵니다. |
+| `career.cup.say.3` | 상대도 가장 좋은 다섯이 나와 리그에서보다 강합니다. |
 | `career.cup.home` | 우리 홈에서 합니다. |
 | `career.cup.away` | {club} 홈에서 합니다. |
-| `career.cup.neutral` | 골이야 주경기장에서 합니다. |
 | `career.cup.rank` | {league} {n}위 |
 | `career.cup.board` | 대진표 |
 | `career.cup.board.wait` | {n}라운드가 끝나면 열립니다. |
@@ -1630,11 +1638,13 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | `career.cup.rest.yes` · `.no` | 쉬겠습니다 · 돌아가기 |
 | `career.cup.sp` | 오늘의 컵 스페셜 |
 | `career.cup.go` | {round}에 올라갔습니다! |
+| `career.cup.in` | {round} 진출! |
+| `career.cup.foe` | {round}에서 {club\|과} 만납니다. |
 | `career.cup.out` | 이번 컵은 여기까지입니다. |
 | `career.cup.win` | 골이야컵 우승! |
 | `career.cup.win.sub` | {club\|이} 우승컵을 들어 올렸습니다. |
 | `career.cup.second` | 한 걸음이 모자랐습니다. 준우승입니다. |
-| `career.cup.up` | 윗리그 구단을 이겼습니다. 이 경기의 인기도가 두 배입니다. |
+| `career.cup.up` | 윗리그 구단을 이겨 인기도가 두 배입니다. |
 | `career.cup.how.g.w` · `.l` | 골든골로 이겼습니다. · 골든골로 졌습니다. |
 | `career.cup.how.on.w` · `.l` | 유효 슈팅이 더 많아 이겼습니다. · 상대의 유효 슈팅이 더 많아 졌습니다. |
 | `career.cup.how.sh.w` · `.l` | 슈팅이 더 많아 이겼습니다. · 상대의 슈팅이 더 많아 졌습니다. |
@@ -1651,7 +1661,8 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | `career.pay.card` | 연봉형 계약 |
 | `career.pay.wish` | 약속 |
 | `career.post.next.cup` | 다음은 골이야컵 {round}입니다. |
-| `career.post.next.club` | 다음 상대는 {club}입니다. |
+| `career.post.next.club` | 다음에는 {club\|과} 만납니다. |
+| `career.post.next.league` | 다음은 리그 {n}라운드입니다. {club\|과} 만납니다. |
 | `career.skip` | 결과만 보기 (이번 시즌 {n}번 남음) |
 | `career.skip.q` | 이 경기는 동료들이 대신 뜁니다. 기본 수당 {n} 코인만 받습니다. |
 | `career.skip.no` · `.yes` | 돌아가기 · 결과 보기 |
@@ -1662,26 +1673,29 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | `career.stake.cup.final` | 골이야컵 결승입니다. 이기면 우승컵을 듭니다. |
 | `career.stake.title.win` | 이기면 우승입니다. |
 | `career.stake.title.draw` | 비겨도 우승입니다. |
-| `career.stake.title.need` | 이기고 {club\|이} 이기지 못하면 우승입니다. |
+| `career.stake.title.need` | 우리가 이기고 {club\|이} 이기지 못하면 우승입니다. |
 | `career.stake.up.win` | 이기면 케이크 리그에 올라갑니다. |
 | `career.stake.safe` | 이기면 내려가는 자리에서 벗어납니다. |
 | `career.stake.safe.near` | 내려가는 자리와 승점 {n}점 차이입니다. |
+| `career.stake.safe.tie` | 내려가는 자리와 승점이 같습니다. |
+| `career.stake.lead` | 이기면 선두를 지킵니다. |
+| `career.stake.lead.tie` | 2위와 승점이 같습니다. |
 | `career.stake.rise` | 이기면 {n}위까지 올라갈 수 있습니다. |
 | `career.stake.rival` | 맞수 {club\|과} 만나는 날입니다. |
 | `career.stake.wish` | 약속까지 {what} 남았습니다. |
 | `career.stake.scorer` | 득점 1위까지 {n}골 남았습니다. |
-| `career.stake.scorer.top` | 득점 1위입니다. 끝까지 지켜 보세요. |
-| `career.other.half` | 다른 구장 소식: {club\|이} 전반까지 {gf}대 {ga}입니다. |
+| `career.stake.scorer.top` | 득점 1위입니다. 끝까지 자리를 지키세요. |
+| `career.other.half` | 다른 구장 소식: {club\|이} 전반까지 {gf} 대 {ga}입니다. |
 | `career.card.title` | 계약 조건을 하나 고르세요 |
 | `career.card.pay` | 연봉형: 뛴 경기의 기본 수당이 15% 늘어납니다. |
 | `career.card.grow` | 성장형: 뛴 경기의 경험치가 10% 늘어납니다. |
 | `career.card.fame` | 인기형: 뛴 경기의 인기도가 20% 늘어납니다. |
-| `career.card.on` | 고름 |
+| `career.card.on` | 선택 |
 | `career.wish.title` | 이번 시즌의 약속을 하나 고르세요 |
 | `career.wish.note` | 지키지 못해도 잃는 것은 없습니다. |
 | `career.wish.lv.1` · `.2` · `.3` | 쉬움 · 보통 · 도전 |
 | `career.wish.prize` | 지키면 {n} 코인 |
-| `career.wish.prize.star` | 지키면 {n} 코인, 인기도, 기록실의 별 |
+| `career.wish.prize.gold` | 지키면 {n} 코인과 인기도, 기록실의 금색 별 하나 |
 | `career.wish.V01` | 순위표의 {n}위 안으로 마치기 |
 | `career.wish.V02` | 홈에서 {n}번 이기기 |
 | `career.wish.V03.FW` · `V08.FW` | 한 시즌에 {n}골 넣기 |
@@ -1692,21 +1706,26 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | `career.wish.V04` | 골이야컵에서 한 번 이기기 |
 | `career.wish.V05` | 3위 안으로 마치기 |
 | `career.wish.V06` | 맞수 {club\|을} 이기고 더 높은 자리로 마치기 |
-| `career.wish.V07` | {n}경기 이어서 지지 않기 |
+| `career.wish.V07` | {n}경기 연속으로 지지 않기 |
 | `career.wish.V09` | 골이야컵 결승에 오르기 |
 | `career.wish.V10` | 리그 우승 |
 | `career.wish.V11` | 골이야컵 우승 |
-| `career.wish.V12` | 지난 시즌에 순위가 높았던 세 구단을 모두 이기기 |
+| `career.wish.V12` | 지난 시즌 상위 세 구단을 모두 이기기 (서명 화면과 약속의 줄에서는 세 구단의 이름을 적는 `career.wish.V12.who`: {a}, {b}, {c\|을} 모두 이기기) |
 | `career.wish.V13` | {award} 받기 |
+| `career.wish.V13.any` | 시즌 상 받기 |
 | `career.wish.what.win` · `.goal` · `.steal` · `.clean` · `.match` · `.place` | {n}승 · {n}골 · 공 뺏기 {n}번 · 무실점 {n}경기 · {n}경기 · {n}계단 |
 | `career.wish.ok` | 약속을 지켰습니다! {n} 코인을 받았습니다. |
+| `career.wish.done` | 지켰습니다! 시즌이 끝나면 상을 받습니다. |
+| `career.wish.lost` | 지키지 못했습니다. |
+| `career.wish.tab` | 약속 |
+| `career.card.tab` | 계약 조건 |
 | `career.award.title` | 시즌 시상식 |
 | `career.award.got` | {name} 선수가 {award\|을} 받았습니다! |
 | `career.award.other` | {award}: {name} ({club}) |
 | `career.award.why.top_scorer` | {n}골로 득점 1위 |
 | `career.award.why.best_assist` | 도움 {n}개로 도움 1위 |
 | `career.award.why.best_defender` | 수비수 가운데 가장 높은 평점 |
-| `career.award.why.best_keeper` | 리그에서 가장 적게 내준 골키퍼 |
+| `career.award.why.best_keeper` | 리그에서 골을 가장 적게 내준 골키퍼 |
 | `career.award.why.best_player` | 시즌에서 가장 빛난 선수 |
 | `career.award.why.young_player` | 이 리그의 첫 시즌을 훌륭하게 보낸 선수 |
 | `career.award.why.best_goal` | 한 시즌에 세 가지 멋진 골을 넣은 선수 |
@@ -1716,7 +1735,7 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | `career.foe.weak` | 빈 곳 |
 | `career.foe.strong.<색깔>` · `career.foe.weak.<색깔>` | 6.3 의 표 그대로 (열두 줄) |
 | `career.top.head` | 정상의 목표 |
-| `career.top.run` | 이어서 우승 {n}번 |
+| `career.top.run` | 연속 우승 {n}번 |
 | `career.top.double` | 한 시즌에 리그와 컵을 모두 우승하기 |
 | `career.top.unbeaten` | 진 경기 없이 우승하기 |
 | `career.top.stars` | 케이크 리그의 별 열한 명을 모두 이기기 ({n} / 11) |
@@ -1753,7 +1772,7 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | `rival` | "맞수 {riv\|은} {result}. 차이는 {n}점" · "{riv} 소식에 {us} 팬들도 귀를 세웠다" · "{us\|과} {riv}, 승점 {n}점 사이" · "맞수 {riv}, 오늘은 {result}" |
 | `upset` | "이변! {low\|이} {high\|을} 잡았다" · "{high}, {low}에 덜미" · "순위표는 숫자일 뿐, {low\|이} 웃었다" · "{low} 감독 '우리는 늘 준비되어 있었다'" |
 | `top` | "득점 1위는 {who}, {n}골" · "{who}, {n}골로 맨 위에" · "골든붓 경쟁의 새 얼굴 {who}" · "{who}의 발끝이 가장 뜨겁다" |
-| `eve` | "골이야컵 전날, {foe} 감독 '우리는 도전자다'" · "{us}, 내일은 컵의 날" · "{us\|과} {foe}, 단판으로 만난다" · "컵 표를 사려는 줄이 길어졌다" |
+| `eve` | "오늘 골이야컵, {foe} 감독 '우리는 도전자다'" · "{us}, 오늘은 컵의 날" · "{us\|과} {foe}, 단판으로 만난다" · "골이야컵 표를 사려는 줄이 길어졌다" (컵의 날의 아침이다. 글은 `news_text.js` 의 `EVE`) |
 | `gap` | "{n}라운드 마감, 1위 {lead\|과} {us}의 차이는 {m}점" · "{n}라운드가 끝났다. {us\|은} {rank}위" · "{us} 감독 '한 경기씩 간다'" · "순위표가 촘촘하다, {us\|은} {rank}위" |
 
 - `{result}` 는 '승리', '무승부', '패배' 입니다. `{next}` 는 '4강', '결승', '우승' 입니다. 내가 1위이면 `gap` 의 첫 줄을 건너뜁니다.
@@ -2013,9 +2032,9 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 
 ### 15.1 옮기는 규칙, 그리고 가장 조용한 함정
 
-- **버전을 올리는 곳은 둘이고 함께 올립니다.** `src/core/store_migrate.js` 11줄의 `career: { v: 2, steps: { 1: (d) => d } }` 를 `{ v: 3, level: 1, steps: { 1: (d) => d, 2: (d) => d } }` 로, `src/career/state.js` 29줄의 `VERSION` 을 3 으로, 125줄의 `MIGRATE` 를 `{ 1: (d) => d, 2: (d) => d }` 로 바꿉니다. 옛 함수는 지우지 않습니다(`docs/CAREER_SPEC.md` 13.8).
+- **버전을 올리는 곳은 둘이고 함께 올립니다.** (0단계에 넣음) `src/core/store_migrate.js` 의 `career: { v: 2, steps: { 1: (d) => d } }` 를 `{ v: 3, level: 1, steps: { 1: (d) => d, 2: (d) => d } }` 로, `src/career/state.js` 의 `VERSION` 을 3 으로, `MIGRATE` 를 `{ 1: (d) => d, 2: (d) => d }` 로 바꿉니다. 옛 함수는 지우지 않습니다(`docs/CAREER_SPEC.md` 13.8).
 - **함정.** 저장소는 문서를 읽을 때 `src/core/store.js` 220줄의 `migrateDoc` 으로 먼저 올리고 `v` 를 3 으로 적습니다. 그 문서가 `src/ui/career.js` 150줄을 지나 `state.migrate` 에 오면 `v` 는 이미 3 입니다. 그래서 `MIGRATE[2]` 안에 '컵을 뽑기' 를 넣으면 **게임에서는 한 번도 돌지 않고, 표본의 증명에서만 돕니다.** 증명은 초록인데 소유자의 저장에는 컵이 없게 됩니다.
-- **그래서 채우기는 버전이 아니라 빠진 칸(`undefined`)을 보고 합니다.** 일은 **둘로 나눕니다.** 빈 값을 넣는 `_fillV3(d)` 는 `state.migrate` 안에서 `const opened = repairLeagues(d);`(133줄) 다음, `const fixed = repair(d);`(134줄) 앞에 둡니다. 컵의 대진을 뽑는 `_cupNow(d)` 는 `validateCareer`(135줄)를 지난 **온전한 문서에만**, 초대장을 쓰는 `_inviteNow`(136줄)의 바로 앞에서 `const note = chk.ok ? _cupNow(d) : null;` 로 부릅니다. 두 번 돌아도 결과가 같습니다. 새 칸을 채운 것은 고친 것이 아니므로 `fixed` 에 아무것도 넣지 않습니다. 시험판 7 의 `quest` 도 이 방법으로 들어갔습니다(159줄).
+- **그래서 채우기는 버전이 아니라 빠진 칸(`undefined`)을 보고 합니다.** 일은 **둘로 나눕니다.** 빈 값을 넣는 `_fillV3(d)` 는 `state.migrate` 안에서 `const opened = repairLeagues(d);`(133줄) 다음, `const fixed = repair(d);`(134줄) 앞에 둡니다. 컵의 대진을 뽑는 `_cupNow(d)` 는 `validateCareer`(135줄)를 지난 **온전한 문서에만**, 초대장을 쓰는 `_inviteNow`(136줄)의 바로 앞에서 `const note = chk.ok ? _cupNow(d) : null;` 로 부릅니다. 두 번 돌아도 결과가 같습니다. 새 칸을 채운 것은 고친 것이 아니므로 `fixed` 에 아무것도 넣지 않습니다. 시험판 7 의 `quest` 도 이 방법으로 들어갔습니다. **0단계의 자리:** `_fillV3` 과 `_cupNow` 는 `state.js` 에, 상한 컵을 `null` 로 돌리는 `repairCup` 은 `cup.js` 에, 상한 `plan` 은 `undefined` 로 비워 두었다가 검사를 지난 뒤 `season.js` 의 `_planSeason` 이 다시 정합니다.
 - **나누는 까닭.** 컵의 대진은 리그, 구단, 능력치를 모두 읽습니다. 검사하기 전의 문서에서 뽑으면, 지금은 '이 칸의 저장이 깨져 열 수 없습니다' 라고 조용히 말하고 넘어가는 상한 문서에서 저장 화면 전체가 오류로 멈춥니다. 빈 값을 넣는 앞쪽의 일도 칸마다 객체인지 먼저 보고, 아니면 손대지 않습니다. 고치기(`repair`) 안의 `repairQuest` 가 시계를 읽으므로, `clockOf` 는 `skips` 가 없으면 0 으로 봅니다.
 - **돌려주는 값.** `_cupNow(d)` 는 `'cup'`(이번에 컵이 생김), `'cup.next'`(T2 나 T3 인데 이번 시즌에는 컵이 없음), `null` 가운데 하나를 돌려주고, `migrate` 의 결과에 `note` 로 실립니다. 이 값은 저장하지 않습니다. 화면은 `load`(`src/ui/career.js` 145줄 근처)에서 `opened` 의 알림과 같은 길로 `career.cup.open` 이나 `career.cup.nextyear` 를 띄우고 바로 `saveSoft` 로 씁니다. 다음에 열 때는 `cup` 이 `undefined` 가 아니므로 다시 뜨지 않습니다.
 - **증명도 게임의 길로 합니다.** 표본을 `state.migrate` 에 바로 넣는 것 하나와 `migrateDoc` 을 먼저 지나게 하는 것 하나의 결과가 글자까지 같아야 합니다(15.5).
@@ -2050,9 +2069,9 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | `me.sp.slots.second` · `.at2` · `.turn2` | 필살기 id, 정수, 정수 | 없음 | 45 | 둘째 칸(B-3, Lv 15) | 11 |
 | `me.sp.slots.third` · `.at3` · `.turn3` | 같음 | 없음 | 45 | 셋째 칸(Lv 28) | 11 |
 | `me.attr` · `gauge` · `apUsed` | 길이 13 (**이미 13**) | | 0 | 열세 능력치(B-1). 자리는 이미 있고, 잠긴 것을 여는 일은 표의 몫 | 11 |
-| `me.role` | `'GK'` 도 이미 바른 값 | | 0 | 골키퍼로 뛰기(B-4). 막는 것은 `src/data/career/career_balance.js:50` «closed: ['GK']» 한 줄 | 11 |
-| `opts.lock` | 참 · 거짓 (**있는 칸**, `src/career/match.js:87` «lock: [true, false]») | | 0 | 조종을 내 선수에 붙들기 | 11 |
-| `me.look.acc` | 정수 0 ~ 3 (**있는 칸**, 처음 0) | 0 | 0 | 얼굴의 꾸밈(B-5). 정수가 아니면 칸 요약이 깨집니다(`src/core/store_migrate.js:100` «Object.values(s.look).every((v) => Number.isInteger(v))») | 11 |
+| `me.role` | `'GK'` 도 이미 바른 값 | | 0 | 골키퍼로 뛰기(B-4). 막는 것은 `src/data/career/career_balance.js:53` «closed: ['GK']» 한 줄 | 11 |
+| `opts.lock` | 참 · 거짓 (**있는 칸**, `src/career/match.js:93` «lock: [true, false]») | | 0 | 조종을 내 선수에 붙들기 | 11 |
+| `me.look.acc` | 정수 0 ~ 3 (**있는 칸**, 처음 0) | 0 | 0 | 얼굴의 꾸밈(B-5). 정수가 아니면 칸 요약이 깨집니다(`src/core/store_migrate.js:103` «Object.values(s.look).every((v) => Number.isInteger(v))») | 11 |
 | `heroes[]` | `{ id, g, bond, slot, at }` (**있는 칸**, 지금 `[]`) | `[]` | 한 명 54 | 데려온 영웅: 등급 0 ~ 5, 친밀도, 서는 자리(-1 은 벤치), 데려온 시즌 | 12 |
 | `scout` | `{ count, sinceHero, seed, named, log }` | `{ count: 0, sinceHero: 0 }` (**있는 칸**) | 한 줄 32, 열두 줄까지 | 뽑은 수, 영웅이 안 나온 수, 스카우트의 씨앗, 이름을 적어 둔 영웅, 지난 결과 | 12 |
 | `wallet.ticket` · `stamp` · `token` · `scroll` | 정수 (**있는 칸**, 처음 0) | 0 | 0 | 스카우트권과 도장(셋에 한 장) | 12 |
@@ -2121,9 +2140,9 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | 끝난 라운드 2, 3, 4, `tries: 0` | 날을 다시 놓고 **다음 경기가 컵의 8강이 된다.** 리그의 미션 묶음과 걸린 스페셜은 그대로 기다린다 | 리그 다음 경기의 상대와 씨앗 | t8 `FW_shop`(4시즌 4라운드). 2 와 3 은 **없음, t9 에서 뜬다** |
 | 끝난 라운드 2, 3, `tries ≥ 1` (킥오프한 뒤 앱이 꺼짐) | 하던 리그 경기가 먼저이고, 그 경기가 끝나면 8강 | 씨앗 `hash(seed, n, round, tries)` 의 차례 | **없음. t9** |
 | 끝난 라운드 4 에서 `tries ≥ 1`, 5, 6 | `cup: null`. 허브가 '다음 시즌부터' 라고 말한다 | 전부 | **없음. t9** |
-| 초대장을 받아 둠 (`call`) | `call` 이 그대로 남는다. 새 리그가 열리는 판이면 `src/career/transfer.js:178` «_inviteNow(d, opened) {» 은 **내 바로 위 리그가 막 열렸을 때만** 새 초대장을 쓴다. T2 의 초대장(T3 로)은 덮이지 않는다 | 초대한 시즌, 두 가지 답 | 모자람. t9 에서 T2 의 열린 초대장 |
+| 초대장을 받아 둠 (`call`) | `call` 이 그대로 남는다. 새 리그가 열리는 판이면 `src/career/transfer.js:187` «_inviteNow(d, opened) {» 은 **내 바로 위 리그가 막 열렸을 때만** 새 초대장을 쓴다. T2 의 초대장(T3 로)은 덮이지 않는다 | 초대한 시즌, 두 가지 답 | 모자람. t9 에서 T2 의 열린 초대장 |
 | '남은 경기를 동료들이' 를 누르기 앞 | `finishEarly` 가 컵을 `'rest'` 로 닫는다 | 코인의 셈 | 위의 표본으로 |
-| 시즌이 끝나고 제안을 고르는 가운데 (`season.end`) | `cup: null`. `end` 에는 새 칸을 넣지 않는다. 화면은 없는 칸을 '없음' 으로 그린다 | 상금, 인기도, 제안, 권하는 제안. 새 리그가 막 열린 판에서만 제안을 다시 뽑는다(`src/career/transfer.js:186` «hashRng('offer2', d.seed, d.season.n)») | t8 `*_seasonend`(T0, T1). **T3 의 우승, 우승 아님, 꼴찌는 t9** |
+| 시즌이 끝나고 제안을 고르는 가운데 (`season.end`) | `cup: null`. `end` 에는 새 칸을 넣지 않는다. 화면은 없는 칸을 '없음' 으로 그린다 | 상금, 인기도, 제안, 권하는 제안. 새 리그가 막 열린 판에서만 제안을 다시 뽑는다(`src/career/transfer.js:195` «hashRng('offer2', d.seed, d.season.n)») | t8 `*_seasonend`(T0, T1). **T3 의 우승, 우승 아님, 꼴찌는 t9** |
 | 서명 화면까지 갔다가 닫음 | 저장된 것이 없다. 위와 같다 | | 위와 같음 |
 | 산 물건, 배운 기술, 후원, 수업 | 아무것도 | `gear`, `abil`, `sp`, `spon`, `teach`, `style` 이 글자까지 같다 | t8 `FW_shop` |
 | 다른 기기의 계정 저장, 사본(`.bak`), 옛 기록(`.old`) | 되살리는 순간 같은 길을 지난다 | | `store_proof`, `file_proof` |
@@ -2201,7 +2220,7 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | `context.cup` | 언제나 `null` | | 영웅 컵의 칸이다. 도전 모드는 쓰지 않는다. |
 | `context.career.cup` | `{ id: 'kr_cup', stage: 0 ~ 2, final }` | 컵의 날. 리그이면 칸이 없다. | 결과 적용, 화면, HUD, 소리 |
 | `context.career.mission` · `pay` · `special` · `tries` | 컵의 날에는 `null` · 0 · `{ id: cup.sp, sum: 0, step: 0 }` · `cup.tries` | 언제나 (지금 있음). 리그의 날에는 지금 그대로 | `misline.js`, 결과 적용 |
-| `context.career.star` | 상대 별의 칸(5 ~ 9), 없으면 -1 | T5 와 컵에서 별이 있는 상대 | `src/gfx/chars/markers.js`, 경기 전후 화면 |
+| `context.career.star` | 상대 별의 칸(5 ~ 9). **별이 없으면 칸도 없다**(아래의 규칙) | T5 와 컵에서 별이 있는 상대 | `src/gfx/chars/markers.js`, 경기 전후 화면 |
 | `context.career.other` | `{ club, gf, ga }` 전반까지의 점수 | 2.5 의 조건이 맞는 마지막 라운드 | `src/ui/misline.js` 가 `ui.mission.other` 로 옮기고 `src/ui/screens/halftime.js` 의 `mountHalftime` 이 읽음 |
 | `context.venue.tier` | 홈 구단의 리그. 결승은 열린 가장 높은 단계 | 언제나 (지금 있음) | 구장, 소리 |
 | `context.venue.neutral` | `true` | 결승 | 소리(두 응원석이 같은 크기), 관중의 색 |
@@ -2220,7 +2239,7 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | 번호 | 함수 (파일) | 주는 것 | 만드는 쪽 → 쓰는 쪽 |
 |---|---|---|---|
 | S-1 | `dayOf(state)` (`cup.js`) | 3.9 의 세 모양 | 가 → 라, 바. 화면과 흐름은 `season.cup` 을 바로 읽지 않는다. |
-| S-2 | `preview(state)` (`match.js`) | 지금의 것에 `cup: { stage, home, due, up, say, board }` 를 더함(컵의 날에만). 그날에는 `missions: []`, `special` 이 컵의 스페셜, `bars` 는 띠를 거친 세기, `ranks` 의 둘째는 상대의 리그에서 센 순위, `venue` 는 홈 구단의 리그로 정한 이름. `cup.lid` 에 상대의 리그 | 가 → 라 |
+| S-2 | `preview(state)` (`match.js`) | 지금의 것에 `cup: { stage, home, due, up, say, board }` 를 더함(컵의 날에만). 그날에는 `missions: []`, `special` 이 컵의 스페셜, `bars` 는 띠를 거친 세기, `ranks` 의 둘째는 상대의 리그에서 센 순위, `venue` 는 홈 구단의 리그로 정한 이름. `cup.lid` 에 상대의 리그. 하늘과 날씨와 북이 있는 구장이면(T4 부터) `stage: { sky, air, voice }` 도 준다: 경기 전 화면의 하늘 한 줄이 이것을 읽고, 킥오프는 같은 값을 `context.venue` 에 펼친다 | 가 → 라 |
 | S-3 | `applySummary(state, summary, ctx)` (`match.js`) | `report.cup = { stage, won, how, end, coin, next, up }` 를 더함(컵의 날에만). `how` 는 `null` · `'golden'` · `'on'` · `'shots'` · `'poss'`. `report.round` 는 리그의 라운드 그대로. 결과 화면이 읽는 칸은 모두 채운다: `report.mission = { id: null, done: false, have: 0, need: 0 }`, `report.rank` 는 앞과 뒤가 같은 값, `report.others = []`, `report.ended = false`. 리그와 컵 모두 이번에 만든 기사의 갈래를 `report.news` 에 적는다(10.4). `ctx` 는 지금처럼 `context.career` | 가 → 라, 바 |
 | S-4 | `cupBoard(state)` (`cup.js`) | `{ cols: [8강 넷, 4강 둘, 결승 하나], my, next }`. 칸은 `{ home, away, score, win, open, how }`. `open: false` 는 아직 오지 않은 날이라 가린다. | 가 → 라 |
 | S-5 | `calendarOf(state)` (`cup.js`) | `[{ kind: 'league', round, skip } \| { kind: 'cup', stage, res, rest }]` | 가 → 라 |
@@ -2238,10 +2257,11 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | S-17 | `cupSpecial(state, { stage, up })` · `judgeCup(id, role, half, counts, result)` (`quest.js`) | 스페셜의 id · `{ ok, got, reward }` | 가 안에서 |
 | S-18 | `_makeArticle(state, kind, extra)` (`news.js`) | `extra = { foe, foeL, award }`. 한 라운드에 하나를 고르는 것은 가, 글과 틀은 마 | 마 → 가 |
 | S-19 | `lineOf(state)` (`news.js`) | `{ id, text }` 이나 `null`(시즌의 첫 경기 전, 컵 결승의 날) | 마 → 라 |
-| S-20 | `settleMedals(state, records)` (`src/career/loop.js`) | `{ state, n, coin }`. `records` 는 바가 프로필에서 읽어 넘긴다. | 가 → 바 |
+| S-20 | `settleMedals(state, records)` (`src/career/loop.js`) | `{ state, n, coin }`. `records` 는 바가 프로필에서 읽어 `{ 과제 id: { m, at: [동, 은, 금] } }` 로 넘긴다. `m` 은 `medalOf` 가 준 메달(0 없음, 1 동, 2 은, 3 금), `at` 은 그 메달 이상을 마지막으로 딴 때(밀리초, 없으면 0). `src/career/` 는 화면의 `practice.js` 를 부르지 않으므로 메달은 바가 셈해서 넘긴다. | 가 → 바 |
 | S-21 | `migrate(doc)` (`state.js`) | 지금의 것에 `note: 'cup' \| 'cup.next' \| null`(`_cupNow` 의 값) | 바 안에서 |
 | S-22 | `_drawCup(s, due)` · `_planSeason(s)` | 두 번 불러도 결과가 같다. 부르는 자리는 `_openRound(s)` 의 바로 앞 | 가 → 바 |
 | S-23 | `bookMatch(doc, summary, foe, { res, rate })` (`book.js`) | 지금의 것. 넷째 칸이 없으면 지금처럼 `season.results` 와 `season.log` 의 끝을 읽는다(3.9). | 가 안에서 |
+| S-24 | `awardsOf(state)` (`season.js`) | `[{ id, me, name, club, n }]`: 상 일곱을 저마다 누가 받는가, `AWARDS`(`season_balance.js`)의 차례대로. `me` 는 내가 받는가, `n` 은 견준 수(골, 도움, 실점) 또는 `null`. T2 아래는 `[]`. 시즌을 닫는 자리(`transfer.js`)가 `me` 인 것의 id 만 `season.end.awards` 에 적고, 시상식의 작은 글(5.3)과 뛰는 동안의 순위(11.5)와 신문도 같은 함수를 쓴다 | 가 → 라, 마 |
 
 **서로 부르는 차례.** `season.js`, `quest.js`, `gen.js` 는 `cup.js` 를 부르지 않습니다. `cup.js` 는 이 셋과 `quicksim.js` 를 부르고, `transfer.js`, `match.js`, `state.js`, `news.js` 가 `cup.js` 를 부릅니다. `stake.js` 는 `season.js`, `cup.js`, `transfer.js` 를 부르고 `match.js` 와 화면이 부릅니다. 이 차례를 지키면 파일이 서로를 물고 도는 일이 없습니다.
 
@@ -2259,20 +2279,20 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 
 | 이름 | 자리 | 뜻 |
 |---|---|---|
-| `skyOf(context)` | `src/gfx/stage/venue.js` | 지금의 `litNight` 를 갈음한다. `false` · `'dusk'` · `'lit'`. T3 은 언제나 `'lit'`, T2 아래는 지금의 값 |
+| `skyOf(context)` | `src/gfx/stage/venue.js` | `litNight` 를 갈음했다(0단계). `false` · `'dusk'` · `'lit'`. T3 은 언제나 `'lit'`, T2 아래는 지금의 값 |
 | `GROUNDS[t]` | 같은 파일 | `{ plan, full, floor, top, ads }`. `full` 은 `CB.tiers[t].crowd` 의 끝과 같다. |
 | `pitch.ads` | `boards.js` 가 읽음 | `'cloth'` · `'led'` · `'town'` · `'nation'`. 10.0 의 결승은 V3 에 `'led'` |
 | `tick` 의 글 | `boards.js` · `jumbo.js` | 8.4 의 여섯 줄. 글은 화면 쪽이 `stage.setTicker(글)` 로 넘기지 않고, 맥락의 값으로 구장 쪽이 만든다. |
-| `careerCup(ui, { state })` | `src/ui/screens/career_cup.js` | 대진표. 돌려주는 값은 `'back'` |
+| `careerCup(ui, { state })` | `src/ui/screens/career_cup.js` | 대진표. 돌려주는 값은 `'back'`. 이 파일은 늦게 받으므로 `src/ui/career.js` 의 `cupScreens()` 로만 부른다 |
 | `careerPrematch` 의 돌려주는 값 | `career_prematch.js` | 지금의 것에 `{ act: 'skip' }`, `{ act: 'rest' }`, `{ act: 'board' }` 를 더한다. 한 번 더 묻는 일은 이 화면이 한다. |
-| `careerSkip(ui, { state, report })` | `career_post.js` 안의 새 함수 | 4.5 의 결과 한 장 |
+| `careerSkip(ui, { state, report })` | `career_post.js` 안의 새 함수 | 4.5 의 결과 한 장. 돌려주는 값은 `'hub'` |
 | `careerSeasonEnd` | `career_season_end.js` | 시상식은 이 화면의 첫 장이다. 다른 파일로 나누지 않는다. |
-| `careerCupWin(ui, { state, report })` | `career_cup.js` 안의 새 함수 | 컵 우승의 장면. `kit.bg('night', 'deep')` 위에 유니폼(`shirtOf`), 그 앞에 `ui/trophy.webp` 가 260ms 동안 내려앉는다. 글은 `career.cup.win` 과 `.win.sub`. 영웅 컵의 화면 `src/ui/screens/cup.js` 는 부르지도 고치지도 않는다: 그 우승 화면은 영웅의 모습과 영웅 컵의 저장에 묶여 있다. |
+| `careerCupWin(ui, { state, report })` | `career_cup.js` 안의 새 함수 | 컵 우승의 장면. 돌려주는 값은 `'next'`. `kit.bg('night', 'deep')` 위에 유니폼(`shirtOf`), 그 앞에 `ui/trophy.webp` 가 260ms 동안 내려앉는다. 글은 `career.cup.win` 과 `.win.sub`. 영웅 컵의 화면 `src/ui/screens/cup.js` 는 부르지도 고치지도 않는다: 그 우승 화면은 영웅의 모습과 영웅 컵의 저장에 묶여 있다. |
 | `cr-news-big` · `cr-news-n3` · `cr-news-long` | `css/career_front.css` (새 파일) | T4 의 큰 판, 1면, 긴 제목. 기자 회견장의 `cr-press-*` 도 이 파일에 있다. |
 | `cr-cd-cup` · `cr-cup-*` · `cr-award-*` | `css/career.css` | 일정 띠의 컵 칸, 대진표, 시상식 |
 | `cr-hub-paper` | `css/career.css` | 구단 화면의 순위표 아래에 놓는 오늘의 한 줄(11.1). 누르는 칸이라 높이는 44px 이상이다. 글은 S-19 의 `lineOf` 가 준다. `null` 이면 칸도 없다. |
 | `cupMark(cls)` | `src/ui/career_art.js` (`crest` 의 옆) | 골이야컵의 문장(SVG). 대진표, 경기 전, 기사, 기록실이 함께 쓴다. |
-| `BEATS[id]` | `src/audio/stands_table.js` | 9.3 의 장단 여섯. 여는 자리의 목록 |
+| `BEATS[id]` | `src/audio/stands_table.js` | 9.3 의 장단 여섯. 여는 자리의 목록. 구단 자료(`clubs_top.js`)의 `beat` 는 이 표의 이름만 적는다 |
 
 ### 16.5 흐름 (`src/ui/career.js`)
 
@@ -2322,11 +2342,12 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 
 ### 17.3 안 바뀐 것을 다시 재지 않기 (0단계)
 
-지금은 `tools/career/real_sim.mjs` 43줄의 `printOf` 가 `career_balance.js`, `match.js`, `quest.js` 를 파일째로 읽습니다. 컵을 넣으려고 `match.js` 를 고치는 순간 네 리그의 잰 값이 모두 '낡음' 이 됩니다. 그리고 `src/data/abilities.js` 는 sim 이 읽는데도 지문에 없습니다.
+**0단계에 넣었습니다.** 앞 판에서는 `tools/career/real_sim.mjs` 의 `printOf` 가 `career_balance.js`, `match.js`, `quest.js` 를 파일째로 읽었습니다. 컵을 넣으려고 `match.js` 를 고치는 순간 네 리그의 잰 값이 모두 '낡음' 이 됩니다. 그리고 `src/data/abilities.js` 는 sim 이 읽는데도 지문에 없었습니다.
 
 1. **경기 창고 `tools/career/match_cache.mjs`.** 열쇠는 `sim 의 지문` + `sha1(JSON(설정, mySlot, half, ace, 기술 묶음))` 이고, sim 의 지문은 `src/sim/index.js` 에서 `import` 를 따라가 모은 파일 전부와 `BALANCE` 의 값입니다. 값은 `summarize` 가 준 요약에 미션의 셈과 기술의 셈을 붙인 것입니다. 끼우는 자리는 `real_sim.mjs` 125줄의 `run(cfg, ctx)` 하나입니다. 규칙을 고쳤어도 설정이 같으면 창고에서 나오고, 달라졌으면 저절로 다시 뜁니다. 두는 곳은 저장소 밖의 폴더(`--cache <폴더>`)입니다. **증명:** 창고를 비우고 잰 것과 채우고 잰 것의 `measured.json` 이 글자까지 같고, 40경기를 골라 창고의 값과 새로 뛴 값이 같습니다.
-2. **지문을 단계마다.** `measured.json` 의 각 단계에 `cfg`(그 단계의 경기 설정 전부의 해시)를 적습니다. 관문은 '지금의 코드로 만든 설정의 해시가 적힌 것과 같은가' 를 묻습니다. 컵을 넣은 뒤 T0 ~ T3 이 초록이면 다시 잴 것이 없다는 뜻입니다.
-3. **되먹임을 끊습니다.** 위 단계까지 올라가는 봇이 쓰는 값은 얼린 파일 `tools/career/climb_base.json` 에서 읽습니다. 시험판마다 한 번만 바꿉니다. `measured.json` 의 `tiers` 에는 0 과 1 만 들어 있고 T2 와 T3 의 값은 `docs/CAREER_SPEC.md` 1997줄에 글로만 있으므로, 이 파일에 네 단계를 모두 넣습니다.
+2. **지문을 단계마다.** `measured.json` 의 각 단계에 `cfg`(그 단계의 경기 설정 전부의 해시)를 적습니다. 관문은 '지금의 코드로 만든 설정의 해시가 적힌 것과 같은가' 를 묻습니다. 컵을 넣은 뒤 T0 ~ T3 이 초록이면 다시 잴 것이 없다는 뜻입니다. **만든 모양:** 잰 경기 수천 판의 설정을 다시 만들려면 그 경기를 다시 뛰어야 하므로(앞 경기의 결과가 다음 경기의 설정을 정합니다), 단계마다 정해진 여덟 커리어(포지션 넷 × 둘)를 결과 모형의 봇으로 한 시즌 뛰게 해서 나온 설정 전부의 해시를 `cfg` 로 씁니다. 같은 길에서 결과 적용이 준 값(평점, 경험치, 코인, 인기도, 미션의 판정)의 해시를 `rule` 로 함께 적습니다. 설정이 같아도 셈이 바뀌면 잰 표가 낡기 때문입니다. 둘과 sim 의 지문을 `print: { sim, cfg, rule }` 로 단계마다 적고, 경기를 뛰지 않으므로 1.5초쯤 걸립니다.
+   - **지문만 다시 적기 `--stamp`.** 잰 값은 그대로 두고 지문만 새로 적는 길입니다. 바꾸기 앞의 나무에서 뜬 테이프(경기마다의 요약)를 지금의 나무로 다시 뛰어 **줄마다 글자까지 같을 때에만** 적습니다. 단계마다 일곱 판 이상, 합쳐 마흔 판 이상이 아니면 거절합니다. 0단계의 지문은 이 길로 적었습니다.
+3. **되먹임을 끊습니다.** 위 단계까지 올라가는 봇이 쓰는 값은 얼린 파일 `tools/career/climb_base.json` 에서 읽습니다. 시험판마다 한 번만 바꿉니다(`real_sim --climb`). `measured.json` 의 `tiers` 에는 0 과 1 만 들어 있고 T2 와 T3 의 값은 `docs/CAREER_SPEC.md` 1997줄에 글로만 있으므로, 이 파일에 네 단계를 모두 넣었습니다. T2 와 T3 의 줄에는 `goal: 4` 를 적어, **T4 이상으로 올라가는 봇만** 씁니다. 그러지 않으면 T2 와 T3 으로 가는 지금의 길과 `econ_sim` 의 표가 달라집니다. 재는 봇은 컵의 날을 쉬어 넘깁니다(`restCup`). 리그의 잰 값에 컵이 섞이지 않게 하기 위해서이고, 컵은 `--cup` 이 따로 잽니다.
 
 ### 17.4 네 코어로 나누기
 
@@ -2370,9 +2391,28 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | 0-10 | `check.mjs`: 묶음 이름과 주인 표(18.3), `SB` 와 `FB` 의 모양, `OPEN_TIER − 2 = LEVEL = SCHEMA.career.level`, 새 상한 둘. `sheets.js` 에 `css/career_front.css` | 초록 |
 | 0-11 | 이음새 표 `SEAMS.md` 를 `파일:줄 «글»` 로, 합친 나무의 줄 번호로 다시 | `seams_check.mjs` |
 
-**새 상한 둘(제안).** `src/data/career/**` 의 합은 지금 283,030바이트이고, 이번에 `clubs_top.js` 16,201, 신문의 새 글 18,471, 화면의 새 글 5,270 과 컵의 글이 들어가 334,000쯤이 됩니다. 상한은 352 KB 로 둡니다. 도전 모드의 묶음 전체는 지금 863,451바이트이고 상한은 1,000 KB 로 둡니다. 둘 다 타이틀에서 받지 않는 파일입니다. 데이터 표의 상한(0.35 MB)은 올리지 않습니다. 소유자가 정한 예산이기 때문입니다.
+**새 상한 둘(0단계에 넣음).** `src/data/career/**` 의 합은 0단계 뒤에 324.5 KB 이고 상한은 352 KB 입니다. 14.5 의 기사 18 KB 가 아직 들어가지 않았으므로 남은 자리는 10 KB 쯤입니다. 도전 모드의 묶음 전체는 자바스크립트만 셉니다(`src/data/career/`, `src/career/`, `src/ui/career*.js`, `src/ui/screens/career*.js`). 0단계 뒤에 929.0 KB 였고 그때의 상한은 1,000 KB 였습니다. 여섯 묶음을 합치고 겹치는 도우미를 줄인 뒤의 크기가 1,073 KB 라서, 진행자의 결정으로 상한을 1,100 KB 로 올렸습니다. 도전 모드에 들어갈 때만 받는 파일이고, 타이틀 길의 상한 1.2 MB 는 그대로입니다. 여기의 KB 는 1,000바이트가 아니라 1,024바이트입니다. 넘칠 것 같으면 합치는 사람에게 적어 보냅니다. 둘 다 타이틀에서 받지 않는 파일입니다. 데이터 표의 상한(0.35 MB)은 올리지 않습니다. 소유자가 정한 예산이기 때문입니다.
 
-**늦게 받기.** `career_cup.js` 는 구단 화면이 뜬 뒤에 미리 데워 두고 늦게 받습니다(`src/ui/screens/career_file.js` 16줄과 같은 방법). 부르는 곳은 `src/ui/career.js` 이고(대진표와 우승 장면), 다른 화면 파일은 이 파일을 바로 부르지 않습니다. 신문의 글과 `clubs_top.js` 는 처음부터 받습니다. 기사를 만드는 함수가 기다리지 않는 함수이고, 10.2 부터는 떡케이크의 저장도 컵에서 케이크의 별을 만나기 때문입니다.
+**늦게 받기.** `career_cup.js` 는 구단 화면이 뜬 뒤에 미리 데워 두고 늦게 받습니다(`src/ui/screens/career_file.js` 16줄과 같은 방법). 부르는 곳은 `src/ui/career.js` 이고(대진표와 우승 장면), 다른 화면 파일은 이 파일을 바로 부르지 않습니다. 0단계는 부르는 길(`cupScreens()`)까지 넣었고, 구단 화면이 뜬 뒤에 미리 데우는 한 줄은 바가 넣습니다. 신문의 글과 `clubs_top.js` 는 처음부터 받습니다. 기사를 만드는 함수가 기다리지 않는 함수이고, 10.2 부터는 떡케이크의 저장도 컵에서 케이크의 별을 만나기 때문입니다.
+
+**0단계가 이 문서의 첫 글과 다르게 넣은 것.** 아래가 맞고, 본문도 이에 맞추어 고쳤습니다. 이음새마다의 자리는 0단계가 함께 넘기는 `SEAMS.md` 에 있습니다.
+
+| 자리 | 첫 글 | 넣은 것과 까닭 |
+|---|---|---|
+| `context.career.star` | 별이 없으면 -1 | 칸이 없다. '값이 있을 때만 칸을 적는다'(16.1)와 부딪히고, -1 을 적으면 T0 ~ T3 의 설정이 앞 판과 달라진다. |
+| `preview` | `cup` 만 더함 | T4 부터 `stage`(하늘, 날씨, 북)도 더한다. 경기 전 화면이 하늘을 말하는데(11.2) 읽을 곳이 없었다. |
+| S-24 `awardsOf(state)` | 이름이 없었음 | `season.js` 에 껍데기. 시즌 끝, 뛰는 동안의 순위, 신문 세 곳이 같은 셈을 써야 한다. |
+| `_cupNow` · `repairCup` · `_planSeason` | `cup.js` 쪽으로 읽히는 곳이 있었음 | 차례로 `state.js`, `cup.js`, `season.js`. `state.js` 는 셋을 부르고, 거꾸로는 부르지 않는다(16.2 의 차례). |
+| `SB` | 18.5 의 모양 | 3.2 와 15.3 의 숫자를 담을 칸 셋을 더했다: `cup.foe`(8강 상대의 리그를 고르는 무게), `cup.draw`(구단을 뽑는 무게의 바탕), `cup.late`(시즌 가운데 연 저장의 날). 표 셋 `WISHES`, `AWARDS`, `TOP_GOALS` 도 같은 파일에 있다. |
+| `_makeArticle` | 틀이 없을 때의 말이 없었음 | 그 신문에 그 갈래의 틀이 하나도 없으면 난수를 뽑지 않고 `null` 을 돌려준다. 마의 글이 들어오기 전에도 가의 컵이 돈다. |
+| `stakeOf` | T0 부터 언제나 한 줄 | 걸린 것이 없으면 `null`. 화면은 그때 지금의 이적 문턱 문장(`career_view.js` 의 `goalText`)을 그대로 쓴다. |
+| 섞은 줄 | `diffRow` 를 읽는 넷 | 사람 팀의 동료가 쓰는 '보통' 줄은 `diffRow` 가 아니라 이름으로 읽히는 곳이 셋 있었다(`ai/util.js`, `combat.js`, `specials/common.js`). 섞은 경기에는 `core.mateRow` 를 두어 셋이 그것을 읽는다. 후반의 줄은 `core.lateRow` 이다. 섞을 칸의 목록과 규칙은 `balance_ai.js` 의 `ai.mix` 에 있다. |
+| 섞는 난이도 | `hard` 와 `normal` 의 섞기 | `normal` 로 정해진 팀에만 섞는다. 난이도 '쉬움' 에서는 상대가 `easy` 줄이라 섞이지 않고, 첫째 몫(동료)만 산다. |
+| `[0, 0, 0]` · `stylePow: 1` | 칸이 없는 것과 같다 | `normalizeConfig` 가 아예 칸을 지운다. 설정의 글자까지 같다. |
+| `lookPrompt` | 읽는 도구는 `run_team.mjs` | 읽는 곳은 `tools/pipeline/lib/names.mjs` 이고 `run_team.mjs` 는 그것을 부른다. 고칠 곳은 `names.mjs` 하나였다. |
+| `BEATS` | 소리 표 | `src/audio/stands_table.js` 에 있다. `src/audio/crowd.js` 의 `BEATS` 는 영웅 경기의 다른 표이다. |
+| `skipRound`, `restCup` | 막혔을 때의 말이 없었음 | 막히면 `ok: false` 와 받은 `state` 를 그대로 돌려준다. |
+| 파일의 주인 | 18.3 의 표 | 같은 표가 `tools/owners.mjs` 에 있고 `check.mjs` 가 주인이 둘인 파일과 없는 파일을 막는다. 표에 없던 도구 열셋의 주인을 정했고, 남은 모든 파일은 합치는 사람의 것이다. `node tools/owners.mjs --pack <묶음> --against <바탕>` 이 남의 파일을 고친 것을 말한다. |
 
 ### 18.2 여섯 묶음
 
@@ -2395,17 +2435,17 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 
 ### 18.3 파일의 주인
 
-(새)는 이번에 생기는 파일입니다. 표에 없는 파일은 읽기만 합니다.
+(새)는 이번에 생기는 파일입니다. 표에 없는 파일은 읽기만 합니다. 같은 표가 `tools/owners.mjs` 에 있고, 둘이 다르면 그 파일이 맞습니다.
 
 | 주인 | 파일 |
 |---|---|
-| **가** | `src/career/` 의 `cup`(새) `stake`(새) `season` `match` `transfer` `quest` `book` `table` `fixtures` `loop` `counter`. `src/data/career/` 의 `season_balance`(새) `specials`. `tools/career/` 의 `cup_proof`(새) `career_proof` `league_proof` `join_proof` `career_bot` `career_sim`. 그리고 `src/career/` 의 `style` `gear`(통산을 세는 줄만, 3.6) |
-| **나** | `src/career/` 의 `quicksim` `gen` `ability` `missions`. `src/data/career/` 의 `career_balance` `foe_balance`(새) `leagues` `leagues_later` `club_style` `missions` `loop` `gear` `wordplay` `clubs_top`(새). `tools/career/` 의 `real_sim` `mission_sim` `econ_sim` `bot` `climb` `match_cache`(새) `style_proof` `star_proof`(새) `wordplay_check` `gen_proof`, `climb_base.json`(새) |
-| **다** | `src/gfx/stage/` 의 `venue` `standplans` `stands` `boards` `crowd` `crowdmood` `lights` `sky` `ambient` `arena` `weather` `jumbo` `shapes`. `src/gfx/stage.js`, `src/gfx/camera.js`, `src/gfx/camera/shots.js`. `src/gfx/chars/` 의 `markers` `generic` `generic_paint`. `src/data/career/venues.js`. `src/audio/` 의 `stands` `stands_table`. `assets/tex/stands/ads_town.webp`(새), `ads_nation.webp`(새). `tools/stands/` 의 `ads` `sight_check`. `tools/` 의 `steady` `hitch` `stadium_check`. `tools/career/venue_check.mjs`. `tools/simtest/audio_files_test.mjs` |
+| **가** | `src/career/` 의 `cup`(새) `stake`(새) `season` `match` `transfer` `quest` `book` `table` `fixtures` `loop` `counter`. `src/data/career/` 의 `season_balance`(새) `specials`. `tools/career/` 의 `cup_proof`(새) `career_proof` `league_proof` `join_proof` `career_bot` `career_sim` `gear_proof`, `league_base.json`. 그리고 `src/career/` 의 `style` `gear`(통산을 세는 줄만, 3.6) |
+| **나** | `src/career/` 의 `quicksim` `gen` `ability` `missions`. `src/data/career/` 의 `career_balance` `foe_balance`(새) `leagues` `leagues_later` `club_style` `missions` `loop` `gear` `wordplay` `clubs_top`(새). `tools/career/` 의 `real_sim` `mission_sim` `econ_sim` `bot` `climb` `match_cache`(새) `style_proof` `star_proof`(새) `wordplay_check` `gen_proof` `human_setup` `shop_bot` `measure_matches` `old_missions` `harness_node`, `harness.html`, `harness.js`, `climb_base.json`(새) |
+| **다** | `src/gfx/stage/` 의 `venue` `standplans` `stands` `boards` `crowd` `crowdmood` `lights` `sky` `ambient` `arena` `weather` `jumbo` `shapes`. `src/gfx/stage.js`, `src/gfx/camera.js`, `src/gfx/camera/shots.js`. `src/gfx/chars/` 의 `markers` `generic` `generic_paint`. `src/data/career/venues.js`. `src/audio/` 의 `stands` `stands_table`. `assets/tex/stands/ads_town.webp`(새), `ads_nation.webp`(새). `tools/stands/` 의 `ads` `sight_check`. `tools/` 의 `steady` `hitch` `stadium_check`. `tools/career/` 의 `venue_check` `generic_shots`. `tools/simtest/audio_files_test.mjs` |
 | **라** | `src/ui/screens/` 의 `career_hub` `career_league` `career_parts` `career_post` `career_prematch` `career_season_end` `career_slots` `career_book` `career_player` `career_cup`(새) `halftime`. `src/ui/career_art.js`, `src/ui/hud.js`, `src/ui/misline.js`. `css/career.css` |
 | **마** | `src/career/news.js`. `src/data/career/` 의 `news_text` `text_career` `text_screens` `text_missions` `text_cup`(새) `text_top`(새). `src/ui/screens/` 의 `career_news` `career_sign`. `css/career_front.css`(새) |
-| **바** | `src/career/state.js`. `src/core/` 의 `store_migrate` `store_file` `store` `store_carry` `store_wire`. `src/ui/` 의 `career.js` `career_view.js` `practice.js`(기록의 `at` 만). `src/ui/screens/` 의 `career` `career_file` `career_save` `menu`. `tools/career/` 의 `compat_proof` `file_proof` `store_proof` `flow_proof` `hooked_proof` `saves/**`(새 `t9.json`, `file_t9.txt`, `next.json`) |
-| **합치는 사람만** | `tools/check.mjs` `tools/schema.mjs` `tools/simtest.mjs` `docs/**` `assets/manifest.json` `src/core/perfnote.js` `src/core/sheets.js` `tools/career/measured.json` `tools/career/mission_rates.json` `tools/android/build.mjs` `src/data/roster.json` `src/data/validate.js` `tools/validate_roster.mjs` `tools/pipeline/run_team.mjs` `tools/pipeline/look_prompts.json`(새) |
+| **바** | `src/career/state.js`. `src/core/` 의 `store_migrate` `store_file` `store` `store_carry` `store_wire`. `src/ui/` 의 `career.js` `career_view.js` `practice.js`(기록의 `at` 만). `src/ui/screens/` 의 `career` `career_file` `career_save` `menu`. `tools/career/` 의 `compat_proof` `file_proof` `store_proof` `flow_proof` `hooked_proof` `hookup_check` `saves/**`(새 `t9.json`, `file_t9.txt`, `next.json`) |
+| **합치는 사람만** | `tools/check.mjs` `tools/schema.mjs` `tools/simtest.mjs` `tools/owners.mjs`(새) `docs/**` `assets/manifest.json` `assets/fonts/**` `src/ui/rarefont.js` `src/core/perfnote.js` `src/core/sheets.js` `tools/career/measured.json` `tools/career/mission_rates.json` `tools/android/build.mjs` `src/data/roster.json` `src/data/validate.js` `tools/validate_roster.mjs` `tools/pipeline/**`(새 `look_prompts.json`), 그리고 이 표의 어느 줄에도 없는 모든 파일 |
 | **0단계 뒤에는 아무도** | `src/sim/**` `src/data/balance*.js` `src/data/abilities.js` `src/career/rng.js`. 고치면 잰 값이 모두 낡는다. 꼭 고쳐야 하면 합치는 사람에게 적어 보낸다. |
 | **읽기만** | `src/career/` 의 `attrs` `growth` `names` `rating`, 상점 · 꾸밈 · 기술 · 스타일 · 후원의 화면, `src/ui/screens/practice.js`, `src/ui/screens/cup.js`, `src/ui/tournament.js`, `src/ui/flow.js`, `src/data/pitches.js`, `assets/props/trophy.glb`, `assets/ui/trophy.webp` |
 
@@ -2414,7 +2454,7 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 
 ### 18.4 줄마다의 고칠 곳
 
-`파일:줄` «그 줄의 글» 은 BUILD 가 2026-12-27 에 합치는 나무에서 읽은 것이고, 심사를 마친 뒤 219곳을 다시 견주어 모두 그 줄에 있었습니다. 기호는 **열둘**(열두 구단 11라운드), **컵**, **리그**(새 리그 둘), **섞기**(섞은 세기), **결과**(결과만 보기), **상**(계약, 약속, 시상식, 메달), **신문**입니다. '그대로' 라고 적은 줄은 확인했고 고칠 것이 없는 줄입니다.
+`파일:줄` «그 줄의 글» 은 **0단계를 마친 나무에서 다시 찾은 것**입니다(BUILD 가 처음 읽은 219곳 가운데 많은 줄이 0단계의 고침으로 옮겨졌습니다). '0단계에 넣음' 이라고 적은 줄은 이미 들어갔고, 그 옆의 설명은 까닭으로 남겨 둡니다. 기호는 **열둘**(열두 구단 11라운드), **컵**, **리그**(새 리그 둘), **섞기**(섞은 세기), **결과**(결과만 보기), **상**(계약, 약속, 시상식, 메달), **신문**입니다. '그대로' 라고 적은 줄은 확인했고 고칠 것이 없는 줄입니다.
 
 **표** (`src/data/career/**`)
 
@@ -2423,155 +2463,155 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 | `src/data/career/leagues.js:12` «OPEN_TIER = 3» | 리그 | 10.1 에서 4, 10.2 에서 5. **여는 스위치는 이 수 하나**입니다. 0단계와 10.0 은 3 그대로입니다. |
 | `src/data/career/leagues_later.js:10` «const TIER = {» | 리그 | 그대로. 열두 구단의 이름은 `wordplay.js` 에 이미 있고 `wpClubsOf` 가 kr_l2 와 kr_l1 에 12개씩 돌려줍니다(내 실행 `clubs.mjs`). |
 | `src/data/career/leagues_later.js:29` «up: ids.has(l.up) ? l.up : null» | 리그 | 그대로. 위 리그가 닫혀 있으면 '맨 위' 로 읽힙니다. |
-| `src/data/career/club_style.js:7` «CLUB_STYLE = Object.freeze({» | 리그 | 지금 16줄(T2, T3)에 24줄을 더합니다. 줄이 없는 구단은 색깔이 없는 상대가 되므로, 빠뜨려도 게임은 돌지만 관문이 잡아야 합니다. |
-| `src/data/career/career_balance.js:108` «n: 11, cup: 2, half: 90, ai: 'normal'» | 리그, 섞기 | `opp` 와 `pitch: 'grass'` 가 없습니다. 비워 두면 `match.js:121` 이 `src/data/career/career_balance.js:180` «venue: { pitch: 'dirt' }» 을 써서 **컵케이크가 흙 구장이 됩니다.** `mix: 0.15` 도 넣습니다(제안, 잴 것). |
+| `src/data/career/club_style.js:9` «CLUB_STYLE = Object.freeze({» | 리그 | 지금 16줄(T2, T3)에 24줄을 더합니다. 줄이 없는 구단은 색깔이 없는 상대가 되므로, 빠뜨려도 게임은 돌지만 관문이 잡아야 합니다. |
+| `src/data/career/career_balance.js:110` «n: 11, cup: 2, half: 90, ai: 'normal'» | 리그, 섞기 | `opp` 와 `pitch: 'grass'` 가 없습니다. 비워 두면 `match.js:121` 이 `src/data/career/career_balance.js:182` «venue: { pitch: 'dirt' }» 을 써서 **컵케이크가 흙 구장이 됩니다.** `mix: 0.15` 도 넣습니다(제안, 잴 것). |
 | `src/data/career/career_balance.js:109` «ai: 'hard', ovr: [53, 64]» | 리그, 섞기 | 위와 같습니다. 그리고 `ai` 를 `'normal'` 로 내리고 `mix: 0.4` 를 넣습니다(제안, 잴 것). 'hard' 그대로면 사람 봇의 승점률이 67.1 % 에서 25 ~ 33 % 로 떨어집니다(SEASON 이 `balance_ai.js` 163~167줄의 기록에서 읽음). |
-| `src/data/career/career_balance.js:115` «styleFrom: 2» | 리그 | 그대로. |
-| `src/data/career/career_balance.js:131` «tune: [» | 리그 | 지금 네 줄(T0 ~ T3)에 두 줄. 재서 넣는 값입니다(17장). |
-| `src/data/career/career_balance.js:144` «noSkipAbroad: [4, 5]» | 리그 | 그대로. 케이크에서 바다 건너로 두 단계를 건너뛰지 못합니다. |
-| `src/data/career/career_balance.js:148` «rank: [8, 4, 2]» | 열둘 | 열두 구단이면 `[12, 6, 3]` 입니다(5.4). 이 표는 그대로 두고 `SB.prize = { 12: [12, 6, 3] }` 를 먼저 보게 합니다. 여덟 구단은 지금 그대로입니다. |
-| `src/data/career/career_balance.js:154` «aiMul: { easy: 0.8, normal: 1.0, hard: 0.65» | 섞기 | 표의 어림 골 수는 난이도의 이름으로 정합니다. T4, T5 에는 줄 안의 `goals: 1.25` 를 새로 두고(6.6) `quicksim.js` 가 있으면 그것을 씁니다. |
-| `src/data/career/missions.js:31` «MISSION_SKIP = Object.freeze({» | 리그 | 단계 4, 5 의 줄. 수준마다 여덟 줄 이상 남아야 합니다(`mission_sim.mjs` 의 `MISSION_LEFT`). |
-| `src/data/career/specials.js:19` «PRO = [2, 8]» | 컵 | 범위는 이미 8 까지입니다. `when: 'cup'` 줄을 새로 둡니다. 보통의 뽑기는 `when` 을 `src/career/quest.js:56` «{ rival: f.rival, last, home: f.home, away: !f.home }[m.when]» 로 읽어서 모르는 말은 `undefined`, 곧 '안 뽑힘' 입니다. 그래서 옛 저장의 뽑기는 그대로입니다. `when: 'star'` 와 상대의 색깔을 거르는 `foe` 도 새 말이므로 `quest.js` 가 읽게 합니다. 12.2 의 새 줄은 `[4, 4]`, `[5, 5]`, `[4, 5]` 의 범위만 쓰므로 T0 ~ T3 의 뽑기에 끼어들지 않습니다. |
-| `src/data/career/loop.js:87` «FOE_ABIL = deepFreeze([» | 리그 | 상대의 기술 표에 두 줄. 줄이 없으면 마지막 줄을 씁니다(`src/career/ability.js:151` «FOE_ABIL[Math.min(st.club.tier, FOE_ABIL.length - 1)]»). 빠뜨려도 오류 없이 핫케이크의 상대와 같아지므로 관문이 줄의 수를 셉니다. |
-| `src/data/career/loop.js:97` «id: 'S21', tier: [0, 3]» | 리그 | '필살기 사냥' 은 T3 까지 그대로 둡니다. T4 와 T5 의 새 스페셜은 `specials.js` 에 있습니다(12.2). |
-| `src/data/career/gear.js:147` «FOE_GEAR = deepFreeze([» | 리그 | 상대의 꾸밈 두 줄. 읽는 법은 위와 같습니다(`src/career/gear.js:303` «FOE_GEAR[Math.min(st.club.tier, FOE_GEAR.length - 1)]»). |
-| `src/data/career/venues.js:298` «VENUES = Object.freeze([V0, V1, V2])» | 리그 | 그대로. V4 와 V5 는 V3 처럼 큰 경기장 쪽 길입니다(아래의 구장 표). |
-| `src/data/career/venues.js:306` «BIG_NAME = '{city} 종합 운동장'» | 리그, 컵 | `venueName` 이 `topClub(club.id)` 의 `ground` 를 먼저 돌려줍니다(7.5). 결승의 이름은 '골이야 주경기장' 입니다. `VENUES` 에는 줄을 더하지 않습니다. |
-| `src/data/career/news_text.js:14` «PAPERS = {» | 신문 | N3 의 신문 둘, 제목 `src/data/career/news_text.js:20` «HEADLINES = {», 본문 `src/data/career/news_text.js:104` «BODIES = {», 곁기사 `src/data/career/news_text.js:149` «SIDES = {». 초안은 `draft/news_top.draft.js` 에 있습니다. **N2 의 새 줄은 표의 맨 끝에만 더합니다.** 저장된 기사가 줄을 번호로 가리키므로, 가운데에 넣으면 옛 기사의 글이 바뀝니다. |
+| `src/data/career/career_balance.js:117` «styleFrom: 2» | 리그 | 그대로. |
+| `src/data/career/career_balance.js:132` «tune: [» | 리그 | 지금 네 줄(T0 ~ T3)에 두 줄. 재서 넣는 값입니다(17장). |
+| `src/data/career/career_balance.js:146` «noSkipAbroad: [4, 5]» | 리그 | 그대로. 케이크에서 바다 건너로 두 단계를 건너뛰지 못합니다. |
+| `src/data/career/career_balance.js:150` «rank: [8, 4, 2]» | 열둘 | 열두 구단이면 `[12, 6, 3]` 입니다(5.4). 이 표는 그대로 두고 `SB.prize = { 12: [12, 6, 3] }` 를 먼저 보게 합니다. 여덟 구단은 지금 그대로입니다. |
+| `src/data/career/career_balance.js:156` «aiMul: { easy: 0.8, normal: 1.0, hard: 0.65» | 섞기 | 표의 어림 골 수는 난이도의 이름으로 정합니다. T4, T5 에는 줄 안의 `goals: 1.25` 를 새로 두고(6.6) `quicksim.js` 가 있으면 그것을 씁니다. |
+| `src/data/career/missions.js:38` «MISSION_SKIP = Object.freeze({» | 리그 | 단계 4, 5 의 줄. 수준마다 여덟 줄 이상 남아야 합니다(`mission_sim.mjs` 의 `MISSION_LEFT`). |
+| `src/data/career/specials.js:20` «PRO = [2, 8]» | 컵 | 범위는 이미 8 까지입니다. `when: 'cup'` 줄을 새로 둡니다. 보통의 뽑기는 `when` 을 `src/career/quest.js:56` «{ rival: f.rival, last, home: f.home, away: !f.home }[m.when]» 로 읽어서 모르는 말은 `undefined`, 곧 '안 뽑힘' 입니다. 그래서 옛 저장의 뽑기는 그대로입니다. `when: 'star'` 와 상대의 색깔을 거르는 `foe` 도 새 말이므로 `quest.js` 가 읽게 합니다. 12.2 의 새 줄은 `[4, 4]`, `[5, 5]`, `[4, 5]` 의 범위만 쓰므로 T0 ~ T3 의 뽑기에 끼어들지 않습니다. |
+| `src/data/career/loop.js:87` «FOE_ABIL = deepFreeze([» | 리그 | 상대의 기술 표에 두 줄. 줄이 없으면 마지막 줄을 씁니다(`src/career/ability.js:149` «FOE_ABIL[Math.min(st.club.tier, FOE_ABIL.length - 1)]»). 빠뜨려도 오류 없이 핫케이크의 상대와 같아지므로 관문이 줄의 수를 셉니다. |
+| `src/data/career/loop.js:99` «id: 'S21', tier: [0, 3]» | 리그 | '필살기 사냥' 은 T3 까지 그대로 둡니다. T4 와 T5 의 새 스페셜은 `specials.js` 에 있습니다(12.2). |
+| `src/data/career/gear.js:148` «FOE_GEAR = deepFreeze([» | 리그 | 상대의 꾸밈 두 줄. 읽는 법은 위와 같습니다(`src/career/gear.js:304` «FOE_GEAR[Math.min(st.club.tier, FOE_GEAR.length - 1)]»). |
+| `src/data/career/venues.js:285` «VENUES = Object.freeze([V0, V1, V2])» | 리그 | 그대로. V4 와 V5 는 V3 처럼 큰 경기장 쪽 길입니다(아래의 구장 표). |
+| `src/data/career/venues.js:293` «BIG_NAME = '{city} 종합 운동장'» | 리그, 컵 | `venueName` 이 `topClub(club.id)` 의 `ground` 를 먼저 돌려줍니다(7.5). 결승의 이름은 '골이야 주경기장' 입니다. `VENUES` 에는 줄을 더하지 않습니다. |
+| `src/data/career/news_text.js:19` «PAPERS = {» | 신문 | N3 의 신문 둘, 제목 `src/data/career/news_text.js:204` «HEADLINES = {», 본문 `src/data/career/news_text.js:290` «BODIES = {», 곁기사 `src/data/career/news_text.js:362` «SIDES = {». 초안은 `draft/news_top.draft.js` 에 있습니다. **N2 의 새 줄은 표의 맨 끝에만 더합니다.** 저장된 기사가 줄을 번호로 가리키므로, 가운데에 넣으면 옛 기사의 글이 바뀝니다. |
 | `src/data/career/text_screens.js:9` «지금은 핫케이크 리그까지 있습니다» | 리그 | 리그를 열 때 이 글을 함께 고칩니다. `OPEN_TIER` 의 이름을 넣어 만드는 글로 바꾸면 다시 틀리지 않습니다. |
 
 **규칙** (`src/career/**`)
 
 | 줄과 글 | 무엇 | 바꾸는 것 |
 |---|---|---|
-| `src/career/season.js:18` «const HASHED = 2;» | 전부 | 그대로. T2 부터는 저장된 난수 흐름을 쓰지 않습니다. 새로 만드는 것(컵의 대진, 결과만 보기, 신문의 한 줄, 별 선수)도 모두 `hashRng` 만 씁니다. 흐름 하나라도 더 당기면 옛 저장의 다음 시즌이 바뀝니다. |
-| `src/career/season.js:40` «repairLeagues(d) {» | 리그 | 그대로. 빠진 리그를 넣고, 내 리그의 진행과 같은 비율까지 그 리그를 굴립니다. 7라운드 저장에 11라운드 리그를 넣어도 비율로 셉니다. |
-| `src/career/season.js:76` «round: 0, tries: 0, cupRound: 0» | 컵, 결과 | `cup: null, skips: [], wish: null, fine: 0, plan: null` 을 더합니다. `cupRound` 는 아무도 읽지 않는 옛 칸이라 그대로 둡니다(지우면 '사라진 칸이 없다' 증명이 빨강이 됩니다). |
-| `src/career/season.js:87` «scheduleOf(state, lid)» | 열둘 | `season.plan` 이 있고 **내 구단이 그 리그에 있을 때만**(`state.club && state.leagues[lid].clubs.includes(state.club.id)`) 그 차례로 라운드를 늘어놓습니다. 이 함수는 다른 리그에도 불리므로, 조건이 빠지면 다른 리그의 점수가 엉뚱한 짝에 적힙니다. 이 함수를 읽는 곳이 `src/career/season.js:99` «scheduleOf(state, lid)[k]», `src/career/season.js:112` «scheduleOf(state, lid)», `src/career/season.js:141` «scheduleOf(state, lid).map», `src/career/season.js:158` «scheduleOf(state, lid)[k]» 의 넷이고, 넷째가 그 차례로 점수를 적고 둘째와 셋째가 **같은 차례로 점수를 읽습니다**(`season.scores` 는 줄이 없는 긴 배열입니다). 그래서 차례는 시즌 동안 바뀌면 안 되고, 다시 셈하지 않고 저장합니다. 정하는 함수는 `_planSeason(s)` 이고 부르는 자리는 컵의 대진과 같습니다. |
-| `src/career/season.js:90` «clubs.length - 1» | 열둘 | 그대로. 라운드의 수가 구단의 수에서 나오므로 12면 11입니다. |
-| `src/career/season.js:92` «state.season.round >= roundCount(state)» | 컵 | 그대로. 이 줄을 건드리지 않는 것이 컵 설계의 핵심(2.1)입니다. |
-| `src/career/season.js:161` «T.half, T.ai» | 섞기 | `T.ai` 대신 `T` 를 넘겨 `goals` 를 읽게 합니다. T0 ~ T3 은 `goals` 가 없어서 값이 지금과 같아야 합니다(관문). |
-| `src/career/season.js:183` «Math.floor((state.season.round * m) / n)» | 열둘 | 그대로. 7 과 11 이 섞여도 끝에서 만납니다. |
-| `src/career/season.js:197` «out.push({ up: low[0].club, down: high[high.length - 1].club» | 열둘 | 지금은 두 리그 사이에 **한 구단만** 오르내립니다. `SB.moves` 에 짝마다의 수(T4 와 T5 사이는 둘, 2.3)를 두고 그만큼 밀어 넣습니다. 줄의 모양(`up`, `down`, `from`, `to`)은 그대로라서 `src/career/season.js:206` «of move» 과 `transfer.js` 의 집합 둘이 고침 없이 받습니다. |
-| `src/career/season.js:227` «earlyResult(state, k) {» | 결과 | 그대로 다시 씁니다. '남은 경기를 동료들이 뛰기' 와 '결과만 보기' 는 같은 셈이고, 결과만 보기는 우리 구단의 세기를 3 낮춥니다(4.1). 셋째 칸으로 받고(`earlyResult(state, k, cut = 0)`), `cut` 이 0 이면 지금과 글자까지 같아야 합니다. 라운드 번호가 해시에 들어가므로 닫았다가 다시 열어도 결과가 같습니다. |
-| `src/career/season.js:305` «const size = state.leagues[lid].clubs.length» | 열둘, 컵 | 리그는 그대로. 컵의 관중은 `cup.js` 가 홈 구단의 리그로 셉니다. |
-| `src/career/transfer.js:20` «LOW = { tier: 2, last: 2 }» | 열둘 | 그대로. 아래쪽 두 자리의 제안입니다. T5 에서 내려가는 자리도 11위와 12위 둘이라 맞습니다(2.3). |
-| `src/career/transfer.js:33` «my.done * R.missionMul» | 열둘, 컵 | 11라운드에서는 미션의 수에 7 / 라운드의 수를 곱합니다. 7라운드에서는 곱하는 수가 1 이라 지금과 같습니다. 컵의 우승 +4 와 준우승 +2 는 이 함수가 `season.cup` 의 끝을 읽어 0 ~ 100 으로 자르기 앞에 더합니다. 시즌을 닫는 곳에서 따로 더하지 않습니다. 컵의 평점은 `season.my` 에 적지 않으므로 평균에 저절로 들어가지 않습니다(3.6, 5.4). |
-| `src/career/transfer.js:57` «wageOf = (tier, bonus = 0)» | 상 | 그대로. **연봉형을 여기에 더하면 안 됩니다.** 이 값이 `club.wage` 가 되고 승리, 기여, 미션, 상금이 모두 그 배수라서 카드 하나가 수입 전부를 15 % 올립니다. 5.1 은 기본 수당만 올립니다. |
-| `src/career/transfer.js:151` «CB.pay.rank[rank - 1] \|\| 0» | 상 | 시즌의 상금. `SB.prize` 를 먼저 봅니다. 약속과 컵의 상은 따로 셉니다. 약속과 시즌 상의 코인과 인기도는 `_drawOffers` 를 부르는 줄보다 앞에 넣습니다(5.3). |
-| `src/career/transfer.js:158` «state.history.push({ s: state.season.n» | 컵, 결과 | `k`(넘긴 라운드), `cup`(0 ~ 4)을 0 이 아닐 때만 더합니다. 컵에서 뛴 기록은 여기가 아니라 `book.cup.raw` 에 있습니다(15.2). |
-| `src/career/transfer.js:161` «state.season.end = {» | 상 | `awards`, `wish`, `cup` 을 더합니다. 약속의 다음 셋을 뽑을 때 '지난 시즌에 나온 줄' 을 빼려면 닫힌 시즌의 `season.wish.show` 를 읽습니다. 서명은 `_rollOver` 보다 먼저 화면에 나오므로 그때 아직 있습니다. |
-| `src/career/transfer.js:213` «card: null, wage: wageOf(0)» | 상 | 첫 계약(T0)은 카드가 없습니다. |
-| `src/career/transfer.js:215` «_openRound(s);» · `src/career/transfer.js:236` «_openRound(s);» | 컵 | **일정의 차례를 정하고(`_planSeason`) 컵을 뽑는(`_drawCup`) 자리는 이 두 줄의 바로 앞입니다.** 새 시즌을 여는 `src/career/transfer.js:230` «_rollOver(s);» 는 `src/career/transfer.js:231` «s.club = {» 보다 먼저 돌아서, 그때 `s.club` 은 아직 옛 구단입니다. `_startSeason` 안에서 컵을 뽑으면 **옛 구단으로 대진을 뽑습니다.** |
-| `src/career/transfer.js:221` «acceptOffer(state, index) {» | 상 | `acceptOffer(state, index, { card, pick })`. 셋째 칸이 없으면 지금과 똑같이 돕니다(이 함수를 부르는 도구가 열넷입니다). |
-| `src/career/match.js:52` «DIFFICULTIES.indexOf(CB.tiers[state.club.tier].ai)» | 섞기 | **함정.** `ai` 에 배열이나 새 이름을 적으면 `indexOf` 가 -1 이 되어 상대가 가장 쉬운 줄로 떨어지고, 아무 오류도 나지 않습니다. 그래서 `ai` 는 이름으로 두고 섞는 비율은 새 칸 `mix` 에 적습니다. |
-| `src/career/match.js:64` «squadOf(state, clubId, boostOf(state))» | 컵 | 컵의 상대를 띠 안으로 옮기는 자리입니다: 우리 구단보다 8강 0 ~ 3, 4강 2 ~ 5, 결승 4 ~ 8(3.3). `boost` 에 '띠를 거친 세기 − 진짜 세기' 를 더합니다. `gen.js` 가 `src/career/gen.js:122` «const lid = leagueOf(state, clubId)» 로 구단의 리그를 스스로 찾으므로 다른 리그의 구단도 그대로 만들어집니다. |
-| `src/career/match.js:112` «preview(state) {» | 컵 | `dayOf(state)` 가 컵의 날이면 상대, 홈, 관중, 구장, 스페셜을 컵의 것으로 돌려주고 `cup: { stage, … }` 를 더합니다. 이 함수가 내 리그로 셈하는 두 줄도 갈라야 합니다. 구장의 이름은 `src/career/match.js:122` «venue: venueName(state.club.tier» 대신 홈 구단의 단계로, 상대의 순위는 `src/career/match.js:123` «rankOf(state, f.opp)» 대신 `rankOf(state, opp, lid)` 로 셉니다(세 번째 칸은 이미 있습니다). |
-| `src/career/match.js:145` «s.season.tries += 1;» | 컵 | 컵의 날이면 `season.cup.tries` 를 올립니다. 리그의 `tries` 는 그대로 둡니다. |
-| `src/career/match.js:149` «golden: false» | 컵 | 컵의 날이면 `true`. 골든골은 sim 에 이미 있습니다(`src/sim/rules.js:233` «&& opt.golden) {»). |
-| `src/career/match.js:160` «const pick = p.missions[p.pick]» | 컵 | **함정.** 컵의 날에는 미션이 없으므로 `pick` 이 `undefined` 이고, 바로 아래 줄의 `pick.reward.coin` 에서 킥오프가 멈춥니다. 컵의 날이면 `mission: null`, `pay: 0`, `special: { id: cup.sp, sum: 0, step: 0 }`, `tries: cup.tries` 를 적습니다(3.9). |
-| `src/career/match.js:156` «hash(s.seed, s.season.n, f.round, s.season.tries)» | 컵 | 컵은 `hash(seed, n, 'cup', stage, cup.tries)`. 리그의 씨앗은 그대로입니다. |
-| `src/career/match.js:163` «cup: null, lesson: null, career» | 컵 | **함정.** `context.cup` 은 컵 모드의 칸이고 `src/ui/flow.js:383` «intent.context.cup) return» 이 그것만 보고 다른 화면으로 갑니다. 그대로 `null` 이고, 도전 모드의 컵은 `context.career.cup` 에 적습니다. 같은 줄의 `venue` 에 `sky`, `air`, `voice` 를 더하는 일(8.3, 9.3)은 `venues.js` 의 새 함수 `stageOf(…)` 가 셈하고 이 줄은 펼쳐 넣기만 합니다. 그래야 이 파일의 주인이 하나입니다. |
-| `src/career/match.js:184` «ctx.round !== state.season.round» | 컵 | 컵의 결과는 단계와 `cup.tries` 로, 리그의 결과는 지금처럼 봅니다. 컵의 날에 온 리그의 결과와 그 반대는 둘 다 물리칩니다. |
-| `src/career/match.js:205` «const parts =» | 상 | 연봉형 카드는 여기에 `['card', round(W × 0.15)]` 한 줄을 더합니다. |
-| `src/career/match.js:220` «const gain = base * T.g» · `src/career/match.js:261` «_addXp(s, T.xf * xpBase)» | 상 | 인기형은 인기도에 1.2, 성장형은 경험치에 1.1 을 곱합니다. 카드가 `null` 이면 곱하는 줄을 지나지 않습니다. |
-| `src/career/match.js:234` «applySummary(state, summary, ctx) {» · `src/career/match.js:304` «applyForfeit(state, ctx) {» | 컵 | 앞에서 갈라 `cup.js` 로 보냅니다. 이긴 쪽은 `summary.winner` 로만 정합니다(내 구단은 언제나 0번 팀, `src/career/match.js:155` «home: sideOf(s.club.id, mine)»). 판정승은 점수가 같습니다(`src/sim/rules.js:272` «match.golden.judged ? match.golden.winner : -1»). 이긴 쪽은 `src/career/match.js:187` «export function rateAll(summary, half, tier)» 의 `res`, `src/career/match.js:202` «function payOf(state, res», 책의 셈까지 네 곳에 같은 값으로 넘깁니다(3.9). |
-| `src/career/match.js:382` «function finish(s, report,» | 컵, 신문 | 컵의 날에는 이 함수의 조언 부분과 `_closeSeason`, `_turnRound` 를 지나지 않고, `bookMatch`, `noteMatch`, `_after` 만 부르는 갈래를 둡니다(3.9). 그리고 기사를 만들 때마다 그 갈래의 이름을 `report.news` 에 적습니다(10.4). |
-| `src/career/match.js:334` «finishEarly(state) {» | 컵 | 남은 컵은 쉬는 것으로 닫습니다(`end: 'rest'`). 그대로 두면 시즌이 끝났는데 컵이 열려 있습니다. |
-| `src/career/match.js:377` «S.results.slice(Math.max(at + 1, 0)).slice(-O.lossAdvice)» · `src/career/match.js:391` «s.season.results.slice(-W.run)» | 결과 | **함정.** 두 줄은 `results` 를 '내가 뛴 경기' 로 읽습니다. 넘긴 라운드의 결과를 빼고 보게 합니다. 그러지 않으면 뛰지도 않은 두 경기를 졌다고 '조금 쉽게' 를 권합니다. |
-| `src/career/quest.js:38` «clockOf(st) {» | 결과 | `Σ history.m + round - skips.length`. 까닭은 4.4 에 있습니다. |
-| `src/career/quest.js:49` «round: s.season.round» · `src/career/quest.js:54` «roundCount(s) - 1» | 컵 | 그대로. 컵은 라운드를 쓰지 않습니다. |
-| `src/career/quest.js:77` «_openRound(s) {» | 결과 | 넘긴 라운드의 미션 묶음은 `past` 에 넣지 않고 다시 뽑습니다. 못 본 미션이 '이미 한 것' 이 되지 않습니다. |
-| `src/career/quest.js:80` «s.season.missions.season \|\| []» | 상 | 그대로. 시험판 10 도 쓰지 않는 칸이라 빈 채로 남습니다. 이번 시즌의 약속은 `season.wish` 에 있고, 이 함수는 `missions` 만 갈아 끼우므로 라운드가 넘어가도 남습니다. |
-| `src/career/quest.js:199` «_dropDaySpecial(s) {» · `src/career/quest.js:201` «if (!m \|\| !m.when) return;» | 결과, 리그 | 라운드를 넘길 때 이 함수를 부릅니다. 조건을 `!m.when && !m.foe` 로 바꾸어, 상대의 색깔을 보는 '약점 노트' 도 함께 거둡니다(4.4). |
-| `src/career/news.js:49` «issueNow(state) {» | 열둘 | 그대로. SEASON 은 기록에 라운드의 수 `r` 을 따로 적자고 했습니다. 리그의 구단 수는 판이 바뀌어도 그대로(8 과 12)이므로 지금의 셈이 이미 맞고, 칸을 더할 까닭이 없습니다. |
+| `src/career/season.js:20` «const HASHED = 2;» | 전부 | 그대로. T2 부터는 저장된 난수 흐름을 쓰지 않습니다. 새로 만드는 것(컵의 대진, 결과만 보기, 신문의 한 줄, 별 선수)도 모두 `hashRng` 만 씁니다. 흐름 하나라도 더 당기면 옛 저장의 다음 시즌이 바뀝니다. |
+| `src/career/season.js:42` «repairLeagues(d) {» | 리그 | 그대로. 빠진 리그를 넣고, 내 리그의 진행과 같은 비율까지 그 리그를 굴립니다. 7라운드 저장에 11라운드 리그를 넣어도 비율로 셉니다. |
+| `src/career/season.js:77` «round: 0, tries: 0, cupRound: 0» | 컵, 결과 | **0단계에 넣음.** `cup: null, skips: [], wish: null, fine: 0, plan: null` 을 더합니다. `cupRound` 는 아무도 읽지 않는 옛 칸이라 그대로 둡니다(지우면 '사라진 칸이 없다' 증명이 빨강이 됩니다). |
+| `src/career/season.js:111` «scheduleOf(state, lid)» | 열둘 | `season.plan` 이 있고 **내 구단이 그 리그에 있을 때만**(`state.club && state.leagues[lid].clubs.includes(state.club.id)`) 그 차례로 라운드를 늘어놓습니다. 이 함수는 다른 리그에도 불리므로, 조건이 빠지면 다른 리그의 점수가 엉뚱한 짝에 적힙니다. 이 함수를 읽는 곳이 `src/career/season.js:126` «scheduleOf(state, lid)[k]», `src/career/season.js:111` «scheduleOf(state, lid)», `src/career/season.js:168` «scheduleOf(state, lid).map», `src/career/season.js:185` «scheduleOf(state, lid)[k]» 의 넷이고, 넷째가 그 차례로 점수를 적고 둘째와 셋째가 **같은 차례로 점수를 읽습니다**(`season.scores` 는 줄이 없는 긴 배열입니다). 그래서 차례는 시즌 동안 바뀌면 안 되고, 다시 셈하지 않고 저장합니다. 정하는 함수는 `_planSeason(s)` 이고 부르는 자리는 컵의 대진과 같습니다. |
+| `src/career/season.js:117` «clubs.length - 1» | 열둘 | 그대로. 라운드의 수가 구단의 수에서 나오므로 12면 11입니다. |
+| `src/career/season.js:119` «state.season.round >= roundCount(state)» | 컵 | 그대로. 이 줄을 건드리지 않는 것이 컵 설계의 핵심(2.1)입니다. |
+| `src/career/season.js:188` «lid), T.half, T));» | 섞기 | **0단계에 넣음.** `T.ai` 대신 `T` 를 넘겨 `goals` 를 읽게 했습니다. T0 ~ T3 은 `goals` 가 없어서 값이 지금과 같아야 합니다(관문). |
+| `src/career/season.js:210` «Math.floor((state.season.round * m) / n)» | 열둘 | 그대로. 7 과 11 이 섞여도 끝에서 만납니다. |
+| `src/career/season.js:203` «out.push({ up: low[0].club, down: high[high.length - 1].club» | 열둘 | 지금은 두 리그 사이에 **한 구단만** 오르내립니다. `SB.moves` 에 짝마다의 수(T4 와 T5 사이는 둘, 2.3)를 두고 그만큼 밀어 넣습니다. 줄의 모양(`up`, `down`, `from`, `to`)은 그대로라서 `src/career/season.js:234` «of move» 과 `transfer.js` 의 집합 둘이 고침 없이 받습니다. |
+| `src/career/season.js:233` «earlyResult(state, k) {» | 결과 | 그대로 다시 씁니다. '남은 경기를 동료들이 뛰기' 와 '결과만 보기' 는 같은 셈이고, 결과만 보기는 우리 구단의 세기를 3 낮춥니다(4.1). 셋째 칸으로 받고(`earlyResult(state, k, cut = 0)`), `cut` 이 0 이면 지금과 글자까지 같아야 합니다. 라운드 번호가 해시에 들어가므로 닫았다가 다시 열어도 결과가 같습니다. |
+| `src/career/season.js:336` «const size = state.leagues[lid].clubs.length» | 열둘, 컵 | 리그는 그대로. 컵의 관중은 `cup.js` 가 홈 구단의 리그로 셉니다. |
+| `src/career/transfer.js:22` «LOW = { tier: 2, last: 2 }» | 열둘 | 그대로. 아래쪽 두 자리의 제안입니다. T5 에서 내려가는 자리도 11위와 12위 둘이라 맞습니다(2.3). |
+| `src/career/transfer.js:35` «my.done * R.missionMul» | 열둘, 컵 | 11라운드에서는 미션의 수에 7 / 라운드의 수를 곱합니다. 7라운드에서는 곱하는 수가 1 이라 지금과 같습니다. 컵의 우승 +4 와 준우승 +2 는 이 함수가 `season.cup` 의 끝을 읽어 0 ~ 100 으로 자르기 앞에 더합니다. 시즌을 닫는 곳에서 따로 더하지 않습니다. 컵의 평점은 `season.my` 에 적지 않으므로 평균에 저절로 들어가지 않습니다(3.6, 5.4). |
+| `src/career/transfer.js:60` «wageOf = (tier, bonus = 0)» | 상 | 그대로. **연봉형을 여기에 더하면 안 됩니다.** 이 값이 `club.wage` 가 되고 승리, 기여, 미션, 상금이 모두 그 배수라서 카드 하나가 수입 전부를 15 % 올립니다. 5.1 은 기본 수당만 올립니다. |
+| `src/career/transfer.js:153` «CB.pay.rank[rank - 1] \|\| 0» | 상 | 시즌의 상금. `SB.prize` 를 먼저 봅니다. 약속과 컵의 상은 따로 셉니다. 약속과 시즌 상의 코인과 인기도는 `_drawOffers` 를 부르는 줄보다 앞에 넣습니다(5.3). |
+| `src/career/transfer.js:160` «state.history.push({ s: state.season.n» | 컵, 결과 | `k`(넘긴 라운드), `cup`(0 ~ 4)을 0 이 아닐 때만 더합니다. 컵에서 뛴 기록은 여기가 아니라 `book.cup.raw` 에 있습니다(15.2). |
+| `src/career/transfer.js:169` «state.season.end = {» | 상 | `awards`, `wish`, `cup` 을 더합니다. 약속의 다음 셋을 뽑을 때 '지난 시즌에 나온 줄' 을 빼려면 닫힌 시즌의 `season.wish.show` 를 읽습니다. 서명은 `_rollOver` 보다 먼저 화면에 나오므로 그때 아직 있습니다. |
+| `src/career/transfer.js:278` «card: null, wage: wageOf(0)» | 상 | 첫 계약(T0)은 카드가 없습니다. |
+| `src/career/transfer.js:280` «_setDays(s);» | 컵 | **0단계에 넣음.** 두 자리 모두 `_setDays(s)` 가 `_planSeason` 과 `_drawCup` 을 차례로 부릅니다. **일정의 차례를 정하고(`_planSeason`) 컵을 뽑는(`_drawCup`) 자리는 이 두 줄의 바로 앞입니다.** 새 시즌을 여는 `src/career/transfer.js:296` «_rollOver(s);» 는 `src/career/transfer.js:278` «s.club = {» 보다 먼저 돌아서, 그때 `s.club` 은 아직 옛 구단입니다. `_startSeason` 안에서 컵을 뽑으면 **옛 구단으로 대진을 뽑습니다.** |
+| `src/career/transfer.js:287` «acceptOffer(state, index, {» | 상 | **0단계에 넣음.** `acceptOffer(state, index, { card, pick })`. 셋째 칸이 없으면 지금과 똑같이 돕니다(이 함수를 부르는 도구가 열넷입니다). |
+| `src/career/match.js:57` «DIFFICULTIES.indexOf(CB.tiers[state.club.tier].ai)» | 섞기 | **함정.** `ai` 에 배열이나 새 이름을 적으면 `indexOf` 가 -1 이 되어 상대가 가장 쉬운 줄로 떨어지고, 아무 오류도 나지 않습니다. 그래서 `ai` 는 이름으로 두고 섞는 비율은 새 칸 `mix` 에 적습니다. |
+| `src/career/match.js:68` «squadOf(state, clubId, boostOf(state))» | 컵 | 컵의 상대를 띠 안으로 옮기는 자리입니다: 우리 구단보다 8강 0 ~ 3, 4강 2 ~ 5, 결승 4 ~ 8(3.3). `boost` 에 '띠를 거친 세기 − 진짜 세기' 를 더합니다. `gen.js` 가 `src/career/gen.js:154` «const lid = leagueOf(state, clubId)» 로 구단의 리그를 스스로 찾으므로 다른 리그의 구단도 그대로 만들어집니다. |
+| `src/career/match.js:119` «preview(state, {» | 컵 | (`cupFixture` 를 읽는 줄과 `cup` · `stage` 의 칸은 0단계에 넣음. 나머지는 가) `dayOf(state)` 가 컵의 날이면 상대, 홈, 관중, 구장, 스페셜을 컵의 것으로 돌려주고 `cup: { stage, … }` 를 더합니다. 이 함수가 내 리그로 셈하는 두 줄도 갈라야 합니다. 구장의 이름은 `src/career/match.js:130` «venue: venueName(state.club.tier» 대신 홈 구단의 단계로, 상대의 순위는 `src/career/match.js:131` «rankOf(state, f.opp)» 대신 `rankOf(state, opp, lid)` 로 셉니다(세 번째 칸은 이미 있습니다). |
+| `src/career/match.js:155` «s.season.tries += 1;» | 컵 | 컵의 날이면 `season.cup.tries` 를 올립니다. 리그의 `tries` 는 그대로 둡니다. |
+| `src/career/match.js:167` «golden: cup, intro» | 컵 | **0단계에 넣음.** 컵의 날이면 `true`. 골든골은 sim 에 이미 있습니다(`src/sim/rules.js:233` «&& opt.golden) {»). |
+| `src/career/match.js:175` «const pick = p.missions[p.pick]» | 컵 | **함정.** 컵의 날에는 미션이 없으므로 `pick` 이 `undefined` 이고, 바로 아래 줄의 `pick.reward.coin` 에서 킥오프가 멈춥니다. 컵의 날이면 `mission: null`, `pay: 0`, `special: { id: cup.sp, sum: 0, step: 0 }`, `tries: cup.tries` 를 적습니다(3.9). |
+| `src/career/match.js:171` «hash(s.seed, s.season.n, f.round, s.season.tries)» | 컵 | 컵은 `hash(seed, n, 'cup', stage, cup.tries)`. 리그의 씨앗은 그대로입니다. |
+| `src/career/match.js:190` «cup: null, lesson: null, career» | 컵 | **0단계에 넣음.** **함정.** `context.cup` 은 컵 모드의 칸이고 `src/ui/flow.js:383` «intent.context.cup) return» 이 그것만 보고 다른 화면으로 갑니다. 그대로 `null` 이고, 도전 모드의 컵은 `context.career.cup` 에 적습니다. 같은 줄의 `venue` 에 `sky`, `air`, `voice` 를 더하는 일(8.3, 9.3)은 `venues.js` 의 새 함수 `stageOf(…)` 가 셈하고 이 줄은 펼쳐 넣기만 합니다. 그래야 이 파일의 주인이 하나입니다. |
+| `src/career/match.js:211` «ctx.round !== state.season.round» | 컵 | **0단계에 넣음.** (`strayCup`) 컵의 결과는 단계와 `cup.tries` 로, 리그의 결과는 지금처럼 봅니다. 컵의 날에 온 리그의 결과와 그 반대는 둘 다 물리칩니다. |
+| `src/career/match.js:237` «const parts =» | 상 | 연봉형 카드는 여기에 `['card', round(W × 0.15)]` 한 줄을 더합니다. |
+| `src/career/match.js:254` «const gain = base * T.g» · `src/career/match.js:285` «_addXp(s, T.xf * xpBase)» | 상 | 인기형은 인기도에 1.2, 성장형은 경험치에 1.1 을 곱합니다. 카드가 `null` 이면 곱하는 줄을 지나지 않습니다. |
+| `src/career/match.js:288` «applySummary(state, summary, ctx) {» · `src/career/match.js:370` «applyForfeit(state, ctx) {» | 컵 | 앞에서 갈라 `cup.js` 로 보냅니다. 이긴 쪽은 `summary.winner` 로만 정합니다(내 구단은 언제나 0번 팀, `src/career/match.js:178` «home: sideOf(s.club.id, mine)»). 판정승은 점수가 같습니다(`src/sim/rules.js:272` «match.golden.judged ? match.golden.winner : -1»). 이긴 쪽은 `src/career/match.js:211` «export function rateAll(summary, half, tier)» 의 `res`, `src/career/match.js:234` «function payOf(state, res», 책의 셈까지 네 곳에 같은 값으로 넘깁니다(3.9). |
+| `src/career/match.js:502` «function finish(s, report,» | 컵, 신문 | 컵의 날에는 이 함수의 조언 부분과 `_closeSeason`, `_turnRound` 를 지나지 않고, `bookMatch`, `noteMatch`, `_after` 만 부르는 갈래를 둡니다(3.9). 그리고 기사를 만들 때마다 그 갈래의 이름을 `report.news` 에 적습니다(10.4). |
+| `src/career/match.js:440` «finishEarly(state) {» | 컵 | **0단계에 넣음.** (`_restCup(s, 'rest')`) 남은 컵은 쉬는 것으로 닫습니다(`end: 'rest'`). 그대로 두면 시즌이 끝났는데 컵이 열려 있습니다. |
+| `src/career/match.js:410` «S.results.slice(Math.max(at + 1, 0)).slice(-O.lossAdvice)» · `src/career/match.js:424` «s.season.results.slice(-W.run)» | 결과 | **함정.** 두 줄은 `results` 를 '내가 뛴 경기' 로 읽습니다. 넘긴 라운드의 결과를 빼고 보게 합니다. 그러지 않으면 뛰지도 않은 두 경기를 졌다고 '조금 쉽게' 를 권합니다. |
+| `src/career/quest.js:42` «clockOf(st) {» | 결과 | **0단계에 넣음.** `Σ history.m + round - skips.length`. 까닭은 4.4 에 있습니다. |
+| `src/career/quest.js:59` «round: s.season.round» · `src/career/quest.js:64` «roundCount(s) - 1» | 컵 | 그대로. 컵은 라운드를 쓰지 않습니다. |
+| `src/career/quest.js:87` «_openRound(s) {» | 결과 | 넘긴 라운드의 미션 묶음은 `past` 에 넣지 않고 다시 뽑습니다. 못 본 미션이 '이미 한 것' 이 되지 않습니다. |
+| `src/career/quest.js:90` «s.season.missions.season \|\| []» | 상 | 그대로. 시험판 10 도 쓰지 않는 칸이라 빈 채로 남습니다. 이번 시즌의 약속은 `season.wish` 에 있고, 이 함수는 `missions` 만 갈아 끼우므로 라운드가 넘어가도 남습니다. |
+| `src/career/quest.js:210` «_dropDaySpecial(s) {» · `src/career/quest.js:201` «if (!m \|\| !m.when) return;» | 결과, 리그 | 라운드를 넘길 때 이 함수를 부릅니다. 조건을 `!m.when && !m.foe` 로 바꾸어, 상대의 색깔을 보는 '약점 노트' 도 함께 거둡니다(4.4). |
+| `src/career/news.js:56` «issueNow(state) {» | 열둘 | 그대로. SEASON 은 기록에 라운드의 수 `r` 을 따로 적자고 했습니다. 리그의 구단 수는 판이 바뀌어도 그대로(8 과 12)이므로 지금의 셈이 이미 맞고, 칸을 더할 까닭이 없습니다. |
 | `src/career/news.js:56` «(tier <= 0 ? 'N0' : tier === 1 ? 'N1' : 'N2')» | 신문 | `formatOf(tier, kind)`: 종류가 `'cupwin'` 이나 `'double'` 이면 어느 리그든 `'N3'`, 단계 5 부터 `'N3'`, 2 ~ 4 는 `'N2'`(T4 는 같은 틀의 큰 판). **옛 기사는 저장된 `fmt` 로 그리므로 바뀌지 않습니다.** |
-| `src/career/news.js:101` «okArticle(a) {» | 신문 | 모르는 `fmt` 의 기사와 표의 길이를 넘는 줄 번호는 고치기가 버립니다(`src/career/state.js:165` «d.news.filter(okArticle)»). 10.0 앱이 10.1 의 기사를 버리지 않게 하는 것도 `need` 입니다(15.4). 새 칸 `slots.say`(0 ~ 2), `slots.foe`, `slots.foeL`(0 ~ 5), `slots.award` 는 없어도 되고, 틀리면 기사가 아니라 **그 칸만** 버립니다. |
-| `src/career/news.js:67` «_makeArticle(state, kind» | 컵, 신문 | 갈래 일곱(`cupwin` `upset` `cupfinal` `starcatch` `award` `champ` `double`)을 받습니다. 한 라운드에 하나만 저장하고 차례는 10.4 입니다. 이 함수는 저장된 'news' 흐름을 당깁니다. 컵의 기사는 옛 저장에 없던 일이라 흐름이 달라져도 되지만, **라운드마다의 한 줄은 저장하지 않고 해시로만** 만듭니다. |
-| `src/career/book.js:20` «const RES = /^([WDL])» | 컵 | 그대로. 판정승은 `'W1-1'` 로 적습니다. `season.cup.my` 의 글자 끝에 붙은 `g` 와 `j` 는 떼고 넘깁니다. 붙은 채로 넘기면 규칙에 맞지 않아 전적이 조용히 빠집니다. |
-| `src/career/book.js:36` «repairBook(doc) {» | 컵 | **함정.** 고치기가 책과 시즌 줄을 아는 칸만으로 다시 짓습니다(`src/career/book.js:52` «b.best = Object.fromEntries»). 시즌 줄의 `cup` 과 새 칸 `book.cup`, `book.stars`, `book.awards`, `book.top` 을 여기에 넣지 않으면 저장을 열 때마다 그 기록이 지워집니다. |
-| `src/career/book.js:62` «add(b, foe, S.results[S.results.length - 1])» | 컵 | 마지막 리그 결과를 읽습니다. 컵은 결과와 내 평점을 넷째 칸으로 넘깁니다(3.9). 평점도 `season.log` 의 마지막 줄에서 읽으므로, 넘기지 않으면 지난 리그 경기의 평점이 '내 최고' 에 다시 견주어집니다. |
-| `src/career/book.js:83` «(h.m» · `src/career/book.js:84` «whole: games >= played» | 컵 | `played` 에 `book.cup.raw.m` 을 더합니다. 그러지 않으면 `games` 가 `played` 를 넘어서 '처음부터 다 적혀 있다' 가 틀리게 참이 됩니다. |
-| `src/career/ability.js:268` «delete slots.first; delete slots.at; delete slots.turn» | 저장 | 그대로. 고치기가 `second` 와 `third` 를 남깁니다. |
-| `src/career/state.js:29` «VERSION = 2;» · `src/career/state.js:125` «MIGRATE = { 1: (d) => d };» | 저장 | 15장. |
-| `src/career/state.js:145` «CB.train.drills.some((x) => x.id === tr.last)» | 저장 | 훈련이 상했을 때 `src/career/state.js:147` «d.train = {» 가 세 칸만 남기고 새로 짓습니다. `...tr` 을 앞에 두어 `best` 와 `medal` 을 지킵니다. |
-| `src/career/quicksim.js:10` «goalRate(half, ai)» · `src/career/quicksim.js:23` «tieWinner(r, ovrA, ovrB)» | 컵, 섞기 | `goals` 를 받게 합니다. `tieWinner` 는 컵이 쓰려고 이미 있고 부르는 곳이 없습니다. |
+| `src/career/news.js:132` «okArticle(a) {» | 신문 | (새 칸은 `_makeArticle` 이 이미 적습니다. 틀린 칸만 버리는 고침은 마) 모르는 `fmt` 의 기사와 표의 길이를 넘는 줄 번호는 고치기가 버립니다(`src/career/state.js:211` «d.news.filter(okArticle)»). 10.0 앱이 10.1 의 기사를 버리지 않게 하는 것도 `need` 입니다(15.4). 새 칸 `slots.say`(0 ~ 2), `slots.foe`, `slots.foeL`(0 ~ 5), `slots.award` 는 없어도 되고, 틀리면 기사가 아니라 **그 칸만** 버립니다. |
+| `src/career/news.js:93` «_makeArticle(state, kind» | 컵, 신문 | (셋째 칸의 `foe` · `foeL` · `award` 와 틀이 없을 때의 `null` 은 0단계에 넣음) 갈래 일곱(`cupwin` `upset` `cupfinal` `starcatch` `award` `champ` `double`)을 받습니다. 한 라운드에 하나만 저장하고 차례는 10.4 입니다. 저장된 'news' 흐름은 **시험판 9 가 뽑던 자리에서만** 뽑습니다: 서명의 기사, 리그의 스페셜, 더 올라갈 곳이 없는 우승(그날 2관왕이면 그 기사). 나머지 새 기사(컵, 상, 별, 컵의 날의 스페셜)는 `hashRng('paper', seed, 시즌, 호수, 갈래, 상대나 상)` 에서 만들므로 옛 저장의 뒤의 기사가 달라지지 않습니다. **라운드마다의 한 줄은 저장하지 않고 해시로만** 만듭니다. |
+| `src/career/book.js:25` «const RES = /^([WDL])» | 컵 | 그대로. 판정승은 `'W1-1'` 로 적습니다. `season.cup.my` 의 글자 끝에 붙은 `g` 와 `j` 는 떼고 넘깁니다. 붙은 채로 넘기면 규칙에 맞지 않아 전적이 조용히 빠집니다. |
+| `src/career/book.js:75` «repairBook(doc) {» | 컵 | **0단계에 넣음.** **함정.** 고치기가 책과 시즌 줄을 아는 칸만으로 다시 짓습니다(`src/career/book.js:104` «b.best = Object.fromEntries»). 시즌 줄의 `cup` 과 새 칸 `book.cup`, `book.stars`, `book.awards`, `book.top` 을 여기에 넣지 않으면 저장을 열 때마다 그 기록이 지워집니다. |
+| `src/career/book.js:115` «add(b, foe, cup ? cup.res.replace(» | 컵 | **0단계에 넣음.** 넷째 칸이 없으면 마지막 리그 결과를 읽습니다. 컵은 결과와 내 평점을 넷째 칸으로 넘깁니다(3.9). 평점도 `season.log` 의 마지막 줄에서 읽으므로, 넘기지 않으면 지난 리그 경기의 평점이 '내 최고' 에 다시 견주어집니다. |
+| `src/career/book.js:69` «(h.m» · `src/career/book.js:177` «whole: games >= played» | 컵 | `played` 에 `book.cup.raw.m` 을 더합니다. 그러지 않으면 `games` 가 `played` 를 넘어서 '처음부터 다 적혀 있다' 가 틀리게 참이 됩니다. |
+| `src/career/ability.js:271` «delete slots.first; delete slots.at; delete slots.turn» | 저장 | 그대로. 고치기가 `second` 와 `third` 를 남깁니다. |
+| `src/career/state.js:31` «VERSION = 3;» · `src/career/state.js:132` «MIGRATE = {» | 저장 | **0단계에 넣음.** 15장. |
+| `src/career/state.js:185` «CB.train.drills.some((x) => x.id === tr.last)» | 저장 | **0단계에 넣음.** 훈련이 상했을 때 `src/career/state.js:187` «d.train = {» 가 세 칸만 남기고 새로 짓습니다. `...tr` 을 앞에 두어 `best` 와 `medal` 을 지킵니다. |
+| `src/career/quicksim.js:10` «goalRate(half, line)» · `src/career/quicksim.js:26` «tieWinner(r, ovrA, ovrB)» | 컵, 섞기 | **0단계에 넣음.** 단계의 줄 `{ ai, goals }` 를 받습니다. 부르는 쪽은 줄을 통째로 넘깁니다. `quickResult` 의 여섯째 칸 `neutral` 은 홈 이점을 뺍니다(컵의 결승). `tieWinner` 는 컵이 쓰려고 이미 있고 부르는 곳이 없습니다. |
 | `src/career/gen.js:130` «return SLOT_ROLES.map((role, i) => genPlayer(» | 리그 | 다섯을 지금 그대로 만든 **다음에** 칸 하나를 `topClub` 의 사람으로 덮고(이름, 번호, 키, 덩치, 능력의 덤), 색깔마다의 몸의 모양(6.4, 합 0)을 더합니다. 난수를 뽑는 차례는 바꾸지 않습니다. 구단의 리그가 T4 이상일 때만 지나는 길이라 T0 ~ T3 의 선수단은 글자까지 같습니다. |
 
-**경기** (`src/sim/**`, 0단계에서만)
+**경기** (`src/sim/**`, 0단계에서만. **모두 넣었습니다.** 여섯 묶음은 이 파일들을 고치지 않습니다)
 
 | 줄과 글 | 바꾸는 것 |
 |---|---|
 | `src/sim/match.js:35` «const OPT_KEYS = ['hazards'» | `'aiMix'` 를 더합니다. |
 | `src/sim/match.js:139` «FOE_STYLES.includes(src.foeStyle)» | 같은 자리에 `aiMix` 의 검사: 길이 3, 0 ~ 1, 0.05 눈금. 아니면 칸이 없습니다. |
-| `src/sim/match.js:206` «function styledTeam(cfg) {» | 사람이 없는 쪽을 고르는 함수입니다. **색깔이 없으면 -1 을 돌려주므로** 그대로 쓰면 색깔 없는 상대(컵의 새 구단, 표에서 빠진 구단)에게 섞기가 걸리지 않습니다. 팀을 고르는 셈을 `foeTeam(cfg)` 로 떼고, 이 함수는 그것에 색깔의 조건을 붙인 것으로 둡니다. 둘째와 셋째 몫은 그 팀의 줄에, 첫째 몫은 다른 팀의 줄에 섞습니다. |
-| `src/sim/match.js:275` «diffRow: cfg.difficulty.map» | 줄의 사본에 **먼저 섞고 그다음 색깔**을 입힙니다. 색깔의 끝에 상한(`src/sim/match.js:229` «BALANCE.ai.styleCap»)이 있으므로 이 차례라야 상한이 마지막에 걸립니다. 전반과 후반의 줄 둘을 처음에 다 짓습니다. |
-| `src/sim/match.js:220` «function withStyle(row, id) {» | 컵케이크의 '색깔 1.25배'(6.2)는 지금 줄 길이 없습니다. 칸 `options.stylePow`(없으면 1)를 두고, 색깔을 입힌 줄과 입히기 전 줄의 차이에 곱합니다: `줄 = 앞 + (뒤 - 앞) × stylePow`. 틱은 반올림하고, 상한은 마지막에 걸고, `play` 의 버릇은 곱하지 않습니다(켜고 끄는 문턱이라 곱하면 뜻이 바뀝니다). 1 이면 이 셈을 지나지 않습니다. |
-| `src/sim/rules.js:302` «match.period = 2;» | 여기서 후반의 줄로 바꿔 끼웁니다. `diffRow` 를 읽는 곳은 `src/sim/ai/util.js:37` «const R = match.core.diffRow;», `src/sim/acthelp.js:38` «const R = match.core.diffRow;», `src/sim/combat.js:48` «R = match.core.diffRow;», `src/sim/specials/common.js:58` «const R = match.core.diffRow;» 넷이고, 모두 부를 때마다 새로 읽으므로 바꿔 끼워도 옛 줄이 남지 않습니다. |
+| `src/sim/match.js:221` «function styledTeam(cfg) {» | 사람이 없는 쪽을 고르는 함수입니다. **색깔이 없으면 -1 을 돌려주므로** 그대로 쓰면 색깔 없는 상대(컵의 새 구단, 표에서 빠진 구단)에게 섞기가 걸리지 않습니다. 팀을 고르는 셈을 `foeTeam(cfg)` 로 떼고, 이 함수는 그것에 색깔의 조건을 붙인 것으로 둡니다. 둘째와 셋째 몫은 그 팀의 줄에, 첫째 몫은 다른 팀의 줄에 섞습니다. |
+| `src/sim/match.js:315` «diffRow: rowsOf(cfg, 1)» | 줄의 사본에 **먼저 섞고 그다음 색깔**을 입힙니다. 색깔의 끝에 상한(`src/sim/match.js:269` «BALANCE.ai.styleCap»)이 있으므로 이 차례라야 상한이 마지막에 걸립니다. 전반과 후반의 줄 둘을 처음에 다 짓습니다. |
+| `src/sim/match.js:258` «function withStyle(row, id, pow = 1) {» | 컵케이크의 '색깔 1.25배'(6.2)는 지금 줄 길이 없습니다. 칸 `options.stylePow`(없으면 1)를 두고, 색깔을 입힌 줄과 입히기 전 줄의 차이에 곱합니다: `줄 = 앞 + (뒤 - 앞) × stylePow`. 틱은 반올림하고, 상한은 마지막에 걸고, `play` 의 버릇은 곱하지 않습니다(켜고 끄는 문턱이라 곱하면 뜻이 바뀝니다). 1 이면 이 셈을 지나지 않습니다. |
+| `src/sim/rules.js:302` «match.period = 2;» | 여기서 후반의 줄로 바꿔 끼웁니다. `diffRow` 를 읽는 곳은 `src/sim/ai/util.js:37` «const R = match.core.diffRow;», `src/sim/acthelp.js:38` «const R = match.core.diffRow;», `src/sim/combat.js:49` «R = match.core.diffRow;», `src/sim/specials/common.js:58` «const R = match.core.diffRow;» 넷이고, 모두 부를 때마다 새로 읽으므로 바꿔 끼워도 옛 줄이 남지 않습니다. |
 
 **화면과 저장소**
 
 | 줄과 글 | 무엇 | 바꾸는 것 |
 |---|---|---|
-| `src/ui/career.js:150` «await env.store.read(id)» | 저장 | 15.1 의 함정이 생기는 줄입니다. 고치지 않습니다. |
-| `src/ui/career.js:243` «round: 0» · `src/ui/career.js:264` «round: 0» | 컵 | 기술 써 보기와 훈련이 `kickoff` 를 빌려 씁니다. 컵의 날에도 **컵이 아니라 연습의 설정**이 나오도록 `{ plain: true }` 를 넘깁니다. 그러지 않으면 써 보기가 골든골 경기가 됩니다. |
-| `src/ui/career.js:244` «delete intent.config.options.foeStyle;» | 섞기 | 같은 자리에서 `aiMix` 와 `stylePow` 도 지웁니다. 연습의 상대는 언제나 같은 상대여야 합니다. |
-| `src/ui/career.js:278` «a.kind === 'special'» · `src/ui/screens/career_post.js:230` «r.special.state === 'done'» | 신문 | 경기 뒤의 신문 버튼이 스페셜을 해낸 날에만 나오고 언제나 스페셜 기사를 엽니다. 버튼은 `r.news` 가 있을 때도 나오게 하고, 여는 기사는 `r.news` 의 갈래로 찾습니다(10.4). 앞의 파일은 바, 뒤의 파일은 라가 고칩니다. |
-| `src/ui/career.js:45` «import careerBook from './screens/career_book.js';» | 컵 | `career_cup.js` 를 같은 방식으로 처음부터 받지 않고, 구단 화면이 뜬 뒤에 `import()` 로 받아 둡니다(18.1). 부르는 이름은 `careerCup` 과 `careerCupWin` 둘입니다. |
-| `src/ui/career.js:318` «v === 'call'» | 컵, 결과 | 같은 자리에 `'skip'`(결과만 보기)과 `'cup'`(대진표)의 길. |
-| `src/ui/career.js:339` «kickoff(setMission(env.state, v.mission)» | 컵 | 컵의 날에는 미션을 고르지 않습니다. |
-| `src/ui/career.js:387` «at === 'end'» | 상 | 그대로. 시상식은 `careerSeasonEnd` 의 첫 장이라 흐름에 새 길이 없습니다. `acceptOffer` 는 16.3 의 차례로 두 번 부릅니다. |
-| `src/ui/career.js:388` «a.season === st.season.n && a.kind === 'champ'» | 신문 | **지금 있는 버그입니다.** 기사는 시즌을 `s` 에 적으므로(`src/career/news.js:82` «s: state.season.n») 이 조건은 늘 거짓이고, 우승 기사가 시즌 끝에 저절로 뜬 적이 없습니다. `a.s` 로 고칩니다. |
-| `src/ui/career.js:471` «r.state.season.round % BAK_EVERY === 0» | 컵 | 그대로. 컵의 날에는 라운드가 그대로라서 사본이 한 번 더 써질 수 있고, 해가 없습니다. |
-| `src/ui/career_view.js:18` «roundCountOf = (tier)» | 열둘 | 그대로. 칸 화면과 메뉴가 이것을 쓰고, 표의 `n: 11` 이 이미 맞습니다. |
-| `src/ui/screens/career_hub.js:35` «for (let k = 0; k < n; k++) {» · `css/career.css:144` «.cr-cd { width: calc(54 * var(--u))» | 열둘, 컵 | 일정 띠. 바탕 폭은 1000u 이고(`css/k2.css:7` «min(100vw / 1000, 100vh / 609)») 오른쪽 표가 330u 를 씁니다(`css/career.css:154` «width: calc(330 * var(--u))»). 남는 약 614u 에 한 칸 56u(틈 2px 포함)면 11칸이 616u, 컵 셋을 더한 14칸이 784u 입니다. **넘칩니다.** 그래서 14칸일 때는 지금을 낀 여덟 칸만 그립니다(11.1). 여덟 칸은 448u 이고 끝의 "+{n}" 까지 들어갑니다. 10칸(T2, T3)은 560u 라서 모두 들어갑니다. |
-| `src/ui/screens/career_hub.js:36` «st.season.results[k]» | 결과 | 넘긴 라운드는 칸의 모양을 달리합니다. |
-| `src/ui/screens/career_hub.js:92` «pre.round + 1 === roundCount(st)» · `src/ui/screens/career_post.js:102` «r.round + 1 === roundCount(st)» | 컵 | 컵의 날에는 '마지막 라운드' 라고 말하지 않습니다(7라운드에서 결승은 6라운드 뒤이므로 둘이 겹칩니다). |
-| `src/ui/screens/career_hub.js:156` «leagueTable(kit, R, st, standings(st), false)» · `css/k2.css:190` «height: calc(38 * var(--u))» · `css/career.css:615` «height: calc(31 * var(--u))» | 열둘, 신문 | 앞의 것은 보통 화면, 뒤의 것은 전화기의 줄 높이입니다. 구단 화면의 표는 열두 구단이어도 여덟 줄만 그립니다(11.1). 줄 높이가 그대로입니다. 표 아래에 오늘의 한 줄(`lineOf`)을 둡니다. 열두 줄 전체는 리그 탭입니다(11.3). |
-| `src/ui/screens/career_league.js:46` «calendar(st).forEach» · `css/career.css:256` «repeat(4, 1fr); grid-template-rows: repeat(2, auto)» | 열둘 | 7라운드가 4 × 2 칸에 들어가던 것이 11라운드, 라운드마다 여섯 경기입니다. 한 화면에 다 넣지 않고 라운드를 넘기는 모양으로 바꿉니다. |
-| `src/ui/screens/career_league.js:71` «st.leagues[leagueOfTier(st.club.tier + 1)[0].id].clubs» · `css/career.css:275` «repeat(4, 1fr)» | 열둘 | 위 리그의 구단 열둘이 4열 3줄. |
+| `src/ui/career.js:131` «await env.store.read(id)» | 저장 | 15.1 의 함정이 생기는 줄입니다. 고치지 않습니다. |
+| `src/ui/career.js:270` «round: 0» · `src/ui/career.js:270` «round: 0» | 컵 | **0단계에 넣음.** 기술 써 보기와 훈련이 `kickoff` 를 빌려 씁니다. 컵의 날에도 **컵이 아니라 연습의 설정**이 나오도록 `{ plain: true }` 를 넘깁니다. 그러지 않으면 써 보기가 골든골 경기가 됩니다. |
+| `src/ui/career.js:271` «delete intent.config.options.foeStyle;» | 섞기 | **0단계에 넣음.** `{ plain: true }` 로 부르면 `aiMix` 와 `stylePow` 가 처음부터 들어가지 않으므로 지울 것이 없습니다. 연습의 상대는 언제나 같은 상대여야 합니다. |
+| `src/ui/career.js:283` «a.kind === 'special'» · `src/ui/screens/career_post.js:328` «r.special.state === 'done'» | 신문 | 경기 뒤의 신문 버튼이 스페셜을 해낸 날에만 나오고 언제나 스페셜 기사를 엽니다. 버튼은 `r.news` 가 있을 때도 나오게 하고, 여는 기사는 `r.news` 의 갈래로 찾습니다(10.4). 앞의 파일은 바, 뒤의 파일은 라가 고칩니다. |
+| `src/ui/career.js:50` «import careerBook from './screens/career_book.js';» | 컵 | (부르는 길은 0단계에 넣음. 데우는 한 줄은 바) `career_cup.js` 를 같은 방식으로 처음부터 받지 않고, 구단 화면이 뜬 뒤에 `import()` 로 받아 둡니다(18.1). 부르는 이름은 `careerCup` 과 `careerCupWin` 둘입니다. |
+| `src/ui/career.js:366` «v.act === 'board'» | 컵, 결과 | **0단계에 넣음.** 경기 전 화면이 돌려주는 `{ act: 'skip' }`, `{ act: 'rest' }`, `{ act: 'board' }` 의 길 셋이 있습니다(16.4). 구단 화면에서 바로 여는 길이 필요하면 바가 같은 모양으로 더합니다. |
+| `src/ui/career.js:353` «kickoff(setMission(env.state, v.mission)» | 컵 | 컵의 날에는 미션을 고르지 않습니다. |
+| `src/ui/career.js:435` «at === 'end'» | 상 | **0단계에 넣음.**  시상식은 `careerSeasonEnd` 의 첫 장이라 흐름에 새 길이 없습니다. `acceptOffer` 는 16.3 의 차례로 두 번 부릅니다. |
+| `src/ui/career.js:402` «a.season === st.season.n && a.kind === 'champ'» | 신문 | **지금 있는 버그입니다.** 기사는 시즌을 `s` 에 적으므로(`src/career/news.js:113` «s: state.season.n») 이 조건은 늘 거짓이고, 우승 기사가 시즌 끝에 저절로 뜬 적이 없습니다. `a.s` 로 고칩니다. |
+| `src/ui/career.js:485` «r.state.season.round % BAK_EVERY === 0» | 컵 | 그대로. 컵의 날에는 라운드가 그대로라서 사본이 한 번 더 써질 수 있고, 해가 없습니다. |
+| `src/ui/career_view.js:19` «roundCountOf = (tier)» | 열둘 | 그대로. 칸 화면과 메뉴가 이것을 쓰고, 표의 `n: 11` 이 이미 맞습니다. |
+| `src/ui/screens/career_hub.js:37` «for (let k = 0; k < n; k++) {» · `css/career.css:145` «.cr-cd { width: calc(54 * var(--u))» | 열둘, 컵 | 일정 띠. 바탕 폭은 1000u 이고(`css/k2.css:7` «min(100vw / 1000, 100vh / 609)») 오른쪽 표가 330u 를 씁니다(`css/career.css:160` «width: calc(330 * var(--u))»). 남는 약 614u 에 한 칸 56u(틈 2px 포함)면 11칸이 616u, 컵 셋을 더한 14칸이 784u 입니다. **넘칩니다.** 그래서 14칸일 때는 지금을 낀 여덟 칸만 그립니다(11.1). 여덟 칸은 448u 이고 끝의 "+{n}" 까지 들어갑니다. 10칸(T2, T3)은 560u 라서 모두 들어갑니다. |
+| `src/ui/screens/career_hub.js:38` «st.season.results[k]» | 결과 | 넘긴 라운드는 칸의 모양을 달리합니다. |
+| `src/ui/screens/career_hub.js:161` «pre.round + 1 === roundCount(st)» · `src/ui/screens/career_post.js:169` «r.round + 1 === roundCount(st)» | 컵 | 컵의 날에는 '마지막 라운드' 라고 말하지 않습니다(7라운드에서 결승은 6라운드 뒤이므로 둘이 겹칩니다). |
+| `src/ui/screens/career_hub.js:158` «leagueTable(kit, R, st, standings(st), false)» · `css/k2.css:190` «height: calc(38 * var(--u))» · `css/career.css:626` «height: calc(31 * var(--u))» | 열둘, 신문 | 앞의 것은 보통 화면, 뒤의 것은 전화기의 줄 높이입니다. 구단 화면의 표는 열두 구단이어도 여덟 줄만 그립니다(11.1). 줄 높이가 그대로입니다. 표 아래에 오늘의 한 줄(`lineOf`)을 둡니다. 열두 줄 전체는 리그 탭입니다(11.3). |
+| `src/ui/screens/career_league.js:46` «calendar(st).forEach» · `css/career.css:262` «repeat(4, 1fr); grid-template-rows: repeat(2, auto)» | 열둘 | 7라운드가 4 × 2 칸에 들어가던 것이 11라운드, 라운드마다 여섯 경기입니다. 한 화면에 다 넣지 않고 라운드를 넘기는 모양으로 바꿉니다. |
+| `src/ui/screens/career_league.js:99` «st.leagues[leagueOfTier(st.club.tier + 1)[0].id].clubs» · `css/career.css:281` «repeat(4, 1fr)» | 열둘 | 위 리그의 구단 열둘이 4열 3줄. |
 | `src/ui/screens/career_parts.js:45` «['dawn', 'town', 'town'][tier]» | 리그 | T4, T5 의 메뉴 배경. 지금은 'night' 로 떨어집니다. 유료 제작 없이 가려면 이대로가 맞습니다. |
-| `src/ui/screens/career_season_end.js:39` «num(E.prize» | 상 | 이번 시즌의 약속과 컵의 줄. |
-| `src/ui/screens/career_sign.js:79` «CB.tiers[sign.tier].lvCap» | 상 | 서명 화면에 약속 셋(T2 부터)과 계약 카드 셋(T4 부터). |
-| `src/ui/screens/career_news.js:14` «weekly = a.fmt !== 'N0'» · `src/ui/screens/career_news.js:36` «a.fmt === 'N2'» | 신문 | N3 의 판형. |
+| `src/ui/screens/career_season_end.js:99` «num(E.prize» | 상 | 이번 시즌의 약속과 컵의 줄. |
+| `src/ui/screens/career_sign.js:187` «CB.tiers[sign.tier].lvCap» | 상 | 서명 화면에 약속 셋(T2 부터)과 계약 카드 셋(T4 부터). |
+| `src/ui/screens/career_news.js:68` «weekly = a.fmt !== 'N0'» · `src/ui/screens/career_news.js:68` «a.fmt === 'N2'» | 신문 | N3 의 판형. |
 | `src/ui/screens/career_player.js:156` «export function total(st) {» · `src/career/style.js:52` «export const goalsOf» · `src/career/style.js:54` «export const playedOf» · `src/career/style.js:56` «export function deedOf(st) {» · `src/career/gear.js:63` «const played = (st) =>» | 컵 | 통산과 '뛴 경기', '활약' 의 조건입니다. `history` 와 `season.my.raw` 만 더하므로 `book.cup.raw` 를 더합니다(3.6, 15.2). 칸이 없으면 0 입니다. |
-| `src/ui/practice.js:1098` «medalOf(id, rec)» | 상 | 메달은 프로필에 있고 코인은 저장 칸에 있습니다. 연습을 마친 자리가 아니라 **도전 모드의 허브를 열 때** 프로필의 기록과 `train.medal` 을 견주어 줍니다. 그러면 연습 화면이 저장 칸을 만지지 않습니다. |
-| `src/ui/practice.js:1120` «const record = { done: true» · `src/ui/practice.js:1092` «out[d.id] = { done, bestSec» | 상 | 기록에 `at: [동, 은, 금]` 을 더합니다: 그 메달을 **마지막으로 딴 때**(밀리초). 최고 기록만으로는 새로 만든 저장이 '이 저장을 만든 뒤에 다시 땄는가' 를 알 수 없습니다(13.5). 읽는 함수가 아는 칸만으로 다시 짓기 때문에 두 줄을 함께 고칩니다. |
-| `src/core/store_file.js:144` «const key = (d) =>» | 컵 | 시즌, 라운드 다음에 '내가 뛴 컵 경기의 수'(`season.cup.my.length`)를 넣습니다. 컵은 라운드를 움직이지 않으므로, 없으면 두 기기의 저장이 뛴 시간만으로 갈립니다. `at` 을 쓰지 않는 까닭은 진 순간 3 이 되기 때문입니다. |
+| `src/ui/practice.js:1109` «medalOf(id, rec)» | 상 | 메달은 프로필에 있고 코인은 저장 칸에 있습니다. 연습을 마친 자리가 아니라 **도전 모드의 허브를 열 때** 프로필의 기록과 `train.medal` 을 견주어 줍니다. 그러면 연습 화면이 저장 칸을 만지지 않습니다. |
+| `src/ui/practice.js:1133` «const record = { done: true» · `src/ui/practice.js:1103` «out[d.id] = { done, bestSec» | 상 | 기록에 `at: [동, 은, 금]` 을 더합니다: 그 메달을 **마지막으로 딴 때**(밀리초). 최고 기록만으로는 새로 만든 저장이 '이 저장을 만든 뒤에 다시 땄는가' 를 알 수 없습니다(13.5). 읽는 함수가 아는 칸만으로 다시 짓기 때문에 두 줄을 함께 고칩니다. |
+| `src/core/store_file.js:144` «const key = (d) =>» | 컵 | **0단계에 넣음.** 시즌, 라운드 다음에 '내가 뛴 컵 경기의 수'(`season.cup.my.length`)를 넣습니다. 컵은 라운드를 움직이지 않으므로, 없으면 두 기기의 저장이 뛴 시간만으로 갈립니다. `at` 을 쓰지 않는 까닭은 진 순간 3 이 되기 때문입니다. |
 
 **구장과 소리**
 
 | 줄과 글 | 바꾸는 것 |
 |---|---|
-| `src/gfx/stage/venue.js:69` «const GROUNDS = { 3: { plan: 'V3', full: 2500 } };» | 두 줄: `4: { plan: 'V4', full: 8000, floor: 0.36, top: 0.96, ads: 'town' }`, `5: { plan: 'V5', full: 30000, floor: 0.44, top: 0.90, ads: 'nation' }`(8.2). V3 의 셈은 한 글자도 바뀌지 않아야 합니다. `full` 은 `career_balance.js` 의 `crowd` 의 끝과 같아야 합니다(관문). |
-| `src/gfx/stage/venue.js:84` «ads: 'cloth'» | 늘 천 광고판입니다. 줄의 `ads` 를 읽게 하고, 그림은 `ads_town.webp` 와 `ads_nation.webp` 를 `tools/stands/ads.mjs` 로 새로 굽습니다. 한 경기에 한 장만 받는 지금의 길(`src/gfx/stage/boards.js:213` «'ads_led'»)을 그대로 씁니다. |
-| `src/gfx/stage/venue.js:55` «career.round ?? ''» | 관중을 뽑는 열쇠입니다. 컵의 날은 라운드가 같으므로 컵의 단계를 더하지 않으면 리그의 관중이 그대로 앉습니다. |
-| `src/gfx/stage/venue.js:64` «context.venue.tier >= LIT_FROM» | 그대로. 컵은 `venue.tier` 에 **홈 구단의 리그**를 적습니다. 그러면 구장, 조명, 관중의 소리가 고침 없이 그 리그의 것이 됩니다. |
+| `src/gfx/stage/venue.js:73` «const GROUNDS = { 3: { plan: 'V3', full: 2500, ads: 'cloth' } };» | 두 줄: `4: { plan: 'V4', full: 8000, floor: 0.36, top: 0.96, ads: 'town' }`, `5: { plan: 'V5', full: 30000, floor: 0.44, top: 0.90, ads: 'nation' }`(8.2). V3 의 셈은 한 글자도 바뀌지 않아야 합니다. `full` 은 `career_balance.js` 의 `crowd` 의 끝과 같아야 합니다(관문). |
+| `src/gfx/stage/venue.js:88` «ads: row.ads» | **0단계에 넣음.** 줄의 `ads` 를 읽습니다. 남은 일은 그림은 `ads_town.webp` 와 `ads_nation.webp` 를 `tools/stands/ads.mjs` 로 새로 굽습니다. 한 경기에 한 장만 받는 지금의 길(`src/gfx/stage/boards.js:217` «'ads_led'»)을 그대로 씁니다. |
+| `src/gfx/stage/venue.js:56` «career.round ?? ''» | 관중을 뽑는 열쇠입니다. 컵의 날은 라운드가 같으므로 컵의 단계를 더하지 않으면 리그의 관중이 그대로 앉습니다. |
+| `src/gfx/stage/venue.js:70` «v.tier >= LIT_FROM» | **0단계에 넣음.** `skyOf` 입니다. 컵은 `venue.tier` 에 **홈 구단의 리그**를 적습니다. 그러면 구장, 조명, 관중의 소리가 고침 없이 그 리그의 것이 됩니다. |
 | `src/gfx/stage/standplans.js:175` «V4 small football ground» | V4 와 V5 의 설계가 이미 있습니다. 새로 짓는 것이 아니라 맞추는 일입니다. |
-| `src/gfx/stage.js:258` «V.litNight(info.context) ? 'lit' : false» | 하늘 셋(낮, 노을, 조명). `skyOf(context)` 의 값을 그대로 넘깁니다. `night` 를 참과 거짓으로만 보는 곳(`ambient.js`, `arena.js`)에서 노을에 조명 기둥이 켜지지 않게 합니다(8.3). |
-| `src/gfx/stage/crowd.js:202` «const weights = (s) => {» | T4 와 T5 의 리그 경기에만 새 셈을 둡니다: 원정 쪽 끝은 지금처럼 원정, 다른 끝과 옆은 홈(8.2 의 홈 70, 원정 30. 제안). 내 구단이 원정이면 0번 팀과 1번 팀을 바꾸어 셉니다(`src/gfx/stage/venue.js:53` «const homeTeam = career.home === false ? 1 : 0;»). 값은 `groundPlan` 이 돌려주는 설계의 칸으로 넘기고, 칸이 없으면 지금의 셈입니다. 그래서 T3, 컵의 결승, 영웅 경기는 글자까지 같습니다. |
+| `src/gfx/stage.js:264` «V.skyOf(info.context)» | **0단계에 넣음.** 하늘 셋(낮, 노을, 조명). `skyOf(context)` 의 값을 그대로 넘깁니다. 남은 일은 다의 것입니다: `night` 를 참과 거짓으로만 보는 곳(`ambient.js`, `arena.js`)에서 노을에 조명 기둥이 켜지지 않게 합니다(8.3). |
+| `src/gfx/stage/crowd.js:210` «const weights = (s) => {» | T4 와 T5 의 리그 경기에만 새 셈을 둡니다: 원정 쪽 끝은 지금처럼 원정, 다른 끝과 옆은 홈(8.2 의 홈 70, 원정 30. 제안). 내 구단이 원정이면 0번 팀과 1번 팀을 바꾸어 셉니다(`src/gfx/stage/venue.js:54` «const homeTeam = career.home === false ? 1 : 0;»). 값은 `groundPlan` 이 돌려주는 설계의 칸으로 넘기고, 칸이 없으면 지금의 셈입니다. 그래서 T3, 컵의 결승, 영웅 경기는 글자까지 같습니다. |
 | `src/gfx/stage/crowd.js:225` «\|\| 'ab').charCodeAt(0) + t * 7» | 카드 응원의 무늬가 팀 id 의 첫 글자만 봅니다. 도전 모드의 id 는 모두 `k` 로 시작하므로 모든 구단이 같은 무늬입니다. id 전체의 해시로 바꿉니다. 영웅 경기의 무늬가 바뀌지 않도록 도전 모드의 id 에서만 바꿉니다. |
-| `src/gfx/camera/shots.js:191` «intro(k, s, pos, look)» · `src/ui/hud.js:800` «_board(m) {» | 여는 장면 둘과 구장의 이름(8.6). `hud.js` 는 타이틀이 받는 파일이 아니지만 영웅 경기도 쓰므로, 도전 모드의 맥락이 있을 때만 새 줄을 그립니다. |
+| `src/gfx/camera/shots.js:191` «intro(k, s, pos, look)» · `src/ui/hud.js:808` «_board(m) {» | 여는 장면 둘과 구장의 이름(8.6). `hud.js` 는 타이틀이 받는 파일이 아니지만 영웅 경기도 쓰므로, 도전 모드의 맥락이 있을 때만 새 줄을 그립니다. |
 | `src/audio/stands_table.js:22` «4: { people: null» · `src/audio/stands_table.js:23` «5: { people: null» | 소리의 줄도 있습니다. 같은 파일이 스스로 '4 부터는 그 리그가 열릴 때 다시 맞춘다' 고 적어 둔 값입니다. 경기 중의 노래는 넣지 않습니다(소유자, 2026-12-25). |
 
 **도구**
 
 | 줄과 글 | 바꾸는 것 |
 |---|---|
-| `tools/career/compat_proof.mjs:20` «const ko = G.kickoff(s);» · `tools/career/compat_proof.mjs:33` «n < 60» | 한 시즌이 11라운드와 컵 셋이면 14경기라서 60 은 넉넉합니다. 요약에 `winner` 를 넣어야 컵이 굴러갑니다. |
-| `tools/career/compat_proof.mjs:57` «for (const t of [2, 3])» | 표본을 뜰 때의 단계. 10.1 은 `[2, 3, 4]`, 10.2 는 `[2, 3, 4, 5]`. |
-| `tools/career/league_proof.mjs:52` «/^t[67]\.json$/» · `tools/career/league_proof.mjs:97` «NEW = ['kr_l4', 'kr_l3']» · `tools/career/league_proof.mjs:112` «m.from === 1» | 옛 표본이 열릴 때 '새 리그 둘' 을 기대합니다. 여는 리그가 늘면 셋, 넷이 됩니다. 기대하는 목록을 `OPEN_TIER` 에서 만들게 바꿉니다. 이 줄은 **`m.fixed` 가 비어 있기도** 요구합니다: 새 칸을 채운 것을 '고쳤다' 고 알리면 안 됩니다. |
-| `tools/career/league_proof.mjs:101` «tableOk(s, lid, m)» · `tools/career/league_proof.mjs:213` «e.rank >= 7» · `tools/career/flow_proof.mjs:315` «e.rank === 8» | 여덟과 일곱이 박혀 있습니다. 구단의 수에서 셉니다. |
-| `tools/career/career_proof.mjs:60` «eq(L.CLUBS.length, 32, 'clubs')» · `tools/career/career_proof.mjs:141` «eq(F.season.my.raw.m, 7» | 구단 32 는 10.1 에 44, 10.2 에 56. |
-| `tools/career/venue_check.mjs:41` «[3, 4, 5, 6, 7, 8].every» · `tools/career/venue_check.mjs:44` «관중석의 설계는 표에 줄이 없는 핫케이크에만» | 4 와 5 를 옮깁니다. |
-| `tools/career/real_sim.mjs:86` «out = [{}, {}, {}, {}]» · `tools/career/real_sim.mjs:87` «[x.pro ? x.pro.rows : {}, 2]» | 미션의 '사람 대신' 이 네 단계입니다. 단계의 수에서 만듭니다. |
-| `tools/career/real_sim.mjs:155` «g < 12» | 거기까지 올려 주는 봇의 시즌 수. T5 까지 열두 시즌이 넉넉한지 0단계에서 확인합니다. |
-| `tools/career/real_sim.mjs:322` «+t === 3» | 90초 반의 미션 비율. `half >= 90` 으로 바꿉니다. |
-| `tools/career/mission_sim.mjs:37` «TS = PRO ? [2, 3] : [0, 1]» · `tools/career/mission_sim.mjs:38` «const KO_T = ['동네', '권역', '떡케이크', '핫케이크']» | 세 묶음(바닥, 프로 아래, 프로 위 `[4, 5]`)으로 나눕니다. |
-| `tools/career/econ_sim.mjs:247` «[0, 1, 2, 3].map(at)» | 여섯. |
-| `tools/career/bot.mjs:27` «tools/career/measured.json» · `tools/career/bot.mjs:32` «baseAt(tier) {» | 17.3 의 되먹임을 끊습니다(`climb_base.json`). |
-| `tools/steady.mjs:242` «[['civic', 2], ['lit', 3]]» · `tools/hitch.mjs:580` «[['civic', 2], ['lit', 3]]» | 새 장면: 컵의 날, V4, V5. |
+| `tools/career/compat_proof.mjs:26` «const ko = G.kickoff(s);» · `tools/career/compat_proof.mjs:39` «n < 60» | 한 시즌이 11라운드와 컵 셋이면 14경기라서 60 은 넉넉합니다. 요약에 `winner` 를 넣어야 컵이 굴러갑니다. |
+| `tools/career/compat_proof.mjs:126` «for (const t of [2, 3])» | 표본을 뜰 때의 단계. 10.1 은 `[2, 3, 4]`, 10.2 는 `[2, 3, 4, 5]`. |
+| `tools/career/league_proof.mjs:52` «/^t[67]\.json$/» · `tools/career/league_proof.mjs:97` «NEW = L.LEAGUES.filter(» · `tools/career/league_proof.mjs:114` «m.from === 1» | **0단계에 넣음.** 옛 표본이 열릴 때 '새 리그 둘' 을 기대합니다. 여는 리그가 늘면 셋, 넷이 됩니다. 기대하는 목록을 `OPEN_TIER` 에서 만들게 바꿉니다. 이 줄은 **`m.fixed` 가 비어 있기도** 요구합니다: 새 칸을 채운 것을 '고쳤다' 고 알리면 안 됩니다. |
+| `tools/career/league_proof.mjs:103` «tableOk(s, lid, m)» · `tools/career/league_proof.mjs:217` «e.rank >= sizeOf(» · `tools/career/flow_proof.mjs:375` «e.rank ===» | **0단계에 넣음.** 여덟과 일곱이 박혀 있습니다. 구단의 수에서 셉니다. |
+| `tools/career/career_proof.mjs:60` «eq(L.CLUBS.length,» · `tools/career/career_proof.mjs:141` «eq(F.season.my.raw.m, rounds» | **0단계에 넣음.** 구단 32 는 10.1 에 44, 10.2 에 56. |
+| `tools/career/venue_check.mjs:41` «BARE = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(» | **0단계에 넣음.** 4 와 5 를 옮깁니다. |
+| `tools/career/real_sim.mjs:83` «CB.tiers.map(() => ({}))» · `tools/career/real_sim.mjs:84` «[x.pro ? x.pro.rows : {}, 2]» | **0단계에 넣음.** `mission_rates.json` 의 `top` 이 T4 와 T5 의 줄입니다. 미션의 '사람 대신' 이 네 단계입니다. 단계의 수에서 만듭니다. |
+| `tools/career/real_sim.mjs:199` «Math.max(12, 4 * tier)» | **0단계에 넣음.** 거기까지 올려 주는 봇의 시즌 수. T5 까지 열두 시즌이 넉넉한지 0단계에서 확인합니다. |
+| `tools/career/real_sim.mjs:358` «.half >= 90» | **0단계에 넣음.** 90초 반의 미션 비율. `half >= 90` 으로 바꿉니다. |
+| `tools/career/mission_sim.mjs:41` «PAIR = {» · `tools/career/mission_sim.mjs:42` «const KO_T = [» | **0단계에 넣음.** T4 와 T5 는 `--top` 입니다. 세 묶음(바닥, 프로 아래, 프로 위 `[4, 5]`)으로 나눕니다. |
+| `tools/career/econ_sim.mjs:275` «CB.tiers.map(» | **0단계에 넣음.** 지금 있는 단계 모두. |
+| `tools/career/bot.mjs:28` «climb_base.json» · `tools/career/bot.mjs:33` «baseAt(tier, goal = 0) {» | **0단계에 넣음.** 17.3 의 되먹임을 끊습니다(`climb_base.json`). |
+| `tools/steady.mjs:246` «CLIMBS» · `tools/hitch.mjs:583` «CLIMBS» | 올라가는 봇으로 만드는 장면의 목록은 `tools/career/climb.mjs` 의 `CLIMBS` 하나입니다(`cupcake` 4, `cake` 5 가 이미 있고 `OPEN_TIER` 까지만 냅니다. 0단계에 넣음). 남은 일은 다의 것입니다: 결승 장면 `cupfinal`, 새 장면마다의 셈(`COUNTS`), 허브에서 컵의 경기로 가는 길. |
 | `tools/android/build.mjs:13` «CODE = 702, NAME = '7.1'» | 10.0 = 1000, 10.1 = 1001, 10.2 = 1002. 9.1 이 901 이면 차례가 맞습니다. |
 
 **위의 표에 없던 곳** (이 문서를 쓰며 더한 것)
@@ -2580,21 +2620,21 @@ SEASON 의 Q01 은 한 줄이 색깔마다 다른 일을 시키는 새 갈래(`b
 |---|---|---|
 | `src/career/counter.js` 82줄, 108줄, 124줄부터 | 컵 | `period === 3`(골든골)이면 후반의 칸(`sv.h2` `st.h2` `t.g.h2` `g.h2` `o.g.h2`)과 막판의 칸(`t.g.late` `g.late` `o.g.late`)을 올리지 않는다(12.3). |
 | `src/career/match.js` 57줄 `aceOf` | 리그 | 필드의 별이 있는 구단에서는 별의 칸을 먼저 돌려준다(12.2). 골키퍼 별은 그대로 '없음' 이다. |
-| `src/career/match.js` 51줄 `aiOf` | 섞기 | 섞기가 있는 경기의 '어려움' 은 `'normal'` 을 돌려준다(6.1). |
+| `src/career/match.js` 의 `aiOf` | 섞기 | (가가 넣을 것) 섞기가 있는 경기의 '어려움' 은 `'normal'` 을 돌려준다(6.1). |
 | `src/career/loop.js` `titleVal`, `src/data/career/loop.js` `TITLES` | 상 | 칭호 넷을 끝에 더하고 책에서 센다(5.5). |
 | `src/career/loop.js` | 상 | 새 함수 `settleMedals`(13.5). |
 | `src/career/match.js` 112줄 `preview`, `src/ui/career_view.js` 35줄 `rankText` | 컵 | 컵의 날의 상대 순위는 `career.cup.rank`(리그의 이름과 순위)로 적는다(11.2). |
 | `src/ui/career.js` 145줄 근처 `load` | 저장 | `m.note` 의 알림과 `settleMedals` 를 `opened` 의 알림 뒤에 차례로 한다. 바뀐 것이 있으면 `saveSoft`. |
-| `src/ui/career.js` 65줄 근처 | 글 | `addText(TEXT_CUP)`, `addText(TEXT_TOP)`. |
+| `src/ui/career.js` 의 `open` | 글 | **0단계에 넣음.** `TEXT_CUP`, `TEXT_TOP`. |
 | `src/ui/misline.js` 33줄 `missionSession`, `src/ui/screens/halftime.js` 60줄 `mountHalftime` | 신문 | `other` 가 있으면 `career.other.half` 한 줄(2.5). 진짜 하프 타임의 판은 `mountHalftime(ui, host, match)` 이고 맥락을 받지 않습니다. 102줄 근처의 `halftime(ui, params)` 는 사진을 찍는 도구만 씁니다. 그래서 `missionSession` 이 `context.career.other` 를 `ui.mission.other` 로 옮겨 적고 판이 그것을 읽습니다. 지금은 미션의 줄도 수업도 없으면 `null` 을 돌려주므로(41줄) `other` 가 있을 때도 만들게 합니다. |
 | `src/gfx/chars/markers.js` | 리그 | `context.career.star` 가 5 이상이면 그 선수의 고리에 별 다섯 점(6.5). |
 | `src/gfx/chars/generic.js` 243줄 `genericKey`, `generic_paint.js` | 컵 | 가슴의 금색 별(3.6, `[뒤]`). |
-| `src/core/sheets.js` 14줄, 20줄 | 신문 | `css/career_front.css` 를 도전 모드의 묶음에 더한다. |
-| `src/career/state.js` `validateCareer`(187줄 근처) | 저장 | 새 칸의 꼴을 본다. 곁가지 칸이 상했으면 물리치지 않고 처음 값으로 되돌린다: `cup` 은 `null`, `skips` 는 `[]`, `wish` 는 `null`, `plan` 은 규칙으로 다시. |
+| `src/core/sheets.js` 의 `ORDER` 와 `career` | 신문 | **0단계에 넣음.** `css/career_front.css` 를 도전 모드의 묶음에 더한다. |
+| `src/career/state.js` `validateCareer` 와 `repair` | 저장 | **0단계에 넣음.** 새 칸의 꼴을 본다. 곁가지 칸이 상했으면 물리치지 않고 처음 값으로 되돌린다: `cup` 은 `null`, `skips` 는 `[]`, `wish` 는 `null`, `plan` 은 규칙으로 다시. |
 
 ### 18.5 새 숫자 파일 둘의 첫 모양
 
-숫자는 모두 이 문서의 표에 있는 것이고, 여기에 한 번 모아 적습니다. 규칙의 숫자(`season_balance.js`)는 묶음 가가, 재어서 맞추는 상대의 숫자(`foe_balance.js`)는 묶음 나가 주인입니다. 그래서 나가 K1, K2, K6, K8 을 맞추는 동안 가의 파일을 기다리지 않습니다.
+숫자는 모두 이 문서의 표에 있는 것이고, 여기에 한 번 모아 적습니다(두 파일은 0단계에 만들었습니다. 다르면 파일이 맞습니다). 규칙의 숫자(`season_balance.js`)는 묶음 가가, 재어서 맞추는 상대의 숫자(`foe_balance.js`)는 묶음 나가 주인입니다. 그래서 나가 K1, K2, K6, K8 을 맞추는 동안 가의 파일을 기다리지 않습니다.
 
 ```js
 export const SB = deepFreeze({
@@ -2603,15 +2643,18 @@ export const SB = deepFreeze({
   cup: {
     from: 2, to: 5,
     seats: { 3: { 2: 4, 3: 4 }, 4: { 2: 2, 3: 3, 4: 3 }, 5: { 2: 2, 3: 2, 4: 2, 5: 2 } }, // OPEN_TIER → 단계 → 자리 (3.1)
+    foe: { 2: { 2: 20, 3: 40, 4: 30, 5: 10 }, 3: { 2: 25, 3: 15, 4: 35, 5: 25 }, 4: { 2: 25, 3: 30, 4: 15, 5: 30 }, 5: { 2: 30, 3: 30, 4: 30, 5: 10 } },  // 내 단계 → 8강 상대의 리그를 고르는 무게 (3.2)
+    draw: 0.3,                                             // 구단을 뽑는 무게 = 이 값 + base (3.2)
+    late: { 3: [3, 5, 6], 4: [4, 5, 6] },                  // 시즌 가운데 처음 연 버전 2 의 저장 (15.3)
     days: { 7: [2, 4, 6], 11: [3, 6, 9] },                 // 몇 라운드를 마친 뒤인가 (2.1)
-    crowd: [0.10, 0.15], final: 0.97,                      // 평소의 관중에 더하는 몫, 결승은 끝값의 97% (3.4)
+    crowd: [0.33, 0.46], final: 0.97,                      // 평소의 관중에 더하는 몫, 결승은 끝값의 97% (3.4). 8강과 4강은 94% 를 넘지 않는다
     pay: { semi: 2, second: 3, win: 6, golden: 1 },        // W (3.5, 3.6)
     pop: { second: 1.5, win: 4, golden: 1, upMul: 2 },
     rep: { second: 2, win: 4 },
   },
   skip: { from: 2, share: 1 / 3, lastKeep: 2, weak: 3 },   // 4.1
   card: { from: 4, pay: 0.15, grow: 1.1, fame: 1.2 },      // 5.1
-  wish: { from: 2, pay: [1, 2, 3.5], popHard: 1.5 },       // 5.2. 줄 V01 ~ V13 과 포지션의 수는 같은 파일의 WISHES 에
+  wish: { from: 2, pay: [1.3, 1.7, 2.5], popHard: 1.5 },       // 5.2. 줄 V01 ~ V13 과 포지션의 수는 같은 파일의 WISHES 에
   award: { from: 2, play: 2 / 3, pop: 1, young: 7.0 },     // 5.3. best_player 의 +3 은 지금의 값이라 더하지 않는다
   medal: { bronze: 20, silver: 30, gold: 50 },             // 13.5
 });
@@ -2783,7 +2826,7 @@ export const FB = deepFreeze({
 3. 약속 V03 과 V08 의 수. 떡케이크와 핫케이크의 잰 비율에서 되돌린 어림이고, T4 와 T5 는 한 번 더 어림한 것입니다.
 4. 섞은 줄에서 빼는 세 칸(`pressers`, `comboMax`, `markDist`)이 맞는지. `pressers` 를 빼면 T5 의 '들이대기' 가 아닌 구단이 순해 보일 수 있습니다.
 5. V4 와 V5 의 삼각형 수. 자리와 계단만 셈했고 벽, 지붕, 난간까지 든 값은 재지 않았습니다.
-6. 새 받기 상한 둘(352 KB, 1,000 KB). 만든 뒤의 크기를 보고 합치는 사람이 고칩니다.
+6. 새 받기 상한 둘(352 KB, 1,100 KB). 둘째는 합친 뒤에 1,000 KB 에서 올린 값입니다. 10.1 에서 다시 봅니다.
 7. 저장의 크기가 30 KB 를 넘을 때 계정 저장과 붙여 넣기 창이 받아 주는지. 시험판 12 앞에서 확인합니다.
 
 **보거나 듣지 못한 것.**

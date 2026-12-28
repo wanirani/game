@@ -10,7 +10,7 @@
 //   cols    a letter per column, seen from the pitch: S 2 m of seats · A stairs 1 m · T way out 2 m · D dugout 4 m · P players' gate 4 m
 //   upper   { rows, rise, lift, over, fill, led } or a list of them   the tiers above: over = metres a tier hangs over the one below, lift = height
 //           of its first floor above the last row below, led: false = no light strip on its edge
-//   roof    { id?, spans? [[from, to]] }       4 m bays; no spans = the whole run
+//   roof    { id?, spans? [[from, to]], led? }       4 m bays; no spans = the whole run · led: a light strip along its front edge
 //   cloth   { seq, flags: [every, from], z }   seq: a letter per block of seats, L long banner · s short ones · - none; flags on the back rail; z = in front of the parapet
 //   board   [rail, frame]   colours of the sponsor boards' frame · ads 'cloth' = painted cloth boards whatever the pitch is (venue.js groundPlan)
 //   tone    { prop: factor }   a landmark that burns out white in this light, darker on its upward faces
@@ -172,14 +172,14 @@ export const VENUE_PLANS = Object.freeze({
     far: [{ at: -26, cols: 'ASSSASSSASDSAPASDSASSSASSSA', rows: 7, roof: { spans: [[12, 40]] } }],
     end: { cols: 'ASSSASSSSSSASSSA', rows: 7 }, corner: { rows: 7 },
     cloth: { seq: 's-L-' }, board: RED, move: WORK, drop: ['grass_bush'], loose: [...PRESS, ...MASTS.map(([id, x, z, ...r]) => [id, x * 1.28, z * 1.36, ...r])], glow: 0.7 },
-  // V4 small football ground: one tier on all four sides, roof on the main stand, a light strip on one side
+  // V4 small football ground: one tier of eight rows closes all four sides, a roof with a light strip on its edge over the main stand
   V4: { trim: 'grass', style: CLUB, front: CLOSE,
-    far: [{ at: -24, cols: FULL, rows: 7, roof: { spans: [[8, 40]] } }],
-    end: { cols: END, rows: 7 }, corner: { rows: 7 }, near: { cols: NEAR, rows: 4 },
+    far: [{ at: -24, cols: FULL, rows: 8, roof: { spans: [[8, 40]], led: true } }],
+    end: { cols: END, rows: 8 }, corner: { rows: 8 }, near: { cols: NEAR, rows: 4 },
     cloth: { seq: 'L-s' }, board: RED, move: WORK, loose: [...PRESS, ...bench(-7), ...bench(7), ...MASTS.map(([id, x, z, ...r]) => [id, x * 1.12, z * 1.1, ...r])], glow: 0.85 },
-  // V5 football stadium: two tiers and roofs, light strip all round, screens in the corners
+  // V5 football stadium: two tiers (eight rows and six, five at the ends: the seats of the hero grass ground) and roofs, light strip all round, screens in the corners
   V5: { trim: 'grass', style: { ...CLUB, back: 'back_wall', roofTop: 5.0 }, front: CLOSE,
-    far: [{ at: -24, cols: FULL, rows: 8, upper: { rows: 6 }, roof: {} }], end: { cols: END, rows: 8, upper: { rows: 6 }, roof: {} },
+    far: [{ at: -24, cols: FULL, rows: 8, upper: { rows: 6 }, roof: {} }], end: { cols: END, rows: 8, upper: { rows: 5 }, roof: {} },
     corner: { rows: 8, back: 'back_low', screen: {} }, near: { cols: NEAR, rows: 4, back: 'back_low' },
     cloth: { seq: 'Ls-L' }, board: RED, move: WORK, loose: [...PRESS, ...bench(-7), ...bench(7)], glow: 0.9 },
   // V6 national stadium: three tiers, two light strips

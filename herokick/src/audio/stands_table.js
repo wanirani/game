@@ -11,7 +11,7 @@
  *   bed     [차분할 때, 가장 달아올랐을 때 더하는 dB]          roar [골 함성 3초, 길이(초)]
  *   call    구호 LUFS   drum 북 LUFS (차분할 때)   gapCall 구호 사이 [초, 초]
  *   pa 장내 방송의 스피커   rev 울림(초)   last 막판(초)   wordless 우리말 구호를 외치지 않는 곳 (북과 박수가 대신한다)
- * 2 · 3 은 리그가 열린 2026-12-26 에 한 단계씩 키웠다: 노래가 없는 만큼 북과 외침이 더 자주, 더 크게 온다. 4 부터는 그 리그가 열릴 때 이 둘 위에서 다시 맞춘다.
+ * 2 · 3 은 리그가 열린 2026-12-26 에 한 단계씩 키웠다: 노래가 없는 만큼 북과 외침이 더 자주, 더 크게 온다. 4 · 5 는 그 위에서 한 단계씩 크고 잦다 (TOP_SPEC 9.2). 6 은 그 리그가 열릴 때 다시 맞춘다.
  * 응원가는 없다: 경기에는 노래가 없다(소유자, 2026-12-25). 응원가의 녹음은 시험판 8 에서 지웠고, 그 토막인 낱말 없는 chant_la · chant_oh 는 받지도 부르지도 않는다.
  */
 export const TIERS = Object.freeze({
@@ -19,8 +19,8 @@ export const TIERS = Object.freeze({
   1: { people: -24, say: -26, gap: 2.2, roar: [-24.2, 2.2], amb: -38, pa: 'bad', last: 15, bed: [-37, 4], drum: -35 },
   2: { people: -28.5, say: -28, gap: 3.0, roar: [-21.6, 3.0], bed: [-36.5, 5.5], call: -28.5, drum: -38, gapCall: [11, 17], pa: 'mid', rev: 0.4, last: 15 },
   3: { people: -30, say: -29, gap: 4.0, roar: [-20.7, 3.8], bed: [-35.5, 6.5], call: -27.5, drum: -37, gapCall: [9, 14], pa: 'clear', rev: 0.6, last: 20 },
-  4: { people: null, gap: 2, roar: [-20.5, 4.5], bed: [-35, 7], call: -28.5, drum: -39.5, gapCall: [14, 22], pa: 'big', rev: 1.0, last: 20 },
-  5: { people: null, gap: 2, roar: [-20, 5.5], bed: [-34.5, 8], call: -28, drum: -39, gapCall: [12, 19], pa: 'big', rev: 1.5, last: 20 },
+  4: { people: null, say: -28.5, gap: 2, roar: [-20.2, 4.6], bed: [-35, 7], call: -27, drum: -36.5, gapCall: [8, 12], pa: 'big', rev: 1.0, last: 20 },
+  5: { people: null, say: -28, gap: 2, roar: [-19.6, 5.6], bed: [-34.2, 8], call: -26.5, drum: -36, gapCall: [7, 11], pa: 'big', rev: 1.4, last: 20 },
   6: { people: -32, gap: 4.0, roar: [-20, 6], bed: [-34, 8], call: -28, drum: -39, gapCall: [12, 19], pa: 'big', rev: 2.0, last: 30, wordless: true },
   hero: { people: null, gap: 2, roar: [-20.7, 6], bed: [-35.2, 8], call: -29.2, drum: -40.7, gapCall: [14, 22], pa: null, rev: 1.8, last: 30 },
 });
@@ -89,9 +89,24 @@ export function standsFor(info, sound = null) {
   packs.push('calls');
   const late = key <= 1 || T.people !== null ? (key >= 2 ? ['town', 'town_more'] : ['town_more']) : [];
   return {
-    key, tier, n, home: !(c.career && c.career.home === false), career: true, crowdOn: true, size, packs, late,
-    who: (sound && sound.who) || null, speaker: (sound && sound.speaker) || null,
+    key, tier, n, home: v.neutral === true || !(c.career && c.career.home === false), career: true, crowdOn: true, size, packs, late,
+    who: (sound && sound.who) || null, speaker: (sound && sound.speaker) || null, ...clubSound(v, c.career || {}),
   };
+}
+
+/**
+ * 구단과 대회가 고르는 소리 (TOP_SPEC 9.3 ~ 9.5). 값이 없으면 칸도 없고, 그때의 소리는 예전과 하나도 다르지 않다.
+ *   voice { beat 북의 이름, call 첫 구호의 번호, horn 나팔의 몫 } 컵케이크부터 · rival 맞수전 · neutral 두 응원석이 같은 크기(컵의 결승)
+ *   golden 골든골이 있는 날(컵): 시작에 북이 멎는다 · title 이 점수 차 이상으로 끝나면 우승이다 · star 상대의 별 (선수 번호)
+ */
+function clubSound(v, career) {
+  const o = {}, V = v.voice, cup = career.cup;
+  if (V && BEATS[V.beat]) { o.voice = { beat: V.beat, call: Math.min(6, Math.max(1, V.call | 0)), horn: Number(V.horn) || 0 }; if (V.rival) o.rival = true; }
+  if (v.neutral === true) o.neutral = true;
+  if (cup) o.golden = true;
+  if (cup && cup.final) o.title = 1; else if (Number.isInteger(career.clinch)) o.title = career.clinch;
+  if (Number.isInteger(career.star)) o.star = career.star;
+  return o;
 }
 
 /** 이 경기에 나온 이웃들 */
@@ -105,3 +120,8 @@ export function peopleOf(plan) {
   }
   return out;
 }
+
+/** 구단마다의 북 장단 (TOP_SPEC 9.3): 한 마디(2초) 안에 여는 자리(초). lo · hi 는 녹음 drum_lo · drum_hi, 줄이 둘이면 마디마다 번갈아 간다. 맥락의 venue.voice.beat 이 이 이름이다. 값이 없으면(영웅 경기 · 핫케이크 리그까지) 지금의 북 그대로 */
+export const BEATS = Object.freeze({
+  wait: [['lo', 0]], walk: [['hi', 0, 1]], base: [['lo', 0, 1.5]], knock: [['hi', 0, 0.75, 1]], run: [['hi', 0, 0.75, 1, 1.5]], talk: [['hi', 0, 0.75, 1, 1.5], ['lo', 0]],
+});

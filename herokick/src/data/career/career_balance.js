@@ -1,12 +1,15 @@
 // src/data/career/career_balance.js — 도전 모드의 모든 숫자 (docs/CAREER_SPEC.md 16.5). 담당 career.
 //# allFunctionsCalledOnLoad
 // src/career/** 에는 숫자를 적지 않는다. 고칠 일이 있으면 이 파일만 고치고 tools/career/econ_sim.mjs · career_bot.mjs 를 다시 돌린다.
-// 칸 이름은 16.5 의 이름 그대로다. 아직 만들지 않은 단계(CA2 뒤)의 표 shop.odds · fusion · grade · slots · special · callup 은 그 단계에서 더한다.
+// 칸 이름은 16.5 의 이름 그대로다.
 
 /** 능력치 13개의 순서 (4.1 의 표 순서). 저장의 attr · gauge · apUsed 가 이 순서의 배열이다. */
 export const ATTRS = Object.freeze(['footR', 'footL', 'dribble', 'shotPower', 'shotAcc', 'heading', 'pass', 'speed', 'stamina', 'tackle', 'strength', 'keeper', 'touch']);
 
 export const ROLES = Object.freeze(['FW', 'MF', 'DF', 'GK']);
+
+const SOFT_UP = { ovr: -8, opp: { speed: -3, shot: -3, pass: -3, defense: -3, power: -1.5 } };
+const SOFT = { ovr: -4, opp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 } };      // '조금 쉽게' 의 권역부터 (opts.soft). SOFT_UP 은 컵케이크부터
 
 export const CB = {
   create: {                                     // 3.4 – 3.8
@@ -96,22 +99,21 @@ export const CB = {
   },
   shop: { boots: 60, resetPerLv: 20 },          // 코인 쓸 곳: 축구화 색 하나, 포인트 초기화 = 레벨 × 20
 
-  // opp = 상대 다섯이 경기에 들고 들어가는 sim 능력치에 더하는 값(골키퍼는 defense 만). 종합 능력 · 순위표 계산은 그대로다. 달리는 빠르기가 가장 크게 듣는다: −2.5 는 달리기 6%쯤.
-  //   동네(T0)는 처음 하는 사람의 무대라 약하게 둔다. 권역(T1)은 '보통' AI 에 이 값이다: '쉬움' AI 일 때는 포인트를 하나도 안 쓴 선수도 89%를 이겨 키우는 보람이 없었다(M3).
-  //   잰 값은 HOOKUP.md 의 '지금의 값' 과 '사람 대신 뛰는 경기' 표.
+  // opp = 상대 다섯의 sim 능력치에 더하는 값(골키퍼는 defense 만). 종합 능력과 순위표에는 걸지 않고 컵의 상대는 받지 않는다. 빠르기가 가장 크게 듣는다: −2.5 는 달리기 6%쯤
+  //   동네는 처음 하는 사람의 무대라 약하게 둔다. mix = 섞인 몫의 가운데, goals = 다른 구단끼리의 한 팀 한 경기의 골 (TOP_SPEC 6). 잰 값은 HOOKUP.md
   // 5.1 + 6.1 + 6.3. n 리그 경기, cup 컵 평균 경기(어림), half 반 길이(초), W 수당, xf 경험치 배수, g · pcap 인기도, pneed 들어가는 인기도
   tiers: [
     { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [24, 32], opp: { speed: -0.7, shot: -1, defense: -1 }, W: 30, crowd: [0, 30], xf: 1.0, g: 0.7, pcap: 12, lvCap: 8, pneed: 0 },
     { n: 7, cup: 0, half: 60, ai: 'normal', ovr: [29, 37], opp: { speed: -1.5, shot: -0.75, defense: -0.75 }, W: 45, crowd: [80, 300], xf: 1.2, g: 0.9, pcap: 20, lvCap: 14, pneed: 4 },
     { n: 7, cup: 2, half: 60, ai: 'normal', ovr: [34, 42], opp: { speed: -1.75, shot: -1, defense: -1 }, W: 70, crowd: [300, 900], pitch: 'grass', xf: 1.45, g: 1.0, pcap: 28, lvCap: 20, pneed: 10 },
     { n: 7, cup: 2, half: 90, ai: 'normal', ovr: [39, 48], opp: { speed: -1.25, shot: -0.75, defense: -0.75 }, W: 100, crowd: [800, 2500], pitch: 'grass', xf: 1.75, g: 1.0, pcap: 36, lvCap: 26, pneed: 18 },
-    { n: 11, cup: 2, half: 90, ai: 'normal', ovr: [45, 55], W: 150, crowd: [1000, 8000], xf: 2.1, g: 0.9, pcap: 46, lvCap: 33, pneed: 26 },
-    { n: 11, cup: 2, half: 90, ai: 'hard', ovr: [53, 64], W: 240, crowd: [5000, 30000], xf: 2.5, g: 0.9, pcap: 58, lvCap: 40, pneed: 36 },
+    { n: 11, cup: 2, half: 90, ai: 'normal', mix: 0.15, ovr: [45, 55], opp: { speed: -1.75, shot: -1, defense: -1 }, W: 150, crowd: [1000, 8000], pitch: 'grass', goals: 1.85, xf: 2.1, g: 0.9, pcap: 46, lvCap: 33, pneed: 26 },
+    { n: 11, cup: 2, half: 90, ai: 'normal', mix: 0.4, ovr: [53, 64], opp: { speed: -1.75, shot: -1, defense: -1 }, W: 240, crowd: [5000, 30000], pitch: 'grass', goals: 1.85, xf: 2.5, g: 0.9, pcap: 58, lvCap: 40, pneed: 36 },
     { n: 7, cup: 2, half: 120, ai: 'hard', ovr: [60, 70], W: 380, crowd: [8000, 40000], xf: 2.9, g: 1.0, pcap: 68, lvCap: 46, pneed: 44 },
     { n: 7, cup: 2, half: 120, ai: 'hard', ovr: [67, 79], W: 520, crowd: [8000, 60000], xf: 3.3, g: 1.0, pcap: 80, lvCap: 52, pneed: 56 },
     { n: 7, cup: 2, half: 120, ai: 'legend', ovr: [76, 90], W: 800, crowd: [25000, 80000], xf: 3.8, g: 1.0, pcap: 100, lvCap: 60, pneed: 70 },
   ],
-  opts: { diffOvr: 4, easyOpp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 }, soft: [{ ovr: -2, opp: { speed: -0.75, shot: -1, pass: -1, defense: -1, power: -0.5 } }, { ovr: -4, opp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 } }], lengths: [0.75, 1, 1.5], lengthStep: 10, minHalf: 30, lossAdvice: 2, lossBig: 3, winAdvice: { run: 3, by: 2 } },   // 5.1 선택지, 16.3 의 조언(잇달아 진 경기 수 · 한 번에 크게 진 골 차 · 잇달아 크게 이긴 경기 수와 골 차). easyOpp = '쉬움' 에서 상대에게 더 거는 값 (tiers[].opp 와 같은 모양). soft = '조금 쉽게'(저장의 opts.soft)가 단계마다 상대에게 거는 값. 판단(AI 의 단계)과 보상은 '보통' 그대로다. 둘째 단계부터는 능력치를 '쉬움' 만큼 내린다: 절반만 내리면 서툰 봇의 승률이 '보통' 과 거의 같았다. 첫 단계는 상대의 판단이 이미 가장 낮아 '쉬움' 과 같아지므로 절반이다
+  opts: { diffOvr: 4, easyOpp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 }, soft: [{ ovr: -2, opp: { speed: -0.75, shot: -1, pass: -1, defense: -1, power: -0.5 } }, SOFT, SOFT, SOFT, SOFT_UP, SOFT_UP], lengths: [0.75, 1, 1.5], lengthStep: 10, minHalf: 30, lossAdvice: 2, lossBig: 3, winAdvice: { run: 3, by: 2 } },   // 5.1 선택지, 16.3 의 조언. easyOpp · soft = '쉬움' · '조금 쉽게' 가 상대에게 더 거는 값(tiers[].opp 와 같은 모양, soft 는 단계마다). 판단과 보상은 '보통' 그대로다. 절반만 내리면 서툰 봇의 승률이 '보통' 과 거의 같았다. 동네는 상대의 판단이 이미 가장 낮아 절반이다
   styleFrom: 2,                                 // 이 단계부터 상대 구단에 색깔이 있다 (club_style.js · POLISH_SPEC 6.3)
   forfeit: { goals: 3, rate: 4 },               // 13.4 의 9: 경기 포기는 0 대 3. 경험치 · 수당 · 인기도는 없다
 
@@ -126,13 +128,13 @@ export const CB = {
       FW: { ga: 11, p: 1 / 3, st: 1, cl: 2 }, MF: { ga: 11, p: 1 / 3, st: 1.5 },
       DF: { st: 9, kd: 5, ga: 10, conc: 3 }, GK: { sv: 4.5, conc: 6, cl: 3 },
     },
-    // 단계마다의 보정: tune[단계][포지션] = [평점 바탕에 더하기, 기여에 곱하기]. 위의 계수는 영웅 경기의 기록으로 맞춘 것이라 능력치가 낮은 동네 · 권역에서는 포지션 넷이 고르지 않다.
-    // 값은 tools/career/real_sim.mjs --merge … --fit 이 알려 준다. sim 이 바뀌면 다시 잰다(HOOKUP.md '다시 재기'). 적지 않은 단계는 [0, 1]
+    // 단계마다의 보정: tune[단계][포지션] = [평점 바탕에 더하기, 기여에 곱하기]. 능력치가 낮은 리그에서도 포지션 넷이 고르게. 값은 tools/career/real_sim.mjs --merge … --fit (HOOKUP.md '다시 재기'). 없는 단계는 [0, 1]
     tune: [
       { FW: [0.02, 0.9], MF: [0.29, 1.4], DF: [0.22, 1.04], GK: [-0.55, 1] },
       { FW: [0.27, 1.11], MF: [0.3, 1.3], DF: [0.6, 1.6], GK: [-0.36, 1.02] },
       { FW: [0.39, 1.09], MF: [0.36, 1.3], DF: [0.58, 1.42], GK: [-0.36, 1.04] },
       { FW: [0.3, 1.04], MF: [0.4, 1.29], DF: [0.54, 1.33], GK: [-0.36, 1.02] },
+      { FW: [0.34, 1.08], MF: [0.3, 1.16], DF: [0.56, 1.45], GK: [-0.23, 1.11] },
     ],
   },
   pop: {                                        // 6.1
@@ -179,9 +181,9 @@ export const CB = {
   crowd: { pull: 0.6, wobble: 0.15, rival: 0.15, last: 0.15 },
   venue: { pitch: 'dirt' },                     // CA1 은 늘 지금의 흙 구장 (경기장 등급은 CA4)
 
-  // 15.4 의 문(G6 · G7 · G8)과 미션 달성률의 범위(쉬움 · 보통 · 도전, 스페셜 special. slack = 700판쯤 잴 때의 흔들림. 어느 것도 20% 아래로는 안 된다. human = AI 로 잰 줄이 사람 대신과 두 단계 평균으로 벌어져도 되는 %p. longEasy = 1.5배로 긴 경기에서 범위보다 쉬워도 되는 %p: 한 번짜리 일은 반으로 쪼갤 수 없고, 오래 뛴 사람이 더 해내는 것은 괜찮다. 더 어려워지는 것은 안 된다). tools/career/real_sim.mjs --gate 가 진짜 시뮬레이션에서 잰 값(measured.json)을 여기에 댄다. 골은 60초 반 한 판에 두 팀을 더한 값, 나머지는 %
+  // 15.4 의 문과 미션 달성률의 범위(쉬움 · 보통 · 도전, 스페셜 special). slack = 700판쯤 잴 때의 흔들림. human = AI 로 잰 줄이 사람 대신과 벌어져도 되는 %p. longEasy = 1.5배로 긴 경기에서 범위보다 쉬워도 되는 %p. winBy = 단계마다 따로 두는 승률. tools/career/real_sim.mjs --gate 가 진짜 시뮬레이션에서 잰 값(measured.json)을 여기에 댄다. 골은 60초 반 한 판에 두 팀을 더한 값, 나머지는 %
   // abil = 기술과 필살기를 든 선수의 문 (docs/SHOP_SPEC.md 10.4): up 은 기술 없이보다 오른 승률(%p), top 은 묶음마다의 천장(%)
-  gates: { abil: { up: 8, top: { gift: 80, light: 78, play: 80, full: 80 } }, min: 112, goals: [2, 5], draw: 35, onTarget: 70, win: [55, 75], diff: 2, spread: 0.15, mission: [[55, 85], [35, 60], [20, 40]], special: [25, 50], slack: 3, human: 25, longEasy: 20 },
+  gates: { abil: { up: 8, top: { gift: 80, light: 78, play: 80, full: 80 } }, min: 112, goals: [2, 5], draw: 35, onTarget: 70, win: [55, 75], winBy: { 4: [58, 66], 5: [52, 62] }, diff: 2, spread: 0.15, mission: [[55, 85], [35, 60], [20, 40]], special: [25, 50], slack: 3, human: 25, longEasy: 20 },
 };
 
 export default CB;

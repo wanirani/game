@@ -2,23 +2,10 @@
 //# allFunctionsCalledOnLoad
 // 줄 하나 = 단계 하나. V0(학교 운동장) · V1(지역 구장) · V2(시민 운동장 보조구장)이 있다. 나머지는 이 표에 줄을 더하면 되고,
 // 줄이 없는 단계는 resolveVenue 가 null 을 돌려줘 지금의 경기장이 그대로 나온다.
-//
-//   tier · id        단계 번호와 이름표 (캐시 열쇠에 들어간다)
-//   name             화면에 적는 이름. {dong} · {city} 는 구장 주인의 동네와 도시 (venueName)
-//   crowd            max 그릴 수 있는 가장 많은 사람 · exact 품질과 상관없이 말한 수만큼 그린다 · home/away 응원하는 쪽의 비율 · wear 구단 색 윗옷을 입은 비율
-//   show             지금 경기장의 연출 가운데 남길 것 { director 불꽃 · LED 띠 · 큰 화면, crowdfx 꽃가루 · 섬광, goal 골 폭죽 · 번쩍임, sweep 킥오프 빛줄기 }
-//   sound            { bed 웅성거림을 까는 가장 적은 사람 수(그보다 적으면 몇 사람의 박수만), beat 장터의 북과 골 징,
-//                      horn 트로트가 나오는 스피커의 [x, z], who 이웃(audio/stands_table.js PEOPLE)이 서 있는 사람 자리의 id 또는 [x, z] }
-//   ground.yard      { mottle 얼룩, wear 닳은 자리, rake 비질 자국 수, stones 잔돌 수, edge 줄 밖 'sand' | 'grass',
-//                      turf 듬성듬성한 잔디 { stripe 결의 밝기, band 결 하나의 너비 m, blades 풀포기 수, bare 벗겨진 자리 수, soil 드러난 흙의 색 } }. 없으면 pitch.js 가 그린 바닥
-//   ground.lines     { wobble 휘는 크기 m, gap 끊긴 비율, width m }   손으로 그은 석회 줄. 없으면 지금의 곧은 줄
-//   look             pitch.look 위에 덮는 값 (객체는 안쪽까지 섞고 배열은 통째로 바꾼다. 곱하지 않으므로 두 번 덮어도 같다)
-//   goal             골대 틀 소품
-//   edge             { prop, step } 경기장 둘레를 두르는 소품. 보이지 않는 벽(펜스 충돌 면)이 여기 있다는 것을 눈으로 알려 준다
-//   props            [소품, x, z, 돌림각, 옵션]  옵션 = { s 크기, y 높이, g 묶음, min/max 이 관중 수일 때만, soft 성능이 낮으면 뺀다, blob 바닥 그늘 반지름 }
-//   cloth · boards · post   손 글씨 현수막 · 가게 광고판 · 기둥 전광판 자리
-//   people           사람 자리. kind = stand 서서 · bench 긴 의자 · floor 바닥 · seats 관중석. w 는 먼저 차는 차례, cap 은 가장 많은 사람 수
+// 칸의 뜻은 docs/career/TABLES.md 에 있다.
 // 좌표: 카메라는 +z 쪽 위에서 −z 를 본다. 먼 줄 z = −15, 끝줄 x = ±24. 돌림각 0 은 +z(경기장 쪽)를 본다.
+
+import { topClub } from './clubs_top.js';
 
 const Q = Math.PI / 2;
 
@@ -299,16 +286,16 @@ export const VENUES = Object.freeze([V0, V1, V2]);
 
 const BY_TIER = new Map(VENUES.map((v) => [v.tier, v]));
 export const venueRow = (tier) => BY_TIER.get(tier) || null;
-/** 줄이 없는 단계 가운데 여기부터(핫케이크 리그)는 조명을 켠 저녁 경기다: gfx/stage/venue.js 의 litNight */
+/** 줄이 없는 단계 가운데 여기부터(핫케이크 리그)는 조명을 켠 저녁 경기다: gfx/stage/venue.js 의 skyOf */
 export const LIT_FROM = 3;
 
 /** 줄이 없는 단계(핫케이크 리그부터)의 이름. 모습은 지금의 큰 경기장이고, 이름만 홈 구단의 도시를 단다 */
 const BIG_NAME = '{city} 종합 운동장';
 
-/** 구장의 이름: '상계동 학교 운동장'. club = 구장 주인 { city, dong }. 동네가 없는 구단(실업 리그부터)이 동네 리그까지 내려오면 도시를 적는다 */
+/** 구장의 이름: '상계동 학교 운동장'. 큰 구장이면 구단이 지은 이름이 먼저다(clubs_top.js). club = 구장 주인 { city, dong }. 동네가 없는 구단(실업 리그부터)이 동네 리그까지 내려오면 도시를 적는다 */
 export function venueName(tier, club) {
-  const row = venueRow(tier);
-  return (row ? row.name : BIG_NAME).replace(/\{(\w+)\}/g, (m, k) => (club && (club[k] || club.city)) || '').trim();
+  const row = venueRow(tier), own = !row && club && topClub(club.id);
+  return own ? own.ground : (row ? row.name : BIG_NAME).replace(/\{(\w+)\}/g, (m, k) => (club && (club[k] || club.city)) || '').trim();
 }
 
 /** 관중 수 → 함성의 크기 0 … 1 (12명 0.17 · 30명 0.27 · 150명 0.49 · 300명 0.6 · 3천 명 1). 0명이면 0 */
@@ -324,4 +311,19 @@ export function soundOf(context) {
   const n = Number.isFinite(v.crowd) ? Math.max(0, Math.round(v.crowd)) : 0, { bed, beat, horn, who } = row.sound, at = {};
   for (const [k, w] of Object.entries(who)) { const p = Array.isArray(w) ? w : row.people.find((x) => x.id === w); at[k] = Array.isArray(p) ? p : [p.x, p.z]; }
   return { n, loud: crowdLoudness(n), bed, beat, who: at, speaker: horn };
+}
+
+/**
+ * 오늘 홈 구장의 하늘 · 날씨 · 북 → { sky: false 낮 | 'dusk' 노을 | 'lit' 조명을 켠 저녁, air: null | 날씨의 갈래, voice: { beat, call, horn } } | {} 핫케이크 리그까지 (S-16). career/match.js 의 preview 가 stage 칸으로 내고 kickoff 가 context.venue 에 펼쳐 넣는다
+ * club = 홈 구단(leagues.js 의 줄) | null 중립(컵의 결승), tier = 그 구장의 리그 단계, round 0 … rounds - 1, rival 맞수전, last 마지막 라운드, cup = 컵의 단계 0 … 2 | null
+ * 맞수전 · 마지막 라운드 · 컵의 날은 언제나 조명을 켠 저녁이다. 날씨는 보이기만 한다: 열한 라운드 리그의 꽃잎 → 낙엽 → 첫눈
+ */
+export function stageOf(club, { tier, round, rounds, rival, last, cup }) {
+  if (!(tier > LIT_FROM)) return {};
+  const T = club && topClub(club.id), day = !(cup >= 0 && cup !== null), r = round + 1;
+  const sky = !day || rival || last || !T ? 'lit' : T.sky === 'day' ? false : T.sky;
+  const air = (day && rounds > 10 && (T && T.id === 'kr2_busan' && r % 3 === 0 && r < 10 ? 'drizzle' : r < 3 ? 'petals' : r > 10 ? 'snow' : r > 8 && 'leaves')) || (sky === 'lit' ? 'motes' : null);
+  const voice = T ? { beat: T.beat, call: T.call, horn: T.horn } : { beat: 'run', call: 2, horn: 1 };
+  if (rival && day) voice.rival = true;
+  return { sky, air, voice };
 }

@@ -185,10 +185,10 @@ export function buildDirector({ pitch, quality, night = false, show = null, prop
     cancel(C_TICK);
     if (boards) boards.off('ticker');   // a stale kickoff ticker must not show through the chase
     led('chase', 2, t, sx);
-    const big = ev.own ? T('banner.ownGoal') : T('banner.goal');
+    const key = ev.own ? 'banner.ownGoal' : golden ? 'banner.golden.0' : 'banner.goal', big = T(key);
     const who = sc.name ? (ev.own ? sc.name : T('banner.scorer', { name: sc.name })) : '';
     ticker(4, big + (who ? '  ' + who : '') + '   ' + shortOf(0) + ' ' + score() + ' ' + shortOf(1), t, 2);
-    if (jumbo) { pendingJumbo(0, { team: t, key: ev.own ? 'banner.ownGoal' : 'banner.goal', name: sc.name, heroId: sc.heroId, line2: who }); later(0.05, false, C_JUMBO, 0, 6, t, 0); }
+    if (jumbo) { pendingJumbo(0, { team: t, key, name: sc.name, heroId: sc.heroId, line2: who }); later(0.05, false, C_JUMBO, 0, 6, t, 0); }
     const count = Math.round(N.goalShells[tier] * (golden ? 1.5 : 1));
     shellVolley(count, 0.3, golden ? 2.2 : 1.6, sx, golden ? 3 : t, seed);
     gerbs(0.4, sx, t, seed);
@@ -269,7 +269,7 @@ export function buildDirector({ pitch, quality, night = false, show = null, prop
           if (ev.kind === 'half') {
             ticker(6, T('banner.half') + '   ' + shortOf(0) + ' ' + score() + ' ' + shortOf(1), 3, 0.3);
             if (jumbo) { pendingJumbo(3, { team: -1, key: 'banner.half', line2: shortOf(0) + ' ' + score() + ' ' + shortOf(1) }); later(0.05, false, C_JUMBO, 3, 8, 0, 0); }
-          } else if (ev.kind === 'full' && m && m.score) {
+          } else if (ev.kind === 'full' && m && m.score && (m.period !== 3 || (m.golden && m.golden.judged))) {      // 비겨서 골든골로 이어지는 휘슬은 끝이 아니다
             const s = m.score;
             finale(s[0] > s[1] ? 0 : s[1] > s[0] ? 1 : -1, ((ev.tick ?? 0) | 0) + 11);
           }

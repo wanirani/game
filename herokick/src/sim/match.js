@@ -32,7 +32,7 @@ const OPT = BALANCE.modes.options;
 const KI = BALANCE.ki;
 // ball: 경기 공 id (FOOTBALL2 6.1 — 모르는 id 는 실패가 아니라 기본 공). controlScheme: 사람 단추를 푸는 방식 (부록 B.5 — 없으면 'classic')
 const TOP_KEYS = ['home', 'away', 'pitch', 'halfSeconds', 'difficulty', 'seed', 'humans', 'mode', 'options', 'practice', 'headless', 'debug', 'ball', 'controlScheme'];
-const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'golden', 'intro', 'replay', 'recvAssist', 'flightSlow', 'saveReplay', 'mySlot', 'drama', 'foeStyle'];
+const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'golden', 'intro', 'replay', 'recvAssist', 'flightSlow', 'saveReplay', 'mySlot', 'drama', 'foeStyle', 'aiMix', 'stylePow'];
 const PRACTICE_KEYS = ['infiniteKi', 'dummy', 'noClock'];
 const MODES = ['quick', 'cup', 'practice', 'demo', 'career', 'league', 'worldcup'];
 const CUTINS = ['full', 'short', 'off'];
@@ -137,6 +137,16 @@ function normOptions(o) {
     flightSlow: pick(src.flightSlow, FLIGHT_SLOWS, OPT.flightSlow, 'options.flightSlow'),   // 필살 슛 비행 길이 (PLAY3 2.7)
     drama: normDrama(src.drama, src.mySlot !== undefined),
     ...(FOE_STYLES.includes(src.foeStyle) ? { foeStyle: src.foeStyle } : null),       // 컴퓨터 팀의 색깔 (POLISH_SPEC 3.5). 모르는 이름은 색깔이 없는 것과 같다
+    ...normMix(src),
+  };
+}
+
+/** 섞은 세기 aiMix [동료, 상대의 전반, 상대의 후반] 과 색깔의 세기 stylePow (docs/TOP_SPEC.md 6.1 · 6.2). 틀린 값, 아무것도 바꾸지 않는 값(모두 0, 1)은 칸이 없는 것과 같다 */
+function normMix(src) {
+  const M = src.aiMix, W = src.stylePow;
+  return {
+    ...(Array.isArray(M) && M.length === 3 && M.every((x) => Number.isFinite(x) && x >= 0 && x <= 1 && Math.abs(x * 20 - Math.round(x * 20)) < 1e-6) && M.some((x) => x > 0) ? { aiMix: M.map((x) => Math.round(x * 20) / 20) } : null),
+    ...(Number.isFinite(W) && W > 0 && W <= 2 && W !== 1 && FOE_STYLES.includes(src.foeStyle) ? { stylePow: W } : null),
   };
 }
 
@@ -202,10 +212,37 @@ function anyAbility(cfg) {
   return false;
 }
 
-/** 색깔을 입는 팀 (POLISH_SPEC 3.5): 사람이 없는 팀. 사람이 없는 경기(재는 도구)는 1번 팀, 두 사람의 경기는 없다(-1). */
-function styledTeam(cfg) {
-  if (!cfg.options.foeStyle || cfg.humans.length > 1) return -1;
+/** 상대 팀: 사람이 없는 팀. 사람이 없는 경기(재는 도구)는 1번 팀, 두 사람의 경기는 없다(-1). */
+function foeTeam(cfg) {
+  if (cfg.humans.length > 1) return -1;
   return cfg.humans.length ? 1 - cfg.humans[0].team : 1;
+}
+/** 색깔을 입는 팀 (POLISH_SPEC 3.5): 색깔이 있는 경기의 상대 팀 */
+function styledTeam(cfg) { return cfg.options.foeStyle ? foeTeam(cfg) : -1; }
+
+const rowOf = (id) => JSON.parse(JSON.stringify(BALANCE.ai.difficulty[id]));
+const whole = (key, v) => (BALANCE.ai.mix.whole.includes(key) ? Math.round(v) + 0 : v);       // + 0: -0 을 0 으로
+
+/** 줄의 사본을 어려움 쪽으로 몫 k 만큼 옮긴다 (docs/TOP_SPEC.md 6.1). 1 이면 그 칸이 어려움의 값과 똑같다 */
+function mixRow(row, k) {
+  const X = BALANCE.ai.mix;
+  if (k > 0) mergeRow(row, BALANCE.ai.difficulty[X.to], (a, b, key) => (typeof b !== 'number' || a === b || X.keep.includes(key) ? a : k === 1 ? b : whole(key, a + (b - a) * k)));
+  return row;
+}
+
+/**
+ * 한 반의 난이도 줄 둘 (팀마다의 사본): 섞기 → 색깔 → 상한의 차례. half 1 전반 · 2 후반과 골든골. 섞는 것은 '보통' 줄뿐이다: '쉬움' 을 고른 경기의 상대는 그대로 쉽다
+ */
+function rowsOf(cfg, half) {
+  const M = cfg.options.aiMix, foe = foeTeam(cfg), styled = styledTeam(cfg);
+  return cfg.difficulty.map((d, t) => withStyle(mixRow(rowOf(d), M && foe >= 0 && d === BALANCE.ai.mix.from ? M[t === foe ? half : 0] : 0), t === styled ? cfg.options.foeStyle : null, cfg.options.stylePow));
+}
+
+/** 섞은 경기에만 있는 칸: 후반의 줄(rules.js 가 하프 타임에 바꿔 끼운다)과 사람 팀 동료의 줄(ai/util.diffOf 와 그 이웃 둘. 없으면 '보통'). 섞지 않는 경기에는 칸도 없다 */
+function mixCore(cfg) {
+  const M = cfg.options.aiMix;
+  if (!M || foeTeam(cfg) < 0) return null;
+  return { lateRow: rowsOf(cfg, 2), mateRow: M[0] > 0 && cfg.humans.length ? mixRow(rowOf(BALANCE.ai.mix.from), M[0]) : null };
 }
 
 /**
@@ -216,15 +253,18 @@ function styledTeam(cfg) {
  *   direct 공을 딴 뒤 directFor 틱 동안 앞으로 주는 패스의 덤 (그동안 공격수 둘이 마지막 수비 뒤로 달리고, 모는 선수도 2.6 m 만 비면 달린다)
  *   passNear passRef m 보다 가까운 동료의 덤(5 m 멀어질 때마다 같은 만큼 감점) · support 받아 주는 동료가 서는 거리 [가까이, 멀리] m
  *   far 12 m 넘는 슛의 덤(문턱도 그만큼 낮다) · dribble 모는 값의 덤
+ * pow = 색깔의 세기 (docs/TOP_SPEC.md 6.2): 색깔이 바꾼 만큼에 곱한다. 버릇(play)은 문턱이라 곱하지 않고, 상한은 마지막에 건다
  */
-function withStyle(row, id) {
+function withStyle(row, id, pow = 1) {
   const S = id ? BALANCE.ai.style[id] : null;
   if (!S) return row;
+  const was = pow === 1 ? null : JSON.parse(JSON.stringify({ ...row, only: BALANCE.ai.finishOnly }));
   row.only = { ...BALANCE.ai.finishOnly };                     // 사람이 없는 경기(재는 도구)의 마무리에도 같은 색깔이 보이게 (ai/field.js finishOf)
   for (const w of ['set', 'mul', 'add']) if (S[w] && S[w].finish) mergeRow(row.only, S[w].finish, w === 'set' ? (a, b) => b : w === 'mul' ? (a, b) => a * b : (a, b) => a + b);
   mergeRow(row, S.set, (a, b) => b);
   mergeRow(row, S.mul, (a, b) => a * b);
   mergeRow(row, S.add, (a, b) => a + b);
+  if (was) mergeRow(row, was, (b, a, key) => (typeof a !== 'number' || a === b ? b : whole(key, a + (b - a) * pow)));      // 줄 = 앞 + (뒤 - 앞) × pow
   if (S.play) row.play = JSON.parse(JSON.stringify(S.play));                        // 표에 없던 버릇 (field.js · team.js 가 있을 때만 읽는다)
   const C = BALANCE.ai.styleCap;
   for (const k of Object.keys(C)) row[k] = Math.max(C[k][0], Math.min(C[k][1], row[k]));
@@ -234,7 +274,7 @@ function mergeRow(row, part, f) {
   if (!part) return;
   for (const k of Object.keys(part)) {
     if (typeof part[k] === 'object') mergeRow(row[k], part[k], f);
-    else row[k] = f(row[k], part[k]);
+    else row[k] = f(row[k], part[k], k);
   }
 }
 
@@ -272,7 +312,8 @@ function makeCore(cfg) {
     // 처음 쓰일 때 붙던 칸 (미리 두어야 경기 중에 모양이 바뀌지 않는다): 슛 연출(keeper.shotFx) · 받기 앞 터치(physics.js) · 드러난 공의 틱(combat.js) · 단추 기록(input.js)
     shotFx: null, recvFt: 0, expT: 0, hx: null,
     // POLISH_SPEC 9.3 (0 · −1 은 없음. 칸이 없는 옛 경기도 그렇게 읽는다). diffRow 는 팀마다의 난이도 줄의 사본(경기의 상태에는 데이터 객체를 담지 않는다. 색깔은 이 사본에만 더한다), alive · story 는 drama.watchDrama 만 적는다
-    diffRow: cfg.difficulty.map((d, t) => withStyle(JSON.parse(JSON.stringify(BALANCE.ai.difficulty[d])), t === styledTeam(cfg) ? cfg.options.foeStyle : null)),
+    diffRow: rowsOf(cfg, 1),
+    ...mixCore(cfg),
     alive: 0,
     story: { how: '', team: -1, tick: -9999, gk: -1 },
     ...(ab ? { ab: true, abSlowAt: -999 } : null),       // 기술의 느린 장면을 마지막으로 건 simTick (ability.js)

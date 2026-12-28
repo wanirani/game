@@ -375,6 +375,7 @@ export async function buildStands({ pitch, plan, quality, night = false, assets 
         for (let x = a; x < b - 3.9; x += 4) at(x).put(frame, M(id), { x, y: yR + (R.y || 0), z: zR, over: true });
         at(b - 0.1).put(frame, post(id), { x: b, y: yR + (R.y || 0), z: zR, over: true });
         for (let x = a + 4; x < b; x += 8) { const m = frame.matrix(x, yR + (st.roofTop || 5), zR + 3); anchors.roofs.push([m.elements[12], m.elements[13], m.elements[14]]); }
+        if (R.led) for (let x = a + 2; x < b; x += 4) anchors.led.push({ frame, x, y: yR + (R.y || 0) + 4.66, z: zR + 5.76 });      // a light strip along the front edge of the roof (roof_steel: 4.7 m up, 5.6 m out)
       }
       H = Math.max(H, yR + (st.roofTop || 5)); D += 1;
     }
@@ -508,7 +509,7 @@ export async function buildStands({ pitch, plan, quality, night = false, assets 
   function secMid(s) { const i = Number(s.sec.name.slice(-1)); const r = runs.find((q) => q.secs && q.secs.includes(s.sec)); if (!r) return 0; const n = r.secs.length; return r.x + r.len * ((Number.isFinite(i) && n > 1 ? i : 0) + 0.5) / n; }
 
   // ── meshes ──
-  const uniforms = { uClub: { value: [new THREE.Color('#2F62C8'), new THREE.Color('#F2F2F2'), new THREE.Color('#C83A32'), new THREE.Color('#F2F2F2')] }, uGlow: { value: new THREE.Vector2((plan.glow ?? 1) * (night ? 1.8 : 1), night || pitch.look.sky.stars ? 0.12 : 0.05) } };
+  const uniforms = { uClub: { value: [new THREE.Color('#2F62C8'), new THREE.Color('#F2F2F2'), new THREE.Color('#C83A32'), new THREE.Color('#F2F2F2')] }, uGlow: { value: new THREE.Vector2((plan.glow ?? 1) * (night === 'dusk' ? 1.4 : night ? 1.8 : 1), night === 'dusk' ? 0.08 : night || pitch.look.sky.stars ? 0.12 : 0.05) } };
   const mat = standMaterial(tex, uniforms);
   const group = new THREE.Group();
   group.name = 'stands';

@@ -20,6 +20,7 @@ import { clone } from './growth.js';
 import { gearOf } from '../data/career/gear.js';
 import { couponFor, owned, wantAll, _champ } from './gear.js';
 import { _styleGift } from './ability.js';
+import { isObj, no } from './attrs.js';
 
 const ID = /^(ce|sh|dr)_[a-z]{2,16}$/;
 const OWN_MAX = 60;
@@ -29,7 +30,6 @@ const PAST_DEF = 0.6;                    // 시험판 6 에는 지난 시즌의 
 const SHOWY = 600;                       // 동료와 상대가 쓰는 것은 이 값부터
 export const PAY = 1.56;                        // 한 경기의 보통 수입 ÷ 기본 수당 (econ_sim 의 표: 어느 단계나 거의 같다)
 
-const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const isFree = (id) => id === FREE.shot || id === FREE.drib || FREE.cele.includes(id);
 const shelfOf = (id) => { const x = styleOf(id); return x ? x.shelf : null; };
 
@@ -46,7 +46,8 @@ export const ownsStyle = (st, id) => isFree(id) || st.style.own.includes(id);
 
 /** 이번 시즌의 기록. 닫힌 시즌의 것은 이미 history 에 들어 있으므로 비운 값을 준다 (career_player.js 의 통산과 같은 규칙) */
 const liveRaw = (st) => (st.season && !st.season.end && isObj(st.season.my) && isObj(st.season.my.raw) ? st.season.my.raw : null);
-const past = (st, k) => st.history.reduce((a, h) => a + (h[k] | 0), 0);
+const cupOf = (st, k) => (isObj(st.book) && isObj(st.book.cup) && isObj(st.book.cup.raw) ? st.book.cup.raw[k] | 0 : 0);      // 컵에서 뛴 기록은 책에만 있다 (TOP_SPEC 3.6)
+const past = (st, k) => st.history.reduce((a, h) => a + (h[k] | 0), cupOf(st, k));
 
 export const goalsOf = (st) => { const r = liveRaw(st); return past(st, 'g') + (r ? r.g | 0 : 0); };
 /** 뛴 경기 */
@@ -55,7 +56,7 @@ export const playedOf = (st) => { const r = liveRaw(st); return past(st, 'm') + 
 export function deedOf(st) {
   const r = liveRaw(st);
   const k = { DF: 'st', GK: 'sv' }[st.me.role];
-  return past(st, 'g') + past(st, 'a') + (r ? (r.g | 0) + (r.a | 0) : 0) + (k ? st.style.n[k] + (r ? r[k] | 0 : 0) : 0);
+  return past(st, 'g') + past(st, 'a') + (r ? (r.g | 0) + (r.a | 0) : 0) + (k ? st.style.n[k] + cupOf(st, k) + (r ? r[k] | 0 : 0) : 0);
 }
 
 const VALUE = { lv: (st) => st.me.lv, pop: (st) => Math.floor(st.me.pop), deed: deedOf, m: playedOf };
@@ -117,7 +118,6 @@ export function wornAt(st, id) {
 
 // ── 하기 ──────────────────────────────────────────────────────────────────────
 
-const no = (state, code) => ({ ok: false, code, state });
 
 /** 가진 것을 쓴다. 세리머니는 slot(0 … 2) 자리에 넣고, 이미 다른 자리에 있으면 두 자리를 바꾼다 */
 export function wearStyle(state, id, slot = 0) {

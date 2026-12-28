@@ -25,6 +25,8 @@ const HW = BALANCE.field.halfWidth;
 const DOCK = { card: { right: 34, h: 54 }, radar: { left: 40, w: 122, h: 76 }, bottom: 10, near: 90 };
 /** 얼굴을 그릴 때 쓰고 마는 캔버스: 곧바로 읽어 낸다 */
 const STILL = Object.freeze({ willReadFrequently: true });
+/** 시계 옆의 작은 금색 컵: 오늘은 골이야컵이다 */
+const CUP = '<svg class="hud-cup" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v2h4v4a5 5 0 0 1-5 5 6 6 0 0 1-3.600 2.800V19H17v3H7v-3h3.600v-3.200A6 6 0 0 1 7 13a5 5 0 0 1-5-5V4h4zM4 6v2a3 3 0 0 0 2 2.800V6zm16 0h-2v4.800A3 3 0 0 0 20 8z" fill="#E8B93C"/></svg>';
 const DOT = 40;                          // 레이더의 점 그림 한 칸 (화소)
 const BANNER_RANK = { small: 0, normal: 1, big: 2, goal: 3 };
 /** 초상 그림(512 정사각)에서 얼굴이 크게 보이게 잘라 쓸 몫: 작은 조각일수록 바짝. x 는 가운데, y 는 위에서부터 */
@@ -125,6 +127,8 @@ export class Hud {
 
   async load(info) {
     this.teamsLook = [info && info.home ? info.home : null, info && info.away ? info.away : null];
+    const X = info && info.context;
+    this.venue = X && X.mode === 'career' && X.venue && X.venue.name ? X.venue : null;      // 도전 모드의 구장: 이름과 관중, 컵이면 그 단계
     const faces = this._loadFaces(info && info.heroIds);
     if (this.ui && this.ui.cutin && typeof this.ui.cutin.load === 'function') await this.ui.cutin.load(info);
     await faces;
@@ -219,7 +223,7 @@ export class Hud {
         const scorer = match.players[ev.scorer];
         let name = '';
         if (scorer) { try { name = this.ctx.data.getHero(this.ctx.data.whoOf(match, scorer)).name; } catch { name = ''; } }
-        this.banner(t(ev.own ? 'banner.ownGoal' : 'banner.goal'), {
+        this.banner(t(ev.own ? 'banner.ownGoal' : match.period === 3 ? 'banner.golden.0' : 'banner.goal'), {
           rank: 'goal', color: this._teamColor(match, ev.team), ticks: BALANCE.match.goal.bannerTicks,
           sub: name ? t(ev.own ? 'banner.ownScorer' : 'banner.scorer', { name }) : '',
         });
@@ -245,7 +249,7 @@ export class Hud {
       case 'whistle':
         if (ev.kind === 'half' && this.ui) break;      // 하프타임 판(ui)이 곧 같은 것을 크게 보여 준다 — 띠가 판 뒤로 비치지 않게
         if (ev.kind === 'half') B('banner.half', { rank: 'big' });
-        else if (ev.kind === 'full') B('banner.full', { rank: 'big' });
+        else if (ev.kind === 'full' && match.period !== 3) B('banner.full', { rank: 'big' });
         break;
       case 'duel': if (ev.stage === 'start' && !(ev.split > 0)) B('banner.duel', { rank: 'normal', color: '#FFD23C' }); break;
       case 'special':
@@ -389,6 +393,9 @@ export class Hud {
     this.goalsHome = el('div', 'hud-goals', sb);
     const mid = el('div', 'hud-mid', sb);
     this.clockEl = el('div', 'hud-clock', mid);
+    if (this.venue && Number.isInteger(this.venue.cup)) mid.insertAdjacentHTML('beforeend', CUP);
+    const V = this.venue;                                    // 여는 장면의 안내판에 한 줄: 어디에서, 몇 명 앞에서. 글은 여기서 한 번만 짓는다
+    this.venueLine = !V ? '' : [Number.isInteger(V.cup) ? t('career.cup.day', { round: t('career.cup.r.' + V.cup) }) : '', V.name, V.crowd > 0 ? t('career.stage.crowd', { n: String(V.crowd).replace(/\B(?=(\d{3})+$)/g, ',') }) : ''].filter(Boolean).join(', ');
     this.periodEl = el('div', 'hud-period', mid);
     this.goalsAway = el('div', 'hud-goals', sb);
     this.sbAway = el('div', 'hud-side hud-side-away', sb);
@@ -806,7 +813,7 @@ export class Hud {
     const h = m.teams[0], a = m.teams[1];
     if (kind === 'intro') {
       setText(this.boardTitle, `${h.name}  VS  ${a.name}`);
-      setText(this.boardLine, '');
+      setText(this.boardLine, this.venueLine);
     } else {
       setText(this.boardTitle, t('hud.halftime'));
       setText(this.boardLine, `${h.name}  ${m.score[0]} : ${m.score[1]}  ${a.name}`);

@@ -16,6 +16,8 @@
 //   _teach (제자리에서) 는 match.js 만 부른다
 
 import { CB } from '../data/career/career_balance.js';
+import { SB } from '../data/career/season_balance.js';
+import { clamp, isObj, no, yes } from './attrs.js';
 import { SHIP, SPONSORS, SPON_RULE, LESSONS, TITLES, TEXT_LOOP, shipsSlot } from '../data/career/loop.js';
 import { GEAR, SETS, gearOf, brandOf, gearName } from '../data/career/gear.js';
 import { abilityOf } from '../data/abilities.js';
@@ -25,10 +27,7 @@ import { owned, wantAll, needOf, setsOf, couponFor, _giveGear, _sets, COUNTS } f
 import { PAY, isOpen, priceOf } from './style.js';
 import { lessonOf, lessonNeed, lessonHave, lessonKey, lessonsFor, priceNow, ripe, _learn, _startLesson } from './ability.js';
 
-const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const has = (st) => isObj(st) && isObj(st.me) && isObj(st.spon) && isObj(st.teach) && isObj(st.gear);
-const no = (state, code) => ({ ok: false, code, state });
-const yes = (state, more = {}) => ({ ok: true, code: null, state, ...more });
 const wageOf = (st) => CB.tiers[isObj(st.club) ? st.club.tier : 0].W;
 
 // ── 후원 (6.2) ────────────────────────────────────────────────────────────────
@@ -126,7 +125,8 @@ export function _teach(s, ctx, mis) {
 
 // ── 칭호 (7.5) ────────────────────────────────────────────────────────────────
 
-const titleVal = (st, key) => (key === 'teach' ? st.teach.done.length : key === 'set' ? st.gear.sets.filter((x) => x.endsWith('.l')).length : st.gear.n[key] || 0);
+const bookVal = { cup: (b) => (b.cup || {}).w, stars: (b) => (b.stars || []).length, unbeaten: (b) => (b.top || {}).unbeaten, double: (b) => (b.top || {}).double };      // 책에서 세는 칭호 (TOP_SPEC 5.5)
+const titleVal = (st, key) => (key === 'teach' ? st.teach.done.length : key === 'set' ? st.gear.sets.filter((x) => x.endsWith('.l')).length : bookVal[key] ? bookVal[key](st.book || {}) || 0 : st.gear.n[key] || 0);
 /** 이룬 것 가운데 표의 가장 아래에 있는 하나 */
 export function titleOf(st) {
   if (!SHIP.titles || !has(st)) return null;
@@ -218,4 +218,24 @@ export function repairCall(d) {
   if (c === null || (isObj(c) && Number.isInteger(c.tier) && Boolean(CB.tiers[c.tier]) && Number.isInteger(c.from) && c.from >= 1)) return false;
   d.call = null;
   return true;
+}
+
+/** 메달의 상금을 준다 → { state, n 이번에 준 메달 수, coin }. records = { 연습 과제 id: { m: 메달 0 없음 … 3 금(ui/practice.js 의 medalOf), at: [동, 은, 금] 그 메달 이상을 마지막으로 딴 때(밀리초, 없으면 0) } }: ui/career.js 가 기록에서 만들어 넘긴다. 저장을 열 때와 연습장에서 돌아올 때 부른다 (S-20, TOP_SPEC 13.5). 메달이 오른 과제마다 그 차이를 한 번만 준다 */
+export function settleMedals(state, records) {
+  const T = state.train || {}, had = isObj(T.medal) ? T.medal : {}, from = T.from > 0 ? T.from : 0, pay = [SB.medal.bronze, SB.medal.silver, SB.medal.gold], medal = { ...had };
+  let n = 0, coin = 0;
+  for (const [id, r] of Object.entries(isObj(records) ? records : {})) {
+    let top = isObj(r) && Number.isInteger(r.m) ? clamp(r.m, 0, 3) : 0;
+    while (top && from > 0 && !(Array.isArray(r.at) && r.at[top - 1] > from)) top -= 1;      // 새 저장: 만든 뒤에 딴 메달만
+    const was = Number.isInteger(had[id]) ? had[id] : 0;
+    if (top <= was) continue;
+    medal[id] = top;
+    n += 1;
+    for (let k = was; k < top; k++) coin += pay[k];
+  }
+  if (!n) return { state, n, coin };
+  const s = clone(state);
+  s.train.medal = medal;
+  s.wallet.coin += coin;
+  return { state: s, n, coin };
 }

@@ -212,7 +212,7 @@ export function buildGeneric(look, kit, role, opts = {}) {
   const draw = fuse ? (layer, x, K) => paintGear(x.g, kitOfParts.uv, def, K, layer, x) : null;
   const map = canvasTexture(w * fine, h * fine, (g) => {
     if (fine !== 1) g.scale(fine, fine);
-    paintGeneric(g, kitOfParts.uv, { look: L, kit, gk, number: opts.number, name: opts.name, mark: opts.mark || 0, armL: fuse && fuse.armL ? ARM_L : null, gear: draw && ((layer, x, K) => draw(layer, { ...x, g, fuse }, K)) });
+    paintGeneric(g, kitOfParts.uv, { look: L, kit, gk, number: opts.number, name: opts.name, mark: opts.mark || 0, cupStar: !!(opts.def && opts.def.cupStar), armL: fuse && fuse.armL ? ARM_L : null, gear: draw && ((layer, x, K) => draw(layer, { ...x, g, fuse }, K)) });
   });
   const mat = new THREE.MeshStandardMaterial({ map, vertexColors: true, metalness: 0, roughness: 1 });
   mat.userData.matte = matteFrag;                  // outline.js 가 셰이더를 짤 때 부른다 (HOOKUP G4)
@@ -242,7 +242,7 @@ export function kitFor(def, colors) {
 /** 같은 몸 · 같은 옷인지 가르는 열쇠 (배우 묶음과 초상이 함께 쓴다) */
 export function genericKey(def, colors, role) {
   const l = normLook(def.look), k = kitFor(def, colors);
-  return JSON.stringify([...(def.gear ? [def.gear, def.kind] : []), l.skin, l.hair, l.hairCol, l.face, l.beard, l.boots, l.acc, buildOf(def.build), role === 'GK' ? 1 : 0, k.primary, k.secondary, role === 'GK' ? k.keeper || 0 : 0, k.pattern, k.crest, def.no, def.nameEn, markOf(def)]);
+  return JSON.stringify([...(def.gear ? [def.gear, def.kind] : []), l.skin, l.hair, l.hairCol, l.face, l.beard, l.boots, l.acc, buildOf(def.build), role === 'GK' ? 1 : 0, k.primary, k.secondary, role === 'GK' ? k.keeper || 0 : 0, k.pattern, k.crest, def.no, def.nameEn, markOf(def), ...(def.cupStar ? ['cup'] : [])]);
 }
 
 /** 선수 정의 → buildModel 의 결과와 같은 모양. 파일이 없으면 null (부르는 쪽이 대역 인형으로 간다). opts = { assets, colors, slotRole, warn } */

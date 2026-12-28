@@ -2,6 +2,9 @@
 // tools/career/style_proof.mjs — 스타일 상점의 증명: 값 · 조건 · 사기 · 쓰기 · 선물 · 저장 올리기와 고치기 · 내보내기 · sim 이 스타일을 모른다는 것. 담당 career.
 //   node tools/career/style_proof.mjs              모두 (1분 안쪽)
 //   node tools/career/style_proof.mjs --quick      경기를 돌리지 않는다
+//   node tools/career/style_proof.mjs --sides a.json b.json … [--save]     상대의 색깔마다 말한 쪽과 다른 쪽으로 풀어 간 사람 대신의 골 (문 K7)
+//        기록은 humanplay.mjs --only MATCH --setup tools/career/human_setup.mjs --tier 4 --foe-style press --go wide --json a.json. --save 는 measured.json 의 sides 에 적는다
+// 상대의 색깔(문 K6 · K7)은 여기서 뛰지 않고 measured.json 에 적어 둔 값을 본다: 색깔마다의 승률은 real_sim.mjs --merge … --save 가 적는다
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -334,6 +337,27 @@ await section('purity: the rules and the data stay away from the screen, the clo
   const used = walk(path.join(ROOT, 'src/sim')).filter((f) => /def\.style\b|\.cele\b|styles?\.js|data\/career|src\/career/.test(fs.readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '')));
   eq(used.map((f) => path.basename(f)), [], 'sim files that mention it');
   ok(!/Math\.random|Date\b/.test(text('src/career/style.js')), 'no chance, no clock');
+});
+
+/** 약점의 말이 권하는 길과 그 반대 (문 K7, humanplay 의 --go): 측면으로 · 가운데로 · 받는 순간에 붙기 · 멀리서 차기 · 뺏으면 바로 앞으로 */
+const SIDE = { press: ['wide', 'mid'], counter: ['mid', 'wide'], short: ['hug', 'hang'], long: ['mid', 'wide'], body: ['far', 'near'], trick: ['quick', 'slow'] };
+const NUMBERS = new URL('./measured.json', import.meta.url), took = JSON.parse(fs.readFileSync(NUMBERS, 'utf8'));
+if (process.argv.includes('--sides')) {
+  const by = {};
+  for (const f of process.argv.slice(process.argv.indexOf('--sides') + 1).filter((x) => x.endsWith('.json'))) for (const x of JSON.parse(fs.readFileSync(f, 'utf8')).sections.MATCH.extra) if (x.foe) (by[`${x.foe}.${x.go}`] ||= []).push(x);
+  const cell = (l) => (l ? [l.length, Math.round((100 * l.reduce((a, x) => a + x.score[0], 0)) / l.length) / 100, Math.round((1000 * l.filter((x) => x.score[0] > x.score[1]).length) / l.length) / 10] : null);
+  const sides = Object.fromEntries(Object.entries(SIDE).map(([k, [a, b]]) => [k, { said: cell(by[`${k}.${a}`]), other: cell(by[`${k}.${b}`]) }]).filter(([, v]) => v.said && v.other));
+  for (const [k, v] of Object.entries(sides)) console.log(`${k.padEnd(8)} ${SIDE[k][0]} ${v.said[0]}판 골 ${v.said[1]} 승 ${v.said[2]}% · ${SIDE[k][1]} ${v.other[0]}판 골 ${v.other[1]} 승 ${v.other[2]}% → ${(v.said[1] / v.other[1]).toFixed(2)}배 ${v.said[1] >= 1.1 * v.other[1] ? 'ok' : '글을 색깔의 한 줄로 되돌린다'}`);
+  if (process.argv.includes('--save')) { fs.writeFileSync(NUMBERS, JSON.stringify({ ...took, sides: { ...took.sides, ...sides } }, null, 1) + '\n'); console.log('썼다'); }
+  process.exit(0);
+}
+await section('foe styles (measured)', async () => {
+  const { OPEN_TIER } = L, w = Object.entries(took.styles || {}), v = w.map(([, x]) => x[1]);
+  if (OPEN_TIER < 4) return;                                        // 컵케이크를 연 판부터 본다
+  ok(w.length === 6 && w.every(([, x]) => x[0] >= 600) && Math.max(...v) - Math.min(...v) <= 8, `K6 win rates by style ${w.map(([k, x]) => `${k} ${x[1]}`).join(', ') || 'unmeasured'} (8 points apart at most)`);
+  // K7: 말한 쪽의 골이 10% 넘게 많은 색깔에만 '빈 곳' 의 글이 있어야 한다
+  const { TEXT_CUP } = await load('src/data/career/text_cup.js');
+  for (const k of Object.keys(SIDE)) { const v = (took.sides || {})[k], said = Boolean(TEXT_CUP[`career.foe.weak.${k}`]); ok(v && (!said || v.said[1] >= 1.1 * v.other[1]), `K7 ${k}: the weak side pays ${v ? (v.said[1] / v.other[1]).toFixed(2) : 'unmeasured'} (1.10 where the line is shown)`); }
 });
 
 for (const f of fails) console.log('  FAIL ' + f);

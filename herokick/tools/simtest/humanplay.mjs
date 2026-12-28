@@ -78,6 +78,7 @@ export const HUMAN = Object.freeze({
   promptSd: 5,             // 골키퍼 "막아라" 고리를 맞추는 표준 편차
   try: '',                 // 일부러 자주 하는 동작 (도전 모드의 미션을 노리는 사람): thr 스루 · slide 슬라이딩 · barge 어깨치기 · curl 감아차기 · far 중거리 슛 · one 바로 패스. 비면 모형 그대로
   abilAt: [2.0, 3.4],      // 드리블 기술: 상대가 이만큼 다가와 보이면 누른다 (m, 사람마다 그때그때 다르다)
+  go: '',                  // 풀어 가는 길 (문 K7): wide 옆 · mid 가운데 · far 멀리서 · near 가까이까지 · quick 뺏으면 바로 앞 · slow 돌려서 · hug 받는 순간에 붙기 · hang 물러서기. 비면 모형 그대로
   abilUse: 0.4,            // 상대를 마주할 때마다 기술을 쓰기로 마음먹는 몫 (나머지는 늘 하던 대로 패스나 슛). --eager 는 볼 때마다 (1)
   ...(argOf('model') === 'weak' ? { reaction: [20, 32], gaugeSd: 8, steerEvery: [12, 20], abilAt: [1.6, 4.2] } : {}),
   ...(argOf('try') ? { try: argOf('try') } : (argOf('only') || '').split(',').includes('ABIL') ? { try: 'ability' } : {}), ...(process.argv.includes('--eager') ? { abilUse: 1 } : {}),
@@ -90,7 +91,7 @@ const handOf = (list) => { const L = (list || []).filter(([id]) => AB_HAND.cats.
 const MINE = abilOf(argOf('abil', 'ab_phantom:1,ab_cannon:1,ab_cut:1'));
 const WEAR = HUMAN.try === 'ability' ? { mine: MINE, hand: argOf('hand') ? abilOf(argOf('hand')) : handOf(MINE), foe: abilOf(argOf('foe', 'none')) } : null;
 function wear(cfg) {
-  if (!WEAR) return cfg;
+  if (!WEAR || HUMAN.kit) return cfg;                              // kit: 설정 파일이 게임의 규칙으로 이미 실었다
   const c = JSON.parse(JSON.stringify(cfg)), my = c.options && Number.isInteger(c.options.mySlot) ? c.options.mySlot : 4;
   c.home.lineup.forEach((d, i) => { delete d.abil; delete d.abilHand; if (i === my && WEAR.mine) d.abil = WEAR.mine; else if (i > 0 && i !== my && WEAR.hand) d.abilHand = WEAR.hand; });
   if (argOf('sp')) { const d = c.home.lineup[my]; d.specials = { ...d.specials, shot: argOf('spid', 'c_shot_blast@fire') }; d.spPow = { shot: Number(argOf('sp')) }; }          // 배운 필살기 (4.10): --sp 62|66|70
@@ -1039,7 +1040,7 @@ class Player {
     const { m, r } = this; const d = m.teams[0].dir; const gx = FL * d; const mx = me.x, mz = me.z;
     const dG = hyp(gx - mx, mz); const aG = Math.atan2(-mz, gx - mx); const off = Math.abs(wrap(aG - (d > 0 ? 0 : Math.PI)));
     let press = 99, ahead = 99; for (let i = 5; i < 10; i++) { const o = s.p[i]; if (o.out || o.down) continue; const q = hyp(o.x - mx, o.z - mz); press = Math.min(press, q); if (i > 5 && Math.abs(wrap(Math.atan2(o.z - mz, o.x - mx) - aG)) < 0.35 && q < ahead) ahead = q; }
-    const held = now - this.heldSince; const hint = m.teams[0].hint;
+    const held = now - this.heldSince; const hint = m.teams[0].hint; const go = HUMAN.go, side = go === 'wide' ? 1 : go === 'mid' ? -1 : 0, ahd = go === 'quick' ? 1 : go === 'slow' && held < 110 ? -1 : 0;
     if (hint && hint.ult && dG < 26 && r.chance(0.5)) { this.log.useTry.ultimate++; this.kick('KeyR', r.i(...HUMAN.tap), pickK(m, aG)); return; }
     if (hint && hint.s === 'spShot' && dG < 22 && off < 1.0) { this.log.useTry.shot++; this.kick('Space', r.i(...HUMAN.tap), pickK(m, aG)); return; }
     if (HUMAN.try === 'ability' && hint && hint.c === 'ab') {
@@ -1053,20 +1054,20 @@ class Player {
       }
     }
     if (hint && hint.s === 'spDribble' && press < 3.5 && r.chance(0.5)) { this.log.useTry.dribble++; this.kick('Space', r.i(...HUMAN.tap), pickK(m, aG)); return; }
-    if (HUMAN.try === 'far' && dG >= 12.5 && dG < 18 && off < 1.0 && (ahead > 3 || press > 1.5) && r.chance(0.7)) { const k = pickK(m, aG); this.log.shotTry.push({ dG, press, n: GC }); this.log.fork = { k, dG, press, ahead }; this.kick('KeyD', Math.max(3, Math.round(GC + r.g() * HUMAN.gaugeSd)), k); return; }
-    if (dG < 17 && off < 0.95 && (ahead > 3 || dG < 10) && r.chance(dG < 12 ? 0.9 : 0.45)) {
+    if ((HUMAN.try === 'far' || go === 'far') && dG >= 12.5 && dG < 18 && off < 1.0 && (ahead > 3 || press > 1.5) && r.chance(0.7)) { const k = pickK(m, aG); this.log.shotTry.push({ dG, press, n: GC }); this.log.fork = { k, dG, press, ahead }; this.kick('KeyD', Math.max(3, Math.round(GC + r.g() * HUMAN.gaugeSd)), k); return; }
+    if (dG < (go === 'near' ? 9 : 17) && off < 0.95 && (ahead > 3 || dG < 10) && r.chance(dG < 12 ? 0.9 : 0.45)) {
       const want = press < 2 ? r.i(8, 24) : GC + r.g() * HUMAN.gaugeSd; const n = Math.max(3, Math.round(want));
       this.log.shotTry.push({ dG, press, n }); const k = pickK(m, aG); this.log.fork = { k, dG, press, ahead }; this.kick('KeyD', n, k); if (HUMAN.try === 'curl' && n >= 12) HANDS.press('KeyZ', n + 6); return;
     }
     const xf = mx * d;
     if (xf >= FL - 14 && Math.abs(mz) >= 7.5 && (xf >= FL - 7 || press < 3 || r.chance(0.25))) { this.log.crossTry++; this.crossAt = now; this.crossErr = r.g() * HUMAN.headerSd; this.crossDone = false; const cl = r.chance(0.5); this.log.crossLong = !cl; this.kick('KeyA', cl ? r.i(...HUMAN.tap) : r.i(...HUMAN.hold), pickK(m, aG)); this.passAt = now; this.throughLen = r.i(12, 24); return; }
-    if (press < 2.5 || held > this.patience) {
+    if (press < 2.5 || held > this.patience * (go === 'quick' || go === 'wide' ? 0.3 : 1)) {
       // 화면에서 가장 좋아 보이는 동료: 열림 + 앞으로 + 거리
       let best = null, bs = -9;
       for (let i = 1; i < 5; i++) {
         if (i === me.id) continue; const q = s.p[i]; if (q.out || q.down) continue; const dx = q.x - mx, dz = q.z - mz, dd = hyp(dx, dz); if (dd < 4 || dd > 20) continue;
         let lane = 99; for (let j = 6; j < 10; j++) { const o = s.p[j]; const u = clamp(((o.x - mx) * dx + (o.z - mz) * dz) / (dd * dd), 0.1, 1); lane = Math.min(lane, hyp(mx + dx * u - o.x, mz + dz * u - o.z)); }
-        const sc = Math.min(lane, 3) * 0.5 + (dx * d) * 0.1 - Math.abs(dd - 10) * 0.05 + r.f(0, 0.5); if (sc > bs) { bs = sc; best = { i, dd, dx, dz, lane }; }
+        const sc = Math.min(lane, 3) * 0.5 + (dx * d) * 0.1 - Math.abs(dd - 10) * 0.05 + r.f(0, 0.5) + side * Math.abs(q.z) * 0.07 + ahd * dx * d * 0.12; if (sc > bs) { bs = sc; best = { i, dd, dx, dz, lane }; }
       }
       if (best) {
         const u = r.u(); const key = best.lane < (BOTW ? 2 : 1.2) && best.dd > 9 && u < 0.4 ? 'KeyA' : (best.dx * d > 5 && u > (BOTW ? 0.4 : 0.82)) || (HUMAN.try === 'thr' && best.dx * d > 2 && u > 0.2) ? 'KeyW' : 'KeyS'; const long = key === 'KeyS' && best.dd > 13 && r.chance(0.3);
@@ -1077,7 +1078,7 @@ class Player {
     }
     if (now >= this.steerAt) {
       // 몰기: 골 쪽 8방향 가운데 상대가 없는 쪽
-      this.steerAt = now + r.i(...HUMAN.steerEvery); let bk = 0, bv = -99; for (let k = 0; k < 8; k++) { const w = worldOf(m, k); const nx = mx + Math.cos(w) * 3, nz = mz + Math.sin(w) * 3; let v = Math.cos(wrap(w - aG)) * 1.2 - (inField(nx, nz, 1) ? 0 : 3); for (let j = 6; j < 10; j++) { const o = s.p[j]; const q = hyp(o.x - nx, o.z - nz); if (q < 3) v -= (3 - q) * 0.6; } if (v > bv) { bv = v; bk = k; } }
+      this.steerAt = now + r.i(...HUMAN.steerEvery); let bk = 0, bv = -99; for (let k = 0; k < 8; k++) { const w = worldOf(m, k); const nx = mx + Math.cos(w) * 3, nz = mz + Math.sin(w) * 3; let v = Math.cos(wrap(w - aG)) * 1.2 - (inField(nx, nz, 1) ? 0 : 3) + (mx * d < FL - 12 ? side * Math.min(1, Math.abs(nz) / 9) : 0) * 1.4 + ahd * Math.cos(wrap(w - aG)) * 1.4; for (let j = 6; j < 10; j++) { const o = s.p[j]; const q = hyp(o.x - nx, o.z - nz); if (q < 3) v -= (3 - q) * 0.6; } if (v > bv) { bv = v; bk = k; } }
       HANDS.stick(bk); HANDS.set('KeyE', press > 4 && r.chance(0.6));
     }
   }
@@ -1087,12 +1088,13 @@ class Player {
     if (d > 7 && now > this.swAt && FREE.has(me.state)) { let md = d; for (let i = 1; i < 5; i++) if (i !== me.id) md = Math.min(md, hyp(own.x - m.players[i].x, own.z - m.players[i].z)); if (md < d - 2.5) { HANDS.press('KeyQ', 4); this.swAt = now + 45; log.switches++; return; } }
     if (hint && hint.s === 'spDefense' && d < 6.5 && r.chance(0.12)) { log.useTry.defense++; HANDS.stick(pickK(m, angTo(me, c.x, c.z))); HANDS.press('Space', r.i(...HUMAN.tap)); this.busyTill = now + 20; return; }
     if (HUMAN.try === 'block' && c.x * m.teams[0].dir < -FL + 17) { const gx = -FL * m.teams[0].dir, q = Math.max(1, hyp(gx - c.x, c.z)); this.toward(me, c.x + ((gx - c.x) / q) * 1.7, c.z * (1 - 1.7 / q), d > 4); return; }      // 뺏으러 가지 않고 공과 골문 사이에 선다
-    const trig = this.trig || (this.trig = r.f(1.2, 2.5));
+    if (HUMAN.go === 'hang' && d > 1.6) { const gx = -FL * m.teams[0].dir, q = Math.max(1, hyp(gx - c.x, c.z)); this.toward(me, c.x + ((gx - c.x) / q) * 4, c.z * (1 - 4 / q), d > 6); return; }
+    const trig = this.trig || (this.trig = HUMAN.go === 'hug' ? r.f(2.0, 2.9) : r.f(1.2, 2.5));
     if (d <= trig && now >= this.cool && FREE.has(me.state) && !own.isGK) {
       this.trig = null; const slide = HUMAN.try === 'slide' ? r.chance(0.9) : HUMAN.try === 'barge' ? r.chance(0.1) : r.chance(0.5); if (HUMAN.try === 'barge' && !slide) HANDS.set('KeyE', true); HANDS.stick(pickK(m, angTo(me, c.x + c.vx * 0.15, c.z + c.vz * 0.15))); HANDS.press(slide ? 'KeyA' : 'KeyD', r.i(...HUMAN.tap)); this.cool = now + r.i(35, 60); this.busyTill = now + 12;
       log.tackles.push({ t: now, st: m.simTick, key: slide ? 'A' : 'D', d, err: Math.abs(wrap(worldOf(m, HANDS.k) - angTo(me, own.x, own.z))) / DEG, side: Math.abs(wrap(facePsi(own) - angTo(own, me.x, me.z))) / DEG, protect: own.protect > 0, c: own.id, me: me.id, out: null }); return;
     }
-    this.toward(me, c.x + c.vx * 0.3, c.z + c.vz * 0.3, d > 3);
+    this.toward(me, c.x + c.vx * 0.3, c.z + c.vz * 0.3, d > (HUMAN.go === 'hug' ? 1.2 : 3));
   }
   support(me, s) { this.toward(me, s.b.x + 8 * this.m.teams[0].dir, me.z, false); }
   loose(me, s, now) {

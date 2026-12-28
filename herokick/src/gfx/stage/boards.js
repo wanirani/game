@@ -5,6 +5,7 @@
 // sponsor every 9 s; the ground's style decides what they are made of. Celebration layers
 // are mixed on top by weights the director sets: chase · strobe (≤ 3 Hz) · gold · pulse · wave · ticker · flicker.
 // The ticker is a 1024×64 canvas redrawn only when its text changes (event time, never per frame).
+// A cup day holds gold and its own line under everything else (hold): the line steps back for a celebration or another text and then returns.
 // Per-theme look: LED pixels (grass/ice/beach), moon light film, volcano ember letters, palace lit paper, dirt painted cloth, desert gilded letters.
 // Clock: realT (so it keeps moving during cut-ins). No per-frame allocation.
 
@@ -13,7 +14,8 @@ import { BALANCE } from '../../data/index.js';
 import { loadTexture } from '../gltf.js';
 
 const STYLE = { grass: 0, ice: 0, beach: 0, moon: 1, volcano: 2, palace: 3, dirt: 4, desert: 5 };
-const styleOf = (pitch) => (pitch.ads === 'cloth' ? 4 : STYLE[pitch.id] ?? 0);      // ads 'cloth': a town ground hangs painted cloth whatever its pitch is (arena.js)
+const styleOf = (pitch) => (pitch.ads === 'cloth' ? 4 : pitch.ads ? 0 : STYLE[pitch.id] ?? 0);      // pitch.ads (a career ground, arena.js): 'cloth' hangs painted cloth whatever the pitch is, 'led' · 'town' · 'nation' are light walls
+const SHEET = { cloth: 'ads_cloth', led: 'ads_led', town: 'ads_town', nation: 'ads_nation' };      // whose firms: the career sheets are one 1024×256 picture each, one per match
 const RIBBON = { y0: 0.1, y1: 0.86, z: 0.192 };       // fence.glb: 4 × 1 m board, front face at local z 0.18 (index.kit.json bbox)
 const TICK_W = 1024, TICK_H = 64, TICK_LEN = 12.2;    // canvas px; metres of ribbon one canvas covers (64 px ≈ 0.76 m)
 export const LED_MODES = ['chase', 'strobe', 'gold', 'pulse', 'wave', 'ticker', 'flick'];
@@ -107,8 +109,9 @@ void main() {
   col = mix(col, mix(uC0, uC1, 0.5 + 0.5 * sin(s * 0.45 - uT * 3.0)) * soft, uKb.x);
   if (uKb.y > 0.001) {
     float ta = texture2D(uTick, vec2((s - uT * 3.5) / ${TICK_LEN.toFixed(1)}, v)).a;
-    vec3 bgT = mix(vec3(0.03, 0.04, 0.07), uChaseC * 0.35, uKb.w);
-    vec3 tc = mix(bgT, vec3(0.92, 0.88, 0.74), ta);              // below the bloom threshold
+    float cup = step(1.5, uKb.w);                                // cup day: navy letters on gold
+    vec3 bgT = mix(mix(vec3(0.03, 0.04, 0.07), uChaseC * 0.35, min(uKb.w, 1.0)), gold * 0.8, cup);
+    vec3 tc = mix(bgT, mix(vec3(0.92, 0.88, 0.74), vec3(0.02, 0.05, 0.14), cup), ta);              // below the bloom threshold
     if (st < 0.5) tc *= lm;
     col = mix(col, tc * soft, uKb.y);
   }
@@ -184,6 +187,7 @@ async function inkTexture(assets, sheet) {
 /**
  * buildBoards({ fences: Matrix4[], pitch, night }) → Boards | null
  * Boards = { mesh, tiles, setTeams(c0, c1), mode(name, sec, color, dir), off(name?), setTicker(text, color) → bool, update(realT, dt), info(), dispose() }
+ *   led: a light wall · hold(text | null): what it says when nobody else speaks (gold) · words(text) → text: another wording for the ticker · say(text, sec, team −1|0|1)
  *   mode: sec > 0 holds then fades · sec < 0 holds until off(name). color: THREE.Color (chase · pulse · ticker background) or null.
  */
 export function buildBoards({ fences, pitch, night = false, extra = [], assets = null }) {
@@ -202,7 +206,7 @@ export function buildBoards({ fences, pitch, night = false, extra = [], assets =
   tick.magFilter = THREE.LinearFilter;
   tick.needsUpdate = true;
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-    uT: { value: 0 }, uStyle: { value: styleOf(pitch) }, uDay: { value: night || pitch.look.sky.stars ? 1.0 : 0.82 }, uDir: { value: 0 }, uHz: { value: 2.5 }, uBoth: { value: 0 }, uSide: { value: 1 },
+    uT: { value: 0 }, uStyle: { value: styleOf(pitch) }, uDay: { value: night === 'dusk' ? 0.92 : night || pitch.look.sky.stars ? 1.0 : 0.82 }, uDir: { value: 0 }, uHz: { value: 2.5 }, uBoth: { value: 0 }, uSide: { value: 1 },
     uC0: { value: new THREE.Color('#2F62C8') }, uC1: { value: new THREE.Color('#C83A32') }, uChaseC: { value: new THREE.Color(1, 1, 1) }, uPulseC: { value: new THREE.Color(1, 1, 1) },
     uKa: { value: new THREE.Vector4() }, uKb: { value: new THREE.Vector4() }, uTick: { value: null }, uAds: { value: null }, uHas: { value: 0 },
   }]);
@@ -210,7 +214,7 @@ export function buildBoards({ fences, pitch, night = false, extra = [], assets =
   const blank = new THREE.DataTexture(new Uint8Array([10, 14, 24, 128]), 1, 1);
   blank.needsUpdate = true;
   uniforms.uAds.value = blank;
-  const sheet = 'tex/stands/' + (styleOf(pitch) > 2 ? 'ads_cloth' : 'ads_led') + '.webp';
+  const sheet = 'tex/stands/' + (SHEET[pitch.ads] || (styleOf(pitch) > 2 ? 'ads_cloth' : 'ads_led')) + '.webp';
   const letters = uniforms.uStyle.value === 2 || uniforms.uStyle.value === 5;
   const ready = assets && assets.has && assets.has(sheet) !== false
     ? (letters ? inkTexture(assets, sheet) : loadTexture(sheet, { srgb: true, mips: true, aniso: 4 })).then((t) => { if (t) { uniforms.uAds.value = t; uniforms.uHas.value = 1; } }, () => {}) : Promise.resolve();
@@ -224,12 +228,41 @@ export function buildBoards({ fences, pitch, night = false, extra = [], assets =
   mesh.receiveShadow = false;
   mesh.renderOrder = 1;
   const k = new Float32Array(7), until = new Float32Array(7).fill(-1);
-  let realT = 0, font = 'sans-serif';
+  let realT = 0, font = 'sans-serif', held = null, drawn = '', tint = 0;
   if (typeof document !== 'undefined' && document.body && typeof getComputedStyle === 'function') {
     try { font = getComputedStyle(document.body).fontFamily || font; } catch { /* keep */ }
   }
+  function draw(text) {
+    if (!g2) return false;
+    g2.clearRect(0, 0, TICK_W, TICK_H);
+    const str = drawn = String(text || '');
+    let px = 46;
+    g2.font = 'bold ' + px + 'px ' + font;
+    const w = g2.measureText(str).width;
+    if (w > TICK_W - 40) { px = Math.max(20, Math.floor(px * (TICK_W - 40) / w)); g2.font = 'bold ' + px + 'px ' + font; }
+    g2.textBaseline = 'middle';
+    g2.textAlign = 'center';
+    g2.lineWidth = 6;
+    g2.strokeStyle = 'rgba(0,0,0,0.9)';
+    g2.fillStyle = '#FFFFFF';
+    // short messages repeat across the canvas (whole copies, so the wrap stays seamless) — the ribbon never shows long gaps
+    const tw = g2.measureText(str).width + px * 1.6;
+    const copies = Math.max(1, Math.min(6, Math.floor(TICK_W / Math.max(1, tw))));
+    for (let c = 0; c < copies; c++) {
+      const x = (c + 0.5) * (TICK_W / copies);
+      g2.strokeText(str, x, TICK_H / 2 + 2);
+      g2.fillText(str, x, TICK_H / 2 + 2);
+    }
+    tick.needsUpdate = true;
+    return true;
+  }
   const api = {
-    mesh, tiles: fences.length, ready,
+    mesh, tiles: fences.length, ready, led: styleOf(pitch) === 0, words: null,
+    get now() { return realT; },
+    /** something is shown over the boards, or about to be */
+    get busy() { for (let i = 0; i < 7; i++) if (realT < until[i] || k[i] > 0.02) return true; return false; },
+    hold(text) { held = text || null; },
+    say(text, sec, team = -1) { if (draw(text)) api.mode('ticker', sec, team < 0 ? null : team ? uniforms.uC1.value : uniforms.uC0.value); },
     /** side: +1 paints team 0's colour on the −x half, −1 on the +x half (director passes −crowd.homeSign: team 0's section end) */
     setTeams(c0, c1, side = 1) { if (c0) uniforms.uC0.value.copy(c0); if (c1) uniforms.uC1.value.copy(c1); uniforms.uSide.value = side < 0 ? -1 : 1; },
     mode(name, sec, color = null, dir = 0) {
@@ -238,46 +271,27 @@ export function buildBoards({ fences, pitch, night = false, extra = [], assets =
       until[i] = sec < 0 ? 1e9 : realT + sec;
       if (name === 'chase') { if (color) uniforms.uChaseC.value.copy(color); uniforms.uBoth.value = color ? 0 : 1; uniforms.uDir.value = dir; }
       else if (name === 'pulse' && color) uniforms.uPulseC.value.copy(color);
-      else if (name === 'ticker') { uniforms.uKb.value.w = color ? 1 : 0; if (color) uniforms.uChaseC.value.copy(color); }
+      else if (name === 'ticker') { tint = color ? 1 : 0; if (color) uniforms.uChaseC.value.copy(color); }
       else if (name === 'strobe') uniforms.uHz.value = Math.min(3, dir || 2.5);   // R13: ≤ 3 Hz
     },
     off(name) { if (name === undefined) until.fill(-1); else if (M[name] !== undefined) until[M[name]] = -1; },
     /** redraw the ticker canvas (event time only). → false without a canvas */
-    setTicker(text) {
-      if (!g2) return false;
-      g2.clearRect(0, 0, TICK_W, TICK_H);
-      const str = String(text || '');
-      let px = 46;
-      g2.font = 'bold ' + px + 'px ' + font;
-      const w = g2.measureText(str).width;
-      if (w > TICK_W - 40) { px = Math.max(20, Math.floor(px * (TICK_W - 40) / w)); g2.font = 'bold ' + px + 'px ' + font; }
-      g2.textBaseline = 'middle';
-      g2.textAlign = 'center';
-      g2.lineWidth = 6;
-      g2.strokeStyle = 'rgba(0,0,0,0.9)';
-      g2.fillStyle = '#FFFFFF';
-      // short messages repeat across the canvas (whole copies, so the wrap stays seamless) — the ribbon never shows long gaps
-      const tw = g2.measureText(str).width + px * 1.6;
-      const copies = Math.max(1, Math.min(6, Math.floor(TICK_W / Math.max(1, tw))));
-      for (let c = 0; c < copies; c++) {
-        const x = (c + 0.5) * (TICK_W / copies);
-        g2.strokeText(str, x, TICK_H / 2 + 2);
-        g2.fillText(str, x, TICK_H / 2 + 2);
-      }
-      tick.needsUpdate = true;
-      return true;
-    },
+    setTicker(text) { return draw(api.words ? api.words(String(text || '')) : text); },
     update(t, dt) {
       realT = t;
       uniforms.uT.value = t;
+      const talk = realT < until[5];
+      if (held && !talk && drawn !== held && k[5] < 0.02) draw(held);
+      const mine = held !== null && drawn === held;             // the ribbon shows the day's own line
       for (let i = 0; i < 7; i++) {
-        const on = realT < until[i] ? 1 : 0;
+        const on = realT < until[i] || (held !== null && (i === 2 || (i === 5 && mine))) ? 1 : 0;
         k[i] += (on - k[i]) * Math.min(1, dt * (on ? 9 : 3.5));
         if (k[i] < 1e-3) k[i] = 0;
       }
       // strobe and ticker win over the slower layers when they overlap
-      uniforms.uKa.value.set(k[0], k[1], k[2] * (1 - k[5]), k[3]);
-      uniforms.uKb.value.set(k[4], k[5], k[6], uniforms.uKb.value.w);
+      const step = held === null ? 1 : 1 - Math.max(k[0], k[1], k[3], k[4]), line = mine ? k[5] * step : k[5];      // the day's gold steps back for a celebration
+      uniforms.uKa.value.set(k[0], k[1], k[2] * (1 - line) * step, k[3]);
+      uniforms.uKb.value.set(k[4], line, k[6], mine ? 2 : tint);
     },
     info() { return { tiles: fences.length, modes: k.reduce((n, x) => n + (x > 0.01 ? 1 : 0), 0) }; },
     dispose() { geo.dispose(); mat.dispose(); tick.dispose(); blank.dispose(); },

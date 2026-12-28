@@ -13,6 +13,8 @@ import { roundRobin } from './fixtures.js';
 import { rankTable, addResult, emptyRow } from './table.js';
 import { quickResult } from './quicksim.js';
 import { clubOvr, squadOf, mySquad, MY_SLOT } from './gen.js';
+import { SB, SX, AWARDS } from '../data/career/season_balance.js';
+import { isObj } from './attrs.js';
 
 /** 이 단계부터의 리그는 결과를 저장의 난수 흐름이 아니라 씨앗의 hash 로 셈한다: 리그를 열고 더해도 아래 리그의 결과가 달라지지 않는다 */
 const HASHED = 2;
@@ -38,7 +40,6 @@ function freshLeague(seed, lid, season) {
  * 단계 2 부터의 결과는 저장의 난수(state.rng)를 쓰지 않으므로(_playLeagueRound) 동네 · 권역 리그의 앞으로의 결과는 달라지지 않는다. 두 번 불러도 같다.
  */
 export function repairLeagues(d) {
-  const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
   if (!isObj(d) || !isObj(d.leagues) || !Number.isInteger(d.seed)) return [];
   const s = isObj(d.season) && isObj(d.club) && isObj(d.season.tables) && isObj(d.season.scores) && Number.isInteger(d.season.n) && Number.isInteger(d.season.round) ? d.season : null;
   const mine = s ? Object.keys(d.leagues).find((l) => isObj(d.leagues[l]) && Array.isArray(d.leagues[l].clubs) && d.leagues[l].clubs.includes(d.club.id)) : null;
@@ -74,8 +75,31 @@ export function _startSeason(state, n) {
   }
   state.season = {
     n, round: 0, tries: 0, cupRound: 0, my: emptyMy(), results: [], tables, scores, mates: [0, 1, 2, 3, 4].map(() => [0, 0]), log: [],
-    missions: { match: [], pick: 0, swap: null, season: [] }, advised: false, end: null,
+    missions: { match: [], pick: 0, swap: null, season: [] }, advised: false, end: null, cup: null, skips: [], wish: null, fine: 0, plan: null,
   };
+}
+
+/**
+ * 열두 구단 리그의 라운드 차례를 정해 season.plan 에 적는다 (제자리에서, TOP_SPEC 2.1). 두 번 불러도 같다. 부르는 자리는 _openRound(s) 의 바로 앞: 내 구단이 정해진 뒤다. null = 본래의 차례
+ * 맞수전을 7라운드에, 가장 강한 구단을 마지막 라운드에 둔다. 라운드를 통째로 바꾸므로 모두가 라운드마다 한 경기씩 한다. 같은 쪽이 네 번 이어지는 라운드는 홈과 원정을 뒤집는다(~번호)
+ */
+export function _planSeason(s) {
+  s.season.plan = null;
+  const lid = myLeague(s).id, clubs = s.leagues[lid].clubs, P = SX.plan[clubs.length];
+  if (!P) return;
+  const me = clubs.indexOf(s.club.id), rounds = scheduleOf(s, lid).map((round) => round.find((f) => f[0] === me || f[1] === me)), list = rounds.map((f, k) => k);
+  const put = (club, to) => { const i = list.findIndex((k) => clubs[rounds[k][0] === me ? rounds[k][1] : rounds[k][0]] === club); [list[i], list[to]] = [list[to], list[i]]; };
+  const strong = clubs.filter((c) => c !== s.club.id).sort((a, b) => clubOvr(s, b, lid) - clubOvr(s, a, lid) || (a < b ? -1 : 1)), rival = getClub(s.club.id).rival;
+  if (strong[0] === rival) { put(rival, P.top); put(strong[1], P.derby); } else { if (strong.includes(rival)) put(rival, P.derby); put(strong[0], P.top); }
+  let side = null, run = 0;
+  s.season.plan = list.map((k) => {
+    let home = rounds[k][0] === me;
+    const flip = home === side && run >= P.same;
+    if (flip) home = !home;
+    run = home === side ? run + 1 : 1;
+    side = home;
+    return flip ? ~k : k;
+  });
 }
 
 /** 저장 문서의 열쇠 차례에 기대지 않는다 (난수를 쓰는 차례가 리그 차례다) */
@@ -83,8 +107,11 @@ function leagueIds(state) { return LEAGUES.map((l) => l.id).filter((id) => state
 
 export const myLeague = (state) => getLeague(leagueIds(state).find((l) => state.leagues[l].clubs.includes(state.club.id)));
 
-/** 리그의 일정 (라운드마다 [홈 칸, 원정 칸]) */
-export function scheduleOf(state, lid) { return roundRobin(state.leagues[lid].clubs.length, state.seed, lid, state.season.n); }
+/** 리그의 일정 (라운드마다 [홈 칸, 원정 칸]). 내 리그는 season.plan 의 차례다 */
+export function scheduleOf(state, lid) {
+  const base = roundRobin(state.leagues[lid].clubs.length, state.seed, lid, state.season.n), P = state.season.plan;
+  return P && P.length === base.length && state.leagues[lid].clubs.includes(state.club.id) ? P.map((p) => (p < 0 ? base[~p].map(([h, a]) => [a, h]) : base[p])) : base;
+}
 
 /** 내 리그의 라운드 수 */
 export function roundCount(state) { return state.leagues[myLeague(state).id].clubs.length - 1; }
@@ -158,7 +185,7 @@ function _playLeagueRound(state, lid, k, mine) {
   for (const [h, a] of scheduleOf(state, lid)[k]) {
     const isMine = mine && (h === me || a === me);
     const s = isMine ? (h === me ? [mine[0], mine[1]] : [mine[1], mine[0]])
-      : roll((r) => quickResult(r, clubOvr(state, lg.clubs[h], lid), clubOvr(state, lg.clubs[a], lid), T.half, T.ai));
+      : roll((r) => quickResult(r, clubOvr(state, lg.clubs[h], lid), clubOvr(state, lg.clubs[a], lid), T.half, T));
     addResult(rows, h, a, s[0], s[1]);
     flat.push(s[0], s[1]);
     if (!isMine) out.push({ home: lg.clubs[h], away: lg.clubs[a], score: s });
@@ -187,14 +214,15 @@ export function _playRound(state, mine) {
   return others;
 }
 
-/** 시즌이 끝난 리그들의 자리바꿈: 아랫리그 1위 ↔ 윗리그 꼴찌 → [{ up, down, from, to }] (state 는 그대로) */
+/** 시즌이 끝난 리그들의 자리바꿈 → [{ up, down, from, to }] (state 는 그대로). 아랫리그 1위 ↔ 윗리그 꼴찌, 두 구단을 바꾸는 사이(SB.moves)는 1위 ↔ 끝에서 둘째, 2위 ↔ 꼴찌 */
 export function swaps(state) {
   const out = [];
   for (const l of LEAGUES) {
     if (!l.up || !state.leagues[l.up]) continue;
     const low = standings(state, l.id);
     const high = standings(state, l.up);
-    out.push({ up: low[0].club, down: high[high.length - 1].club, from: l.id, to: l.up });
+    const n = SB.moves[l.tier] || 1;
+    for (let i = 0; i < n; i++) out.push({ up: low[i].club, down: high[high.length - n + i].club, from: l.id, to: l.up });
   }
   return out;
 }
@@ -223,12 +251,12 @@ export function callOf(state) {
   return LEAGUES.some((l) => l.tier === c.tier && state.leagues[l.id]) ? { tier: c.tier, from: c.from } : null;
 }
 
-/** 내가 뛰지 않고 넘기는 라운드 k 의 어림 결과 [내 골, 상대 골] 과 우리 골을 나눈 칸들 (match.js 의 finishEarly). 난수 흐름은 쓰지 않는다 */
-export function earlyResult(state, k) {
+/** 내가 뛰지 않고 넘기는 라운드 k 의 어림 결과 [내 골, 상대 골] 과 우리 골을 나눈 칸들 (match.js 의 finishEarly · skipRound). cut = 우리 구단의 세기를 낮추는 값. 난수 흐름은 쓰지 않는다 */
+export function earlyResult(state, k, cut = 0) {
   const f = fixtureAt(state, k), lid = myLeague(state).id, T = CB.tiers[state.club.tier], W = CB.leaders;
   const r = hashRng('early', state.seed, state.season.n, k), me = MY_SLOT[state.me.role];
   const [a, b] = f.home ? [state.club.id, f.opp] : [f.opp, state.club.id];
-  const s = quickResult(r, clubOvr(state, a, lid), clubOvr(state, b, lid), T.half, T.ai);
+  const s = quickResult(r, clubOvr(state, a, lid) - (f.home ? cut : 0), clubOvr(state, b, lid) - (f.home ? 0 : cut), T.half, T);
   const mine = f.home ? s : [s[1], s[0]], mates = [0, 1, 2, 3, 4].map(() => [0, 0]);
   const not = (...out) => (w, i) => (out.includes(i) ? 0 : w);
   for (let g = 0; g < mine[0]; g++) {                                   // 골과 도움은 동료 넷의 것이다
@@ -277,21 +305,24 @@ export function leaders(state, kind = 'g', limit = CB.leaders.show) {
   return top;
 }
 
-/** 내가 시즌 최우수 선수인가: 구단마다 간판 선수의 평균 평점과 견준다 */
-export function isSeasonMvp(state) {
+/** 구단마다 간판 선수(key 'mvp')나 수비수('df')의 평균 평점: 세기와 승률과 흔들림 */
+function raceOf(state, key) {
   const M = CB.mvpRace;
   const lid = myLeague(state).id;
   const clubs = state.leagues[lid].clubs;
   const mean = clubs.reduce((s, c) => s + clubOvr(state, c, lid), 0) / clubs.length;
-  const mine = avgRate(state);
-  if (!state.season.my.m) return false;
-  return clubs.every((c, i) => {
-    if (c === state.club.id) return true;
+  return clubs.map((c, i) => {
     const [w, d, l] = state.season.tables[lid][i];
     const win = (w + d * 0.5) / Math.max(1, w + d + l) - 0.5;
-    const r = hashRng('mvp', state.seed, state.season.n, c);
-    return M.base + (clubOvr(state, c, lid) - mean) * M.perOvr + win * M.win + gauss(r) * M.spread < mine;
+    const r = hashRng(key, state.seed, state.season.n, c);
+    return M.base + (key === 'df' ? SX.df : 0) + (clubOvr(state, c, lid) - mean) * M.perOvr + win * M.win + gauss(r) * M.spread;
   });
+}
+
+/** 내가 시즌 최우수 선수인가: 구단마다 간판 선수의 평균 평점과 견준다 */
+export function isSeasonMvp(state) {
+  const mine = avgRate(state), clubs = state.leagues[myLeague(state).id].clubs;
+  return Boolean(state.season.my.m) && raceOf(state, 'mvp').every((v, i) => clubs[i] === state.club.id || v < mine);
 }
 
 export const avgRate = (state) => (state.season.my.m ? state.season.my.rateSum / state.season.my.m : 0);
@@ -308,4 +339,34 @@ export function crowdAt(state, k) {
   const pull = 1 - (ranks - 1.5) / (size - 1.5);
   const mix = CB.crowd.pull * pull + CB.crowd.wobble * rand(hashRng('crowd', state.seed, state.season.n, k)) + (f.rival ? CB.crowd.rival : 0) + (k === roundCount(state) - 1 ? CB.crowd.last : 0);
   return Math.round(lo + (hi - lo) * Math.min(1, Math.max(0, mix)));
+}
+
+/**
+ * 시즌 상 일곱을 저마다 누가 받는가, AWARDS(season_balance.js)의 차례로 → [{ id, me 내가 받는가, name 받는 선수, club 구단 id, n 견준 수(골 · 도움 · 실점) | null }] | [] 상이 없는 리그 (S-24, TOP_SPEC 5.3)
+ * 시즌을 닫을 때 me 인 것의 id 가 season.end.awards 에 적힌다. 시상식은 받지 못한 상의 주인을 여기서 읽는다. 저장하지 않는다. 시즌 도중에는 지금까지의 순위이고, 첫 라운드 앞에는 []
+ * 뛴 라운드가 지나온 라운드의 3분의 2(SB.award.play)에 못 미치면 받지 못한다. 발놀림도르(best_player)만은 지금의 isSeasonMvp 그대로다
+ */
+export function awardsOf(state) {
+  const S = state.season, A = SB.award;
+  if (!state.club || !S || !S.round || state.club.tier < A.from) return [];
+  const lid = myLeague(state).id, clubs = state.leagues[lid].clubs, my = state.club.id, { role } = state.me, played = S.my.m > 0 && S.my.m >= S.round * A.play, mine = avgRate(state);
+  const done = S.end && Array.isArray(S.end.awards) ? S.end.awards : null;            // 이미 받은 것은 적힌 대로: 뒤의 판에서 숫자가 바뀌어도 상패는 그대로다
+  const man = (club, i) => (club === my ? mySquad(state) : squadOf(state, club))[i], face = (club) => { const list = squadOf(state, club); return list.reduce((a, d, i) => (i && d.ovr > a.ovr ? d : a), list[1]); };
+  const best = (v, skip) => clubs.map((club, i) => ({ club, v: v[i] })).filter((x) => !skip || x.club !== my).sort((a, b) => b.v - a.v)[0];
+  const lead = (kind) => { const L = leaders(state, kind, 9), own = L.find((x) => x.me && x.rank === 1); return { me: played && Boolean(own), who: L.find((x) => !x.me), own }; };
+  const other = (key, list) => list[Math.floor(rand(hashRng(key, state.seed, S.n)) * list.length)];
+  const df = raceOf(state, 'df'), gk = standings(state).filter((x) => played || role !== 'GK' || x.club !== my).sort((a, b) => a.ga - b.ga || a.rank - b.rank)[0], goals = lead('g'), pass = lead('a');
+  const top = best(df, role === 'DF'), star = best(raceOf(state, 'mvp'), true).club, rest = clubs.filter((c) => c !== my), kid = other('young', rest);
+  const rows = {
+    top_scorer: goals, best_assist: pass,
+    best_defender: { me: role === 'DF' && played && top.v < mine, who: { name: man(top.club, MY_SLOT.DF).name, club: top.club, n: null } },
+    best_keeper: { me: role === 'GK' && gk.club === my, who: { name: man(gk.club, MY_SLOT.GK).name, club: gk.club, n: gk.ga }, own: { n: gk.ga } },
+    best_player: { me: isSeasonMvp(state), who: { name: face(star).name, club: star, n: null } },
+    young_player: { me: played && mine >= A.young && !((state.book || {}).seasons || []).some((x) => x.tier === state.club.tier && x.s !== S.n), who: { name: man(kid, 1 + Math.floor(rand(hashRng('kid', state.seed, S.n)) * 4)).name, club: kid, n: null } },
+    best_goal: { me: played && [1, 2, 4, 8].filter((b) => S.fine & b).length >= A.fine, who: { ...(other('fine', leaders(state, 'g', 8).filter((x) => !x.me)) || {}), n: null } },
+  };
+  return AWARDS.map((id) => {
+    const { me, who, own } = rows[id], got = done ? done.includes(id) : me, x = got ? { name: state.me.name, club: my, n: own ? own.n : null } : who || {};
+    return { id, me: got, name: x.name || '', club: x.club || '', n: Number.isInteger(x.n) ? x.n : null };
+  });
 }

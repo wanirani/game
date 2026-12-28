@@ -59,7 +59,7 @@ function say(node, text, tone = '') {
   if (text) anim(node, [{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'linear' });
 }
 
-// ── 저장하기 ──────────────────────────────────────────────────────────────────
+// ── 저장하기 ──
 
 let host = null;                                   // 앱의 내려받기: { state: 'none'(앱 밖) | 'asking' | 'ready' | 'no', api, wait }
 /** 앱에게 내려받기를 미리 물어 둔다. 기다리지 않는다. 안 된다던 것은 다음에 다시 묻는다 */
@@ -240,7 +240,7 @@ export function codeScreen(ui, text, sum = null, why = '') {
   });
 }
 
-// ── 불러오기 ──────────────────────────────────────────────────────────────────
+// ── 불러오기 ──
 
 /** 글을 읽는다. 선수의 문서는 게임의 지금 판까지 올려 본다 */
 async function readText(text) {

@@ -1,6 +1,6 @@
 // src/data/career/text_career.js — 도전 모드 첫 조각(CA1)의 화면 글자. 담당 career.
 //# allFunctionsCalledOnLoad
-// 화면은 도전 모드를 열 때 addText(TEXT_CAREER) 로 얹고 t('career.…') 로 읽는다(src/ui/text.js 의 규칙 그대로: {자리}, 가운뎃점 없음).
+// 도전 모드를 열 때 addText 로 얹고 t('career.…') 로 읽는다 (src/ui/text.js 의 규칙 그대로).
 // 규칙 모듈이 돌려주는 코드(name.err · note · offer 의 kind …)의 글자도 모두 여기에 있다.
 
 export const TEXT_CAREER = {
@@ -115,7 +115,7 @@ export const TEXT_CAREER = {
   'career.note.lv': '레벨 {n}! 포인트를 {ap}개 얻었습니다', 'career.note.attr': '훈련으로 {attr} +1', 'career.note.easier': '감독님 말씀: 요즘 힘들지? 조금 쉽게 해도 괜찮아', 'career.note.harder': '감독님 말씀: 요즘 너무 쉽지? 난이도를 한 칸 올려 보자', 'career.tip.go': '난이도 바꾸기',
   'career.note.cap': '이 무대에서 오를 수 있는 끝까지 왔습니다', 'career.note.bank': '쌓아 둔 경험치로 레벨이 올랐습니다', 'career.note.news': '새 기사가 나왔습니다', 'career.note.first': '첫 승리입니다!',
   'career.note.free': '첫 경기 전에는 포인트를 무료로 되돌립니다',
-  'career.tip.soft': '다음 경기는 조금 쉽게', 'career.tip.done': '다음 경기부터 조금 쉬워집니다. 보상은 같습니다.', 'career.tip.undo': '되돌리기', 'career.tip.stage': '새 무대의 상대는 더 빠릅니다.',
+  'career.tip.soft': '다음 경기는 조금 쉽게', 'career.tip.done': '다음 경기부터 조금 쉬워집니다. 보상은 같습니다.', 'career.tip.undo': '되돌리기', 'career.tip.hard': '다음 경기는 한 칸 어렵게', 'career.tip.hard.done': '다음 경기부터 상대가 더 강해집니다.', 'career.tip.stage': '새 무대의 상대는 더 빠릅니다.',
 
   // 선수 탭
   'career.me.spend': '포인트 쓰기', 'career.me.ok': '이대로 올리기',
@@ -133,7 +133,7 @@ export const TEXT_CAREER = {
   'career.scout.title': '우리 팀이 우승하면 팀과 함께 올라갑니다', 'career.scout.end': '지금은 핫케이크 리그가 가장 높은 무대입니다. 그 위의 리그는 준비하고 있습니다', 'career.scout.goal': '평판을 {n}까지 올리면 위 리그에서 제안이 옵니다', 'career.scout.fans': '인기도를 {n}까지 올리면 위 리그에서 제안이 옵니다', 'career.scout.soon': '이대로 마치면 위 리그에서 제안이 옵니다',
   'career.goal.head': '이번 시즌 목표', 'career.goal.wait': '다음 시즌의 제안이 기다리고 있습니다', 'career.goal.next': '다음 시즌 목표', 'career.goal.title': '{league} 우승', 'career.goal.again': '{n}년 연속 우승', 'career.goal.scorer': '득점왕', 'career.goal.mvp': '시즌 최우수 선수',
 
-  // 윗리그의 초대장 (SHOP_SPEC 7.1): 새 리그가 열리기 전에 이미 자격을 보인 저장이 받는다. {league} 그 리그 · {place} 그 무대 · {from} 지금의 리그
+  // 윗리그의 초대장 (SHOP_SPEC 7.1): 새 리그가 열리기 전에 이미 자격을 보인 저장이 받는다. {place} 그 무대 · {from} 지금의 리그
   'career.open.new': '새 리그가 열렸습니다: 떡케이크 리그, 핫케이크 리그',
   'career.call.line': '{league}에서 초대장이 왔습니다', 'career.call.go': '초대장 보기', 'career.call.title': '{league}의 초대장',
   'career.call.body': '{from}에서 보여 준 활약을 보고 {place}의 구단이 자리를 비워 두었습니다. 남은 {n}경기는 어떻게 할까요?',

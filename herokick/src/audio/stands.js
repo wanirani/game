@@ -9,7 +9,7 @@
 
 import { BALANCE } from '../data/index.js';
 import { clamp, dbToGain, busGain, holdParam } from './mixer.js';
-import { TIERS, SAY, WHO_DB, PAIRS, PA_OF, LOOSE, loudOf, peopleOf } from './stands_table.js';
+import { TIERS, SAY, WHO_DB, PAIRS, PA_OF, LOOSE, BEATS, loudOf, peopleOf } from './stands_table.js';
 
 const BAR = 2;                   // 초 — 서포터스의 한 마디 (120 bpm)
 const BEAT = 240 / 126;          // 초 — 동네의 물병과 장구의 한 마디: 두 녹음이 126 bpm 이다
@@ -21,6 +21,7 @@ const CALM = 0.45;               // 급하지 않은 말은 공과 몸이 부딪
 const CHEER_SEC = 25;            // 떼로 외치는 '힘내라' 사이
 const BOTTLE = 0.14;             // 물병 박수가 차지해도 되는 경기 시간의 몫
 const ALONE = 3.2;               // 초 — 동네에서 사람의 소리가 이만큼 비면 박수나 장단으로 채운다 (노래가 없으니 사람들이 경기를 채운다)
+const FOE_GAP = [20, 31];        // 원정 구석이 쉬는 가장 짧은 사이 (초): 우리 구호가 끝나기를 기다리는 몫까지 더하면 25 ~ 40초에 한 번이 된다
 const MAX = 8;                   // 한꺼번에 나는 응원석의 소리 (깔개 · 북은 빼고)
 const HUMAN = /^(town_|pa_|clap|bottle|janggu|roar|groan|call_|away|jeer|region_go)/;
 const HUSH = new Set(['touch', 'trap', 'shoulder', 'shirt', 'land', 'jump', 'bounce_dirt', 'bounce_grass', 'whiff', 'count_tick']), HUSH_GAIN = 0.5;      // 말이 나는 동안 6 dB 작게 시작하는 소리 (발소리도)
@@ -94,6 +95,10 @@ export class Stands {
     this.rally = { on: false, main: false, at: 0, n: 0 };      // 따라붙는 팀 (POLISH_SPEC 4.3): 응원이 한 단계 크다
     this.tackAt = -99;                         // 태클에 마지막으로 답한 때
     this.callAt = 1e9; this.lastCall = ''; this.barAt = 0; this.drumTo = 0; this.drumHi = false;
+    // 구단마다의 북과 구호 · 두 응원석 (TOP_SPEC 9.3 ~ 9.5)
+    this.runTo = 0; this.tailTo = 0; this.foeAt = 0;      // 달리는 장단 · 구단의 장단이 작게 이어지는 때 · 구석이 다시 외쳐도 되는 때
+    this.first = !plan.voice;                  // 첫 구호는 구단의 것이다
+    this.sang = false; this.burst = 0; this.starAt = -99; this.starSeen = plan.star === undefined; this.clapAt = 0;
     this.bed = null;
     this.setAt = 0;
     this._build();
@@ -128,8 +133,11 @@ export class Stands {
       chain(this.sup, filter(ac, 'lowpass', 2200), d, wet, this._pan(-side * 0.6), this.out);
       d.connect(fb); fb.connect(d);
     }
-    this.corner = G(dbToGain(-6));
-    chain(this.corner, filter(ac, 'lowpass', 3000), this._pan(-side * 1.27), this.out);
+    // 중립 경기(컵의 결승)에서는 맞은편의 응원석이 같은 크기로 마주 본다
+    const even = !!this.plan.neutral;
+    this.corner = G(even ? 1 : dbToGain(-6));
+    chain(this.corner, filter(ac, 'lowpass', even ? 9000 : 3000), this._pan(even ? -side : -side * 1.27), this.out);
+    this.side = side;
   }
 
   // ── 소리 하나 ──
@@ -403,7 +411,9 @@ export class Stands {
       return;
     }
     const z = this.plan.size, away = 'away_call_' + (1 + Math.floor(this.rng() * 2));
-    const k = this._pick(['clap', 'drum', 'away', 'drum', 'horn', 'clap']);
+    const V = this.plan.voice;
+    let k = this._pick(['clap', 'drum', 'away', 'drum', 'horn', 'clap']);
+    if (this.hush || (V && (k === 'away' || (k === 'horn' && this.rng() > V.horn)))) k = 'clap';      // 골든골의 고요에는 박수만. 구단의 소리가 있으면 구석은 제 차례에만 외친다
     if (k === 'clap') this._one('clap_' + z, { lufs: this.T.call - 7, pan: this.rng() - 0.5, sec: 2.4, tail: 1.2 });
     else if (k === 'horn') this._one('horn', { lufs: this.T.call - 11, to: this.sup });
     else if (k === 'away' && this.words) this._one(away, { lufs: this.T.call - 1, to: this.corner, word: true });
@@ -459,9 +469,9 @@ export class Stands {
     this.setAt = now;
     const T = this.T, sw = this._swell.until > now ? this._swell.a : 0, play = this.m && this.m.phase === 'play';
     const ph = this.m ? this.m.phase : '', wait = ph === 'intro' ? 0.3 : ph === 'kickoff' ? 0.45 : 0.12;      // 킥오프를 기다리는 동안 자리가 차오른다
-    const want = clamp(Math.max(play ? Math.max(this.D[this.main], this.D[1 - this.main] * 0.55, this.late ? 0.5 : 0) : wait, sw), 0, 1);
+    const want = clamp(Math.max(play ? Math.max(this.D[this.main], this.D[1 - this.main] * (this.plan.neutral ? 1 : 0.55), this.late ? 0.5 : 0) : wait, sw), 0, 1);
     this.d += (want - this.d) * (want > this.d ? 0.35 : 0.055);           // 0.25초에 오르고 2초에 걸쳐 내린다
-    const d = this.d, late = Math.min(4, (this.late ? (this.tight ? 4 : 2) : 0) + (this.rally.on && this.rally.main ? 2 : 0)), down = this.gloom > now ? -9 : 0;
+    const d = this.d, late = Math.min(4, (this.late ? (this.tight ? 4 : 2) : 0) + (this.rally.on && this.rally.main ? 2 : 0)) + (this.hush ? 2 : 0), down = this.gloom > now ? -9 : 0;
     const M = this.bed.moods;
     if (M.length === 3) {
       const a = clamp((d - 0.3) / 0.3, 0, 1) * Math.PI / 2, b = clamp((d - 0.6) / 0.3, 0, 1) * Math.PI / 2, more = dbToGain((T.bed[1] - 6) * d + late + down);
@@ -472,18 +482,45 @@ export class Stands {
 
   // ── 서포터스: 북 · 구호 (한 마디 = 2초의 줄) ──
 
+  /** 골든골: 다음 골이 끝이다. 북과 구호가 멎고 낮은 깔개만 차오른다. 골과 함께 모두 터진다 */
+  get hush() { return !!this.plan.golden && !this.over && !this.burst && !!this.m && this.m.period >= 3; }
+
+  /** 나팔: 구단의 몫만큼. sure = 골 뒤에는 몫이 0.4 이상이면 언제나 */
+  _horn(o, sure = false) {
+    const V = this.plan.voice;
+    if (!V || (sure && V.horn >= 0.4) || this.rng() < V.horn) this._one('horn', o);
+  }
+
+  /** 구석(적은 쪽)이 외친다. at 은 마디 줄. 앞의 0.3초에 걸고, 그때 강한 타격이나 대사가 있으면 그만둔다 */
+  _corner(at, db, n = 1, own = false, again = 0) {
+    const now = this.ac.currentTime, o = { lufs: this.T.call + db, to: this.corner, must: true };
+    this.job.push({ at: Math.max(now, at - 0.3), soft: true, fn: () => {
+      if (this._shut(this.ac.currentTime)) { if (own) this.foeAt = 0; else if (again) this._corner(at + BAR, db, n, false, again - 1); return; }      // 비켜 준 차례는 우리의 다음 구호 뒤로, 중립 구장에서는 한 마디 뒤로
+      if (!this.words || this.T.wordless) { this._one('clap_' + this.plan.size, { ...o, at, lufs: o.lufs - 4, sec: 2.4, tail: 1 }); return; }
+      for (let i = 0; i < n; i++) this._one('away_call_' + (n > 1 ? 1 : 1 + Math.floor(this.rng() * 2)), { ...o, at: at + i * 2.5, word: true });
+    } });
+  }
+
   /** t 뒤의 첫 마디 줄. 북이 아직 없으면 t 그대로 */
   _barLine(t) { return this.g0 ? this.g0 + Math.ceil((t - this.g0) / BAR - 1e-6) * BAR : t; }
 
   _call(at, name, times = 1, db = 0) {
     for (let i = 0; i < times; i++) this._one(name, { at: at - PRE + i * 2 * BAR, lufs: this.T.call + db + (this.late ? 2 : 0), to: this.sup, word: true, must: true });
-    this.drumTo = Math.max(this.drumTo, at + times * 2 * BAR + 0.1);
-    this.lastCall = name;
+    const end = at + times * 2 * BAR;
+    this.drumTo = Math.max(this.drumTo, end + 0.1);
+    this.runTo = Math.max(this.runTo, end);
+    this.tailTo = end + 4 * BAR;                 // 구호 뒤 네 마디: 구단의 장단이 작게 이어진다
+    this.lastCall = name; this.first = true;
+    // 원정 구석은 큰 쪽의 구호가 끝난 뒤 두 마디 안에만 들어온다 (4 dB 작게)
+    if (this.plan.voice && !this.plan.neutral && !this.over && end >= this.foeAt) {
+      this._corner(end + (this.rng() < 0.5 ? 0 : BAR), 2, 1, true);
+      this.foeAt = end + (FOE_GAP[0] + this.rng() * (FOE_GAP[1] - FOE_GAP[0])) * (this.plan.rival ? 0.75 : 1);
+    }
   }
 
   /** 골이나 실점 뒤의 대답: 구호 times 번. 낱말을 쓰지 않는 곳에서는 북 네 마디로 */
-  _answer(db, name = 'call_1', times = 1) {
-    const t = this._barLine(this.ac.currentTime + 0.15);
+  _answer(db, name = 'call_1', times = 1) { this._answerAt(this._barLine(this.ac.currentTime + 0.15), name, times, db); }
+  _answerAt(t, name, times = 1, db = 0) {
     if (this.words && !this.T.wordless) this._call(t, name, times, db);
     else this._drumline(t);
   }
@@ -496,28 +533,48 @@ export class Stands {
 
   _nextCall(at) {
     const [a, b] = this.T.gapCall, hot = this.late || this.scene > at || (this.rally.on && this.rally.main);
-    this.callAt = at + (hot ? 6 + this.rng() * 3 : a + this.rng() * (b - a));
+    this.callAt = at + (hot ? 6 + this.rng() * 3 : a + this.rng() * (b - a)) * (this.plan.rival ? 0.75 : 1);
   }
 
   _bar(t) {
     const m = this.m, play = m && m.phase === 'play', now = this.ac.currentTime;
-    if (play && !this.over && t >= this.callAt && !this._shut(now)) {
+    if (play && !this.over && !this.hush && t >= this.callAt && !this._shut(now)) {
       const w = this.main, us = m.score ? m.score[w] - m.score[1 - w] : 0;
       const set = this.late ? (us < 0 ? ['call_6', 'call_4', 'call_5'] : ['call_6', 'call_3', 'call_1']) : this.own === 1 - w && this.D[1 - w] > 0.3 ? ['call_3'] : this.D[w] > 0.35 ? ['call_4', 'call_2'] : us < 0 ? ['call_1', 'call_5', 'call_2'] : ['call_1', 'call_2', 'call_5'];
-      const name = this._pick(set.length > 1 ? set.filter((x) => x !== this.lastCall) : set);
-      if (this.words && !this.T.wordless) this._call(t, name, this.late || this.rng() < 0.4 ? 1 : 2);
+      const name = this.first ? this._pick(set.length > 1 ? set.filter((x) => x !== this.lastCall) : set) : 'call_' + this.plan.voice.call, even = !!this.plan.neutral;
+      if (this.words && !this.T.wordless) this._call(t, name, even || !this.first || this.late || this.rng() < 0.4 ? 1 : 2);
       else this._drumline(t);
-      this._nextCall(t + 4);
+      if (even) this._corner(t + 2 * BAR, 0, 1, false, 1);      // 두 응원석이 번갈아: 왼쪽이 하나, 두 마디 뒤 오른쪽이 하나
+      this._nextCall(t + (even ? 6.5 : 4));
     }
     this._drum(t);
   }
 
   _drum(t) {
     if (!this.drums) return;
-    const on = this.drumTo > t + 0.2, hi = on && this.late;
+    const on = this.drumTo > t + 0.2 && !this.hush, hi = on && (this.late || this.burst > t);
+    if (this.plan.voice) { this._beats(t, on, hi); return; }
     const v = dbToGain(this.T.drum + 4 - loudOf('drum_lo') - BUS + (hi ? 0 : 0)), vh = dbToGain(this.T.drum + 7 - loudOf('drum_hi') - BUS);
     this.drums[0].setTargetAtTime(on && !hi ? v : 0, t - PRE, 0.012);
     this.drums[1].setTargetAtTime(hi ? vh : 0, t - PRE, 0.012);
+  }
+
+  /**
+   * 구단의 장단: 북은 늘 돌고 있고(lo 는 0 · 1.5초, hi 는 0 · 0.75 · 1 · 1.5초에 친다) 칠 자리만 여닫는다. 새로 나는 소리는 없다.
+   * 구호를 외치는 동안과 막판에는 어느 구단이든 달리고(run), 구호 뒤 네 마디는 구단의 장단이 6 dB 작다
+   */
+  _beats(t, on, hi) {
+    const run = hi || (on && t < this.runTo - 0.05), soft = !on && !this.hush && t < this.tailTo - 0.05, rows = run ? BEATS.run : on || soft ? BEATS[this.plan.voice.beat] : null;
+    const row = rows ? rows[Math.max(0, Math.round((t - this.g0) / BAR)) % rows.length] : null, lane = row && row[0] === 'hi' ? 1 : 0, g = this.drums[lane];
+    this.drums[1 - lane].setTargetAtTime(0, t - PRE, 0.012);
+    if (!row) { g.setTargetAtTime(0, t - PRE, 0.012); return; }
+    const v = dbToGain(this.T.drum + (hi ? 7 : soft ? -2 : 4) - loudOf(lane ? 'drum_hi' : 'drum_lo') - BUS);
+    if (run) { g.setTargetAtTime(v, t - PRE, 0.012); return; }
+    for (let i = 1; i < row.length; i++) {
+      const x = row[i], next = i + 1 < row.length ? row[i + 1] : BAR;
+      g.setTargetAtTime(v, t + x - (i === 1 ? PRE : 0.03), 0.004);
+      g.setTargetAtTime(0, t + Math.min(x + 0.42, next - 0.06), 0.05);
+    }
   }
 
   // ── 순간들 ──
@@ -555,15 +612,33 @@ export class Stands {
       }
       return;
     }
-    const mainGoal = ours === (this.main === 0);
-    for (const s of this.vs) if (s.name.startsWith('call_')) this._cut(s, 0.05);
-    if (mainGoal) {
+    const mainGoal = ours === (this.main === 0), V = this.plan.voice;
+    if (this.plan.golden && this.m && this.m.period >= 3) { this.burst = now + 9; this.drumTo = this.runTo = this.burst; }      // 멎었던 북이 골과 함께 터진다
+    for (const s of this.vs) if (s.name.startsWith('call_') || ((V || this.plan.neutral) && s.name.startsWith('away_call'))) this._cut(s, 0.05);
+    if (this.plan.neutral) {                    // 중립: 넣은 쪽만 함성, 다른 쪽은 탄식
+      const p = ours ? this.side : -this.side, to = ours ? this.sup : this.corner;
+      this._one(this._vary('roar_' + z, 2), { at: now + 0.1, lufs: T.roar[0] + 1.5, pan: p * 0.8, sec: T.roar[1], tail: 1.4, must: true });
+      this._one(this._vary('groan_' + z, 2), { at: now + 0.2, lufs: T.roar[0] - 5, pan: -p, must: true });
+      this._horn({ at: now + 0.55, lufs: T.roar[0] - 7, to, must: true }, true);
+      this._one('drum_roll', { at: now + 0.5, lufs: T.roar[0] - 5, to, sec: 2, tail: 0.15, must: true });
+      this.swell(1, T.roar[1] * 0.7);
+      if (ours) this._in(2.45, () => this._answer(2, 'call_5', 2)); else { this._in(1.4, () => this._one(this._vary('away_cheer', 2), { lufs: T.call + 3, to, must: true })); this._corner(this._barLine(now + 2.45), 2, 2); }
+      this.callAt = 1e9;
+    } else if (mainGoal) {
       this._one(this._vary('roar_' + z, 2), { at: now + 0.1, lufs: T.roar[0] + 1.5, sec: T.roar[1], tail: 1.4, must: true });
-      this._one('horn', { at: now + 0.55, lufs: T.roar[0] - 7, to: this.sup, must: true });
+      this._horn({ at: now + 0.55, lufs: T.roar[0] - 7, to: this.sup, must: true }, true);
       this.swell(1, T.roar[1] * 0.7);
       this._one('drum_roll', { at: now + 0.5, lufs: T.roar[0] - 5, to: this.sup, sec: 2, tail: 0.15, must: true });
       this._in(2.45, () => this._answer(2, 'call_5', 2));      // '한 번 더, 한 번 더!' 를 북에 맞춰 두 번
       this.callAt = 1e9;
+    } else if (V && ours) {                     // 적지에서 넣은 골: 구석의 우리가 먼저 터지고, 큰 쪽이 탄식하고, 다시 구석이 두 번 외친다
+      this._one(this._vary('away_cheer', 2), { at: now + 0.08, lufs: T.call + 7, to: this.corner, must: true });
+      this._one(this._vary('away_cheer', 2), { at: now + 0.2, lufs: T.call + 4, to: this.corner, rate: 0.94, must: true });
+      this._one(this._vary('groan_' + z, 2), { at: now + 0.5, lufs: T.roar[0] - 3, must: true });
+      this.gloom = now + 2.2;
+      this._corner(now + 2.4, 7, 2);
+      this._in(8, () => this._one('clap_' + z, { lufs: T.roar[0] - 9, sec: 2.6, tail: 1.2 }), true);
+      this._nextCall(now + 8);
     } else {
       this._one(this._vary('groan_' + z, 2), { at: now + 0.12, lufs: T.roar[0] - 3, must: true });
       this.gloom = now + 1.4;
@@ -572,7 +647,7 @@ export class Stands {
       this._in(5.4, () => this._one('clap_' + z, { lufs: T.roar[0] - 8, sec: 2.6, tail: 1.2 }));
       this._nextCall(now + 6);
     }
-    if (this.T.pa && this.plan.career) this.cue(ours ? 'GOAL' : 'CONC', 3.0, 1, 4, 0, { pa: this._paGoal(ours), late: 2 });
+    if (this.T.pa && this.plan.career && !this.plan.neutral) this.cue(ours ? 'GOAL' : 'CONC', 3.0, 1, 4, 0, { pa: this._paGoal(ours), late: 2 });      // 중립 구장의 방송은 어느 편도 들지 않는다
     if (this.who.length) this.cue(ours ? 'GOAL' : 'CONC', 5.4, 1, 3, 0, { late: 1 });
   }
 
@@ -580,7 +655,7 @@ export class Stands {
    * 관중의 반응 (reactions.js 의 갈래 · matchfx.js 의 순간들). side = 공격하는 팀 (−1 모름). crowd.js react 가 녹음이 있을 때 여기로 넘긴다
    */
   react(kind, level = 1, side = -1) {
-    const now = this.ac.currentTime, ours = side === 0, main = side === this.main, z = this.plan.size, T = this.T, R = T.roar[0];
+    const now = this.ac.currentTime, ours = side === 0, even = !!this.plan.neutral, main = even ? side >= 0 : side === this.main, z = this.plan.size, T = this.T, R = T.roar[0];      // 중립에서는 두 쪽이 모두 큰 쪽이다
     const once = (k, sec) => { if ((this.cd['!' + k] || 0) > now) return false; this.cd['!' + k] = now + sec; return true; };
     switch (kind) {
       case 'hope':
@@ -602,18 +677,20 @@ export class Stands {
         return;
       }
       case 'catch': case 'parry': case 'superSave': case 'save': {
-        const big = kind === 'superSave' ? 3 : kind === 'parry' ? 1 : 0;
+        const star = kind === 'superSave' && side === 1 && now - this.starAt < 9;      // 상대의 별이 쏜 필살기를 우리 골키퍼가 막았다 (TOP_SPEC 9.5)
+        const big = kind === 'superSave' ? (star ? 5 : 3) : kind === 'parry' ? 1 : 0;
         if (this.town) {
           this._group('ooh', 0.1, -5 + big);
           if (ours) this.cue('SAVED', 0.4, 0.9, 4, 4, { late: 0.9 });
           else { this.cue('SAVE', 0.4, 1, 4, 4, { late: 0.9 }); if (this.plan.n >= 3) this._one('clap_small', { at: now + 0.7, lufs: -31, pan: 0.2, sec: 2.2, tail: 1 }); }
-        } else if (main) {
+        } else if (main && !(even && big > 1)) {
+          if (star) this._one(this._vary('away_cheer', 2), { at: now + 0.1, lufs: T.call + 6, to: this.corner, must: true });
           if (once('groan', 6)) this._one(this._vary('groan_' + z, 2), { at: now + 0.12, lufs: R - 7, sec: 1.3, tail: 0.6, must: true, ...this._shade() });
           this._one('clap_' + z, { at: now + 0.9, lufs: R - 9, sec: 2.2, tail: 1.1, ...this._shade() });
           this.cue('SAVED', 0.5, 0.8, 4, 6, { late: 0.9 });
         } else {
           if (big || once('save', 8)) this._one(this._vary('roar_' + z, 2), { at: now + 0.08, lufs: R - 4 + big, sec: 1.8, tail: 1.1, must: true, ...this._shade() });
-          this._one('clap_' + z, { at: now + (big ? 1.1 : 0.3), lufs: R - 7, sec: 2.6, tail: 1.2, ...this._shade() });
+          this._one('clap_' + z, { at: now + (big ? 1.1 : 0.3), lufs: R - 7 + (star ? 2 : 0), sec: star ? 3.4 : 2.6, tail: 1.2, must: star, ...this._shade() });
           this.swell(0.7, 1.2);
           this.callAt = Math.min(this.callAt, now + 2.4);
           this.cue('SAVE', 0.6, 0.8, 4, 6, { late: 0.9 });
@@ -651,6 +728,7 @@ export class Stands {
           if (this.plan.n >= 9) this._bars('janggu_loop', 2, 0.1, -30);
           if (this.plan.key === 1) this._bars('region_drum', 2, 0.1, T.drum + 3);
         } else {
+          if (this.hush) return;
           this._one('drum_roll', { at: now + 0.35, lufs: R - 8, to: this.sup, sec: 2.2, tail: 0.3, must: true });
           this.drumTo = Math.max(this.drumTo, now + 3.4);
         }
@@ -660,7 +738,11 @@ export class Stands {
         return;
       case 'special': case 'chance': this.swell(0.85, 1.6); return;
       case 'ultimate': case 'clash': this.swell(1, 2.2); return;
-      case 'kickoff': if (!this.town) { this._one('horn', { at: now + 0.1, lufs: R - 8, to: this.sup }); this._one(this._vary('roar_' + z, 2), { at: now + 0.05, lufs: R - 5, sec: 1.6, tail: 1, must: true }); this.drumTo = now + 9; } return;
+      case 'kickoff':
+        if (this.town) return;
+        if (this.hush) { this.swell(0.7, 4); return; }      // 골든골의 시작: 나팔도 북도 없다
+        this._horn({ at: now + 0.1, lufs: R - 8, to: this.sup });
+        this._one(this._vary('roar_' + z, 2), { at: now + 0.05, lufs: R - 5, sec: 1.6, tail: 1, must: true }); this.drumTo = now + 9; return;
       default: return;                       // goal 들은 onEvent 의 골 사건이, 'final' 은 _finish 가 낸다. 'settle' · 'chip' · 'loose' 는 말이 필요 없다
     }
   }
@@ -692,10 +774,11 @@ export class Stands {
       else this.cue('END', us ? 5.4 : 3.4, 1, 5, 0, { ...E, late: 2.5 });
       return;
     }
-    const good = this.main === 0 ? us > 0 : us < 0;
+    const V = this.plan.voice, even = !!this.plan.neutral && us !== 0, good = even || (this.main === 0 ? us > 0 : us < 0), to = even && us < 0 ? this.corner : this.sup;
     if (good) {
-      this._one(this._vary('roar_' + z, 2), { at: now + 0.2, lufs: T.roar[0] + 1, sec: 4.5, tail: 1.6, must: true });
-      this._one('horn', { at: now + 0.8, lufs: T.roar[0] - 8, to: this.sup });
+      this._one(this._vary('roar_' + z, 2), { at: now + 0.2, lufs: T.roar[0] + 1, pan: even ? (us > 0 ? 0.7 : -0.7) * this.side : 0, sec: 4.5, tail: 1.6, must: true });
+      if (even) this._one(this._vary('groan_' + z, 2), { at: now + 0.4, lufs: T.roar[0] - 6, pan: (us > 0 ? -0.9 : 0.9) * this.side, must: true });
+      this._horn({ at: now + 0.8, lufs: T.roar[0] - 8, to }, true);
       this.swell(1, 3.5);
       this._one('clap_' + z, { at: now + 2.2, lufs: T.roar[0] - 6, sec: 4, tail: 2, must: true });
       this._in(4.4, () => this._one(this._vary('roar_' + z, 2), { lufs: T.roar[0] - 4, sec: 2.6, tail: 1.6, must: true, ...this._shade() }));
@@ -703,11 +786,21 @@ export class Stands {
       this._one(this._vary('groan_' + z, 2), { at: now + 0.2, lufs: T.roar[0] - 4, must: true });
       this._one('clap_' + z, { at: now + 1.5, lufs: T.roar[0] - 6, sec: 4.5, tail: 2, must: true });
     }
+    // 이긴 응원석은 여섯 초 뒤에 구단의 구호를 한 번 더 외치고 박수를 친다 (TOP_SPEC 9.5)
+    if ((V || this.plan.golden) && us !== 0) {
+      const home = even ? us > 0 : good;
+      if (this.burst) this.drumTo = this.runTo = now + 9;
+      this._in(5.7, () => {
+        const t = this._barLine(this.ac.currentTime + 0.15);
+        if (home) this._answer(1, 'call_' + (V ? V.call : 2)); else if (us > 0 || even) this._corner(t, even ? 1 : 6, 2);
+        if (home || even) this._one('clap_' + z, { at: t + 2, lufs: T.roar[0] - 7, sec: 4, tail: 2, must: true });
+      });
+    }
     if (T.pa && this.plan.career) this.cue('END', 2.6, 1, 5, 0, { ...E, pa: this._paEnd(us), late: 3 });
   }
 
   /** 끝난 뒤의 방송: 홈 팀이 이긴 날만 기뻐한다 */
-  _paEnd(us) { return us > 0 && this.plan.home ? PA_OF.WIN : PA_OF.END; }
+  _paEnd(us) { return us > 0 && this.plan.home && !this.plan.neutral ? PA_OF.WIN : PA_OF.END; }
 
   /** 동네의 심판은 자원봉사 아저씨다: 그 호루라기를 불었으면 true */
   whistle(kind) {
@@ -729,7 +822,16 @@ export class Stands {
       case 'possession':
         if (ev.team !== this.own) { this.pass[0] = this.pass[1] = 0; this.ownAt = now; }
         this.own = ev.team;
+        // 별이 처음 공을 잡았다: 홈의 별이면 솟고, 원정의 별이면 작은 야유. 한 경기에 한 번
+        if (!this.starSeen && ev.player === this.plan.star && !this.town) {
+          this.starSeen = true;
+          const o = { at: now + 0.1, sec: 1.2, tail: 0.5, must: true };
+          if (this.main === 1 || this.plan.neutral) this._one('swell_' + this.plan.size, { ...o, lufs: this.T.roar[0] - 5, sec: 2.2, pan: this.plan.neutral ? -this.side : 0 });
+          else this._one('jeer_' + this.plan.size, { ...o, lufs: this.T.roar[0] - 15 });
+        }
         break;
+      case 'special': if (ev.by === this.plan.star) this.starAt = now; break;
+      case 'ballWall': this._out(ev, m, now); break;
       case 'passDone': {
         const t = team(ev.by);
         if (t < 0) break;
@@ -758,7 +860,7 @@ export class Stands {
       case 'knockdown': {
         const t = team(ev.victim);
         this.cue('HIT', 0.45, t === 0 ? 1 : 0.6, 4, 6, { late: 0.45 });
-        if (!this.town && t === this.main && (this.cd.jeer || 0) < now) { this.cd.jeer = now + 12; this._one('jeer_' + this.plan.size, { at: now + 0.35, lufs: this.T.roar[0] - 9, sec: 1.7, tail: 0.8 }); }
+        if (!this.town && (t === this.main || (this.plan.neutral && t >= 0)) && (this.cd.jeer || 0) < now) { this.cd.jeer = now + 12; this._one('jeer_' + this.plan.size, { at: now + 0.35, lufs: this.T.roar[0] - 9, sec: 1.7, tail: 0.8 }); }
         break;
       }
       case 'jostle':
@@ -774,11 +876,22 @@ export class Stands {
       case 'whistle':
         if (ev.kind === 'kickoff') this._kick(m);
         else if (ev.kind === 'half') this._half();
+        else if (ev.kind === 'full' && this.plan.golden && m.phase !== 'fulltime' && m.score[0] === m.score[1]) { this.callAt = 1e9; this.drumTo = this.runTo = this.tailTo = 0; this.swell(0.9, 3); }      // 컵의 날의 비김: 끝이 아니라 골든골이다
         else if (ev.kind === 'full') this._finish(Math.sign(m.score[0] - m.score[1]));
         break;
       case 'matchEnd': this._finish(ev.winner === 0 ? 1 : ev.winner === 1 ? -1 : 0); break;
       default: break;
     }
+  }
+
+  /** 공이 상대 골문 옆의 모서리로 나갔다: 세 박의 박수 (20초에 한 번). 구단의 소리가 있는 구장에서만 */
+  _out(ev, m, now) {
+    if (!this.plan.voice || this.clapAt > now || this.over || !m || m.phase !== 'play' || this._shut(now)) return;
+    const F = BALANCE.field, t = m.teams[ev.x > 0 === m.teams[0].dir > 0 ? 0 : 1];
+    if (Math.abs(ev.x) < F.halfLength - 3.5 || Math.abs(ev.z) < F.halfWidth - 5 || (!this.plan.neutral && t !== m.teams[this.main])) return;
+    this.clapAt = now + 20;
+    const at = this.g0 ? this.g0 + Math.ceil((now + 0.25 - this.g0) / 0.5) * 0.5 : now + 0.25;
+    for (let i = 0; i < 3; i++) this._one('clap_' + this.plan.size, { at: at + i * 0.5, lufs: this.T.roar[0] - 8, from: 0.05, sec: 0.34, tail: 0.24, pan: (ev.x > 0 ? 0.35 : -0.35) });
   }
 
   _kick(m) {
@@ -788,7 +901,7 @@ export class Stands {
     if (this.town) {
       if (first && this.plan.key === 0 && this.plan.n >= 3) this._bars('bottle_loop', 2, 1.6, -31, true);
     } else {
-      this.callAt = now + (first ? 3 : 5);
+      this.callAt = this.hush ? 1e9 : now + (first ? 3 : 5);
     }
   }
 
@@ -813,17 +926,24 @@ export class Stands {
     if (D[1] >= 0.35 && was1 < 0.35 && this.own !== 0) { if (this.rng() < 0.75 || !this.who.includes('away')) this.cue('DEF', 0.2, 0.7, 2, 9); else this.cue('OATT', 0.2, 1, 2, 9); }
     const left = m.clock ? (m.clock.limit - m.clock.ticks) / 60 : 99, late = m.period >= 3 || (m.period === 2 && left <= this.T.last);
     this.tight = !m.score || Math.abs(m.score[0] - m.score[1]) <= 1;
+    // 우승이 정해지는 경기의 마지막 6초: 이대로 끝나면 우승이다. 네 번까지 외치고, 골을 먹으면 끊긴다
+    if (this.plan.title !== undefined && !this.sang && !this.town && m.period === 2 && left <= 6 && m.score && m.score[0] - m.score[1] >= this.plan.title) {
+      this.sang = true; this.callAt = 1e9;
+      const cut = this.vs.filter((v) => v.word && v.at > now); for (const v of cut) this._cut(v);
+      if (this.main === 1) this._corner(now + 0.4, 7, 2);
+      else { const last = this.vs.reduce((t, v) => (v.name.startsWith('call_') ? Math.max(t, v.end) : t), now + 0.1); this._answerAt(this._barLine(last - 0.1), 'call_5', 4); }
+    }
     if (late && !this.late) {
       this.late = true;
       if (this.town) { this.cue('LAST', 0, 1, 3, 4, { late: 2 }); if (this.plan.key === 1) this.cue('LAST', 1.9, 1, 3, 0, { pa: PA_OF.LAST, late: 2 }); this._rush(1.6); } else {
-        this.drumTo = 1e9;
-        this.callAt = now + 0.5;
+        if (!this.hush) this.drumTo = 1e9;
+        this.callAt = this.hush ? 1e9 : now + 0.5;
         if (this.plan.career) this.cue('LAST', 0.2, 1, 3, 0, { pa: PA_OF.LAST, late: 2 });
       }
     }
     if (late) this.cue('LAST', 0.1, 1, 2, 5 + this.rng() * 2);
     // 상대가 오래 공을 돌린다: 야유 (프로부터)
-    if (!this.town && this.plan.key !== 2 && this.own === 1 - this.main && now - this.ownAt > 3.2 && (this.cd.jeer || 0) < now) { this.cd.jeer = now + 14; this._one('jeer_' + this.plan.size, { lufs: this.T.roar[0] - 13, sec: 2.6, tail: 1.3 }); }
+    if (!this.town && this.plan.key !== 2 && !this.plan.neutral && this.own === 1 - this.main && now - this.ownAt > 3.2 && (this.cd.jeer || 0) < now) { this.cd.jeer = now + 14; this._one('jeer_' + this.plan.size, { lufs: this.T.roar[0] - 13, sec: 2.6, tail: 1.3 }); }
   }
 
   /** 따라붙는 팀의 응원을 켜고 끈다 (crowd.js setRally). side = 그 팀. 큰 쪽이 응원하는 팀이면 깔개 · 북 · 박수가, 아니면 구석의 사람들이 커진다 */
@@ -832,7 +952,8 @@ export class Stands {
     Y.on = !!on && this.live && !this.over;
     if (!Y.on) return;
     Y.main = side === this.main; Y.at = this.ac.currentTime + 1.2; Y.n = 0;
-    if (Y.main && !this.town) this.callAt = Math.min(this.callAt, this.ac.currentTime + 2.5);
+    if (this.plan.neutral) Y.main = true;
+    if (Y.main && !this.town && !this.hush) this.callAt = Math.min(this.callAt, this.ac.currentTime + 2.5);
   }
 
   /** 그 응원의 한 번: 박수와 솟음을 번갈아 (4.5–6초마다) */
@@ -846,7 +967,7 @@ export class Stands {
       return;
     }
     if (!Y.main) { this._one(odd ? 'clap_' + z : this._vary('away_cheer', 2), { lufs: this.T.call + (odd ? -3 : 1), to: this.corner, sec: 2.6, tail: 1.1, ...this._shade() }); return; }
-    this.drumTo = Math.max(this.drumTo, now + 6.2);
+    if (!this.hush) this.drumTo = Math.max(this.drumTo, now + 6.2);
     if (odd) this._one('swell_' + z, { lufs: R - 6, sec: 2.2, tail: 0.6 }); else this._one('clap_' + z, { lufs: this.T.call - 4, pan: this.rng() - 0.5, sec: 3, tail: 1.3, ...this._shade() });
   }
 
@@ -899,6 +1020,14 @@ export class Stands {
 
   /** 경기 전: 인사 한 마디 */
   _opening() {
+    const V = this.plan.voice, now = this.ac.currentTime;
+    if (V) {                                         // 큰 구장의 입장 (TOP_SPEC 9.5): 깔개가 차오르고 구단의 장단, 2초 뒤 첫 구호. 맞수전은 북 굴림으로 연다
+      this.swell(0.6, 3.5);
+      this.drumTo = now + 9;
+      if (this.plan.rival) this._one('drum_roll', { at: now + 0.35, lufs: this.T.roar[0] - 8, to: this.sup, sec: 2, tail: 0.3, must: true });
+      this._in(1.8, () => { if (!this.over) this._answer(0, 'call_' + V.call); });
+      return;
+    }
     if (this.town) {                                 // 인사가 끝날 무렵 박수와 장구가 판을 연다
       if (this.plan.n >= 3) this._in(2.6, () => this._one('clap_small', { lufs: -32, pan: this._where([6, -17]).pan, sec: 2, tail: 1 }));
       if (this.plan.n >= 9) this._in(2.2, () => this._bars('janggu_loop', 2, 0, -33));

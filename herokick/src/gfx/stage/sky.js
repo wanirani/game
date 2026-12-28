@@ -159,10 +159,13 @@ export function nightSky(sky) {
 const OPEN = ['grass', 'dirt'];      // grounds that run out into a bare plain where no stand closes the view
 /** 조명을 켠 저녁의 하늘: 관중석 뒤가 도시의 불빛으로 옅게 푸르다 */
 const LIT = { top: '#0B1436', horizon: '#2C4384', bottom: '#141C38', clouds: 0 };
+/** 노을 경기의 하늘 (컵케이크 리그부터): 별도 하늘 그림의 띠도 없다 */
+const DUSK = { top: '#2B3A6B', horizon: '#F2A25C', bottom: '#5A4A5E', clouds: 0.5 };
 /** buildSky(look, night) → { mesh, uniforms, update(camera, t), loadBand(pitchId) → Promise<bool> } */
 export function buildSky(look, night = false) {
-  const sky = night === 'lit' && !look.sky.stars ? { ...nightSky(look.sky), ...LIT } : night && !look.sky.stars ? nightSky(look.sky) : look.sky;
-  const uniforms = skyUniforms(sky, night, look.skyBand);
+  const dusk = night === 'dusk';
+  const sky = !night || look.sky.stars ? look.sky : dusk ? { ...look.sky, ...DUSK } : night === 'lit' ? { ...nightSky(look.sky), ...LIT } : nightSky(look.sky);
+  const uniforms = skyUniforms(sky, night && !dusk, look.skyBand);
   const mat = new THREE.ShaderMaterial({
     uniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG,
     side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,

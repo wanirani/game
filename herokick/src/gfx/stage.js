@@ -11,7 +11,7 @@ import { placeAll } from './matrix.js';
 import { fastDraw } from './fastdraw.js';
 import { dropUnseen } from './unseen.js';
 import { createLightRig } from './stage/lights.js';
-import { buildArena } from './stage/arena.js';
+import { buildArena, nightKey } from './stage/arena.js';
 import { loadCatalog, LAYOUTS_PATH } from './stage/props.js';
 import { buildProxies } from './stage/proxies.js';
 import { textureBytes } from './stage/util.js';
@@ -176,6 +176,7 @@ export class Stage {
         this._activate(a);
         keep.dispose();
         this._teamsTo(a, this.match, true);
+        a.bill(this._words);
         a.sync(this.match);
         this._precompile = true;           // the new materials compile on the next frame, not on the next goal camera (settings changed in the pause menu)
       }, (err) => warn(this.ctx, 'arena rebuild failed: ' + errText(err)));
@@ -203,7 +204,7 @@ export class Stage {
   }
 
   _arenaFor(pitch, night = false, mood = null, venue = null, ground = null) {
-    const key = pitch.id + (night ? (night === 'lit' ? ':lit' : ':night') : '') + (venue ? ':' + venue.key : '') + (ground ? ':' + ground.key : '');
+    const key = pitch.id + nightKey(night) + (venue ? ':' + venue.key : '') + (ground ? ':' + ground.key : '');
     // 파일을 잃은 채로 지은 경기장은 다시 짓는다. 서 있는 것은 새 것이 들어설 때 _activate 가 치운다
     if (this._short.has(key) && this._arenas.has(key)) {
       this._arenas.get(key).then((a) => { if (a && a !== this.active) a.dispose(); else if (a) a.short = true; }, () => {});
@@ -257,8 +258,10 @@ export class Stage {
     if (this._retier) { this._retier = false; const m = this.auto && this.auto.memory; if (m) this._applyQuality('auto', m); }      // 다음 경기의 단계 (settle): 다른 모듈의 load 보다 먼저
     try {
       const pitch = this._pitchOf(info);
+      this.context = (info && info.context) || null;                     // 이 경기의 맥락 (chars/markers.js 가 상대의 별을 읽는다)
       const V = info && info.context && info.context.venue ? await again(() => import('./stage/venue.js')) : null, venue = V ? V.resolveVenue(info.context) : null;
-      this._loaded = await this._arenaFor(pitch, venue ? false : this.night || (V && V.litNight(info.context) ? 'lit' : false), null, venue, V && !venue ? V.groundPlan(info.context) : null);
+      this._words = V && !venue ? (boards) => V.ledVoice(boards, info.context, this._text) : null;      // 전광 띠가 하는 말은 경기마다 다르다: 지어 둔 경기장에 담지 않는다
+      this._loaded = await this._arenaFor(pitch, venue ? false : this.night || (V ? V.skyOf(info.context) : false), null, venue, V && !venue ? V.groundPlan(info.context) : null);
     } catch (err) {
       warn(this.ctx, 'load failed: ' + errText(err));
       this._loaded = null;
@@ -273,6 +276,7 @@ export class Stage {
     if (this.active) {
       this.active.reset();
       this._teamsTo(this.active, match);
+      this.active.bill(this._words);
       this.active.sync(match);
     }
     this._ensureProxies();

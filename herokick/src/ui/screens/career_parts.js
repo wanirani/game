@@ -8,15 +8,20 @@ import { anim, stillMode, calmMode, menuPath, onColor } from '../stagekit.js';
 import { fetchBits } from '../menupics.js';
 import { rareFont } from '../rarefont.js';
 import { fz } from '../../core/textzoom.js';
+import { topClub } from '../../data/career/clubs_top.js';
+import { wpStar } from '../../data/career/wordplay.js';
 import { breathe } from '../../core/slice.js';
-import { s as svg, crest, kitOf, dressShirt, shirtInk, swatch } from '../career_art.js';
+import { again } from '../../core/retry.js';
+import { s as svg, crest, cupMark, kitOf, dressShirt, shirtInk, swatch } from '../career_art.js';
 import { CB } from '../../data/career/career_balance.js';
-import { getClub, clubShort, leagueTag } from '../../data/career/leagues.js';
-import { num, clubName, signed } from '../career_view.js';
+import { getClub, getLeague, clubShort, leagueTag } from '../../data/career/leagues.js';
+import { num, clubName, signed, around, rankText } from '../career_view.js';
 import { buildOf } from '../../career/attrs.js';
-import { myLeague } from '../../career/season.js';
+import { myLeague, standings } from '../../career/season.js';
+import { stakeOf } from '../../career/stake.js';
+import { fill } from '../../career/news.js';
 
-export { el, num, clubName };
+export { el, num, clubName, cupMark, fill };
 
 /** 소리의 이름 → 'ui:sfx' 로 부를 이름 */
 const CUES = {
@@ -41,8 +46,33 @@ export function tintOf(club) {
   return [c, '#ffffff'];
 }
 export function tint(node, club, a = '--c', b = '--on') { const [c, on] = tintOf(club); node.style.setProperty(a, c); node.style.setProperty(b, on); return c; }
-/** 리그가 오르면 뒤 그림도 자란다: 새벽의 흙 운동장(동네) → 언덕 아래의 작은 경기장(권역 · 떡케이크) → 밤의 큰 경기장(핫케이크부터) */
-export const groundOf = (tier) => ['dawn', 'town', 'town'][tier] || 'night';
+/** 리그가 오르면 뒤 그림도 자란다: 새벽의 흙 운동장(동네) → 언덕 아래의 작은 경기장(권역 · 떡케이크) → 밤의 큰 경기장(핫케이크 · 컵케이크) → 불 켜진 경기장으로 나가는 입장 통로(케이크부터) */
+export const groundOf = (tier) => ['dawn', 'town', 'town', 'night', 'night'][tier] || 'tunnel';
+
+// ── 시즌과 컵의 글 (TOP_SPEC 2 · 3 · 11장) ───────────────────────────────────────────────
+
+/** 조사가 붙은 글({club|이})까지 채운다 */
+export const say = (key, vars) => fill(t(key), vars || {});
+/** 컵의 단계의 이름: 8강 · 4강 · 결승 */
+export const cupRound = (stage) => t('career.cup.r.' + stage);
+/** 컵의 결과 글자('W2-1g') → '2:1' */
+export const cupScore = (res) => String(res).slice(1).replace(/[gj]$/, '').replace('-', ':');
+/** 하늘의 말: 낮 경기 · 노을 경기 · 저녁 경기 (구장의 stage.sky 는 낮이면 false) */
+export const skyText = (sky) => t('career.sky.' + (sky || 'day'));
+/** 지금 걸린 것 한 줄 (S-8) → 글 | ''. 떡케이크 앞의 리그에서는 우승이 걸린 날에만 */
+export function stakeText(st) {
+  const x = stakeOf(st);
+  return x && (st.club.tier >= 2 || String(x.id).startsWith('title')) ? say('career.stake.' + x.id, x.vars) : '';
+}
+/** 상대의 순위: 컵에서 다른 리그의 구단을 만나면 그 리그의 이름을 앞에 */
+export const foeRank = (st, p) => (p.cup ? t('career.cup.rank', { league: leagueTag(getLeague(p.cup.lid)), n: p.ranks[1] }) : rankText(st, p.ranks[1]));
+/** 구단 화면이 리그 탭의 어느 쪽을 펼지 적어 두는 자리 (한 번 읽으면 지운다) */
+export const jump = { league: '' };
+/** 대진표를 연다. 화면 파일은 처음 열 때 받는다 */
+export async function openBoard(ui, state) {
+  const m = await again(() => import('./career_cup.js')).catch(() => null);
+  if (m) await m.careerCup(ui, { state });
+}
 
 // ── 유니폼 ─────────────────────────────────────────────────────────────────────
 
@@ -124,6 +154,13 @@ export function careerBar(kit, st, o = {}) {
 
 // ── 표 · 숫자 칸 · 줄 ───────────────────────────────────────────────────────────
 
+/** 구단 화면의 순위표에 보일 줄 → [줄들, 건너뛴 자리의 번호 | -1]. 열두 구단이어도 여덟 줄: 1위와, 내 줄을 낀 일곱 줄 */
+export function tableRows(st, n = 8) {
+  const all = standings(st);
+  if (all.length <= n) return [all, -1];
+  const mid = around(st, n - 1);
+  return mid[0].rank <= 2 ? [all.slice(0, n), -1] : [[all[0], ...mid], 1];
+}
 /** 순위표. 우리 팀 줄만 구단 색이고, 팀 이름 위의 머리글이 리그의 이름이다. full = 승 무 패까지 */
 export function leagueTable(kit, parent, st, rows, full) {
   const begun = st.season.round > 0;                         // 아직 한 경기도 없으면 순위가 없다
@@ -140,6 +177,8 @@ export function leagueTable(kit, parent, st, rows, full) {
 export function fig(parent, value, label, cls = '') { const d = el('div', 'cr-fig ' + cls, parent); const b = el('b', 'k2-num', d, String(value)); el('span', null, d, label); return b; }
 /** 가는 줄 하나: 이름과 값 → 값 요소 */
 export function pf(parent, label, value, cls = '') { const r = el('div', 'cr-pf ' + cls, parent); el('span', null, r, label); const b = el('b', null, r, value === undefined ? '' : String(value)); b.row = r; return b; }
+/** 컵케이크와 케이크 구단의 별이나 간판 선수의 이름. 없으면 빈 글 */
+export const headName = (id) => { const s = (topClub(id) || {}).star; return s ? s.name || (wpStar(s.id) || {}).name || '' : ''; };
 /** 두 팀의 결과 한 줄 (다른 운동장 · 일정) */
 export function game(parent, f, mine) {
   const a = getClub(f.home), b = getClub(f.away);
@@ -159,17 +198,18 @@ export function game(parent, f, mine) {
  */
 export function softTip(kit, parent, { say, was, set, open = () => true, changed = null }) {
   const p = el('p', 'cr-tip-t', parent), b = el('button', 'k2-item cr-link cr-soft', parent);
+  const up = say === 'career.note.harder', to = !up ? 'soft' : was === 0 ? 1 : was === 'soft' ? 0 : 'soft';
   let on = false, ready = open;
   const put = () => {
-    p.textContent = t(on ? 'career.tip.done' : say);
-    b.textContent = b.dataset.label = t(on ? 'career.tip.undo' : 'career.tip.soft');
+    p.textContent = t(on ? (up ? 'career.tip.hard.done' : 'career.tip.done') : say);
+    b.textContent = b.dataset.label = t(on ? 'career.tip.undo' : up ? 'career.tip.hard' : 'career.tip.soft');
     p.classList.toggle('cr-tip-on', on);
   };
   put();
   return kit.item(b, { key: 'tip', sfx: '', press: () => {
     if (!ready()) return;
     on = !on;
-    const st = set(on ? 'soft' : was);
+    const st = set(on ? to : was);
     put();
     cue(kit, on ? 'good' : 'tab');
     pop(p, 1.12, 160);
@@ -342,6 +382,21 @@ export function lookRows(kit, list, look, onChange, onView, own = []) {
 /** 외형의 줄 → 선수를 보는 자리: 얼굴과 머리는 가까이에서, 축구화는 발 앞에서 */
 export const lookView = (key) => (key === 'face' || key === 'hair' || key === 'hairCol' ? 'head' : key === 'boots' ? 'feet' : 'body');
 
+/** 옆으로 밀면 방의 선수가 돌고, 튕기듯 놓으면 조금 더 돈다. of() → 방(아직 없으면 null), turned() 는 돌 때마다 */
+export function spinRoom(kit, box, of, turned) {
+  let x = 0, on = false, v = 0, at = 0;
+  box.addEventListener('pointerdown', (ev) => { if (ev.button > 0 || !kit.alive()) return; on = true; x = ev.clientX; v = 0; at = ev.timeStamp; try { box.setPointerCapture(ev.pointerId); } catch { /* 합성한 누름 */ } });
+  box.addEventListener('pointermove', (ev) => {
+    const room = of();
+    if (!on || !room) return;
+    const d = (ev.clientX - x) * 0.55, dt = Math.max(1, ev.timeStamp - at);
+    x = ev.clientX; at = ev.timeStamp; v = v * 0.6 + (d / dt) * 0.4;
+    if (d) { room.turn(d); turned(); }
+  });
+  const up = (ev) => { const room = of(); if (on && room && ev.timeStamp - at < 80) room.fling(v * 130); on = false; };
+  for (const k of ['pointerup', 'pointercancel']) box.addEventListener(k, up);
+}
+
 /**
  * 오른쪽에 선 진짜 선수 (gfx/lookroom.js — 경기의 그 몸). of() → 지금의 선수. 돌려주는 함수에 보는 자리('body' · 'head' · 'feet' · 'tall')를 준다. 옆으로 밀면 돈다.
  * 3D 가 없는 실행(시험대)에서는 빈 자리다. o = { ruler: 키 눈금, cls }
@@ -359,16 +414,7 @@ export function bodyOf(ui, kit, parent, of, club, { ruler = false, cls = '' } = 
   if (P && P.lookRoom) {
     P.lookRoom().then((r) => { if (shut) return; room = r; r.el.className = 'cr-room3d'; box.prepend(r.el); show(); }, () => {});
     el('span', 'cr-body-turn k2-sm', box, t('career.look.turn'));
-    let x = 0, on = false, v = 0, at = 0;
-    box.addEventListener('pointerdown', (ev) => { if (ev.button > 0 || !kit.alive()) return; on = true; x = ev.clientX; v = 0; at = ev.timeStamp; try { box.setPointerCapture(ev.pointerId); } catch { /* 합성한 누름 */ } });
-    box.addEventListener('pointermove', (ev) => {
-      if (!on || !room) return;
-      const d = (ev.clientX - x) * 0.55, dt = Math.max(1, ev.timeStamp - at);
-      x = ev.clientX; at = ev.timeStamp; v = v * 0.6 + (d / dt) * 0.4;
-      if (d) { room.turn(d); box.classList.add('cr-body-turned'); }
-    });
-    const up = (ev) => { if (on && room && ev.timeStamp - at < 80) room.fling(v * 130); on = false; };
-    for (const k of ['pointerup', 'pointercancel']) box.addEventListener(k, up);
+    spinRoom(kit, box, () => room, () => box.classList.add('cr-body-turned'));
   }
   kit.onClose(() => { shut = true; if (room) room.close(); });
   return (to = 'body') => { view = to; box.classList.toggle('cr-body-near', to === 'head'); show(); };

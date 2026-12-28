@@ -152,11 +152,13 @@ function gains(kit, rl, parent, told, m, role) {
   else BARS.forEach((k, i) => line(i, t('career.bar.' + k), told.bars[0][k], told.bars[1][k], told.bars[1][k] - told.bars[0][k], told.bars[0][k] / 99, told.bars[1][k] / 99));
 }
 
-/** 통산: 지난 시즌들 + 이번 시즌 */
+/** 통산: 지난 시즌들 + 이번 시즌 + 골이야컵에서 뛴 경기 */
 export function total(st) {
   const o = { m: 0, g: 0, a: 0 };
   for (const h of st.history) { o.m += h.m; o.g += h.g; o.a += h.a; }
   if (!st.season.end) { const r = st.season.my.raw; o.m += r.m; o.g += r.g; o.a += r.a; }
+  const c = st.book && st.book.cup && st.book.cup.raw;
+  if (c) for (const k of ['m', 'g', 'a']) o[k] += c[k] || 0;
   return o;
 }
 

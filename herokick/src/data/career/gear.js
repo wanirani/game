@@ -140,15 +140,18 @@ export const SETS = deepFreeze([
   set('boot_f', 'l', ['hd_lux', 'ar_lux', 'kt_lux', 'bt_lux']),
 ]);
 
-// ── 상대의 차림 (career/gear.js foeGear): hash('gear', 씨앗, 시즌, 구단) 만으로 고른다. 단계 0 … 3, 그 위는 3 과 같다 ──
+// ── 상대의 차림 (career/gear.js foeGear): hash('gear', 씨앗, 시즌, 구단) 만으로 고른다. 단계 0 … 5, 그 위는 5 와 같다 ──
 // ace 에이스가 걸치는 자리(배열이면 그 가운데 하나) · more 더 걸치는 사람 수 · each 그 사람의 물건 수 · brands 고르는 상표. 문신에는 상표가 없다.
 // 동료는 유니폼만 나와 함께 입는다. 상대 에이스는 내가 쓴 모자와 같은 것을 쓰지 않는다
 
+const ALL_SIX = ['boot_e', 'boot_g', 'boot_c', 'boot_b', 'boot_a', 'boot_d'];
 export const FOE_GEAR = deepFreeze([
   { ace: ['hd', 'ar'], more: 1, each: 1, brands: ['boot_e', 'boot_g'] },
   { ace: ['hd', ['sk', 'tt']], more: 1, each: 1, brands: ['boot_e', 'boot_g', 'boot_c'] },
   { ace: ['hd', 'bt'], more: 2, each: 1, brands: ['boot_b', 'boot_a', 'boot_d'] },
-  { ace: ['hd', 'tt', 'bt'], more: 2, each: 2, brands: ['boot_e', 'boot_g', 'boot_c', 'boot_b', 'boot_a', 'boot_d'] },
+  { ace: ['hd', 'tt', 'bt'], more: 2, each: 2, brands: ALL_SIX },
+  { ace: ['hd', 'tt', 'bt'], more: 3, each: 2, brands: ALL_SIX },
+  { ace: ['hd', 'tt', 'bt', 'ar'], more: 4, each: 2, brands: ALL_SIX },
 ]);
 export const FOE_NEVER = deepFreeze(['hd_gat', 'bt_gold']);
 

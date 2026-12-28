@@ -32,6 +32,7 @@ import { hashRng, rand } from './rng.js';
 import { CB } from '../data/career/career_balance.js';
 import { squadOf, boostOf, isSoft } from './gen.js';
 import { clone } from './growth.js';
+import { isObj, no, yes } from './attrs.js';
 
 /** 누적해서 세는 칸 (7.4) */
 export const COUNTS = Object.freeze(['g', 'a', 'm', 'st', 'kd', 'sv', 'mvp', 'champ', 'hat', 'mis']);
@@ -39,10 +40,7 @@ const ID = /^[a-z]{2,8}[._][A-Za-z0-9_]{1,24}$/;
 const LIST_MAX = 200, COUNT_MAX = 99999, LAST = 5;
 const OLD_WANT = 'ce_punch';               // 이 칸이 없던 판은 모든 저장에 이 스타일을 목표로 적어 두었다. 고른 것이 아니므로 목표로 치지 않는다: 적힌 값은 그대로 두고 unasked 에 적는다
 
-const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const has = (st) => isObj(st) && isObj(st.gear) && isObj(st.me);
-const no = (state, code) => ({ ok: false, code, state });
-const yes = (state, more = {}) => ({ ok: true, code: null, state, ...more });
 const drop = (list, id) => list.filter((x) => x !== id);
 /** 그 자리가 이번 판에 나오는가. 문신 네 자리는 'tt' 하나로 연다 */
 const ships = (x) => Boolean(x && shipsSlot(x.slot));
@@ -62,7 +60,7 @@ export function freshGear() {
 const liveRaw = (st) => (isObj(st.season) && !st.season.end && isObj(st.season.my) && isObj(st.season.my.raw) ? st.season.my.raw : null);
 const past = (st, k) => (Array.isArray(st.history) ? st.history : []).reduce((a, h) => a + ((h && h[k]) | 0), 0);
 /** 뛴 경기 (style.js 의 playedOf 와 같은 셈) */
-const played = (st) => { const r = liveRaw(st); return past(st, 'm') + (r ? r.m | 0 : 0); };
+const played = (st) => { const r = liveRaw(st), c = isObj(st.book) && isObj(st.book.cup) && st.book.cup.raw; return past(st, 'm') + (r ? r.m | 0 : 0) + (isObj(c) ? c.m | 0 : 0); };
 const VALUE = { lv: (st) => st.me.lv, pop: (st) => Math.floor(st.me.pop), m: played };
 
 /** 물건이나 기술을 살 수 있는 조건 → { kind, n, v 지금 값, ok } | null (조건 없음) */

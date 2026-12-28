@@ -38,7 +38,8 @@ const buy = (st, [kind, id]) => (kind === 'gear' ? G.buyGear(st, id) : kind === 
 
 export function live({ state, skill, matches, r, reach = 8, each = null }) {
   let s = state, want = null, bought = 0, early = 0;
-  const log = [], coins = [];
+  const log = [], coins = [], years = [];      // years = 처음부터 끝까지 뛴 시즌 [단계, 경기 수, 온 수입]: 경기의 코인 + 계약금 + 순위의 상금
+  let year = null;
   const role = s.me.role;
   // 사는 습관: 대개 작은 것, 다섯에 두 번은 400 코인이 넘는 것을 모아서 산다. 스타일은 세 번에 한 번만 눈에 든다 (6.4 의 셈과 같다).
   // reach = 목표로 삼는 것의 끝: 상점이 말하는 "앞으로 {m}경기쯤" 이 이보다 긴 것은 다른 것이 있는 동안 고르지 않는다. Infinity 면 3,800 코인짜리도 목표로 삼고 끝까지 모은다
@@ -60,7 +61,8 @@ export function live({ state, skill, matches, r, reach = 8, each = null }) {
   if (!s.gear.first) { const f = G.pickFirst(s, DG.FIRST_GIFT.pick[Math.floor(R.rand(r) * DG.FIRST_GIFT.pick.length)]); if (f.ok) s = f.state; }
   shop(0);
   for (let k = 1; k <= matches; k++) {
-    if (S.seasonOver(s)) s = T.acceptOffer(s, s.season.end.pick).state;
+    if (S.seasonOver(s)) { const had = s.wallet.coin; const at = s.season.end.pick; s = T.acceptOffer(s, at, { pick: T.wishesOf(s, s.season.end.offers[at])[(s.seed + s.season.n) % 3] || null }).state; year = [s.club.tier, 0, s.wallet.coin - had]; }
+    else if (k === 1 && !s.season.round) year = [s.club.tier, 0, 0];
     const offers = L.sponList(s);
     if (offers.length && !s.spon.id) { const c = L.signSpon(s, offers[0].id); if (c.ok) { s = c.state; if (c.gift) log.push([k, 'gift', c.gift, 0]); } }
     const pre = M.preview(s), go = M.kickoff(s), tier = s.club.tier;
@@ -69,7 +71,9 @@ export function live({ state, skill, matches, r, reach = 8, each = null }) {
     sum.ab = ab;
     const res = M.applySummary(go.state, sum, go.intent.context.career);
     if (!res.ok) throw new Error('shop_bot: ' + res.code);
+    if (year) { year[1] += 1; year[2] += res.state.wallet.coin - s.wallet.coin; }
     s = res.state;
+    if (year && S.seasonOver(s)) { years.push(year); year = null; }
     const rep = res.report;
     if (s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
     coins.push([tier, rep.coin.total, rep.spon ? rep.spon.coin : 0, rep.gear.set.reduce((a, x) => a + x.coin, 0)]);
@@ -79,7 +83,7 @@ export function live({ state, skill, matches, r, reach = 8, each = null }) {
     if (k <= 2) early = Math.max(early, shelf(s).filter((x) => x[2] <= s.wallet.coin).length);
     shop(k);
   }
-  return { log, coins, early, state: s };
+  return { log, coins, years, early, state: s };
 }
 
 /** 가장 오래 새것 없이 지낸 경기 수 (끝까지의 남은 시간도 넣는다) */

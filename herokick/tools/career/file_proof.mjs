@@ -2,7 +2,7 @@
 // tools/career/file_proof.mjs — 저장 파일(src/core/store_file.js)의 증명 (docs/CAREER_SPEC.md 13.8 · 15.5). 담당 tools.
 //   node tools/career/file_proof.mjs             전부 (몇 초)
 //   node tools/career/file_proof.mjs place       묶음 하나: format · damage · newer · place · merge · store · broken · versions
-//   node tools/career/file_proof.mjs --make t8   지금 판으로 표본 saves/file_t8.txt 를 만든다 (시험판을 올릴 때마다 한 번)
+//   node tools/career/file_proof.mjs --make t9   지금 판으로 표본 saves/file_t9.txt 를 만든다 (시험판을 올릴 때마다 한 번)
 // broken 은 바꾸는 가운데 어느 걸음에서 끊겨도 선수가 하나도 사라지지 않는지 본다: 이 기기의 저장과 계정 저장에서, 쓰기를 하나씩 뒤로 물려 가며 끊는다.
 // versions 는 옛 판의 저장 파일을 열어, 적혀 있던 값이 하나도 빠지거나 바뀌지 않았는지 본다. 표본은 한 번 만들면 고치지 않는다:
 // 여기서 실패하면 표본이 아니라 게임(store_migrate.js 의 SCHEMA · career/state.js 의 MIGRATE · repair)을 고친다. 표본의 선수는 모두 지어낸 사람이다.
@@ -18,6 +18,7 @@ import { seal, encodeText, canonical, sumOf } from '../../src/core/store_code.js
 import { SCHEMA, slotSummary, profileFromSave } from '../../src/core/store_migrate.js';
 import { FILE_MAX, packSave, readSave, textOf, fileName, planLoad, pickPlace, keepPicks, ahead, sameDoc, samePlayer, mergeProfile, applyProfile } from '../../src/core/store_file.js';
 import * as ST from '../../src/career/state.js';
+import { recordDrill, loadPracticeRecords, medalOf, getDrill } from '../../src/ui/practice.js';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'saves');
 const T6 = JSON.parse(fs.readFileSync(path.join(DIR, 't6.json'), 'utf8'));
@@ -200,6 +201,16 @@ const parts = {
     const t = save.get('records').teams, p = save.get('practice').drills;
     check('merge: 전적은 승과 우승이 많은 쪽', same(t.korea, { w: 12, l: 30, cups: 1 }) && same(t.brazil, { w: 1, l: 1, cups: 0 }) && same(t.france, { w: 2, l: 0, cups: 0 }), JSON.stringify(t));
     check('merge: 연습은 빠른 시간 · 많은 횟수 · 해낸 것', same(p.pass, drill(true, 18.2, 3)) && same(p.lob, drill(true, 30, 1)), JSON.stringify(p));
+    // 메달을 딴 때 (TOP_SPEC 13.5): 이번 통과의 메달까지만 적고, 다시 금으로 통과하면 금의 때도 바뀐다. 합칠 때는 늦은 쪽
+    const lim = getDrill('combo').limitSec, run = (k) => ({ drill: 'combo', status: 'passed', ticks: Math.round(lim * k * 60) }), box = createSave({ storage: memStorage(), bus: createBus() }), at = () => loadPracticeRecords(box).combo.at.join();
+    box.set('practice', { v: 1, drills: { combo: drill(true, lim * 0.2, 3), cross: { done: true, bestSec: 9, clears: 1, at: ['x', -3, 5] } } });
+    check('medal: 때가 없는 옛 기록은 0 이고 메달은 그대로다', at() === '0,0,0' && medalOf('combo', loadPracticeRecords(box).combo) === 3 && loadPracticeRecords(box).cross.at.join() === '0,0,5');
+    recordDrill(box, run(0.9), 100); const bronze = at(); recordDrill(box, run(0.5), 200); const silver = at(); recordDrill(box, run(0.3), 300); const gold = at(); recordDrill(box, run(0.95), 400);
+    check('medal: 이번 통과의 메달까지만 때를 적는다', [bronze, silver, gold, at()].join(' ') === '100,0,0 200,200,0 300,300,300 400,300,300', [bronze, silver, gold, at()].join(' '));
+    recordDrill(box, { ...run(0.1), short: true }, 900); recordDrill(box, { ...run(0.1), status: 'failed' }, 900);
+    check('medal: 30초 해 보기와 실패는 적지 않는다', at() === '400,300,300');
+    m = mergeProfile(profileFromSave(box), { ...PROFILE, practice: { v: 1, drills: { combo: { ...drill(true, 30, 1), at: [50, 900, 0] }, guard: { ...drill(true, 9, 1), at: [7, 0, 0] } } } }, D); applyProfile(box, m);
+    check('medal: 불러오면 늦은 때가 남는다', at() === '400,900,300' && loadPracticeRecords(box).guard.at.join() === '7,0,0', at());
     check('merge: 최고 기록은 큰 쪽', same(save.get('arcade'), { v: 1, speed: 101, perfect: 9, superSaves: 2, chain: 3 }));
     check('merge: 여기서 바꾼 설정은 건드리지 않는다', save.settings.cameraView === 'broadcast' && save.settings.volume.music === 0.3);
     const deck = (n) => ({ ...PROFILE.dream[0], name: n });
@@ -355,7 +366,7 @@ const parts = {
     check('versions: 두 사슬이 나란하다 (store_migrate.js 의 career 와 career/state.js)', SCHEMA.career.v === ST.VERSION, `${SCHEMA.career.v} · ${ST.VERSION}`);
     for (const [k, S] of Object.entries(SCHEMA)) check(`versions: ${k} 의 1판부터 ${S.v}판까지 올리는 함수가 모두 있다`, Array.from({ length: S.v - 1 }, (_, i) => S.steps[i + 1]).every((f) => typeof f === 'function'));
     const files = fs.readdirSync(DIR).filter((x) => /^file_.*\.txt$/.test(x)).sort();
-    check('versions: 시험판 6 · 7 · 8 의 저장 파일이 있다', ['file_t6.txt', 'file_t7.txt', 'file_t8.txt'].every((f) => files.includes(f)), files.join());
+    check('versions: 시험판 6 · 7 · 8 · 9 의 저장 파일이 있다', ['file_t6.txt', 'file_t7.txt', 'file_t8.txt', 'file_t9.txt'].every((f) => files.includes(f)), files.join());
     for (const f of files) {
       const text = fs.readFileSync(path.join(DIR, f), 'utf8'), tag = 'versions: ' + f;
       // 게임의 코드를 쓰지 않고 적힌 그대로 꺼낸다
@@ -380,10 +391,22 @@ const parts = {
         check(`${tag} ${id}: 규칙에 맞는 선수다`, ST.validateCareer(seen[n].doc).ok);
       }
     }
+    // 앞날의 저장 (15.5): 시험판 11 · 12 의 칸도 파일과 코드를 지나 글자까지 그대로다 (바로 연 것과 견준다: 새 리그가 열린 판에서는 그 리그의 칸만 더해진다)
+    for (const [k, d] of Object.entries(JSON.parse(fs.readFileSync(path.join(DIR, 'next.json'), 'utf8')))) {
+      const r = readSave(pack({ 'career.1': seal('career.1', d, 1, 7, AT) }), { schema: SCHEMA, career: ST.migrate });
+      check(`versions: 앞날의 저장 ${k} 이 파일을 지나도 그대로`, r.ok && !r.lost && same({ ...r.careers[0].doc, rev: d.rev, updatedAt: d.updatedAt, sum: d.sum }, ST.migrate(d).doc), JSON.stringify([r.err, r.lost]));
+    }
+    // 단계가 낮은 앱 (TOP_SPEC 15.4): 버전이 같아도 모르는 리그가 든 파일은 통째로 돌려보낸다. 저장을 쓰는 판은 언제나 제 단계를 적는다
+    const now3 = readSave(fs.readFileSync(path.join(DIR, 'file_t9.txt'), 'utf8'), { schema: SCHEMA, career: ST.migrate });
+    check('versions: 올린 저장에 단계(need)가 적힌다', now3.ok && now3.careers.every((c) => c.doc.v === SCHEMA.career.v && c.doc.need === SCHEMA.career.level && ST.LEVEL === SCHEMA.career.level));
+    const high = { ...now3.careers[0].doc, need: SCHEMA.career.level + 1 }; high.sum = sumOf(high);
+    const topped = pack({ 'career.1': high });
+    check('versions: 단계가 높은 파일은 newer', read(topped).err === 'newer', String(read(topped).err));
+    check('versions: 단계를 아는 앱에서는 같은 파일이 열린다', readSave(topped, { schema: { ...SCHEMA, career: { ...SCHEMA.career, level: SCHEMA.career.level + 1 } } }).ok);
     // 뒷날의 판: 사슬이 한 칸 늘어도 옛 파일이 올라온다
-    const S2 = { ...SCHEMA, career: { v: 2, steps: { 1: (d) => ({ ...d, extra: 1 }) } }, profile: { v: 2, steps: { 1: (d) => ({ ...d, more: 1 }) } } };
+    const V = SCHEMA.career.v, S2 = { ...SCHEMA, career: { v: V + 1, steps: { ...SCHEMA.career.steps, [V]: (d) => ({ ...d, extra: 1 }) } }, profile: { v: 2, steps: { 1: (d) => ({ ...d, more: 1 }) } } };
     const up = readSave(fs.readFileSync(path.join(DIR, 'file_t7.txt'), 'utf8'), { schema: S2 });
-    check('versions: 다음 판에서 모양이 바뀌어도 사슬을 타고 올라온다', up.ok && up.careers.every((c) => c.doc.v === 2 && c.doc.extra === 1) && up.docs.profile.v === 2 && up.docs.profile.more === 1);
+    check('versions: 다음 판에서 모양이 바뀌어도 사슬을 타고 올라온다', up.ok && up.careers.every((c) => c.doc.v === V + 1 && c.doc.extra === 1) && up.docs.profile.v === 2 && up.docs.profile.more === 1);
   },
 };
 
@@ -396,7 +419,9 @@ if (process.argv.includes('--make')) {
   else {
     const a = await device();
     await a.store.survey();
-    for (const [n, k] of [[1, 'FW_season2'], [2, 'DF_kickoff'], [3, 'MF_seasonend']]) await a.store.write('career.' + n, migrate(T6[k]).doc);
+    // 시험판 9 부터는 그 판의 표본(saves/<이름>.json)에서 담는다: 상점과 후원이 든 핫케이크의 시즌 끝 · 킥오프한 저장 · 둘째 시즌. 세 칸의 씨앗이 서로 다른 셋이다 (같으면 같은 선수로 읽는다)
+    const own = path.join(DIR, name + '.json'), up = fs.existsSync(own) ? JSON.parse(fs.readFileSync(own, 'utf8')) : {}, rich = up.T3_shop_end && up.DF_kickoff && up.MF_season2;
+    for (const [n, k] of rich ? [[1, 'T3_shop_end'], [2, 'DF_kickoff'], [3, 'MF_season2']] : [[1, 'FW_season2'], [2, 'DF_kickoff'], [3, 'MF_seasonend']]) await a.store.write('career.' + n, migrate((rich ? up : T6)[k]).doc);
     applyProfile(a.save, mergeProfile(profileFromSave(a.save), PROFILE, defaultSettings()));
     await a.box.saveNow();
     fs.writeFileSync(file, packSave(HEAD, await a.box.pack()));

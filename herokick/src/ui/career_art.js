@@ -7,6 +7,7 @@ import { SKIN_DRAWN as SKIN, HAIR, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } fro
 import { getClub } from '../data/career/leagues.js';
 import { brandOf, gearOf, KIT_LOOK } from '../data/career/gear.js';
 import { fz } from '../core/textzoom.js';
+import { t } from './text.js';
 import { breathe } from '../core/slice.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -157,6 +158,34 @@ export function crest(club, cls = '') {
   if (club) crestInto(svg, club, ++serial);
   return svg;
 }
+/**
+ * 골이야컵의 문장 (TOP_SPEC 8.7): 두 손잡이는 번쩍 든 두 팔, 몸통은 입을 벌려 외치는 축구공, 아래에 이름 리본. 금 · 짙은 남색 · 흰색 셋뿐이다.
+ * 대진표 · 경기 전 · 기사 · 기록실이 함께 쓴다. small = 일정 띠와 점수판처럼 작은 자리: 읽히지 않는 리본의 글을 빼고 굵게
+ */
+export function cupMark(cls = '', small = false) {
+  const gold = '#E8B93C', navy = '#14233F', white = '#FFFFFF', svg = s('svg', { viewBox: small ? '4 2 92 92' : '0 0 100 112', class: 'cr-art-cup ' + cls, 'aria-hidden': 'true' });
+  const arms = 'M29 50Q12 44 15 20M71 50Q88 44 85 20', foot = 'M43 70H57L59 80H69V89H31V80H41Z';
+  line(arms, navy, 15, svg);
+  path(foot, navy, svg, { stroke: navy, 'stroke-width': 7, 'stroke-linejoin': 'round' });
+  for (const x of [15, 85]) s('circle', { cx: x, cy: 15, r: 10.5, fill: navy }, svg);
+  s('circle', { cx: 50, cy: 48, r: 29.5, fill: navy }, svg);
+  line(arms, gold, 8, svg);
+  path(foot, gold, svg);
+  for (const x of [15, 85]) s('circle', { cx: x, cy: 15, r: 7, fill: gold }, svg);
+  s('circle', { cx: 50, cy: 48, r: 25.5, fill: gold }, svg);
+  // 축구공의 조각: 이마의 오각형과 두 볼, 거기서 나가는 이음매
+  path('M50 23L58 29L55 38H45L42 29ZM25 45L31 42L36 48L33 56L27 57ZM75 45L69 42L64 48L67 56L73 57Z', navy, svg);
+  line('M45 38L38 43M55 38L62 43', navy, 2.6, svg);
+  s('ellipse', { cx: 42.5, cy: 46.5, rx: 3.4, ry: 4.4, fill: white }, svg); s('ellipse', { cx: 57.5, cy: 46.5, rx: 3.4, ry: 4.4, fill: white }, svg);
+  s('circle', { cx: 43, cy: 47.4, r: 2, fill: navy }, svg); s('circle', { cx: 57, cy: 47.4, r: 2, fill: navy }, svg);
+  path('M38 54Q50 50 62 54Q62 70 50 71Q38 70 38 54Z', navy, svg);
+  path('M41 55.500Q50 52.500 59 55.500L58 59H42Z', white, svg);
+  if (small) return svg;
+  path('M2 90L16 87V103L2 109L8 99ZM98 90L84 87V103L98 109L92 99Z', gold, svg, { stroke: navy, 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
+  path('M12 85Q50 93 88 85V103Q50 111 12 103Z', white, svg, { stroke: navy, 'stroke-width': 3, 'stroke-linejoin': 'round' });
+  s('text', { x: 50, y: 103.5, 'text-anchor': 'middle', fill: navy, class: 'k2-cut', 'font-size': fz(15) }, svg).textContent = t('career.cup.name');
+  return svg;
+}
 
 // ── 서명: 한 획으로 긋는 낱자 (한글 자모 24 + 겹낱자). 칸 0 … 10 ─────────────────────────────────────
 const C = {
@@ -167,9 +196,9 @@ const V = {
   ㅏ: 'M4 0V10M4 5H8', ㅑ: 'M4 0V10M4 3.500H8M4 6.500H8', ㅓ: 'M6 0V10M1 5H6', ㅕ: 'M6 0V10M1 3.500H6M1 6.500H6', ㅣ: 'M5 0V10', ㅐ: 'M2 0V10M2 5H6M7 0V10', ㅔ: 'M5 0V10M0 5H5M8 0V10', ㅒ: 'M2 0V10M2 3.500H6M2 6.500H6M7 0V10', ㅖ: 'M5 0V10M0 3.500H5M0 6.500H5M8 0V10',
   ㅗ: 'M5 1V7M0 7.500H10', ㅛ: 'M3 1V7M7 1V7M0 7.500H10', ㅜ: 'M0 3H10M5 3V10', ㅠ: 'M0 3H10M3 3V9M7 3V9', ㅡ: 'M0 5Q5 4 10 5',
 };
-const LEAD = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
-const VOW = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
-const TAIL = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+export const LEAD = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+export const VOW = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+export const TAIL = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
 const PAIR = { ㄲ: 'ㄱㄱ', ㄸ: 'ㄷㄷ', ㅃ: 'ㅂㅂ', ㅆ: 'ㅅㅅ', ㅉ: 'ㅈㅈ', ㄳ: 'ㄱㅅ', ㄵ: 'ㄴㅈ', ㄶ: 'ㄴㅎ', ㄺ: 'ㄹㄱ', ㄻ: 'ㄹㅁ', ㄼ: 'ㄹㅂ', ㄽ: 'ㄹㅅ', ㄾ: 'ㄹㅌ', ㄿ: 'ㄹㅍ', ㅀ: 'ㄹㅎ', ㅄ: 'ㅂㅅ' };
 const WIDE = { ㅘ: 'ㅗㅏ', ㅙ: 'ㅗㅐ', ㅚ: 'ㅗㅣ', ㅝ: 'ㅜㅓ', ㅞ: 'ㅜㅔ', ㅟ: 'ㅜㅣ', ㅢ: 'ㅡㅣ' };
 

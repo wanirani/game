@@ -1,6 +1,6 @@
 // tools/career/store_proof.mjs — 저장(src/core/store.js)의 증명 (docs/CAREER_SPEC.md 13장 · 15.5). 담당 tools.
 //   node tools/career/store_proof.mjs            전부 (몇 초)
-//   node tools/career/store_proof.mjs rules      묶음 하나: code · backends · rules · conflict · recover · migrate · wire · lost · fuzz
+//   node tools/career/store_proof.mjs rules      묶음 하나: code · backends · rules · conflict · recover · upgrade · migrate · wire · lost · fuzz
 // 호스트 db 는 가짜다. 진짜 호스트가 돌려주는 모양은 배포 담당이 확인해야 한다 (docs/career/HOOKUP.md 의 저장 절).
 
 import { openStore } from '../../src/core/store.js';
@@ -14,6 +14,7 @@ import { loadData } from '../../src/data/index.js';
 import * as T from '../../src/ui/tournament.js';
 import * as D from '../../src/ui/dreamteam.js';
 import * as SIM from '../../src/sim/index.js';
+import fs from 'node:fs';
 
 let pass = 0;
 let fail = 0;
@@ -504,6 +505,58 @@ const parts = {
     check('지운 칸의 백업은 남지 않는다', (await (await openStore({ now, storage: null, claude: h8.claude })).read('career.3')).err === 'broken');
   },
 
+  /** 시험판 10 으로 올리는 날 (TOP_SPEC 15.5): 버전 2 의 저장 위에 버전 3 을 쓰다가 끊겨도 선수가 남고, 규칙이 열지 못하는 문서는 사본으로 돌아간다 */
+  async upgrade() {
+    const S = await import('../../src/career/state.js'), docs = JSON.parse(fs.readFileSync(new URL('./saves/t9.json', import.meta.url), 'utf8')), fits = (d) => S.migrate(d).ok;
+    const V2 = { ...SCHEMA, career: { v: 2, steps: { 1: (d) => d } } }, cp = (x) => JSON.parse(JSON.stringify(x));
+    for (const name of ['T2_r2', 'T2_r4_kickoff', 'T3_end_champ', 'T2_call_end', 'FW_new']) {
+      const doc = docs[name];
+      for (const how of ['write fails', 'no answer', 'account full', 'device only', 'torn']) {
+        const db = how !== 'device only' && how !== 'torn', h = db ? fakeHost() : null, ls = memStorage(), claude = h ? h.claude : null;
+        const old = await openStore({ now, storage: ls, claude, schema: V2, readMs: 60 });
+        await old.read('career.1'); await old.writeSeason('career.1', cp(doc)); await old.idle();
+        const s = await openStore({ now, storage: ls, claude, readMs: 60 }), r = await s.read('career.1'), m = S.migrate(r.doc);
+        const up = r.ok && r.from === 2 && r.doc.v === 3 && m.ok;
+        if (how === 'write fails') h.failSet = new Error('503'); else if (how === 'no answer') h.lateSet = true; else if (how === 'account full') { h.failSet = Object.assign(new Error('x'), { code: 'resource-exhausted' }); ls.full = true; } else if (how === 'device only') ls.full = true;
+        const w = await s.write('career.1', m.doc);
+        await s.idle();
+        if (h) { h.failSet = null; h.lateSet = false; } ls.full = false;
+        if (how === 'torn') { const k = 'herokick.doc.career.1', v = ls.getItem(k); ls.setItem(k, v.slice(0, Math.floor(v.length * 0.6))); }
+        const n = await openStore({ now, storage: ls, claude, readMs: 60 }), x = await n.read('career.1'), y = x.ok && x.doc ? S.migrate(x.doc) : { ok: false };
+        check(`upgrade: ${name}, ${how} → 선수가 남는다`, up && (how === 'torn' || !w.ok) && y.ok && y.doc.me.name === doc.me.name && same(y.doc.me, m.doc.me) && (!doc.season || (y.doc.season.round === doc.season.round && same(y.doc.season.tables, m.doc.season.tables))), JSON.stringify([w.err, x.err, x.recovered]));
+        const again = await n.write('career.1', y.doc), z = await (await openStore({ now, storage: ls, claude, readMs: 60 })).read('career.1');
+        check(`upgrade: ${name}, ${how} → 다음에는 버전 3 으로 저장된다`, again.ok && z.ok && z.doc.v === 3 && !z.from && same(S.migrate(z.doc).doc, { ...y.doc, rev: z.doc.rev, updatedAt: z.doc.updatedAt, sum: z.doc.sum }), JSON.stringify([again.err, z.err]));
+      }
+      const l = memStorage(), a = await openStore({ now, storage: l, claude: null });
+      await a.read('career.1'); await a.write('career.1', S.migrate(cp(doc)).doc);
+      const o = await openStore({ now, storage: l, claude: null, schema: V2 }), ro = await o.read('career.1'), before = l.getItem('herokick.doc.career.1'), wo = await o.write('career.1', cp(doc));
+      check(`upgrade: ${name} 을 시험판 9 의 앱이 열면 읽기만 된다`, ro.err === 'newer' && !!ro.doc && !wo.ok && wo.err === 'newer' && l.getItem('herokick.doc.career.1') === before);
+    }
+    // 확인 값은 맞는데 규칙이 물리치는 문서: 시즌 시작의 사본으로 돌아가고, 사본도 없으면 지우지 않고 막는다
+    for (const db of [true, false]) {
+      const tag = db ? '계정' : '이 기기', good = S.migrate(cp(docs.T2_r0)).doc, bad = S.migrate(cp(docs.T2_r4)).doc; bad.me.attr = [1, 2, 3];
+      const h = db ? fakeHost() : null, ls = memStorage(), claude = h ? h.claude : null, open = () => openStore({ now, storage: ls, claude }), raw = (id) => (db ? h.data.get(h.at(id)) : ls.getItem('herokick.doc.' + id)) || '';
+      const s = await open();
+      await s.read('career.1'); await s.writeSeason('career.1', good); await s.write('career.1', bad); await s.idle();
+      const t2 = await open(), r = await t2.read('career.1');
+      check(`salvage(${tag}): 저장소는 온전하다고 하는데 규칙이 물리친다`, r.ok && !r.err && !fits(r.doc) && S.migrate(r.doc).code === 'broken');
+      const g = await t2.salvage('career.1', fits);
+      check(`salvage(${tag}): 시즌 시작의 사본으로`, g.ok && g.recovered === 'bak' && g.doc.season.round === 0 && fits(g.doc), JSON.stringify([g.err, g.recovered]));
+      check(`salvage(${tag}): 상한 것은 버리지 않는다`, raw('career.1.broken').length > 1000);
+      const w = await t2.write('career.1', { ...g.doc, mark: 'on' }), z = await (await open()).read('career.1');
+      check(`salvage(${tag}): 이어서 저장하고 다시 열린다`, w.ok && z.ok && z.doc.mark === 'on' && z.doc.rev > r.rev && fits(z.doc));
+      const u = await open(); await u.read('career.2'); await u.write('career.2', bad); await u.idle();
+      const v = await open(); await v.read('career.2');
+      const seen = []; v.on('status', (s, info) => seen.push([s, !!(info && info.read)]));
+      const none = await v.salvage('career.2', fits), kept = raw('career.2');
+      check(`salvage(${tag}): 사본이 없으면 막고 지우지 않는다`, !none.ok && none.err === 'broken' && kept.length > 1000 && (await v.write('career.2', good)).err === 'broken' && raw('career.2') === kept);
+      check(`salvage(${tag}): 막힌 것은 읽기라고 알린다. 저장이 실패한 것이 아니다`, seen.length > 0 && seen[0][0] === 'blocked' && seen[0][1], JSON.stringify(seen));
+      check(`salvage(${tag}): 막힌 칸도 코드로 꺼낼 수 있다`, decodeText(v.exportText('career.2')).ok);
+      check(`salvage(${tag}): 사람이 비우기를 고르면 새로 시작한다`, (await v.remove('career.2')).ok && (await v.write('career.2', good)).ok);
+      check(`salvage(${tag}): 읽지 않은 칸 · 새 버전의 칸에는 아무 일도 하지 않는다`, !(await (await open()).salvage('career.1', fits)).ok);
+    }
+  },
+
   async migrate() {
     await loadData();
     // 진짜 저장을 만든다: 게임의 코드가 쓰는 그대로
@@ -606,9 +659,16 @@ const parts = {
     const w1 = await openStore({ now, storage: null, claude: hr.claude, schema: { ...SCHEMA, career: { v: 1, steps: {} } } });
     await w1.read('career.1'); await w1.write('career.1', career(4));
     const w2 = await openStore({ now, storage: null, claude: hr.claude }), r2 = await w2.read('career.1');
-    check('rule 7: 진짜 표도 버전 1 의 커리어를 2 로 올리고 칸은 그대로', SCHEMA.career.v === 2 && r2.ok && r2.from === 1 && r2.doc.v === 2 && same(r2.doc.me, career(4).me) && r2.doc.seed === 482913377);
+    check('rule 7: 진짜 표도 버전 1 의 커리어를 지금 버전으로 올리고 칸은 그대로', SCHEMA.career.v >= 3 && r2.ok && r2.from === 1 && r2.doc.v === SCHEMA.career.v && same(r2.doc.me, career(4).me) && r2.doc.seed === 482913377);
     await w2.write('career.1', r2.doc); await w1.read('career.1');
-    check('rule 7: 버전 2 로 쓴 커리어를 옛 판은 읽기만 한다', hr.docOf('career.1').v === 2 && (await w1.write('career.1', career(9))).err === 'newer' && hr.docOf('career.1').v === 2);
+    check('rule 7: 지금 버전으로 쓴 커리어를 옛 판은 읽기만 한다', hr.docOf('career.1').v === SCHEMA.career.v && (await w1.write('career.1', career(9))).err === 'newer' && hr.docOf('career.1').v === SCHEMA.career.v);
+    // 단계(need · level): 버전은 같은데 이 앱이 모르는 리그가 든 저장 (TOP_SPEC 15.4)
+    const hl = fakeHost(), high = SCHEMA.career.level + 1;
+    const top = await openStore({ now, storage: null, claude: hl.claude, schema: { ...SCHEMA, career: { ...SCHEMA.career, level: high } } });
+    await top.read('career.1'); await top.write('career.1', { ...career(4), v: SCHEMA.career.v, need: high });
+    const low = await openStore({ now, storage: null, claude: hl.claude }), rl = await low.read('career.1');
+    check('rule 7: 버전이 같아도 단계가 높은 저장은 newer 이고 읽기만 한다', rl.err === 'newer' && rl.doc.need === high && (await low.write('career.1', career(9))).err === 'newer' && hl.docOf('career.1').need === high);
+    check('rule 7: need 가 없는 저장은 1 단계다', migrateDoc('career', { v: SCHEMA.career.v }).err === null && migrateDoc('career', { v: SCHEMA.career.v, need: SCHEMA.career.level }).err === null);
     check('rule 7: 걸음이 빠지면 막는다', migrateDoc('career', { v: 1 }, { career: { v: 3, steps: { 1: (d) => d } } }).err === 'migrate');
   },
 

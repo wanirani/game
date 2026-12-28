@@ -11,13 +11,13 @@ import { zoomLink } from './textzoom.js';
 /** 겹침의 차례. tools/check.mjs 가 이 목록 · index.html · css/** 가 서로 맞는지 본다 */
 export const ORDER = Object.freeze([
   'css/fonts.css', 'css/base.css', 'css/fx2d.css', 'css/k2.css', 'css/hud.css', 'css/touch.css', 'css/cutin.css', 'css/intro.css',
-  'css/hudhelp.css', 'css/notices.css', 'css/resultfx.css', 'css/menu.css', 'css/match_menus.css', 'css/modes.css', 'css/career.css',
+  'css/hudhelp.css', 'css/notices.css', 'css/resultfx.css', 'css/menu.css', 'css/match_menus.css', 'css/modes.css', 'css/career.css', 'css/career_front.css',
   'css/subtitle.css',
 ]);
 
 export const GROUPS = Object.freeze({
   menu: Object.freeze(['css/k2.css', 'css/menu.css', 'css/match_menus.css', 'css/modes.css']),
-  career: Object.freeze(['css/career.css']),
+  career: Object.freeze(['css/career.css', 'css/career_front.css']),
   match: Object.freeze(['css/fx2d.css', 'css/k2.css', 'css/hud.css', 'css/touch.css', 'css/cutin.css', 'css/hudhelp.css', 'css/notices.css', 'css/resultfx.css',
     'css/menu.css', 'css/match_menus.css', 'css/modes.css', 'css/subtitle.css']),
 });

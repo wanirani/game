@@ -54,7 +54,7 @@ export function clearCalm(match) { match.spx.calm = { at: -1e6, own: [-1e6, -1e6
 
 /** GDD 11.6: 사람 팀은 '보통', AI 팀은 고른 난이도 (색깔을 입힌 줄, ai/util.diffOf 와 같은 규칙). */
 export function diffOf(match, team) {
-  if (match.teams[team].human >= 0) return DIFF.normal;
+  if (match.teams[team].human >= 0) return match.core.mateRow || DIFF.normal;
   const R = match.core.diffRow;
   if (R) return R[team];
   const d = match.cfg.difficulty;

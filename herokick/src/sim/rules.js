@@ -300,6 +300,7 @@ function afterPhase(match) {
       break;
     case 'halftime':
       match.period = 2;
+      if (match.core.lateRow) match.core.diffRow = match.core.lateRow;      // 섞은 세기가 후반에 바뀌는 상대 (docs/TOP_SPEC.md 6.1)
       match.clock.ticks = 0; clearBuzzer(match);
       match.kickoffTeam = 1;
       enterKickoff(match);

@@ -189,7 +189,8 @@ export const EXTRA_SHOTS = Object.freeze({
   },
   /** 입장: 경기장을 끝에서 끝으로 훑는다 */
   intro(k, s, pos, look) {
-    const t = smooth01(k);
+    const t = smooth01(k), w = s.path;      // way 라는 이름은 필살기를 따라가는 카메라의 것이다
+    if (w) { pos.set(w[0] + (20.8 - w[0]) * t, w[1] + (10 - w[1]) * t, w[2] + (24 - w[2]) * t); look.set(w[3] + (13 - w[3]) * t, w[4] - w[4] * t, w[5] + (-2 - w[5]) * t); return w[6] + (44 - w[6]) * t; }
     const x = -26 + 52 * t;
     pos.set(x * 0.8, 13 - 3 * t, 30 - 6 * t);
     look.set(x * 0.5, 0, -2);
@@ -203,6 +204,10 @@ export const EXTRA_SHOTS = Object.freeze({
     return 46;
   },
 });
+
+/** 큰 경기장의 여는 길 (TOP_SPEC 8.6): 처음의 자리 셋 · 보는 점 셋 · 화각. 끝 자리는 지금의 길과 같다 → 중계 카메라로 넘어가는 길이 그대로다.
+ *  4 가까운 관중석 바로 위에서 시작해 일어서듯 오른다 · 5 맞은편 위층의 카드 응원을 먼저 보고 그라운드로 내려온다 */
+export const INTRO_WAYS = Object.freeze({ 4: [-20.8, 7.5, 27, -13, 0.5, -9, 44], 5: [0, 17, 30, 0, 9, -26, 50] });
 
 /** 디버그 시점 (?cam=, Alt+C). 공을 본다 */
 export function debugPose(mode, ball, arg, pos, look, t) {

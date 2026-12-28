@@ -1,7 +1,7 @@
 // src/career/missions.js — 경기 미션 뽑기와 판정 (CAREER_SPEC 6.5). 담당 career.
 //# allFunctionsCalledOnLoad
 //
-//   offerMissions({ seed, season, round, role, tier, past, off, on })  이번 라운드의 셋 [쉬움, 보통, 도전]. 난수 흐름을 쓰지 않는다: 같은 값이면 늘 같은 셋. on = 이어지고 있는 스페셜의 줄: 같은 일을 시키지 않는다
+//   offerMissions({ seed, season, round, role, tier, past, off, on, weak })  이번 라운드의 셋 [쉬움, 보통, 도전]. 난수 흐름을 쓰지 않는다: 같은 값이면 늘 같은 셋. on = 이어지고 있는 스페셜의 줄: 같은 일을 시키지 않는다
 //   swapFor(ids, i, { seed, season, round, role, tier, past, off })  i 번째 칸을 바꿀 미션 하나 | null
 //   isMine(미션 줄)                  내 선수가 하는 일이 들어 있는가 (아니면 팀의 결과로만 정해진다)
 //   okMissions(ids, role) · levelOf(id, role) · isHard(id, role)
@@ -22,7 +22,7 @@ export const WINDOW = [4, 3];
 const scaleOf = (half) => MISSION_SCALE.find((s) => half <= s[0])[1];
 const fits = (m, role) => (m.old ? !m.by || Boolean(m.by[role]) : Boolean(m.at[role]));
 /** 이 리그 단계에서 빼기로 한 줄인가 (그 리그에서 너무 쉽거나 너무 어려운 것) */
-export const skipped = (id, role, tier) => Boolean(((MISSION_SKIP[tier] || {})[role] || []).includes(id));
+export const skipped = (id, role, tier) => tier < (BY.get(id) || {}).from || Boolean(((MISSION_SKIP[tier] || {})[role] || []).includes(id));
 const poolOf = (role, level, tier) => NEW.filter((m) => fits(m, role) && m.at[role][0] === level && !skipped(m.id, role, tier));
 
 /** 무엇을 시키는가: 세는 칸들. 두 줄이 하나라도 같으면 같은 일이다 (스페셜과 고른 미션이 겹치지 않게) */
@@ -50,7 +50,7 @@ function freeOf(role, level, tier, past, off, taken, windows = WINDOW) {
  * 셋을 고른다: 쉬움 · 보통 · 도전에서 하나씩. 차례는 섞되 규칙이 먼저다 — 셋의 kind 가 서로 다르고, 같은 칸의 kind 가 앞 라운드와 다르고,
  * 앞 라운드에 있던 kind 는 되도록 피하고, 필드 선수는 셋 가운데 둘이 내 선수가 하는 일이다. 규칙을 가장 잘 지키는 조합 가운데 섞은 차례의 첫째를 준다.
  */
-export function offerMissions({ seed = 0, season = 1, round = 0, role = 'FW', tier = 0, past = [], off = [], on = null } = {}) {
+export function offerMissions({ seed = 0, season = 1, round = 0, role = 'FW', tier = 0, past = [], off = [], on = null, weak = null } = {}) {
   const r = hashRng('missions', seed, season, round);
   const lists = [1, 2, 3].map((lv) => shuffled(r, freeOf(role, lv, tier, past, off, [])));
   const last = (past[past.length - 1] || []).map((id) => (BY.get(id) || {}).kind);
@@ -60,7 +60,7 @@ export function offerMissions({ seed = 0, season = 1, round = 0, role = 'FW', ti
     const three = [a, b, c];
     const cost = (4 - new Set(three.map((m) => m.kind)).size - 1) * 100
       + three.reduce((n, m, i) => n + (m.kind === last[i] ? 40 : last.includes(m.kind) ? 6 : 0), 0) + extraTeam(three, role) * 90
-      + (busy.length ? three.filter((m) => asksOf(m).some((k) => busy.includes(k))).length * 35 : 0);
+      + (busy.length ? three.filter((m) => asksOf(m).some((k) => busy.includes(k))).length * 35 : 0) + (weak && !three.some((m) => weak.includes(m.id)) ? 1 : 0);      // weak = 빈 곳에 맞는 줄들 (MISSION_WEAK)
     if (cost < low) { low = cost; best = three; }
   }
   return best.map((m) => m.id);
@@ -168,7 +168,7 @@ export function missionInfo(id, role, half) {
   const m = BY.get(id);
   const g = goalOf(m, role, half);
   if (!g) return null;
-  const key = m.old ? `career.mission.${id}.${m.by ? role : 'team'}` : `career.mission.${id}${isWide(m, half) ? '.l' : ''}`;
+  const key = m.old ? `career.mission.${id}.${m.by ? role : 'team'}` : `career.mission.${m.txt || id}${isWide(m, half) ? '.l' : ''}`;
   return { id, key, short: `${key}.s`, how: m.how ? `${key}.h` : null, n: g.n, level: levelOf(id, role), hard: isHard(id, role), show: showOf(g), run: runOf(g), star: asksOf(m).some((k) => k.includes('star')) };
 }
 

@@ -22,7 +22,7 @@ import { setState, refreshInv, stun } from '../players.js';
 import { ballSpecial, ballFree, ballRadius } from '../physics.js';
 import {
   SP, L, W, G, BR, dirOf, emitSpecial, impact, spawnEnt, endEnt, entById, finish, specialHit, isOpponent, segDist,
-  addOnce, swingActive, clampBallPos, setSummonEnt, summonEvent, recById, emitFlight, dutyOf, decide, showResult,
+  addOnce, swingActive, clampBallPos, setSummonEnt, summonEvent, recById, emitFlight, dutyOf, decide, showResult, diffOf,
 } from './common.js';
 import { launchSetup, launchPose } from './choreo.js';
 import { ultSummonAppear, ultRelease, tickSweeper, ultLoss } from './ultimate.js';
@@ -672,8 +672,7 @@ function clearLaunch(match) {
 function readRoll(match, R) {
   if (!CL.trickArchetypes.includes(R.arch)) return true;
   const gk = defGk(match, R.team);
-  const D = BALANCE.ai.difficulty;
-  const diff = match.teams[gk.team].human >= 0 ? D.normal : D[match.cfg.difficulty[gk.team]] || D.normal;
+  const diff = diffOf(match, gk.team);         // 색깔은 읽기(gkRead)를 바꾸지 않는다. 섞은 경기(TOP_SPEC 6.1)만 다르다
   if (R.arch === 'split') {
     // 골키퍼가 공 하나를 골라 쫓는다: 진짜일 확률 = 1/N + 읽기 × (1 − 1/N) × 0.6 (GDD 9.3). 사람의 필살 세이브는 등급으로 다시 고른다 (save.js)
     const a = match.ball.sp.aux;

@@ -5,10 +5,13 @@
 
 import { fmtOf, isObj, plain } from './store_code.js';
 
-/** 문서 종류마다 지금 버전 v 와 한 칸 올리는 함수 steps[옛 버전](doc) → 새 doc. 모양을 바꿀 때 여기에 더한다 */
+/**
+ * 문서 종류마다 지금 버전 v 와 한 칸 올리는 함수 steps[옛 버전](doc) → 새 doc. 모양을 바꿀 때 여기에 더한다.
+ * level = 이 앱이 아는 가장 높은 '단계'. 문서의 need(없으면 1)가 이보다 크면 버전이 같아도 'newer' 다 (TOP_SPEC 15.4). 새 리그를 여는 판에서만 career/state.js 의 LEVEL 과 함께 올린다
+ */
 export const SCHEMA = {
   profile: { v: 1, steps: {} },
-  career: { v: 2, steps: { 1: (d) => d } },                  // 2: 떡케이크 · 핫케이크 리그가 열린 저장. 빠진 리그는 career/state.js 의 migrate 가 넣는다 (여기는 규칙을 모른다)
+  career: { v: 3, level: 1, steps: { 1: (d) => d, 2: (d) => d } },      // 2: 떡케이크 · 핫케이크 리그가 열린 저장. 3: 컵 · 결과만 보기 · 약속의 칸. 빠진 리그와 칸은 career/state.js 의 migrate 가 넣는다: 여기는 규칙을 모르고, 여기를 먼저 지난 문서는 v 가 이미 3 이다
   league: { v: 1, steps: {} },
   cup: { v: 1, steps: {} },
   worldcup: { v: 1, steps: {} },
@@ -20,7 +23,7 @@ export const SCHEMA = {
 export function migrateDoc(kind, doc, schema = SCHEMA) {
   const S = schema[kind];
   const from = doc.v;
-  if (from > S.v) return { doc, from, err: 'newer' };
+  if (from > S.v || (S.level && (doc.need || 1) > S.level)) return { doc, from, err: 'newer' };
   let cur = doc;
   for (let v = from; v < S.v; v++) {
     const step = S.steps[v];

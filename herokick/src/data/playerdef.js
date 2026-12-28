@@ -252,7 +252,7 @@ export function defSpecials(def) {
 // ── 검사 ──────────────────────────────────────────────────────────────────────
 
 const REQUIRED = ['id', 'kind', 'heroId', 'name', 'role', 'stats', 'height', 'build', 'atkStyle', 'specials'];
-const OPTIONAL = ['nameEn', 'no', 'ext', 'look', 'spPow', 'cry', 'voice', 'ult', 'grade', 'club', 'ovr', 'style', 'abil', 'abilHand', 'gear'];
+const OPTIONAL = ['nameEn', 'no', 'ext', 'look', 'spPow', 'cry', 'voice', 'ult', 'grade', 'club', 'ovr', 'style', 'abil', 'abilHand', 'gear', 'cupStar'];
 // abil · abilHand 는 도전 모드의 기술 [[id, 단계] …] 이고 sim/ability.js 만 읽는다. gear 는 꾸밈 { 자리: id } 이고 그림만 읽는다. 비어 있으면 칸 자체를 넣지 않는다 (SHOP_SPEC 8.4)
 // club · ovr 는 화면이 쓰는 꼬리표 (gen.js), style 은 동작의 이름표 (career/style.js). sim 은 셋 다 읽지 않는다
 /** 외형 칸과 [최소, 최대] (8.1). acc 는 장식(0 이면 없음). cele 는 세리머니(8.6), voice 는 만들기에서 고른 목소리(커리어 문서가 외형과 함께 담는다) */

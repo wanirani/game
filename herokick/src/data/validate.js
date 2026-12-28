@@ -31,17 +31,6 @@ const DENY_NAMES = [
   '히틀러', '무솔리니', '스탈린', '마오쩌둥',
   '예수', '석가모니', '부처', '무함마드', '모세', '공자', '노자', '교황',
 ];
-const LOOK_BANNED = [
-  [/\b(knee|calf|mid-calf|shin)-length (tunic|coat|robe|dress|skirt|gown|surcoat|kimono|jacket|apron|cloak|cape|vest)\b/, '무릎까지 오는 웃옷·치마'],
-  [/\b(tunic|coat|robe|skirt|surcoat|kimono|jacket|apron|panels|hem)\b[^,]*\b(ending|reaching|falling|hanging) (at|to|below|past|down to) the (knees?|calf|calves|shins?|ankles?)\b/, '무릎 아래로 내려오는 옷자락'],
-  [/\b((shoulder|waist|chest|back)-length|long( flowing| straight| wavy| curly)?) hair\b|\bhair (reaching|falling|flowing|hanging) (to|past|over|down)\b|\bpast the shoulders\b/, '어깨 아래로 내려오는 머리'],
-  [/\b(long|flowing) beard\b|\bbeard[^,]*\b(chest|waist|belly|stomach)\b/, '가슴까지 오는 수염'],
-  [/\b(capes?|cloaks?)\b/, '망토("no cape" 금지 문구 말고는 쓸 수 없음)'],
-  [/\b(quiver|fan|scabbard|sheath|sword|spear|bow|staff|scroll|banner|flag|shield|wand|torch)\b/, '손에 들거나 매단 무기·도구'],
-  [/\b(hanging|dangling|trailing|flowing|streamers?|plume|tall crown|tall hat|horned|wings? (spread )?above)\b/, '늘어지거나 높이 솟는 장식'],
-];
-const LOOK_ALLOWED = [/\bno capes?\b/g, /\bno cloaks?\b/g, /\bno hanging (sleeves|beads)\b/g, /\bempty hands\b/g];
-const TEAM_COLOR_WORD = { kor: /\bred\b/, jpn: /\bindigo-violet\b/, chn: /\bimperial yellow\b/, fra: /\broyal blue\b/, eng: /\brose-pink\b/, ita: /\bpurple\b/, gre: /\bcyan\b/, egy: /\borange\b/ };
 const OWNER_EXAMPLE = { element: 'fire', launch: 'overhead', impact: 'flash' };
 const GORE = /피투성이|피가|피를|선혈|유혈|죽여|죽인|죽음|죽었|죽는|살해|목을 베|목을 쳐|베어 죽|시체|해골|학살|처형|참수/;
 const PITCH_GREENS = ['#2E7D32', '#4CAF50'];
@@ -165,23 +154,6 @@ function checkTeams(R, C) {
 }
 
 // ── 영웅 ──────────────────────────────────────────────────────────────────────
-function checkLookPrompt(R, w, h) {
-  if (!isStr(h.lookPrompt) || !/^[\x20-\x7E]+$/.test(h.lookPrompt)) { R.err(w, 'lookPrompt 는 영어(ASCII)여야 함'); return; }
-  const p = h.lookPrompt.toLowerCase();
-  if (!p.includes('empty hands')) R.err(w, 'lookPrompt 에 "empty hands" 가 없음');
-  if (!p.includes('legs clearly separated')) R.err(w, 'lookPrompt 에 "legs clearly separated" 가 없음');
-  if (!/\b(trousers|breeches)\b/.test(p)) R.err(w, 'lookPrompt 에 바지(trousers/breeches)가 없음');
-  if (!/\bboots\b/.test(p)) R.err(w, 'lookPrompt 에 장화(boots)가 없음');
-  if (!/\bno (long )?(cape|coat tails|robe)\b/.test(p) || !/\bno long (skirt|coat tails|robe)\b/.test(p)) R.err(w, 'lookPrompt 에 긴 망토·치마 금지 문구가 없음');
-  const bad = p.match(/\b(standing|running|kicking|jumping|pose|posing|holding|wielding|carrying|background|scene|anime|cartoon|render|illustration|photoreal\w*|cinematic|low[- ]poly|3d|ankle-length|floor-length)\b/);
-  if (bad) R.err(w, `lookPrompt 에 자세·배경·화풍·금지 복식 낱말: ${bad[0]}`);
-  if (p.length < 200) R.err(w, `lookPrompt 가 너무 짧음 (${p.length}자)`);
-  const q = LOOK_ALLOWED.reduce((acc, re) => acc.replace(re, ' '), p);
-  for (const [re, what] of LOOK_BANNED) { const m = q.match(re); if (m) R.err(w, `lookPrompt 가 3D 생성 규칙을 어김 (${what}): "${m[0]}"`); }
-  if (/\b(mantle|hood collar|fur hood|pelt)\b/.test(q) && !/covering only the (shoulders|shoulders and upper back)\b/.test(q)) R.err(w, 'lookPrompt 의 어깨 덮개·두건은 "covering only the shoulders" 로 길이를 묶어야 함');
-  if (TEAM_COLOR_WORD[h.team] && !TEAM_COLOR_WORD[h.team].test(q)) R.err(w, `lookPrompt 에 팀 색 낱말이 없음: ${TEAM_COLOR_WORD[h.team]}`);
-}
-
 function checkHeroSpecials(R, C, w, h) {
   if (!sameKeys(R, `${w}.specials`, h.specials, KINDS)) return;
   const want = new Set(SLOTS_BY_ROLE[h.role] || []);
@@ -204,7 +176,7 @@ function checkHeroes(R, C) {
   if (heroes.length !== TEAM_IDS.length * 5) R.err('heroes', `영웅 수가 ${TEAM_IDS.length * 5} 이 아님: ${heroes.length}`);
   for (const h of heroes) {
     const w = `hero ${h.id}`;
-    sameKeys(R, w, h, ['id', 'name', 'nameEn', 'team', 'role', 'era', 'title', 'bio', 'stats', 'height', 'build', 'look', 'lookPrompt', 'voice', 'specials', 'atkStyle']);
+    sameKeys(R, w, h, ['id', 'name', 'nameEn', 'team', 'role', 'era', 'title', 'bio', 'stats', 'height', 'build', 'look', 'voice', 'specials', 'atkStyle']);
     for (const k of ['name', 'era', 'title', 'bio', 'look']) if (!isStr(h[k]) || !HANGUL.test(h[k])) R.err(w, `${k} 가 비었거나 한국어가 아님`);
     if (!isStr(h.nameEn) || !/^[\x20-\x7E\u00C0-\u017F]+$/.test(h.nameEn)) R.err(w, 'nameEn 이 비었거나 로마자가 아님');
     if (isStr(h.era) && !h.era.includes(' · ')) R.err(w, 'era 는 "시대 · 연대" 꼴이어야 함');
@@ -227,7 +199,6 @@ function checkHeroes(R, C) {
     if (!ATK_STYLES.includes(h.atkStyle)) R.err(w, `atkStyle 오류: ${h.atkStyle}`);
     if (isStr(h.look) && !inRange(sentences(h.look), [3, 4])) R.err(w, `look 은 3–4문장이어야 함: ${sentences(h.look)}`);
     if (isStr(h.bio) && !inRange(sentences(h.bio), [1, 2])) R.err(w, `bio 는 1–2문장이어야 함: ${sentences(h.bio)}`);
-    checkLookPrompt(R, w, h);
     for (const k of ['bio', 'title', 'look']) if (isStr(h[k]) && GORE.test(h[k])) R.err(w, `${k} 에 피·죽음 낱말: ${h[k].match(GORE)[0]}`);
     if (isObj(h.voice)) for (const k of ['shout', 'goal', 'hit']) if (isStr(h.voice[k]) && GORE.test(h.voice[k])) R.err(w, `voice.${k} 에 피·죽음 낱말: ${h.voice[k].match(GORE)[0]}`);
     if (sameKeys(R, `${w}.voice`, h.voice, ['shout', 'goal', 'hit'])) for (const k of ['shout', 'goal', 'hit']) if (!isStr(h.voice[k]) || !HANGUL.test(h.voice[k])) R.err(w, `voice.${k} 가 비었거나 한국어가 아님`);

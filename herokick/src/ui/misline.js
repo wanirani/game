@@ -19,7 +19,9 @@ import { newCounter, feed, countsAt, abAt, spAt, liveOf } from '../career/counte
 import { missionInfo, missionStatus } from '../career/missions.js';
 import { specialLine, specialStatus } from '../career/quest.js';
 import { sponRate } from '../career/loop.js';
+import { fill } from '../career/news.js';
 import { CB } from '../data/career/career_balance.js';
+import { getClub, clubName } from '../data/career/leagues.js';
 import { LESSONS, TEXT_LOOP } from '../data/career/loop.js';
 import { abilityOf, AB_GROW } from '../data/abilities.js';
 import { createStyleName } from './stylename.js';
@@ -38,10 +40,13 @@ export function missionSession(ui, intent) {
   if (mis) rows.push({ info: mis, text: t(mis.key, { n: mis.n }), short: t(mis.short, { n: mis.n }), pay: C.pay, read: (v) => missionStatus(C.mission, v) });
   if (sp) rows.push({ info: sp, special: true, text: t(sp.goal, { n: sp.n }), short: t(sp.short, { n: sp.n }), pay: 0, read: (v) => specialStatus(C.special, v) });
   const loop = newLoop(ui, intent);
-  if (!rows.length && !loop) return null;
+  // 우승이나 승격을 다투는 다른 구단의 전반까지의 점수 (TOP_SPEC 2.5): 하프 타임 판이 other 를 그대로 한 줄로 쓴다
+  const o = C.other, foe = o && getClub(o.club), other = foe && Number.isInteger(o.gf) && Number.isInteger(o.ga) ? fill(t('career.other.half'), { club: clubName(foe), gf: o.gf, ga: o.ga }) : '';
+  if (!rows.length && !loop && !other) return null;
   let c = null;
   function read(match) {
-    const over = OVER.has(match.phase), v = { role, half, mis: c.n, period: match.period, over };
+    const over = OVER.has(match.phase), g = match.golden, won = over && g && g.judged && g.winner === 0 && match.score[0] === match.score[1];      // 컵의 판정승도 이긴 것이다: 점수는 같으므로 한 골을 얹어 읽는다
+    const v = { role, half, mis: won ? { ...c.n, 't.g': (c.n['t.g'] || 0) + 1 } : c.n, period: match.period, over };
     let hit = '';
     for (const r of rows) {
       const was = r.now ? r.now.state : '';
@@ -53,7 +58,7 @@ export function missionSession(ui, intent) {
     if (hit) missionCue(ctx, hit);                               // 둘이 한 번에 되면 스페셜의 소리 하나만
   }
   const session = {
-    rows, loop, ace: C.aceWho || null, slot: C.mySlot,
+    rows, loop, other, ace: C.aceWho || null, slot: C.mySlot,
     /** 지금 찾아야 하는 상대 에이스의 번호, 없으면 -1 (그 미션이 아니거나 이미 정해졌다) */
     star: -1,
     starNow: () => session.star,                    // 사건이 있을 때 read 가 적는다 (그림마다 세 곳이 묻는다)

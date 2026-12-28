@@ -7,7 +7,7 @@
 // 머리 위의 px 크기 표시(받을 동료 · 헤딩 창 · 단추 이름)는 ui/hudhelp.js 가 DOM 으로 그린다.
 
 import * as THREE from '../three.js';
-import { flatMat } from '../flat.js';
+import { flatMat, paint, alike } from '../flat.js';
 import { canvasTexture, disposeObject } from '../gltf.js';
 import { BALANCE } from '../../data/index.js';
 import { ArcBatch, ArrowBatch, TAU } from './markbatch.js';
@@ -61,6 +61,21 @@ function starGeo(r) {
   }
   shape.closePath();
   return new THREE.ShapeGeometry(shape);
+}
+
+// 상대의 별: 고리 밖을 천천히 도는 금색 별 다섯 점 (TOP_SPEC 6.5). 색만으로 가르지 않게 모양이 별이고, 어두운 테가 밝은 잔디와 눈 위에서도 모양을 지킨다
+const STAR5 = Object.freeze({ out: 0.27, r: 0.2, edge: 1.5, y: 0.027, spin: 0.7 });
+/** 메시 하나: 바닥에 누운 별 다섯과 그 밑의 테 (색은 꼭짓점에: 다른 표시들과 같은 셰이더 프로그램을 쓴다) */
+function starRingGeo() {
+  const pos = [], col = [], idx = [], R = RING.radius + STAR5.out;
+  for (const [k, c, y] of [[STAR5.edge, INK, 0], [1, GOLD, 0.003]]) for (let n = 0; n < 5; n++) {
+    const at = (n / 5) * TAU, o = pos.length / 3, cx = Math.sin(at) * R, cz = Math.cos(at) * R;
+    pos.push(cx, y, cz); col.push(c.r, c.g, c.b, paint(1));
+    for (let i = 0; i < 10; i++) { const a = at + (i / 10) * TAU, q = STAR5.r * (i % 2 ? 0.48 + (k - 1) * 0.44 : 1 + (k - 1) * 0.5); pos.push(cx + Math.sin(a) * q, y, cz + Math.cos(a) * q); col.push(c.r, c.g, c.b, paint(1)); idx.push(o, o + 1 + i, o + 1 + ((i + 1) % 10)); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('hkCol', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(idx);
+  return alike(g);
 }
 
 function nameTexture(text, color) {
@@ -170,7 +185,7 @@ export class Markers {
   constructor(ctx) {
     this.ctx = ctx;
     this.geos = null; this.mats = null;
-    this.list = []; this.order = [];
+    this.list = []; this.order = []; this.star5 = null;
     this.arcs = new ArcBatch(); this.arrows = new ArrowBatch(4, ARROW_EDGE);
     this.root = new THREE.Group();
     this.root.name = 'player_markers';
@@ -314,6 +329,7 @@ export class Markers {
       this.root.add(m.group);
     }
     this.order = this.list.slice();
+    this._star(match);
     const parent = this.ctx.stage && this.ctx.stage.groups ? this.ctx.stage.groups.markers : null;
     if (parent && this.root.parent !== parent) parent.add(this.root);
     this.nameUntil.clear();
@@ -322,7 +338,18 @@ export class Markers {
     U.ctrl = -1; U.popT0 = -1e9; U.tick = -1; U.meetA = 0; U.tackA = 0; if (U.glide) U.glide.reset();
   }
 
+  /** 별이 있는 경기에서만: 상대의 별(5 ~ 9번)의 고리에 별 다섯 점. 불러오는 동안 한 번 만든다 */
+  _star(match) {
+    const c = this.ctx.stage && this.ctx.stage.context, id = c && c.mode === 'career' && c.career ? c.career.star : undefined;
+    if (!Number.isInteger(id) || !match.players[id]) return;
+    const mesh = new THREE.Mesh(starRingGeo(), overlayMat(0xffffff, 1));
+    mesh.name = 'star_ring'; mesh.renderOrder = 1;
+    this.star5 = { id, mesh };
+    this.root.add(mesh);
+  }
+
   end() {
+    if (this.star5) { const q = this.star5.mesh; this.star5 = null; this.root.remove(q); q.geometry.dispose(); q.material.dispose(); }
     for (const m of this.list) m.dispose();
     this.list.length = 0; this.order.length = 0;
     if (this.cross) this.cross.clear();
@@ -432,6 +459,11 @@ export class Markers {
           m.tag.material.opacity = cam && ball && !ball.hidden && this._overBall(cam, S, at.x, m.tag.position.y - s / 2, at.z, 110 * px, ME.tagPx * px, ball) ? ME.overBall : 1;
           m.meRing.r = RING.radius + ME.ringOut; m.meRing.w = this._width(ME.ringPx, S);
         }
+      }
+      if (this.star5 && this.star5.id === p.id) {                // 상대의 별: 다른 고리와 함께 숨고 함께 나온다
+        const q = this.star5.mesh;
+        q.visible = visible;
+        if (visible) { q.position.set(at.x, STAR5.y, at.z); q.rotation.y = this.time * STAR5.spin; }
       }
       // 넉다운의 별
       const down = p.state === 'down';

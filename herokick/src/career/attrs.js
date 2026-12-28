@@ -13,6 +13,10 @@ const C = CB.create;
 const IDX = Object.freeze(Object.fromEntries(ATTRS.map((id, i) => [id, i])));
 
 export const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+/** 저장을 다루는 파일들이 함께 쓰는 것: 평범한 객체인가 · 한 일의 대답 (안 됨 · 됨) */
+export const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+export const no = (state, code) => ({ ok: false, code, state });
+export const yes = (state, more = {}) => ({ ok: true, code: null, state, ...more });
 export const attrIndex = (id) => (typeof id === 'number' ? id : IDX[id] ?? -1);
 export const zeros = () => ATTRS.map(() => 0);
 

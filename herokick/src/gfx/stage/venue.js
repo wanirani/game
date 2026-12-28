@@ -9,8 +9,9 @@ import * as THREE from '../three.js';
 import { BufferGeometryUtils } from '../three.js';
 import { canvasTexture, disposeObject, loadGLB, renderer } from '../gltf.js';
 import { ownDepth } from '../warmup.js';
-import { BALANCE } from '../../data/index.js';
+import { BALANCE, getHero, whoOf } from '../../data/index.js';
 import { getClub } from '../../data/career/leagues.js';
+import { brandOf } from '../../data/career/gear.js';
 import { CROWD_PALETTE, LIT_FROM, SHOPS, venueRow } from '../../data/career/venues.js';
 import { hashF } from './crowdmood.js';
 import { buildCatalog, entryMatrix } from './props.js';
@@ -52,7 +53,7 @@ export function resolveVenue(context) {
   const career = context.career || {};
   const homeTeam = career.home === false ? 1 : 0;
   const seed = hashText('venue:' + row.id + ':' + club);
-  const cast = hashText(['cast', club, career.seed ?? '', career.season ?? '', career.round ?? ''].join(':'));
+  const cast = hashText(['cast', club, career.seed ?? '', career.season ?? '', career.round ?? '', ...(cupOf(v) === null ? [] : ['cup' + v.cup])].join(':'));      // 컵의 날은 라운드가 같다: 단계를 더해야 리그의 관중이 그대로 앉지 않는다
   return {
     key: ['v' + row.tier, club, count, homeTeam, cast.toString(36)].join('.'),
     tier: row.tier, id: row.id, row, told, count, club, dong: (c && c.dong) || '', city: (c && c.city) || '', nick: (c && c.nick) || '',
@@ -60,28 +61,45 @@ export function resolveVenue(context) {
   };
 }
 
-/** 조명을 켠 저녁 경기인가: 도전 모드에서 큰 경기장을 쓰는 단계 */
-export const litNight = (context) => Boolean(context && context.mode === 'career' && context.venue && context.venue.tier >= LIT_FROM && !venueRow(context.venue.tier));
+/** 컵의 날의 단계 0 · 1 · 2(결승) | null 리그의 날 */
+const cupOf = (v) => (v && Number.isInteger(v.cup) ? v.cup : null);
+
+/** 하늘 → false 낮(경기장이 제 시간을 쓴다) | 'dusk' 노을 | 'lit' 조명을 켠 저녁. 도전 모드에서 큰 경기장을 쓰는 단계만: 맥락이 하늘을 말하지 않으면(핫케이크 리그) 언제나 'lit' (TOP_SPEC 8.2) */
+export function skyOf(context) {
+  const v = context && context.mode === 'career' && context.venue;
+  if (!v || !(v.tier >= LIT_FROM) || venueRow(v.tier)) return false;
+  return v.sky === false || v.sky === 'dusk' ? v.sky : 'lit';
+}
 
 // ── 큰 경기장을 빌려 쓰지 않는 단계의 관중석 (POLISH_SPEC 6.4) ────────────────
 // 표에 줄이 없는 단계(핫케이크)는 영웅 경기의 길을 그대로 걷고 관중석의 설계만 제 것이다: 조명 · 골 장면 · 관중 소리는 빌려 쓰던 때와 같다.
-const FULL_AT = 0.96;                                         // 꽉 찬 날에 찬 자리의 몫
-const GROUNDS = { 3: { plan: 'V3', full: 2500 } };            // full = 화면이 말하는 가장 많은 수 (career_balance.js 의 crowd)
+// 줄: plan 설계 · full 화면이 말하는 가장 많은 수 (career_balance.js 의 crowd 의 끝) · floor 와 top 빈 날과 꽉 찬 날에 찬 자리의 몫 · cap 말한 수가 full 을 넘어도 여기까지 · ads 간판의 그림 (boards.js)
+const GROUNDS = {
+  3: { plan: 'V3', full: 2500, floor: 0, top: 0.96, cap: 1, ads: 'cloth' },
+  4: { plan: 'V4', full: 8000, floor: 0.36, top: 0.96, cap: 0.96, ads: 'town' },
+  5: { plan: 'V5', full: 30000, floor: 0.44, top: 0.90, cap: 0.90, ads: 'nation' },
+};
 const CLOTHS = ['s-L-', 'L-s-', '-sL-s', 'Ls--', 's-s-L'];     // 현수막의 차례
 const FRAMES = [['#E8ECF2', '#22304E'], ['#F1E7CF', '#5A3A2A'], ['#E9EDE6', '#27463A'], ['#F0D9A0', '#33343B'], ['#DDE6EC', '#6B2F33']];      // 간판의 틀 [난간, 몸]
 
 /**
  * groundPlan(intent.context) → { key, plan, share } | null   (순수 · 결정적)
- *   plan 관중석 설계(standplans.js)의 사본: 현수막의 차례와 간판의 색은 구장 주인의 이름이 고른다 · share 말한 수만큼 찬 자리의 몫 (0 … 0.96)
+ *   plan 관중석 설계(standplans.js)의 사본: 현수막의 차례와 간판의 색은 구장 주인의 이름이 고른다 · share 말한 수만큼 찬 자리의 몫 (floor … top)
+ *   exact 그린 사람의 몫이 share 와 꼭 같다 (crowd.js. 컵케이크부터)
+ *   plan 에 더하는 칸(있을 때만): air 날씨(weather.js) · host 원정석을 한쪽 끝에만 두는 날의 홈 팀 0 | 1 (crowd.js) · cup 컵의 결승: 어느 구장이든 전광 간판이고 센터서클 옆에 우승컵이 선다
  */
 export function groundPlan(context) {
   const v = context && context.mode === 'career' && context.venue, row = v && !venueRow(v.tier) ? GROUNDS[v.tier] : null, base = row && venuePlan(row.plan);
   if (!base) return null;
-  const club = typeof v.club === 'string' ? v.club : '', h = hashText('ground:' + club);
-  const share = Math.min(1, (FULL_AT * Math.max(0, Number(v.crowd) || 0)) / row.full);
+  const club = typeof v.club === 'string' ? v.club : '', h = hashText('ground:' + club), cup = cupOf(v), air = typeof v.air === 'string' && v.air ? v.air : null;
+  const share = Math.min(row.cap, row.floor + ((row.top - row.floor) * Math.max(0, Number(v.crowd) || 0)) / row.full);
+  const host = v.tier >= 4 && cup === null && !v.neutral ? (context.career && context.career.home === false ? 1 : 0) : null;
   return {
-    key: [row.plan, club, Math.round(share * 1000)].join('.'), share,
-    plan: { ...base, ads: 'cloth', cloth: { ...base.cloth, seq: CLOTHS[h % CLOTHS.length] }, board: FRAMES[((h / 97) | 0) % FRAMES.length] },
+    key: [row.plan, club, Math.round(share * 1000), ...(v.sky === undefined ? [] : [v.sky || 'day']), ...(air ? [air] : []), ...(host === 1 ? ['away'] : []), ...(cup === null ? [] : ['cup' + cup])].join('.'), share, ...(v.tier >= 4 ? { exact: true } : {}),
+    plan: {
+      ...base, ads: v.neutral ? (row.ads === 'cloth' ? 'led' : row.ads) : row.ads, cloth: { ...base.cloth, seq: CLOTHS[h % CLOTHS.length] }, board: FRAMES[((h / 97) | 0) % FRAMES.length],
+      ...(air ? { air } : {}), ...(host === null ? {} : { host }), ...(v.neutral ? { cup: true } : {}),
+    },
   };
 }
 
@@ -96,6 +114,83 @@ export function seatShares({ stand, standEnd, standMeta }, share, taken = 1) {
   let lo = 0, hi = 4;
   for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (sum(mid) < all) lo = mid; else hi = mid; }
   at(hi).forEach((f, i) => { standMeta.per[i].fill = f / taken; });
+}
+
+// ── 전광 띠가 하는 말 (TOP_SPEC 8.4) ─────────────────────────────────────────
+const LED_TICK = { goal: '{name} 골!', star: '{club}의 별 {name}', last: '끝까지 함께!', cup: '골이야컵 {round}', brand: '{brand}{와} 함께', win: '이겼습니다!' };
+const put = (key, vars) => LED_TICK[key].replace(/\{(\S+?)\}/g, (m, k) => vars[k] ?? '');
+const andOf = (word) => { const c = word.charCodeAt(word.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '과' : '와'; };
+const LAP = 72;                                               // 초: 간판 여덟 칸이 한 바퀴 도는 시간 (boards.js 9초 × 8)
+const LAST = 20 * 60;                                         // 틱: 마지막 20초
+
+/**
+ * ledVoice(boards, intent.context, text) → { onEvent(ev, match), sync(match) } | null 전광 간판이 아닌 구장
+ * 이 경기에서 띠가 하는 말. 감독(director.js)이 부르는 골과 끝의 글은 우리말의 짧은 글로 바꾸고(점수는 그대로), 별의 첫 볼 · 마지막 20초 · 내 후원 상표(홈에서 간판이 한 바퀴 돌 때마다 한 번)를 더한다.
+ * 컵의 날에는 금색 바탕에 '골이야컵 결승' 이 늘 흐르고, 다른 글이 끝나면 되돌아온다. 그림은 글이 바뀌는 때에만 다시 그린다
+ */
+export function ledVoice(boards, context, text) {
+  const v = context && context.mode === 'career' ? context.venue : null, c = (context && context.career) || {};
+  if (!boards || !boards.led || !v || venueRow(v.tier)) return null;
+  const T = (k, x) => { try { return (text && text(k, x)) || ''; } catch { return ''; } };
+  const whoIs = (m, id) => { try { return getHero(whoOf(m, m.players[id])).name || ''; } catch { return ''; } };
+  const cup = cupOf(v), ours = c.home !== false || !!v.neutral, brand = cup === null && c.home !== false && c.spon ? brandOf(c.spon) : null, sponsor = brand ? put('brand', { brand: brand.name, 와: andOf(brand.name) }) : '';
+  const S = { scorer: '', won: false, star: false, last: false, lap: 0 };
+  const round = cup === null ? '' : T('career.cup.r.' + cup);
+  boards.hold(cup === null ? null : put('cup', { round: /[a-z]/.test(round) ? '' : round }).trim());      // 이 화면의 글이 아직 없으면 대회의 이름만
+  boards.words = (s) => {
+    const cut = s.indexOf('   '), tail = cut > 0 ? s.slice(cut) : '', goal = T('banner.goal'), full = T('banner.full');
+    if (S.scorer && goal && s.startsWith(goal)) return put('goal', { name: S.scorer }) + tail;
+    if (S.won && ours && full && s.startsWith(full)) return LED_TICK.win + '   ' + tail.trim().split('   ')[0];
+    return s;
+  };
+  return {
+    onEvent(ev, m) {
+      if (ev.type === 'goal') S.scorer = m && !ev.own && ev.scorer >= 0 ? whoIs(m, ev.scorer) : '';
+      else if (ev.type === 'matchEnd') S.won = ev.winner === 0;
+      else if (ev.type === 'whistle' && ev.kind === 'full') S.won = !!(m && m.score && m.score[0] > m.score[1]);
+      else if (ev.type === 'possession' && c.star >= 0 && ev.player === c.star && !S.star && m) {
+        S.star = true;
+        const side = m.teams && m.teams[1];
+        if (side) boards.say(put('star', { club: side.short || side.name || '', name: whoIs(m, c.star) }), 5, 1);
+      }
+    },
+    sync(m) {
+      if (!m || m.phase !== 'play' || !m.clock) return;
+      if (!S.last && m.period === 2 && m.clock.limit - m.clock.ticks <= LAST) { S.last = true; boards.say(LED_TICK.last, 5, -1); }
+      else if (sponsor) { const lap = Math.floor(boards.now / LAP); if (!S.lap) S.lap = lap; else if (lap !== S.lap && !boards.busy) { S.lap = lap; boards.say(sponsor, 7, -1); } }
+    },
+  };
+}
+
+// ── 컵의 결승: 센터서클 옆 받침대 위의 우승컵 (TOP_SPEC 3.8) ───────────────────
+const CUP_AT = [0, 0, 9.4], CUP_DOWN = 26;                    // 센터서클과 옆줄 사이: 킥오프의 두 선수(z 6.6) 앞을 비운다. 자리 · 여는 장면의 끝에서 내려가는 틱
+/** → Promise<{ mesh, sync(match) }>. 불러오는 동안 메시 하나로 지어 두고 여는 장면에서만 보인다 */
+export async function cupStand(quality) {
+  const parts = [], paint = (g, hex) => { const n = g.attributes.position.count, k = new THREE.Color(hex), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
+  const drum = (r0, r1, h, y, hex) => parts.push(paint(new THREE.CylinderGeometry(r1, r0, h, 24).translate(0, y + h / 2, 0), hex));
+  drum(1.15, 1.15, 0.14, 0, '#E8B93C'); drum(0.98, 0.86, 0.78, 0.14, '#14233F'); drum(0.92, 0.92, 0.08, 0.92, '#E8B93C'); drum(0.6, 0.52, 0.16, 1.0, '#F2F2F2');
+  const gltf = await loadGLB('props/trophy.glb').catch(() => null);
+  let cup = null;
+  if (gltf) gltf.scene.traverse((o) => { if (o.isMesh && !cup) cup = o; });
+  if (cup) {
+    const src = cup.geometry, k = src.attributes.color, col = new Float32Array(src.attributes.position.count * 3), g = new THREE.BufferGeometry();
+    for (let i = 0; i < col.length / 3; i++) col.set([k.getX(i), k.getY(i), k.getZ(i)], i * 3);
+    for (const n of ['position', 'normal']) { const a = src.attributes[n], b = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) b.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3); g.setAttribute(n, new THREE.BufferAttribute(b, 3)); }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(src.index ? src.index.clone() : null);
+    cup.updateWorldMatrix(true, false);
+    parts.push((g.index ? g.toNonIndexed() : g).applyMatrix4(cup.matrixWorld).scale(1.95, 1.95, 1.95).translate(0, 1.16, 0));
+  } else parts.push(paint(new THREE.SphereGeometry(0.5, 16, 12).translate(0, 1.75, 0), '#E8B93C'));
+  const mesh = new THREE.Mesh(BufferGeometryUtils.mergeGeometries(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.15, emissive: '#2A1A04' }));
+  mesh.name = 'stage:cup'; mesh.position.set(...CUP_AT); mesh.userData.live = true;      // 묶어 그리기(onedraw.js)에 들지 않는다: 여는 장면 뒤에는 그리지 않는다
+  mesh.castShadow = quality.shadowCasters === 'near' || quality.shadowCasters === 'all'; mesh.receiveShadow = true;
+  return {
+    mesh,
+    sync(m) {
+      const on = !!m && m.phase === 'intro', left = on && m.phaseLen > 0 ? m.phaseLen - m.phaseTick : 1e3, k = left < CUP_DOWN ? 1 - left / CUP_DOWN : 0;
+      if (mesh.visible !== on) mesh.visible = on;
+      if (on) mesh.position.y = -3.4 * k * k;
+    },
+  };
 }
 
 /** 객체는 안쪽까지, 배열 · 값은 통째로 덮는다. 두 번 덮어도 같다 (품질이 바뀌어 다시 지을 때 덮은 pitch 가 또 들어온다) */

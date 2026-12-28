@@ -242,15 +242,15 @@ const SETS = {
         const look = { skin: 1 + (i * 2 + (i >> 2)) % 5, hair: i % 12, hairCol: (i * 3) % 8, face: i % 6, beard: [0, 0, 1, 0, 2, 0, 3, 0][(i + (i >> 3)) % 8], boots: i % 6, acc: i === 13 ? 1 : 0 };
         fg.drawImage(await box(def(i, look), null, 256), (i % 6) * 256, Math.floor(i / 6) * 256);
       }
-      // 옷: 구단 넷의 첫째 옷 · 둘째 옷 · 골키퍼, 앞과 뒤
-      const W = 200, H = 330, cols = 8, [kits, kg] = canvas(cols * W, 3 * H, '#6b8f5a');
+      // 옷: 구단 넷의 첫째 옷 · 둘째 옷 · 골키퍼 · 지난 시즌에 컵을 든 구단의 첫째 옷(문장 위의 금색 별), 앞과 뒤
+      const W = 200, H = 330, cols = 8, [kits, kg] = canvas(cols * W, 4 * H, '#6b8f5a');
       const rr = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rr.setSize(W * 2, H * 2, false); rr.setClearColor(0, 0);
       const scene = new T.Scene(), cam = new T.PerspectiveCamera(22, W / H, 0.1, 30), sun = new T.DirectionalLight(0xfff2dd, 2.4); sun.position.set(-2.5, 5, 4);
       scene.add(sun, new T.HemisphereLight(0xdfeaff, 0x6d7a52, 1.5)); cam.position.set(0, 1.15, 5.4); cam.lookAt(0, 0.95, 0);
       const tris = [];
-      for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) {
+      for (let row = 0; row < 4; row++) for (let i = 0; i < 4; i++) {
         const [a, b] = clubs[i].colors, colors = row === 1 ? { primary: b, secondary: a, accent: a } : { primary: a, secondary: b, accent: b };
-        const n = row * 4 + i, d = def(n, { skin: 1 + n % 5, hair: (n * 5) % 12, hairCol: n % 8, face: n % 6, beard: n % 4, boots: n % 6, acc: 0 }, { club: clubs[i].id, build: [0.86, 1, 1.12, 1.22][i], height: 1.8 });
+        const n = row * 4 + i, d = def(n, { skin: 1 + n % 5, hair: (n * 5) % 12, hairCol: n % 8, face: n % 6, beard: n % 4, boots: n % 6, acc: 0 }, { club: clubs[i].id, build: [0.86, 1, 1.12, 1.22][i], height: 1.8, ...(row === 3 ? { cupStar: true } : {}) });
         const actor = await hk.ctx.chars.createActor(d, { colors, slotRole: row === 2 ? 'GK' : 'FIELD' });
         tris.push(actor.tris);
         actor.pose(row === 2 ? 'gk_ready' : 'idle', 0.4); actor.blob.visible = false; scene.add(actor.root);
@@ -268,7 +268,7 @@ const SETS = {
     });
     for (const k of ['faces', 'kits', 'cuts']) save(k, r[k]);
     ok('초상 · 컷인의 창고가 넘치지 않는다 (12 · 8장)', r.info.busts <= 12 && r.info.cuts <= 8 && !r.info.open, JSON.stringify(r.info));
-    ok('옷 열두 벌의 몸', Math.max(...r.tris) <= r.limit, `${Math.min(...r.tris)}–${Math.max(...r.tris)}`);
+    ok('옷 열여섯 벌의 몸', Math.max(...r.tris) <= r.limit, `${Math.min(...r.tris)}–${Math.max(...r.tris)}`);
     quiet('그림판');
   },
 

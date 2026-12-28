@@ -2,18 +2,20 @@
 //# allFunctionsCalledOnLoad
 
 import { CB } from '../data/career/career_balance.js';
-import { getLeague, leagueOfTier } from '../data/career/leagues.js';
+import { getClub, getLeague, leagueOfTier } from '../data/career/leagues.js';
 import { draw, rand, hashRng } from './rng.js';
 import { clamp } from './attrs.js';
 import { clone, _releaseBank } from './growth.js';
 import {
-  standings, myLeague, avgRate, isSeasonMvp, seasonOver, swaps, _rollOver, _startSeason, rankOf, callOf,
+  standings, myLeague, avgRate, isSeasonMvp, seasonOver, swaps, _rollOver, _startSeason, rankOf, callOf, roundCount, _planSeason, fixtureAt, awardsOf,
 } from './season.js';
 import { contribOf } from './rating.js';
-import { _makeArticle, statOf } from './news.js';
+import { _makeArticle, statOf, tallyOf } from './news.js';
 import { noteSeason } from './style.js';
 import { bookSeason, sceneOf } from './book.js';
 import { _openRound } from './quest.js';
+import { SB, SX, WISHES } from '../data/career/season_balance.js';
+import { _drawCup, cupMark, cupWins } from './cup.js';
 
 const R = CB.rep;
 /** 추천(recommend)이 보는 낮은 순위: 이 단계부터 끝에서 몇 자리까지인가. 경기를 정하지 않는 값이라 CB 가 아니라 여기 있다 (CB 가 바뀌면 진짜 경기를 다시 재야 한다) */
@@ -22,7 +24,7 @@ const LOW = { tier: 2, last: 2 };
 /** 순위 점수: 1위 12 · 2위 8 · 3위 5 · 위쪽 절반 2 */
 export function rankScore(rank, size) { return rank >= 1 && rank <= R.rank.length ? R.rank[rank - 1] : rank <= size / 2 ? R.rankHalf : 0; }
 
-/** 평판 0 … 100 (6.2). 시즌 도중에도 '지금까지의 평판' 으로 쓴다 */
+/** 평판 0 … 100 (6.2). 시즌 도중에도 '지금까지의 평판' 으로 쓴다. 라운드가 많은 리그에서도 미션의 몫은 7라운드와 같고, 컵의 우승과 준우승이 더해진다 (TOP_SPEC 3.6, 5.4) */
 export function repOf(state) {
   const my = state.season.my;
   if (!my.m) return 0;
@@ -30,7 +32,8 @@ export function repOf(state) {
   for (const k of ['g', 'a', 'p', 'st', 'kd', 'sv', 'cl', 'conc']) mean[k] = my[k] / my.m;
   const lid = myLeague(state).id;
   const v = (avgRate(state) - R.rateFrom) * R.rateMul + contribOf(state.me.role, mean, state.club.tier)
-    + rankScore(rankOf(state, state.club.id, lid), state.leagues[lid].clubs.length) + Math.min(R.missionMax, my.done * R.missionMul);
+    + rankScore(rankOf(state, state.club.id, lid), state.leagues[lid].clubs.length) + Math.min(R.missionMax, my.done * R.missionMul * (7 / roundCount(state)))
+    + [0, 0, 0, SB.cup.rep.second, SB.cup.rep.win][cupMark(state.season.cup)];
   return Math.round(clamp(v, 0, 100) * 10) / 10;
 }
 
@@ -140,26 +143,32 @@ function recommend(state, offers, rank) {
   return Math.max(0, offers.indexOf((low && here) || up || here));
 }
 
-/** 마지막 경기 뒤: 순위 · 상금 · 인기도 · 제안을 모두 정해 season.end 에 적는다. 결과는 여기서 저장되므로 다시 열어도 같다 */
-export function _closeSeason(state) {
+/** 마지막 경기 뒤: 순위 · 상금 · 약속 · 시즌 상 · 인기도 · 제안을 모두 정해 season.end 에 적는다. 결과는 여기서 저장되므로 다시 열어도 같다. report 를 주면 만든 기사의 갈래를 report.news 에 적는다 */
+export function _closeSeason(state, report = {}) {
   const table = standings(state);
   const rank = table.find((x) => x.club === state.club.id).rank;
   const champ = rank === 1;
   const tier = state.club.tier;
   const mvp = isSeasonMvp(state);
   const rep = repOf(state);
-  const prize = Math.round((CB.pay.rank[rank - 1] || 0) * CB.tiers[tier].W);
-  state.wallet.coin += prize;
-  const popFrom = state.me.pop;
-  state.me.pop = Math.min(CB.pop.max, Math.round((state.me.pop + (champ ? CB.pop.title : 0) + (mvp ? CB.pop.seasonMvp : 0)) * 100) / 100);
+  const prize = Math.round(((SB.prize[table.length] || CB.pay.rank)[rank - 1] || 0) * CB.tiers[tier].W);
+  const S = state.season, cup = S.cup, w = wishOf(state), lv = w && w.state === 'ok' ? WISHES.find((x) => x.id === w.id).lv : -1, coin = lv < 0 ? 0 : Math.round(SB.wish.pay[lv] * CB.tiers[tier].W);
+  const awards = awardsOf(state).filter((x) => x.me).map((x) => x.id);
+  if (w) S.wish.done = lv >= 0;
+  state.wallet.coin += prize + coin;
+  const popFrom = state.me.pop, more = awards.filter((id) => id !== 'best_player').length * SB.award.pop + (lv === 2 ? SB.wish.popHard : 0);      // 제안의 문턱이 인기도를 읽는다: _drawOffers 보다 앞이다 (5.3)
+  state.me.pop = Math.min(CB.pop.max, Math.round((state.me.pop + (champ ? CB.pop.title : 0) + (mvp ? CB.pop.seasonMvp : 0) + more) * 100) / 100);
   state.me.freeReset = true;
-  const raw = state.season.my.raw;
+  const raw = S.my.raw, mark = cupMark(cup), k = (S.skips || []).length;
   noteSeason(state, champ, raw);
-  state.history.push({ s: state.season.n, club: state.club.id, tier, rank, m: raw.m, g: raw.g, a: raw.a, rate: Math.round(avgRate(state) * 100) / 100 });
-  if (champ && myLeague(state).up === null) _makeArticle(state, 'champ', { stat: statOf(state.me.role, raw), scene: sceneOf(state.season) });      // 더 올라갈 곳이 없는 우승은 기사로 남긴다 (승격은 재계약 기사가 있다)
+  state.history.push({ s: S.n, club: state.club.id, tier, rank, m: raw.m, g: raw.g, a: raw.a, rate: Math.round(avgRate(state) * 100) / 100, ...(k ? { k } : null), ...(mark ? { cup: mark } : null) });
+  // 한 날에 기사 하나 (10.4): 2관왕, 더 올라갈 곳이 없는 우승(승격은 재계약 기사가 있다), 시즌 상
+  const stat = statOf(state.me.role, raw), award = awards.includes('best_player') ? 'best_player' : awards[0];
+  for (const [kind, on] of [['double', champ && mark === 4], ['champ', champ && myLeague(state).up === null], ['award', award]]) if (on && !report.news && _makeArticle(state, kind, kind === 'award' ? { stat, award } : { stat, scene: sceneOf(S) })) report.news = kind;
   const offers = _drawOffers(state, rep, mvp);
   state.season.end = {
     rank, champ, mvp, rep, rate: Math.round(avgRate(state) * 100) / 100, prize, pop: [popFrom, state.me.pop], moves: swaps(state), offers, pick: recommend(state, offers, rank),
+    ...(tier >= SB.award.from ? { cup: cup ? cup.end : null, awards, wish: w ? { id: w.id, ok: lv >= 0, coin } : null } : null),
   };
   bookSeason(state);
   return state.season.end;
@@ -200,6 +209,65 @@ export function setNumber(state, no) {
   return { ok: true, state: s };
 }
 
+/** 새 시즌의 날을 정한다 (제자리에서): 구단이 정해진 뒤, 첫 라운드를 열기 바로 앞 */
+function _setDays(s) { _planSeason(s); _drawCup(s, SB.cup.days[roundCount(s)] || null); }
+
+// ── 계약 카드와 이번 시즌의 약속 (TOP_SPEC 5.1 · 5.2) ─────────────────────────
+
+/** 이 제안에 서명할 때 고를 수 있는 계약 카드 → ['pay', 'grow', 'fame'] | [] (S-10) */
+export const cardsOf = (offer) => (offer && offer.tier >= SB.card.from ? ['pay', 'grow', 'fame'] : []);
+
+/** 이 제안의 구단이 내미는 약속 셋 → [쉬움, 보통, 도전] 의 id | [] 약속이 없는 리그. 씨앗이 정하므로 다시 열어도 같다 (S-10) */
+export function wishesOf(state, offer) {
+  if (!offer || !state.season || offer.tier < SB.wish.from) return [];
+  const l = leagueOfTier(offer.tier).find((x) => state.leagues[x.id]);
+  if (!l) return [];
+  const clubs = state.leagues[l.id].clubs.slice();                        // 승격과 강등을 마친 뒤의 그 리그
+  for (const m of swaps(state)) { if (m.to === l.id) clubs[clubs.indexOf(m.down)] = m.up; if (m.from === l.id) clubs[clubs.indexOf(m.up)] = m.down; }
+  const can = { cup: offer.tier >= SB.cup.from, rival: clubs.includes(getClub(offer.club).rival), last: standings(state, l.id).filter((x) => x.club !== offer.club && clubs.includes(x.club)).length >= 3 };
+  const r = hashRng('wish', state.seed, state.season.n + 1, offer.club), had = state.season.wish ? state.season.wish.show : [];
+  const show = [], kin = (id) => SX.kin.some((k) => k.includes(id) && show.some((y) => k.includes(y)));
+  for (const lv of [0, 1, 2]) {
+    const all = WISHES.filter((x) => x.lv === lv && (!x.when || can[x.when])), fresh = all.filter((x) => !had.includes(x.id)), some = fresh.length ? fresh : all, apart = some.filter((x) => !kin(x.id)), list = apart.length ? apart : some;
+    show.push(list[Math.floor(rand(r) * list.length)].id);
+  }
+  return show;
+}
+
+/** V12 의 세 구단: 지난 시즌에 순위가 높았고 지금 이 리그에 있는 셋 (나는 빼고) */
+export const threeOf = (state) => { const L = state.leagues[myLeague(state).id]; return L.last.filter((c) => c !== state.club.id && L.clubs.includes(c)).slice(0, 3); };
+
+/** 포지션마다 견주는 상 (V13) */
+const OWN = { FW: 'top_scorer', MF: 'best_assist', DF: 'best_defender', GK: 'best_keeper' };
+
+/** 이번 시즌의 약속의 형편 → { id, need, now, left, state: 'on' | 'ok' | 'lost' } | null (S-9). 읽을 때마다 센다. now · left 는 순위의 약속이면 순위와 남은 계단이다 */
+export function wishOf(state) {
+  const S = state.season, x = S && S.wish ? WISHES.find((y) => y.id === S.wish.pick) : null;
+  if (!x || !state.club) return null;
+  const { id } = x, { role } = state.me, { tier } = state.club, need = (x.by ? x.by[role] : x.n)[tier], n = roundCount(state), over = seasonOver(state), me = state.club.id, raw = S.my.raw;
+  if (!need) return null;
+  const all = S.results.map((res, k) => ({ k, res, w: res[0] === 'W', ga: Number(res.split('-')[1]), skip: (S.skips || []).includes(k) })), mine = all.filter((g) => !g.skip);
+  const say = (now, how, left = Math.max(0, need - now)) => ({ id, need, now, left, state: how });
+  const count = (now, rest) => say(now, now >= need ? 'ok' : over || now + rest < need ? 'lost' : 'on');      // 세는 약속: 다 채우면 바로 이룬 것이고, 남은 경기로 모자라면 못 지킨다
+  if (id === 'V01' || id === 'V05' || id === 'V10') {
+    const T = standings(state), now = S.round ? T.find((y) => y.club === me).rank : 0, left = Math.max(0, now - need), others = T.filter((y) => y.club !== me);
+    const out = others[need - 1].pts > T.find((y) => y.club === me).pts + CB.table.win * (n - S.round);        // 그 자리의 구단을 이제 따라잡을 수 없다
+    return say(now, over ? (left ? 'lost' : 'ok') : out ? 'lost' : 'on', left);
+  }
+  if (id === 'V02') return count(mine.filter((g) => g.w && fixtureAt(state, g.k).home).length, Array.from({ length: n - S.round }, (_, i) => fixtureAt(state, S.round + i)).filter((f) => f.home).length);
+  if (id === 'V03' || id === 'V08') return role === 'GK' ? count(mine.filter((g) => g.ga <= (id === 'V03' ? 1 : 0)).length, n - S.round) : count(role === 'FW' ? raw.g : role === 'MF' ? raw.g + raw.a : raw.st, Infinity);
+  if (id === 'V04' || id === 'V09' || id === 'V11') { const c = S.cup, now = cupWins(c); return count(now, !c || c.end !== null ? 0 : 3 - c.at); }
+  if (id === 'V07') { let run = 0, top = 0; for (const g of mine) { run = g.res[0] === 'L' ? 0 : run + 1; top = Math.max(top, run); } return count(top >= need ? top : run, n - S.round); }
+  const met = (club) => all.find((g) => fixtureAt(state, g.k).opp === club), lost = (club) => { const g = met(club); return g ? !g.w : over; };
+  if (id === 'V06') {
+    const foe = getClub(me).rival, beat = met(foe), now = beat && beat.w ? 1 : 0;
+    return say(now, lost(foe) || (over && rankOf(state, foe) < rankOf(state, me)) ? 'lost' : over ? 'ok' : 'on');
+  }
+  if (id === 'V12') { const three = threeOf(state); return count(three.filter((c) => { const g = met(c); return g && g.w; }).length, three.filter((c) => !met(c)).length); }
+  const got = awardsOf(state).find((a) => a.id === OWN[role]), now = got && got.me ? 1 : 0;                  // V13
+  return say(now, over ? (now ? 'ok' : 'lost') : 'on');
+}
+
 const signInfo = (kind, state, fee) => ({ kind, club: state.club.id, tier: state.club.tier, wage: state.club.wage, games: CB.tiers[state.club.tier].n, no: state.me.no, fee });
 
 /**
@@ -212,31 +280,34 @@ export function joinClub(state, clubId) {
   const s = clone(state);
   s.club = { id: clubId, tier: 0, since: 1, years: 1, card: null, wage: wageOf(0), loyal: 0 };
   _startSeason(s, 1);
+  _setDays(s);
   _openRound(s);
   const article = _makeArticle(s, 'join', {});
   return { state: s, sign: signInfo('book', s, 0), article };
 }
 
-/** 시즌 끝의 제안을 받아들인다. index = season.end.offers 의 칸 → joinClub 과 같은 모양 */
-export function acceptOffer(state, index) {
+/** 시즌 끝의 제안을 받아들인다. index = season.end.offers 의 칸, card 고른 계약 카드 · pick 고른 약속(없으면 지금까지와 똑같다. 16.3) → joinClub 과 같은 모양 */
+export function acceptOffer(state, index, { card = null, pick = null } = {}) {
   const end = state.season && state.season.end;
   const o = end && end.offers[index];
   if (!o || !seasonOver(state)) throw new Error('career: no such offer');
   const s = clone(state);
-  const from = s.club.id;
-  const stat = statOf(s.me.role, s.season.my.raw), scene = sceneOf(s.season);
+  const from = s.club.id, cards = cardsOf(o), wishes = pick ? wishesOf(state, o) : [];
+  const stat = statOf(s.me.role, s.season.my.raw), scene = sceneOf(s.season), tally = tallyOf(s.season);
   const same = o.club === from;
   const climb = o.tier > s.club.tier;
   _rollOver(s);
   s.club = {
-    id: o.club, tier: o.tier, since: same ? s.club.since : s.season.n, years: o.tier === s.club.tier ? s.club.years + 1 : 1, card: s.club.card,
+    id: o.club, tier: o.tier, since: same ? s.club.since : s.season.n, years: o.tier === s.club.tier ? s.club.years + 1 : 1, card: cards.length ? (cards.includes(card) ? card : s.club.card) : null,
     wage: o.wage, loyal: same ? Math.min(CB.pay.loyalMax, s.club.loyal + 1) : 0,
   };
   s.call = null;                                  // 초대장은 받은 시즌의 끝까지다: 서명을 했으면 답을 한 것이다
+  if (wishes.includes(pick)) s.season.wish = { show: wishes, pick, done: null };
+  _setDays(s);
   _openRound(s);
   s.wallet.coin += o.fee;
   const bank = climb ? _releaseBank(s) : null;
   const kind = o.kind === 'promo' ? 'up' : same ? 'stay' : 'join';
-  const article = _makeArticle(s, kind, { from: same ? null : from, stat, climb, scene });
-  return { state: s, sign: signInfo(kind === 'up' ? 'up' : same ? 'renew' : 'join', s, o.fee), article, bank };
+  const article = _makeArticle(s, kind, { from: same ? null : from, stat, climb, scene, tally });
+  return { state: s, sign: { ...signInfo(kind === 'up' ? 'up' : same ? 'renew' : 'join', s, o.fee), three: threeOf(s) }, article, bank };
 }

@@ -39,6 +39,8 @@ function build(ui, root, s, cfg) {
   const sc = scoreLine(ui, root, s, cfg), tb = statTable(root, statRows(s));
   root.style.setProperty('--c0', sc.faces[0].pair[0]); root.style.setProperty('--c1', sc.faces[1].pair[0]);
   const say = el('p', 'k2-half-coach', root), hint = el('p', 'k2-half-hint', root, t('half.wait'));
+  // 도전 모드의 마지막 라운드: 다른 구장의 소식 한 줄. 글은 경기를 받을 때 misline.js 가 지어 두었다
+  if (ui.mission && ui.mission.other) el('p', 'k2-half-other', root, ui.mission.other);
   const lay = () => sc.lay();
   lay();
   if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (root.isConnected) lay(); });

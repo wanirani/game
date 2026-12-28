@@ -22,7 +22,7 @@ const G = await use('src/data/career/gear.js'), L = await use('src/data/career/l
 const E = await use('src/data/enums.js'), PD = await use('src/data/playerdef.js'), W = await use('src/data/career/wordplay.js');
 const { STYLES } = await use('src/data/career/styles.js'), { SPECIALS } = await use('src/data/career/specials.js'), { KEYS } = await use('src/career/counter.js');
 const { TEXT } = await use('src/ui/text.js'), { TEXT_CAREER, TEXT_LOOK } = await use('src/data/career/text_career.js');
-const { TEXT_SCREENS } = await use('src/data/career/text_screens.js'), { TEXT_MISSIONS } = await use('src/data/career/text_missions.js');
+const { TEXT_SCREENS } = await use('src/data/career/text_screens.js'), { TEXT_MISSIONS } = await use('src/data/career/text_missions.js'), { TEXT_CUP } = await use('src/data/career/text_cup.js');
 const { capTable } = await use('src/ui/screens/help_body.js'), { charOk } = await use('src/career/names.js');
 const SHAPES = [...read('src/gfx/fx/particles.js').match(/SHAPE = Object\.freeze\(\{([^}]*)\}/)[1].matchAll(/(\w+):/g)].map((m) => m[1]);     // three 를 들이는 파일이라 글로 읽는다
 const { checkEvent, checkMatch } = await use('tools/schema.mjs'), sim = await use('src/sim/index.js'), { emitAbility } = await use('src/sim/events.js');
@@ -107,7 +107,7 @@ const cost = rows(/^`(hd|kt|ar|tt|sk|bt)_\w+`$/).map((c) => [c[0].slice(1, -1), 
 ok('물건의 이름과 값이 명세의 표와 같다', [is('줄', new Set(cost.map(([id]) => id)).size >= 42, true), ...cost.map(([id, v, c]) => { const x = G.gearOf(id); return !x ? '없음 ' + id : is(id, x.price, Number(v.replace(/,/g, ''))) || (c.includes(x.name) ? null : `${id} 이름`); })], `${cost.length}줄`);
 const tint = rows(/^`boot_\w`$/).filter((c) => c.filter((v) => /^`#[0-9A-F]{6}`$/.test(v)).length === 2);
 ok('상표의 색과 구호가 명세의 표와 같다', [is('줄', tint.length, 7), ...tint.map((c) => { const b = G.brandOf(c[0].slice(1, -1)), col = c.filter((v) => /^`#/.test(v)).map((v) => v.slice(1, -1)); return is(b.id, [b.bg, b.ink], col) || ([b.name, b.joke, b.slogan].every((v) => c.includes(v)) ? null : b.id + ' 글'); })]);
-const OLD = { ...TEXT, ...TEXT_CAREER, ...TEXT_LOOK, ...TEXT_SCREENS, ...TEXT_MISSIONS };
+const OLD = { ...TEXT, ...TEXT_CAREER, ...TEXT_LOOK, ...TEXT_SCREENS, ...TEXT_MISSIONS, ...TEXT_CUP };
 const want = spec.filter((c) => /^`career\.(shop|gear|abil|sp|teach|spon|pay|title|near|special)\./.test(c[0])).flatMap((c) => [...c[0].matchAll(/`([^`]+)`/g)].map((m) => m[1]).filter((k) => k.startsWith('career.')));
 ok('명세 7.8 의 열쇠가 모두 있다 (단추 이름이 든 글은 .h 와 .k 로 나뉜다)', want.filter((k) => !(k in NEW) && !(k in OLD) && !(`${k}.h` in NEW && `${k}.k` in NEW)), `${want.length}개`);
 
@@ -127,7 +127,7 @@ ok('단추 이름이 든 글: .h 와 .k 가 짝이고, .h 에는 자리표가 �
 ok('딸린 글: 기술의 쓰는 법, 수업의 다섯, 칭호, 세는 것의 이름, 이름표', [
   ...ABILITIES.flatMap((a) => [`career.abil.how.${a.id}.h`, ...(a.tag ? ['hint.ab.' + a.id] : [])]), ...LESSONS.flatMap((x) => ['who', 't', 'story', 'g', 'win'].map((k) => `career.teach.${x.id}.${k}`)),
   ...TITLES.map((x) => 'career.title.' + x.id), ...LESSONS.flatMap((x) => [x.key, ...Object.values(x.keyOf || {})]).map((k) => 'career.near.what.' + k), ...GEAR_SLOTS.map((s) => 'career.gear.slot.' + s), ...TATTOO_KEYS.map((s) => 'career.gear.at.' + s),
-  ...['who', 't', 'story', 'win', 'g.me', 's.me', 'g.team', 's.team'].map((k) => 'career.special.S21.' + k)].filter((k) => !(k in NEW)));
+  ...['who', 't', 'story', 'win', 'g.me', 's.me', 'g.team', 's.team'].map((k) => 'career.special.S21.' + k)].filter((k) => !(k in NEW) && !(k in TEXT_CUP)));
 ok('수업의 할 일에는 세는 수의 자리표가 하나 있다', LESSONS.map((x) => `career.teach.${x.id}.g`).concat('career.teach.T08.g.DF').filter((k) => (NEW[k].match(/\{n\}/g) || []).length !== 1));
 
 // ── 5. 내보내는 것과 껍데기 ──────────────────────────────────────────────────

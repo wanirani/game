@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { BALANCE } from '../src/data/balance.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+const LOOK = JSON.parse(fs.readFileSync(path.join(here, 'pipeline', 'look_prompts.json'), 'utf8'));      // 외형 프롬프트는 그림을 만들 때만 쓴다: 게임이 받는 roster.json 에는 없다 (docs/TOP_SPEC.md 18.1 의 0-7)
 const file = process.argv[2] ? path.resolve(process.argv[2]) : path.join(here, '..', 'src', 'data', 'roster.json');
 
 // ── 규칙 상수 (BRIEF 5·6·7절과 로스터 과제 규칙) ─────────────────────────────
@@ -191,12 +192,13 @@ for (let i = 0; i < prim.length; i++) for (let j = i + 1; j < prim.length; j++) 
 }
 
 // ── 영웅 ────────────────────────────────────────────────────────────────────
+for (const id of Object.keys(LOOK)) if (!heroes.some((h) => h.id === id)) err('look_prompts.json', `없는 영웅의 프롬프트: ${id}`);
 if (heroes.length !== TEAM_IDS.length * 5) err('heroes', `영웅 수가 ${TEAM_IDS.length * 5} 이 아님: ${heroes.length}`);
 const captainIds = new Set(teams.map((t) => t.captain));
 const slotOwner = new Map(); // specialId → "heroId.slot"
 for (const h of heroes) {
   const w = `hero ${h.id}`;
-  sameKeys(w, h, ['id', 'name', 'nameEn', 'team', 'role', 'era', 'title', 'bio', 'stats', 'height', 'build', 'look', 'lookPrompt', 'voice', 'specials', 'atkStyle']);
+  sameKeys(w, h, ['id', 'name', 'nameEn', 'team', 'role', 'era', 'title', 'bio', 'stats', 'height', 'build', 'look', 'voice', 'specials', 'atkStyle']);
   for (const k of ['name', 'era', 'title', 'bio', 'look']) if (!isStr(h[k]) || !HANGUL.test(h[k])) err(w, `${k} 가 비었거나 한국어가 아님`);
   if (!isStr(h.nameEn) || !/^[\x20-\x7E\u00C0-\u017F]+$/.test(h.nameEn)) err(w, 'nameEn 이 비었거나 로마자가 아님');
   if (isStr(h.era) && !h.era.includes(' · ')) err(w, 'era 는 "시대 · 연대" 꼴이어야 함');
@@ -220,9 +222,9 @@ for (const h of heroes) {
   if (!ATK_STYLES.includes(h.atkStyle)) err(w, `atkStyle 오류: ${h.atkStyle}`);
   if (isStr(h.look) && !inRange(sentences(h.look), [3, 4])) err(w, `look 은 3–4문장이어야 함: ${sentences(h.look)}`);
   if (isStr(h.bio) && !inRange(sentences(h.bio), [1, 2])) err(w, `bio 는 1–2문장이어야 함: ${sentences(h.bio)}`);
-  if (!isStr(h.lookPrompt) || !/^[\x20-\x7E]+$/.test(h.lookPrompt)) err(w, 'lookPrompt 는 영어(ASCII)여야 함');
+  if (!isStr(LOOK[h.id]) || !/^[\x20-\x7E]+$/.test(LOOK[h.id])) err(w, 'lookPrompt 는 영어(ASCII)여야 함');
   else {
-    const p = h.lookPrompt.toLowerCase();
+    const p = LOOK[h.id].toLowerCase();
     if (!p.includes('empty hands')) err(w, 'lookPrompt 에 "empty hands" 가 없음');
     if (!p.includes('legs clearly separated')) err(w, 'lookPrompt 에 "legs clearly separated" 가 없음');
     if (!/\b(trousers|breeches)\b/.test(p)) err(w, 'lookPrompt 에 바지(trousers/breeches)가 없음');

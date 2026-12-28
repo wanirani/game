@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // tools/career/econ_sim.mjs — 16장의 표를 career_balance.js 와 규칙 모듈의 식으로 다시 계산한다 (CAREER_SPEC 15.5 · G8).
-//   node tools/career/econ_sim.mjs [--part a|b|c|e|g|m|s] [--base measured.jsonl] [--model]
+//   node tools/career/econ_sim.mjs [--part a|b|c|e|g|m|s|t] [--base measured.jsonl] [--model]
 // 바탕: docs/career/econ_sim.draft.mjs. 그 초안의 식을 여기서는 src/career/{rating,growth,quicksim}.js 가 한다 — 게임과 같은 코드를 잰다.
 // --base: measure_matches.mjs --json 을 포지션마다 한 줄씩 모은 파일. 지금 sim 의 기록으로 포지션 균형을 다시 본다(통과 판정은 하지 않고 보여 주기만).
 // 재어 둔 단계(T0 · T1)의 기록은 measured.json 에서 온다(bot.mjs 의 baseAt). m 부분은 G8 과 미션 달성률을 진짜 시뮬레이션에서 잰 값에 댄다: 범위 밖이면 실패한다. --model 은 이 부분을 뺀다.
@@ -160,6 +160,7 @@ if (!part || part === 'b') {
       coin1 += prize + (i > 0 ? CB.pay.sign * T[t].W : 0);
       P += S.rank[0] * CB.pop.title;
       out.push({ season: i + 1, tier: 'T' + t, level: L, coins: Math.round(coin), coinsCA1: Math.round(coin1), popularity: Math.round(P * 10) / 10 });
+      if (sk === 'normal' && (i === 4 || i === 5)) { const box = i === 4 ? [30, 33] : [36, 39]; check(L >= box[0] && L <= box[1], `after a season in T${i} the normal player is at level ${L} (${box.join(' to ')}, K10)`); }
       check(Math.abs(L - want[sk][i][0]) <= 1, `season ${i + 1} ${sk} level ${L} against ${want[sk][i][0]} (+-1)`);
       near(coin, want[sk][i][1], 0.05, `season ${i + 1} ${sk} coins`);
     });
@@ -182,6 +183,28 @@ if (!part || part === 'e') {
       return `gap ${d}: ${v.map((x) => x.toFixed(0)).join('/')}`;
     });
     console.log(`${key.padEnd(10)} ${line.join('   ')}`);
+  }
+}
+
+if (!part || part === 't') {
+  // 여섯 리그의 한 시즌 (TOP_SPEC 13장 · 문 K9 · K10): 리그의 경기에 컵 · 약속 · 순위의 상금 · 계약금을 더하고(컵의 상금은 하나만 받는다) 뛴 경기로 나눈다. 컵의 확률은 잰 값(문 K2, 처음 하는 사람은 짐작)이고 GOLD 는 이긴 컵 경기 가운데 골든골의 몫이다, 약속은 13.2 의 셈(수당의 배수)
+  const { SB: SE0, SX } = await load('src/data/career/season_balance.js'), SE = structuredClone(SE0), low = { ...((SX || {}).cupWin) };      // SX.cupWin = 컵 우승의 상금이 다른 단계
+  if (arg('wish', null)) SE.wish.pay = arg('wish').split(',').map(Number);              // --wish 1,1.5,3 · --cupwin 5 : 13.3 의 차례로 낮추어 본다
+  if (arg('cupwin', null)) low[2] = Number(arg('cupwin'));
+  const CUP = { weak: [0.45, 0.33, 0.25], normal: [0.68, 0.57, 0.48], good: [0.80, 0.67, 0.63] }, WISH = { weak: 0.95, normal: 1.05, good: 1.26 }, WMUL = mean(SE.wish.pay) / mean([1, 2, 3.5]), GOLD = 0.2;
+  console.log('== T. six leagues: a season with the cup and the promise, coins for one match and the step from league to league');
+  for (const sk of ['weak', 'normal', 'good']) {
+    const S = SK[sk], per = [], text = [];
+    for (let t = 0; t <= 5; t++) {
+      const W = T[t].W, one = mean(Array.from({ length: 60000 }, () => match('FW', sk, t).coin)), cup = t >= SE.cup.from, [p8, p4, pf] = CUP[sk], P = SE.cup.pay;
+      const games = T[t].n + (cup ? 1 + p8 + p8 * p4 : 0), rank = (SE.prize[T[t].n + 1] || CB.pay.rank).reduce((a, v, k) => a + v * S.rank[k], 0);
+      const prize = cup ? p8 * (1 - p4) * P.semi + p8 * p4 * (pf * (low[t] || P.win) + (1 - pf) * P.second) + GOLD * (p8 + p8 * p4 + p8 * p4 * pf) * P.golden : 0;
+      const sum = games * one + W * (rank + prize + (t >= SE.wish.from ? WISH[sk] * WMUL : 0) + (t ? CB.pay.sign / 2 : 0));        // 계약금은 두 시즌에 한 번으로 본다
+      per.push(sum / games); text.push(`T${t} ${sum.toFixed(0)} (한 경기 ${(sum / games).toFixed(0)})`);
+    }
+    const up = per.slice(1).map((v, i) => v / per[i]);
+    console.log(`  ${sk.padEnd(6)} ${text.join(' · ')}\n         오를 때 ${up.map((v, i) => `T${i}→T${i + 1} ${v.toFixed(2)}`).join(', ')}`);
+    up.forEach((v, i) => { if (i > 0) check(v >= 1.35 && v <= 1.7, `T${i + 1} pays ${v.toFixed(2)} times T${i} with the cup and the promise (${sk}, 1.35 to 1.7)`); });
   }
 }
 
@@ -237,14 +260,19 @@ if (!part || part === 'g') {
   const born = (role, k) => { const d = S.presetDraft({ FW: 'striker', MF: 'passer', DF: 'stopper', GK: 'keeper' }[role]); d.name = '가온'; d.nameEn = 'GAON'; return TR.joinClub(S.createCareer(d, `shop-${role}-${k}`), LG.clubsOf('kr_l6')[k % 8]).state; };
   // 소유자의 저장과 같은 처지: 권역 리그 · 레벨 11 · 644 코인. 지어낸 시험판 7 의 저장에 그 두 수를 넣고 씨앗을 사람마다 달리한다
   const owner = (role, k) => { const s = S.migrate(saves[role + '_mid']).doc; s.me.lv = 11; s.wallet.coin = 644; s.seed += k; return s; };
+  // 연습장에서 동 열둘과 은 넷을 따고 시작한 새 선수 (TOP_SPEC 13.5: 360 코인)
+  const { SB: SEASON } = await load('src/data/career/season_balance.js');
+  const medal = (role, k) => { const s = born(role, k); s.wallet.coin += 12 * SEASON.medal.bronze + 4 * SEASON.medal.silver; return s; };
+  const Y1 = {};      // 포지션 · 실력 → 새 선수가 권역 리그의 온 시즌에서 번 것 (한 경기)
   console.log(`== G. shop with the rules of the game, ${N} careers x ${GAMES} matches. 새것 = 산 것 · 배운 기술 · 받은 선물. 골키퍼(옛 저장)는 수업이 없어 보여 주기만`);
-  for (const [who, start, roles] of [['new', born, ['FW', 'MF', 'DF', 'GK']], ['owner', owner, ['FW', 'MF']]]) for (const role of roles) for (const sk of ['weak', 'normal', 'good']) {
-    const runs = Array.from({ length: N }, (_, k) => SB.live({ state: start(role, k), skill: sk, matches: GAMES, r: RG.hashRng('shop', who, role, sk, k) }));
+  for (const [who, start, roles] of [['new', born, ['FW', 'MF', 'DF', 'GK']], ['medal', medal, ['FW', 'MF', 'DF']], ['owner', owner, ['FW', 'MF']]]) for (const role of roles) for (const sk of ['weak', 'normal', 'good']) {
+    // 소유자의 저장에서 서툰 사람은 '열에 아홉' 의 문턱에 바로 붙어 있다(640명으로 90.4%, 시험판 9 는 90.6%). 160명으로는 0.6%p 씩 흔들리므로 네 배로 잰다
+    const runs = Array.from({ length: who === 'owner' && sk === 'weak' ? 4 * N : N }, (_, k) => SB.live({ state: start(role, k), skill: sk, matches: GAMES, r: RG.hashRng('shop', who, role, sk, k) }));
     const cnt = (a, b, f = bought) => pct(runs.map((x) => x.log.filter((e) => e[0] >= a && e[0] <= b && f(e)).length), 0.5);
     const waits = runs.map((x) => SB.longest(x.log, GAMES)), w9 = pct(waits, 0.9);
     const steps = runs.flatMap((x) => { const d = [0, ...new Set(x.log.map((e) => e[0]).filter(Boolean))]; return d.slice(1).map((v, i) => v - d[i]); });
     const at = (t) => { const c = runs.flatMap((x) => x.coins.filter((y) => y[0] === t)); return c.length >= 100 ? { coin: mean(c.map((y) => y[1])), spon: mean(c.map((y) => y[2])) } : null; };
-    const by = [0, 1, 2, 3].map(at), all = runs.flatMap((x) => x.coins), share = mean(all.map((y) => y[2])) / mean(all.map((y) => y[1]));
+    const by = CB.tiers.map((_, t) => at(t)), all = runs.flatMap((x) => x.coins), share = mean(all.map((y) => y[2])) / mean(all.map((y) => y[1]));
     const can = pct(runs.map((x) => x.early), 0.1);
     console.log(`  ${who.padEnd(5)} ${role} ${sk.padEnd(6)} coin ${by.map((x, t) => (x ? `T${t} ${x.coin.toFixed(0)}` : '')).filter(Boolean).join(' ')} · at once ${cnt(0, 0)}, 1-7 ${cnt(1, 7)}, 8-14 ${cnt(8, 14)}, 15-21 ${cnt(15, 21)}, 22-30 ${cnt(22, 30)} · learned ${cnt(0, 30, (e) => e[1] === 'learn')} · new every ${mean(steps).toFixed(1)} (9 of 10 within ${pct(steps, 0.9)}) · longest wait ${pct(waits, 0.5)} (9 of 10: ${w9}) · sponsor ${(100 * share).toFixed(0)}% · can buy after two ${can}`);
     if (role === 'GK') continue;
@@ -252,7 +280,10 @@ if (!part || part === 'g') {
     check(share <= 0.25, `shop ${who} ${role} ${sk}: sponsor ${(100 * share).toFixed(1)}% of the income (at most 25%)`);
     check(can >= 1, `shop ${who} ${role} ${sk}: the first thing can be bought within two matches (${can} things in 9 of 10 careers)`);
     if (by[1]) check(by[1].coin >= 40 && by[1].coin <= 150, `shop ${who} ${role} ${sk}: T1 coins with the sponsor ${by[1].coin.toFixed(1)} (40 to 150)`);
-    if (by[1] && by[2]) check(by[2].coin / by[1].coin >= 1.35 && by[2].coin / by[1].coin <= 1.7, `shop ${who} ${role} ${sk}: T2 pays ${(by[2].coin / by[1].coin).toFixed(2)} times T1 (1.35 to 1.7)`);
+    // 리그 사이의 수입 (문 K9): 끝까지 뛴 시즌의 온 수입을 그 경기 수로 나눈다. 컵의 상금은 경기의 코인에 들어 있으므로 순위의 상금과 계약금도 함께 센다. 경기의 코인만 견주면 컵이 있는 리그만 시즌의 상금까지 센 셈이 된다
+    const year = (t) => { const y = runs.flatMap((x) => x.years.filter((q) => q[0] === t)), n = y.reduce((a, q) => a + q[1], 0); return n >= 100 ? y.reduce((a, q) => a + q[2], 0) / n : 0; }, y1 = year(1) || Y1[role + sk], y2 = year(2);
+    if (who === 'new') Y1[role + sk] = y1;
+    if (y1 && y2 && by[1] && by[2]) { console.log(`        온 수입 T1 ${y1.toFixed(0)} · T2 ${y2.toFixed(0)}: ${(y2 / y1).toFixed(2)}배 (경기의 코인만 ${(by[2].coin / by[1].coin).toFixed(2)}배)`); check(y2 / y1 >= 1.35 && y2 / y1 <= 1.7, `shop ${who} ${role} ${sk}: a whole season in T2 pays ${(y2 / y1).toFixed(2)} times T1 for one match (1.35 to 1.7)`); }
     if (who === 'owner') { check(cnt(0, 0) >= 2, `owner ${role} ${sk}: ${cnt(0, 0)} things bought in the first minute (at least 2)`); check(pct(steps, 0.9) <= 3, `owner ${role} ${sk}: the next new thing within ${pct(steps, 0.9)} matches in 9 of 10 (at most 3)`); }
   }
 }

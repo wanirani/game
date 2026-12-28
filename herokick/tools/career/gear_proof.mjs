@@ -14,6 +14,7 @@ ship(OFF ? 'off' : 'on', OFF || PLAIN ? { hunt: false } : {});                  
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const { load, playBot, playSeason } = await import('./bot.mjs');
 const { live, shelf, seeCounts } = await import('./shop_bot.mjs');
+const { TEXT_CUP } = await load('src/data/career/text_cup.js');      // 컵의 칭호
 const [G, A, L, ST, M, T, S, SE, GR, R, CN, QU, D, PD, DG, DL, DA, DS, LG, CBM, SP, STY, TXG] = await Promise.all(['src/career/gear.js', 'src/career/ability.js', 'src/career/loop.js', 'src/career/style.js', 'src/career/match.js', 'src/career/transfer.js',
   'src/career/state.js', 'src/career/season.js', 'src/career/growth.js', 'src/career/rng.js', 'src/career/counter.js', 'src/career/quest.js', 'src/data/index.js', 'src/data/playerdef.js', 'src/data/career/gear.js', 'src/data/career/loop.js', 'src/data/abilities.js',
   'src/data/career/styles.js', 'src/data/career/leagues.js', 'src/data/career/career_balance.js', 'src/data/career/specials.js', 'src/career/style.js', 'src/data/career/text_career.js'].map(load));
@@ -274,17 +275,19 @@ const RICH = [];
 section('long careers of a buyer: valid at every step, money adds up, reload anywhere is the same, texts are whole', () => {
   let lines = 0; const keys = new Set();
   for (const [role, skill, k] of [['FW', 'good', 0], ['MF', 'normal', 1], ['DF', 'weak', 2], ['GK', 'normal', 3], ['DF', 'good', 4]]) {
+    let open = null;      // 경기가 남아 있는 마지막 저장: 컵의 날이 끼면 마흔 판째가 시즌의 끝일 수 있다
     const run = (every) => { const seen = []; const x = live({ state: born(role, `long-${role}`, k), skill, matches: 40, r: rngOf(role + skill), each: (st, rep) => {
       if (every) return;
+      if (SE.currentFixture(st)) open = st;
       const v = S.validateCareer(st); ok(v.ok, `${role} ${v.errors}`); eq(again(st), st, `${role} reload`);
       ok(new Set(st.gear.own).size === st.gear.own.length, `${role} nothing owned twice`); ok(st.gear.last.length <= 5 && st.gear.fresh.length <= 90, `${role} lists stay short`);
-      const n = L.nearest(st, rep), t = L.titleOf(st); if (n) { lines += 1; keys.add(n.key); seen.push(n.key); const tx = DL.TEXT_LOOP[n.key]; ok(tx && [...tx.matchAll(/\{(\w+)/g)].every((q) => n.vars[q[1]] !== undefined && n.vars[q[1]] !== ''), `${role} text ${n.key} ${js(n.vars)}`); } if (t) ok(DL.TEXT_LOOP[t], `${role} title ${t}`);
+      const n = L.nearest(st, rep), t = L.titleOf(st); if (n) { lines += 1; keys.add(n.key); seen.push(n.key); const tx = DL.TEXT_LOOP[n.key]; ok(tx && [...tx.matchAll(/\{(\w+)/g)].every((q) => n.vars[q[1]] !== undefined && n.vars[q[1]] !== ''), `${role} text ${n.key} ${js(n.vars)}`); } if (t) ok(DL.TEXT_LOOP[t] || TEXT_CUP[t], `${role} title ${t}`);
     } }); return x; };
     const a = run(0), b = run(1); eq(a.state, b.state, `${role} ${skill} the same twice`);
     const spent = a.log.reduce((x, e) => x + e[3], 0), got = a.coins.reduce((x, c) => x + c[1], 0); ok(got > 0 && spent > 0, 'played and bought');
     eq(a.log.filter((e) => e[1] === 'gift').length, new Set(a.log.filter((e) => e[1] === 'gift').map((e) => e[2])).size, `${role} every gift is told once`);
     ok(js(a.state).length < 60000, `${role} the document stays small: ${js(a.state).length}`);
-    RICH.push(a.state);
+    RICH.push(open);
   }
   console.log(`     ${lines} lines about the next thing: ${[...keys].join(' ')}`);
 });

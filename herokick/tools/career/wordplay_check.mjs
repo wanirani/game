@@ -74,6 +74,9 @@ const { STYLES } = await use('src/data/career/styles.js');
 const { ABILITIES } = await use('src/data/abilities.js');
 const { GEAR, BRANDS } = await use('src/data/career/gear.js');
 const { LESSONS, TITLES, TEXT_LOOP } = await use('src/data/career/loop.js');
+const { TEXT_CUP } = await use('src/data/career/text_cup.js');            // 칭호 넷의 글은 컵의 글과 함께 산다
+const { TOP_CLUBS, topClub } = await use('src/data/career/clubs_top.js');
+const { CLUB_STYLE } = await use('src/data/career/club_style.js');
 const { getNation } = await use('src/data/career/nations.js');
 const { isRare } = await use('src/ui/rarefont.js');
 await D.loadData();
@@ -83,6 +86,7 @@ const paint = fs.readFileSync(path.join(ROOT, 'src/data/career/look_paint.js'), 
 
 const STARS = [...W.WP_STARS, ...W.WP_BENCH], THINGS = [...W.WP_COMPS, ...W.WP_AWARDS, ...W.WP_BOOTS];
 const papers = Object.values(W.WP_PAPERS).flat();
+const HEADS = TOP_CLUBS.filter((c) => c.star).map((c) => ({ club: c.id, own: !c.star.id, ...(c.star.id ? W.wpStar(c.star.id) : null), ...c.star })), NEWBIES = HEADS.filter((x) => x.own);      // 별 11 과 간판 선수 12, 그 가운데 이 표에서 처음 나오는 사람
 const bare = (t) => t.replace(/[.,!?"]/g, '');
 /** 화면에 나오는 이름: [어디, 글]. town 은 땅 이름이라 넣지 않는다 */
 const shown = [
@@ -96,7 +100,9 @@ const shown = [
   ...BRANDS.flatMap((x) => [[x.id, bare(x.joke)], [x.id, bare(x.slogan)]]),                       // 상표의 농담과 구호 (이름은 위의 THINGS 에 있다)
   ...ABILITIES.flatMap((x) => [[x.id, x.name], [x.id, bare(x.word)]]),                            // 기술의 이름과 경기 중의 글자
   // 전수와 칭호의 이름
-  ...LESSONS.map((x) => [x.id, TEXT_LOOP[`career.teach.${x.id}.t`]]), ...TITLES.map((x) => [x.id, TEXT_LOOP['career.title.' + x.id]]),
+  ...LESSONS.map((x) => [x.id, TEXT_LOOP[`career.teach.${x.id}.t`]]), ...TITLES.map((x) => [x.id, TEXT_LOOP['career.title.' + x.id] || TEXT_CUP['career.title.' + x.id]]),
+  // 컵케이크와 케이크: 구장 24 · 서포터스 24 · 새 별과 간판 선수
+  ...TOP_CLUBS.flatMap((c) => [[c.id, c.ground], [c.id, c.fans[0]]]), ...NEWBIES.flatMap((x) => [[x.club, x.name], [x.club, x.call], [x.club, x.back]]),
 ];
 
 // ── 사람이 볼 목록 ─────────────────────────────────────────────────────────────
@@ -217,6 +223,29 @@ const puns = [...W.WP_LEAGUES, ...W.WP_CLUBS, ...STARS, ...THINGS].filter((x) =>
 for (const x of puns) share.set(x.trick, (share.get(x.trick) || 0) + 1);
 const parts = [...share].sort((a, b) => b[1] - a[1]);
 ok('말장난의 한 갈래가 넷 가운데 하나를 넘지 않는다', parts.filter(([, v]) => v / puns.length > 0.25).map(([k, v]) => `${k} ${v}/${puns.length}`), parts.map(([k, v]) => `${k} ${Math.round((v / puns.length) * 100)}%`).join(' '));
+
+// 8. 컵케이크와 케이크 (TOP_SPEC 7장): 구장 · 서포터스 · 이야기 · 별 · 옷 색의 문 셋
+const topOf = (l) => TOP_CLUBS.filter((c) => W.wpClub(c.id) && W.wpClub(c.id).league === l), TOPS = ['kr_l2', 'kr_l1'];
+ok('두 리그의 구단 스물넷이 하나씩 있고, 색깔은 여섯 가지가 리그마다 둘씩이며 club_style.js 와 같다', [
+  ...miss(W.WP_CLUBS.filter((c) => TOPS.includes(c.league)).map((c) => c.id), TOP_CLUBS.map((c) => c.id)), ...TOP_CLUBS.filter((c) => CLUB_STYLE[c.id] !== c.style).map((c) => `${c.id} ${c.style} ${CLUB_STYLE[c.id]}`),
+  ...TOPS.flatMap((l) => ['press', 'counter', 'short', 'long', 'body', 'trick'].filter((k) => topOf(l).filter((c) => c.style === k).length !== 2).map((k) => `${l} ${k}`))]);
+ok('구장 24 · 서포터스 24 · 별과 간판 선수 23 의 이름이 서로 다르고 스타 48 명과도 겹치지 않는다', twice([...TOP_CLUBS.flatMap((c) => [[c.id, plain(c.ground)], [c.id, plain(c.fans[0])]]), ...HEADS.map((x) => [x.club, plain(x.name)]), ...STARS.filter((x) => !HEADS.some((h) => h.id === x.id)).map((x) => [x.id, plain(x.name)])]));
+ok('별이 없는 케이크 구단은 꼭 하나, 컵케이크의 구단에는 모두 간판 선수가 있다', [...(topOf('kr_l1').filter((c) => !c.star).length === 1 ? [] : ['케이크']), ...topOf('kr_l2').filter((c) => !c.star).map((c) => c.id)], topOf('kr_l1').filter((c) => !c.star).map((c) => W.wpClub(c.id).name).join());
+ok('새 이름이 이름 회피 목록에 걸리지 않고, 표의 값이 맞다 (이름 9 · 부르는 말 5, 등의 글자 3–10, 키 160–200, 번호 1–99, 기술은 필드의 선수 둘)', [
+  ...NEWBIES.flatMap((x) => [x.name, x.call, x.back].filter((t) => N.inAvoid(t))), ...lim(NEWBIES, 'name', 2, 9), ...lim(NEWBIES, 'call', 2, 5),
+  ...HEADS.filter((x) => !/^[A-Z]{3,10}$/.test(x.back) || !roles.includes(x.role) || !(x.h >= 160 && x.h <= 200) || !(x.no >= 1 && x.no <= 99) || !['thin', 'slim', 'normal', 'solid', 'big'].includes(x.body) || x.abil.length !== (x.role === 'GK' ? 0 : 2) || !/^c_(shot|dribble|defense|save)_[a-z]+@[a-z]+$/.test(x.sp)).map((x) => x.club)]);
+const tales = TOP_CLUBS.flatMap((c) => [...c.lore, c.fans[1], ...(c.star ? [c.star.line] : [])].map((t) => [c.id, t]));
+ok(`구단의 이야기와 한 줄 ${tales.length}개: 38자 이하, 끝맺은 문장, 가운뎃점과 긴 줄표가 없다. 구장과 서포터스의 이름은 9자 이하`, [...tales.filter(([, t]) => len(t) > 38 || !/니다$/.test(t) || /[·—–]/.test(t)).map(([w, t]) => `${w} ${t}`), ...twice(tales), ...lim(TOP_CLUBS, 'ground', 3, 9), ...TOP_CLUBS.filter((c) => len(c.fans[0]) > 9).map((c) => c.fans[0])]);
+const strange = [...new Set(tales.flatMap(([, t]) => Array.from(t).filter((ch) => !(ch >= ' ' && ch <= '~') && !N.charOk(ch))))];
+ok('이야기의 글자는 게임 글꼴에 있는 것뿐이다', strange);
+/** OKLab 의 거리: 눈에 보이는 차이에 가깝다 (게임의 자 kitDistance 는 RGB 거리라서 어두운 색에 박하다) */
+const lab = (h) => { const [r, g, b] = rgb(h).map(lin), [l, m, q] = [0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b, 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b, 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b].map(Math.cbrt); return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * q, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * q, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * q]; };
+const far = (a, b) => { const x = lab(a), y = lab(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+const GRASS = ['#3FA34D', '#2F8F45'], tops = W.WP_CLUBS.filter((c) => TOPS.includes(c.league)), green = [], shirts = [];
+let lowGreen = 9, lowShirt = 9;
+for (const c of tops) for (const x of c.colors) for (const g of GRASS) { const d = far(x, g); lowGreen = Math.min(lowGreen, d); if (d < 0.20) green.push(`${c.name} ${x} ${d.toFixed(3)}`); }
+for (const l of TOPS) for (const a of W.wpClubsOf(l)) for (const b of W.wpClubsOf(l)) if (a !== b) { const [h, w] = D.resolveKits(team(a), team(b)), d = far(h.primary, w.primary); lowShirt = Math.min(lowShirt, d); if (d < 0.16) shirts.push(`${a.name}-${b.name} ${d.toFixed(3)}`); }
+ok('옷 색의 문 셋: 두 색이 잔디와 0.20 이상, 두 색의 밝기 비 2.0 이상, 한 리그 안의 모든 쌍 0.16 이상', [...green, ...tops.filter((c) => ratio(...c.colors) < 2).map((c) => c.name), ...shirts], `잔디 ${lowGreen.toFixed(3)}, 쌍 ${lowShirt.toFixed(3)}`);
 
 console.log(bad ? `실패 ${bad}` : '실패 0');
 process.exit(bad ? 1 : 0);

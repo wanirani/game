@@ -6,6 +6,7 @@
 //   ?fast=1                              경기 대역을 바로 끝낸다
 //   ?sound=1                             진짜 소리를 켠다
 //   ?s14=0                               S-14 가 없는 요약(지금 게임의 모양)으로 넣는다
+//   ?textzoom=1.3                        기기의 글자 크기 설정 (core/textzoom.js, 게임의 main.js 와 같은 길)
 //
 // 타이틀과 메뉴는 결정 횟수를 재기 위한 대역이다. 경기는 bot.mjs 의 결과 모델이 만든 점수를 1.4초 보여 주고 끝난다(Esc = 기권).
 // 시험 도구는 window.__cr 을 쓴다: { ui, store, env, oks, sfx, errors, screens, pad(단추), last }.
@@ -13,6 +14,7 @@
 const params = new URLSearchParams(location.search);
 history.replaceState(null, '', '/' + location.search);           // 에셋과 스타일의 상대 주소를 게임과 같은 자리에서 푼다
 
+if (Number(params.get('textzoom')) > 0) (await import('../../src/core/textzoom.js')).installTextZoom(Number(params.get('textzoom')));
 const { createBus } = await import('../../src/core/bus.js');
 const { createSave } = await import('../../src/core/save.js');
 const { createAssets } = await import('../../src/core/assets.js');

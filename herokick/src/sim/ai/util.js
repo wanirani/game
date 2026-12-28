@@ -31,9 +31,9 @@ export const ROLE = Object.freeze({
 
 export const dirOf = (team) => (team === 0 ? 1 : -1);
 
-/** GDD 11.6: 상대(AI) 팀은 고른 난이도(색깔을 입힌 줄, POLISH_SPEC 3.5), 사람 팀의 AI 동료 · 골키퍼는 언제나 '보통'. 줄이 없는 옛 경기는 표에서 읽는다. */
+/** GDD 11.6: 상대(AI) 팀은 고른 난이도(색깔을 입힌 줄, POLISH_SPEC 3.5), 사람 팀의 AI 동료 · 골키퍼는 언제나 '보통' (섞은 경기만 core.mateRow, TOP_SPEC 6.1). 줄이 없는 옛 경기는 표에서 읽는다. */
 export function diffOf(match, team) {
-  if (match.teams[team].human >= 0) return DIFF.normal;
+  if (match.teams[team].human >= 0) return match.core.mateRow || DIFF.normal;
   const R = match.core.diffRow;
   return R ? R[team] : DIFF[match.cfg.difficulty[team]] || DIFF.normal;
 }

@@ -3,10 +3,12 @@
 // text_career.js 는 규칙 쪽의 글자다. 여기는 화면을 지으며 더 필요해진 것만 있다. 쓰는 법은 같다: addText(TEXT_SCREENS) 뒤에 t('career.…').
 // 글꼴에 없는 글자(가운뎃점 · 화살표 · 별 · 줄표 · 말줄임표)는 쓰지 않는다. tools/career/flow_proof.mjs 가 글꼴 표와 견준다.
 
+import { OPEN_TIER, leagueOfTier } from './leagues.js';
+
 export const TEXT_SCREENS = {
   // 저장 칸
   'career.slot.bad': '열리지 않는 저장', 'career.slot.bad.d': '선수의 기록이 남아 있지만 읽을 수 없습니다', 'career.slot.bad.go': '살펴보기', 'career.slot.found': '{n}번 칸에 이미 선수가 있습니다',
-  'career.slot.note': '지금은 핫케이크 리그까지 있습니다. 그 위의 리그는 준비하고 있습니다', 'career.slot.more': '저장 관리', 'career.slot.manage': '관리', 'career.slot.load': '불러오기',
+  'career.slot.note': `지금은 ${leagueOfTier(OPEN_TIER)[0].ko}까지 있습니다. 그 위의 리그는 준비하고 있습니다`, 'career.slot.more': '저장 관리', 'career.slot.manage': '관리', 'career.slot.load': '불러오기',
   'career.slot.auto': '경기가 끝날 때마다 저절로 저장됩니다', 'career.slot.last': '경기가 끝날 때마다 {at}에 저절로 저장됩니다. 마지막 저장: {when}',
 
   // 만들기

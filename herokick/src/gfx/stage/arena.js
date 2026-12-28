@@ -19,6 +19,9 @@ import { breathe } from '../../core/slice.js';
 
 const PARTY_AT = (BALANCE.match && BALANCE.match.goal && BALANCE.match.goal.netCamTicks) || 0;   // 골의 축포가 시작되는 골 단계의 틱
 
+/** 하늘 → 경기장의 열쇠의 끝 (stage.js 도 이것으로 찾는다): false 낮 | 'dusk' 노을 | 'lit' 조명을 켠 저녁 | true 밤 */
+export const nightKey = (night) => (night === 'lit' ? ':lit' : night === 'dusk' ? ':dusk' : night ? ':night' : '');
+
 /**
  * buildArena({ pitch, catalog, layouts, quality, night, assets, text, mood, venue, ground }) → Promise<Arena>
  * Arena = { id, key, pitch, night, root, stats, sync(match), onEvent(ev), update(dt, worldDt, camera, center),
@@ -48,9 +51,11 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   ]);
   if (stands) Object.assign(props.anchors, stands.anchors, { scoreboard: stands.anchors.screens });
   if (stands) arenaMod[0].paintFences(props, plan);
+  let cup = null;           // the trophy beside the centre circle: the final of the cup, only while the opening shot runs
   if (stands && own) {      // as many people as the screen said, at every quality
     const [V, C] = await again(() => Promise.all([import('./venue.js'), import('./crowd.js')]));
     V.seatShares(props.anchors, own.share, C.takenShare(quality.crowdDensity ?? 1));
+    if (plan.cup) cup = await V.cupStand(quality).catch(() => null);
   }
   await breathe();
   const sky = buildSky(pitch.look, night);
@@ -60,7 +65,7 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   await breathe();
   const mood = moodIn || (await again(() => import('./crowdmood.js'))).createCrowdMood(pitch.id.length * 977 + pitch.id.charCodeAt(0));
   const crowd = dress ? await dress.people({ mood }) : (pitch.look.crowd || stands) && props.anchors.stand.length
-    ? await (await again(() => import('./crowd.js'))).buildCrowd({ stands: props.anchors.stand, standEnd: props.anchors.standEnd, meta: props.anchors.standMeta, staff: props.anchors.staff, density: quality.crowdDensity ?? 1, pitchId: pitch.id, mood, assets, texMax: quality.textureMaxSize })
+    ? await (await again(() => import('./crowd.js'))).buildCrowd({ stands: props.anchors.stand, standEnd: props.anchors.standEnd, meta: props.anchors.standMeta, staff: props.anchors.staff, density: quality.crowdDensity ?? 1, host: plan && plan.host !== undefined ? plan.host : -1, exact: !!(own && own.exact), pitchId: pitch.id, mood, assets, texMax: quality.textureMaxSize })
     : null;
   // goal confetti · flares · camera flashes (stadium show, crowd part) — literal dynamic import like ambient.js (R11)
   await breathe();
@@ -69,7 +74,7 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   await breathe();
   const board = buildScoreboard(props.anchors.scoreboard);
   await breathe();
-  const weather = buildWeather(pitch.look, quality);
+  const weather = buildWeather(pitch.look, quality, (own && plan && plan.air) || null);
   // stadium show (STADIUM_SPEC 5): theme life, light/sky cues, beams, pitch pools — behind one literal dynamic import (R11)
   await breathe();
   let show = null;
@@ -88,6 +93,7 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   if (weather.points) root.add(weather.points);
   if (show) root.add(show.group);
   if (dir) root.add(dir.group);
+  if (cup) root.add(cup.mesh);
   if (dress) { await dress.dress({ ground, goals, crowd }); root.add(dress.group); }
 
   // 다 지었다: 서 있는 소품을 재질마다 한 묶음으로 (17.7절)
@@ -111,12 +117,12 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
 
   let time = 0;
   // 골의 축포 · 색종이 · 테마 연출 · 전광판은 화면이 넣은 선수에게 넘어갈 때 시작한다 (그 앞에는 공이 든 그물만 보인다). 관중의 환호와 그물은 바로
-  let held = null, heldMatch = null;
-  const party = (ev, match) => { if (cfx) cfx.onEvent(ev, match); if (show && !(dress && dress.mutes(ev))) show.onEvent(ev, match); if (dir) dir.onEvent(ev, match); };
+  let held = null, heldMatch = null, voice = null;      // voice = what the LED ribbon says in this match (venue.js ledVoice)
+  const party = (ev, match) => { if (voice) voice.onEvent(ev, match); if (cfx) cfx.onEvent(ev, match); if (show && !(dress && dress.mutes(ev))) show.onEvent(ev, match); if (dir) dir.onEvent(ev, match); };
   const release = () => { const ev = held, m = heldMatch; held = null; heldMatch = null; party(ev, m); };
   return {
     id: pitch.id,
-    key: pitch.id + (night ? (night === 'lit' ? ':lit' : ':night') : '') + (venue ? ':' + venue.key : '') + (own ? ':' + own.key : ''),
+    key: pitch.id + nightKey(night) + (venue ? ':' + venue.key : '') + (own ? ':' + own.key : ''),
     venue, ground: own, pitch, night, root, stats, hazards, weather, goals, crowd, crowdMood: mood, crowdFx: cfx, director: dir, stands, placed: props.placed,
     veil: null,                                                            // 골 보기 동안 감춘 소품 (sight.js). (match) → 아직이면 true, 되돌렸으면 false
     get gust() { return hazards.gust; },
@@ -127,8 +133,12 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
       if (dress) dress.sync(match);
       hazards.sync(match, time);
       if (show) show.sync(match);
+      if (voice) voice.sync(match);
       if (dir) dir.sync(match);
+      if (cup) cup.sync(match);
     },
+    /** make(boards) → { onEvent, sync } | null: who speaks on the LED ribbon in this match. The arena is kept between matches, its words are not */
+    bill(make) { const b = dir && dir.boards; if (!b) return; b.hold(null); b.words = null; voice = make ? make(b) : null; },
     /** pitch surface under (x, z) for fx (STADIUM_SPEC 7.5): 0 theme · 1 WET (tide band) · 2 SOFT (softSand zone) */
     surfaceAt(x, z) { return hazards.surfaceAt ? hazards.surfaceAt(x, z) : 0; },
     show,
@@ -173,7 +183,7 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
       if (show) show.setTeams(c0, c1);
       if (dir) dir.setTeams(match);
     },
-    reset(keepMood = false) { held = null; heldMatch = null; if (this.veil) { this.veil(null); this.veil = null; } goals.reset(); if (cfx) cfx.clear(); if (!keepMood) mood.reset(null); if (show) show.reset(); if (dir) dir.reset(); },
+    reset(keepMood = false) { held = null; heldMatch = null; this.bill(null); if (this.veil) { this.veil(null); this.veil = null; } goals.reset(); if (cfx) cfx.clear(); if (!keepMood) mood.reset(null); if (show) show.reset(); if (dir) dir.reset(); },
     setViewport(h, fov) { weather.setViewport(h, fov); if (show) show.setViewport(h, fov); },
     dispose() { if (dir) dir.dispose(); if (crowd) crowd.dispose(); if (stands) stands.dispose(); disposeObject(root); },
   };

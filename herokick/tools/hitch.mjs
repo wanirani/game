@@ -2,7 +2,7 @@
 // tools/hitch.mjs — 끊김 재기: 정해진 길을 진짜 브라우저로 걸으며, 멈칫한 그림마다 까닭(파일 · 줄)을 적는다 (ARCHITECTURE 17.3절). 담당 tools.
 //
 //   node tools/hitch.mjs [길 …] [--root 폴더] [--size 1000x609] [--dpr 2] [--cpu 1] [--quality tablet|auto|low|mid|high|ultra] [--draw]
-//                        [--trace] [--gate] [--json 파일] [--top 12] [--teams kor,fra] [--pitch grass] [--matches 6] [--net 10]
+//                        [--trace] [--gate] [--json 파일] [--top 12] [--teams kor,fra] [--pitch grass] [--matches 6] [--net 10] [--runs 1]
 //   --all 비슷한 필살기도 모두 (specials)
 //   길을 주지 않으면 menu quick specials career 를 차례로. 하나에 1 ~ 3분.
 //
@@ -11,6 +11,7 @@
 // specials  한 경기에서 두 팀의 필살기를 모두 한 번씩, 그다음 또 한 번씩: 처음과 둘째를 견준다 (소환물 · 컷인 · 격돌)
 // career    도전 모드: 허브 → 상점의 세 탭 → 경기 앞 → 동네 경기 → 기록
 // civic     떡케이크 리그: 허브 → 경기 앞 → 시민 운동장의 홈 경기 → 기록 → 다음 경기    lit  핫케이크 리그의 조명 켠 큰 경기장에서 같은 길
+// cupcake   컵케이크 리그에서 같은 길 · cake 케이크 리그에서 같은 길 (그 리그가 열린 판에서만)    cup  열린 가장 높은 리그의 컵의 날: 허브 → 경기 앞 → 컵 경기 → 기록 → 다음 날
 // drop      기기가 단계를 버티지 못해 둘째 경기가 낮은 단계로 시작한다: 모든 필살기를 그 단계에서 한 번씩 (처음 쓰는 셰이더 · 그림이 남았는가)
 // six       경기 여섯을 잇는다: 메모리 · 질감 · 프로그램이 쌓이는가
 // profile   보통으로 뛰는 25초: 그림 하나에 드는 ms 를 함수마다 (멈칫이 아니라 늘 드는 일)
@@ -23,12 +24,16 @@
 //
 // --gate 의 한도: LIMIT (아래). 넘으면 끝 코드 1.
 // --cpu 3 --gate 는 둘째 한도 LIMIT_SLOW 로 잰다: 세 배 느린 기계에서, 벽시계가 아니라 주 스레드가 실제로 돈 시간(기록의 tdur)으로. 그림 하나에 든 일이 그 순간의 박자
-//   (loop.pace.period, 박자가 없는 판은 화면의 간격)를 넘으면 그 그림은 늦는다. 다른 일이 도는 기계에서도 값이 흔들리지 않는다.
+//   (loop.pace.period, 박자가 없는 판은 화면의 간격)를 넘으면 그 그림은 늦는다. 다른 일이 도는 기계에서도 비슷한 값이 나온다.
+//   그래도 한 번의 값은 되풀이되지 않는다 (같은 판을 두 번 재면 한도 가까이의 마디가 한 번은 붉고 한 번은 푸르다: 시험판 10.0 의 심사). 그러므로 --cpu 3 --gate 의 판정은
+//   --runs 3 (같은 길을 세 번 걸어 마디마다 가운데 값) 으로 내리거나, 앞 판을 --root 로 같은 때에 재어 나란히 놓고 읽는다. 프로그램 · 큰 질감의 수는 세 번 가운데 가장 큰 것으로 본다
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { CLIMBS } from './career/climb.mjs';
+import { OPEN_TIER } from '../src/data/career/leagues.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const LIMIT_CPU = 3;             // 이만큼 느리게 하면 둘째 한도로 잰다
@@ -46,11 +51,12 @@ const TEAMS = opt('--teams', 'kor,fra').split(',');
 const PITCH = opt('--pitch', 'grass');
 const MATCHES = Number(opt('--matches', 6));
 const NET = Number(opt('--net', 0));
+const RUNS = Math.max(1, Number(opt('--runs', 1)) || 1);      // --gate: 같은 길을 몇 번 걸어 가운데 값으로 보는가
 const JSON_OUT = opt('--json', '');
 const BEHIND = flag('--behind');
 const SLOW = CPU >= LIMIT_CPU;
 const DRAW = flag('--draw'), TRACE = flag('--trace'), GATE = flag('--gate'), ALL = flag('--all'), VERBOSE = flag('--verbose');
-const WALKS = ['menu', 'quick', 'specials', 'career', 'civic', 'lit', 'drop', 'six', 'profile', 'load'];
+const WALKS = ['menu', 'quick', 'specials', 'career', ...CLIMBS.map(([k]) => k), 'cup', 'drop', 'six', 'profile', 'load'];
 const want = args.length ? args : ['menu', 'quick', 'specials', 'career'];
 for (const a of want) if (!WALKS.includes(a)) { console.error('모르는 길: ' + a); process.exit(2); }
 
@@ -577,7 +583,17 @@ RUN.career = async (w) => {
   const docs = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/career/saves/t6.json'), 'utf8'));
   await careerWalk(w, docs[process.env.HX_SAVE] || Object.values(docs).find((d) => d.club && d.club.tier === 0 && d.season && d.season.round > 0) || Object.values(docs)[0], true);
 };
-for (const [walk, tier] of [['civic', 2], ['lit', 3]]) RUN[walk] = async (w) => careerWalk(w, await (await import(pathToFileURL(path.join(ROOT, 'tools/career/climb.mjs')).href)).climb(tier), false);
+for (const [walk, tier] of CLIMBS) RUN[walk] = async (w) => careerWalk(w, await (await import(pathToFileURL(path.join(ROOT, 'tools/career/climb.mjs')).href)).climb(tier), false);
+
+/** 컵의 날: 리그를 규칙대로 뛰어 다음 컵의 날 앞에 선 저장으로 같은 길을 걷는다 */
+RUN.cup = async (w) => {
+  const g = (f) => import(pathToFileURL(path.join(ROOT, f)).href);
+  const [L, C, M, R, bot] = await Promise.all(['tools/career/climb.mjs', 'src/career/cup.js', 'src/career/match.js', 'src/career/rng.js', 'tools/career/bot.mjs'].map(g));
+  let s = await L.climb(OPEN_TIER);
+  for (let i = 0; i < 24 && (C.dayOf(s) || {}).kind === 'league'; i++) { const pre = M.preview(s), k = M.kickoff(s); s = M.applySummary(k.state, bot.playBot(k.intent, pre, 'normal', R.hashRng('cupday', i), { goal: OPEN_TIER }), k.intent.context.career).state; }
+  if ((C.dayOf(s) || {}).kind !== 'cup') throw new Error('이 시즌에는 남은 컵의 날이 없다');
+  await careerWalk(w, s, false);
+};
 
 /** 경기 여섯: 쌓이는 것이 있는가 */
 RUN.six = async (w) => {
@@ -724,7 +740,7 @@ function print(r) {
 async function main() {
   const all = [];
   let red = 0;
-  for (const name of want) {
+  const walk = async (name) => {
     const w = new Walk(name);
     let err = null;
     try { await RUN[name](w); } catch (e) { err = String((e && e.message) || e).slice(0, 400); if (process.env.HX_SHOT) await w.p.screenshot({ path: process.env.HX_SHOT }).catch(() => {}); }
@@ -732,11 +748,23 @@ async function main() {
     if (err) { r.bad.push(err); red += 1; }
     r.table = print(r);
     all.push(r);
+    return r;
+  };
+  /** 여러 번 걸은 값에서 판정할 하나: 시간으로 잰 것은 가운데, 수로 센 것은 가장 큰 것 */
+  const MID = new Set(['late', 'slowTasks', 'boardMs', 'longTasks']), judge = (k, v) => { const a = v.slice().sort((x, y) => x - y); return MID.has(k) ? a[a.length >> 1] : a[a.length - 1]; };
+  for (const name of want) {
+    const runs = [];
+    for (let i = 0; i < RUNS; i++) { if (RUNS > 1) console.log(`\n── ${name} ${i + 1} / ${RUNS}`); runs.push(await walk(name)); }
+    const r = runs[runs.length - 1];
     // 느리게 한 기계에서 벽시계의 긴 일과 전광판의 ms 는 뜻이 없다: 스레드 시간으로 잰 둘째 한도가 대신한다. 수(프로그램 · 큰 질감)의 한도는 어디서나 같다
     const rules = SLOW
       ? (s) => [['programs', s.programs, LIMIT.programs], ['textures', s.textures, LIMIT.textures], ['late', s.late, LIMIT_SLOW.late], ['slowTasks', s.slowTasks, LIMIT_SLOW.longTasks], ['steps', s.steps, LIMIT_SLOW.steps]]
       : (s) => [['programs', s.programs, LIMIT.programs], ['textures', s.textures, LIMIT.textures], ['boardMs', s.boardMs, LIMIT.boardMs], ['longTasks', s.long, LIMIT.longTasks]];
-    if (GATE) for (const s of r.table.filter((x) => x.kind === 'play')) for (const [k, v, top] of rules(s)) if (v > top) { red += 1; console.log(`FAIL  ${name} ${s.name}: ${k} ${v} > ${top}`); for (const l of why(r, s, k)) console.log('        ' + l); }
+    if (GATE) for (const s of r.table.filter((x) => x.kind === 'play')) for (const [i, [k, , top]] of rules(s).entries()) {
+      const got = runs.map((x) => x.table.find((y) => y.name === s.name)).filter(Boolean).map((y) => rules(y)[i][1]), v = judge(k, got);
+      if (RUNS > 1 && Math.max(...got) > top) console.log(`      ${name} ${s.name}: ${k} ${got.join(' · ')} → ${v}`);
+      if (v > top) { red += 1; console.log(`FAIL  ${name} ${s.name}: ${k} ${v} > ${top}`); for (const l of why(r, s, k)) console.log('        ' + l); }
+    }
   }
   if (JSON_OUT) fs.writeFileSync(JSON_OUT, JSON.stringify(all));
   if (browser) await browser.close();

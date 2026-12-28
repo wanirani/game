@@ -9,10 +9,11 @@ import * as THREE from './three.js';
 import { BALANCE } from '../data/index.js';
 import { createFollow, VIEW_IDS, viewId, DEFAULT_VIEW } from './camera/follow.js';
 import { createShake, tierFalloff, SHAKE_REF_PX_PER_M } from './camera/shake.js';
-import { SHOTS, CAMERAS, EXTRA_SHOTS, debugPose, clampCamera, smooth01 } from './camera/shots.js';
+import { SHOTS, CAMERAS, EXTRA_SHOTS, INTRO_WAYS, debugPose, clampCamera, smooth01 } from './camera/shots.js';
 import { SpecialDirector, dirXZ } from './camera/director.js';
 import { FLIGHT_CAM, PERFECT_PULL } from './flightlook.js';
 import { again } from '../core/retry.js';
+import { calmMode } from '../core/calm.js';
 
 export { SHOTS, CAMERAS };
 /** 고를 수 있는 추적 시점 id (설정 열쇠 cameraView 의 값) */
@@ -473,9 +474,15 @@ export class CameraDirector {
     this.pull(gx, 0, Math.min(0.6, (P.share * wide) / dist), (P.inSec / PULL_IN) / TICK);
   }
 
+  /** 입장의 길: 도전 모드의 큰 경기장만 제 길이 있다. '번쩍임 줄이기' 를 켰으면 지금의 길 */
+  _introWay() {
+    const c = this.ctx.stage && this.ctx.stage.context, v = c && c.mode === 'career' ? c.venue : null;
+    return (v && !calmMode(this.ctx) && INTRO_WAYS[v.tier]) || null;
+  }
+
   _onPhase(ev, match) {
     const len = match && match.phaseLen > 0 ? match.phaseLen * TICK : 4;
-    if (ev.phase === 'intro') { this._start('intro', EXTRA_SHOTS.intro, {}, len, { blend: 0 }); return; }
+    if (ev.phase === 'intro') { this._start('intro', EXTRA_SHOTS.intro, { path: this._introWay() }, len, { blend: 0 }); return; }
     if (ev.phase === 'halftime' || ev.phase === 'fulltime') {
       // 골 장면 바로 뒤(골든골 · 휘슬과 함께 들어간 골)는 겹쳐 넘기는 그림 아래에서 바로 선다 (gfx/replay.js). 섞으면 카메라가 골문과 사람을 뚫고 날아간다
       const cut = (this._cur && GOAL_SHOTS[this._cur.name]) || this._time - this._goalOut < 0.3;

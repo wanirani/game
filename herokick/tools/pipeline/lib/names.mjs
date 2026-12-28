@@ -49,7 +49,9 @@ const FX_TEX = ['spark', 'flare', 'smoke', 'ring', 'streak', 'crack'];
 
 export async function gameNames() {
   const roster = readJSON(path.join(HK, 'src/data/roster.json'));
+  const look = readJSON(path.join(HK, 'tools/pipeline/look_prompts.json'));      // 외형 프롬프트 { 영웅 id: 글 }. 게임의 자료에는 없다
   if (!roster) throw new Error('src/data/roster.json 을 읽지 못했습니다');
+  if (!look) throw new Error('tools/pipeline/look_prompts.json 을 읽지 못했습니다');
   const [sfx, music, voice, pitches, balance] = await Promise.all([
     imp('src/audio/sfx.js'), imp('src/audio/music.js'), imp('src/audio/voice.js'), imp('src/data/pitches.js'), imp('src/data/balance.js'),
   ]);
@@ -59,7 +61,7 @@ export async function gameNames() {
   for (const h of roster.heroes) {
     heroes[h.id] = {
       id: h.id, name: h.name, nameEn: h.nameEn, team: h.team, role: h.role, build: h.build, height: h.height, atkStyle: h.atkStyle,
-      lookPrompt: h.lookPrompt, voice: h.voice, element: heroElement(h, specialById),
+      lookPrompt: look[h.id], voice: h.voice, element: heroElement(h, specialById),
       captain: roster.teams.find((t) => t.id === h.team)?.captain === h.id,
       specials: Object.values(h.specials ?? {}).filter(Boolean),
     };

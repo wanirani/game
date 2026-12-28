@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // tools/check.mjs — 정적 검사 (ARCHITECTURE 16.7절 · 18.4절 · 20.13절 · 20.14절).
 //   node tools/check.mjs [--require M0|M1|M2|M3|M4|M5] [--json <파일>] [--pack 가|나|다|라|마|바|0]
-//     --pack   시험판 9 를 만드는 동안에만 쓴다: wording 규칙(고치기로 한 글, POLISH_SPEC 8.2 · 8.3 · 5.3)에서 다른 묶음이 고칠 줄을 INFO 로 낮춘다. 0 은 모든 줄을. 합친 나무는 --pack 없이 초록이어야 한다
+//     --pack   시험판 10 을 만드는 동안에만 쓴다: 다른 묶음의 파일(tools/owners.mjs, TOP_SPEC 18.3)에서 난 FAIL 을 INFO 로 낮춘다. 0 은 합치는 사람과 묶음 모두의 것을. 합친 나무는 --pack 없이 초록이어야 한다
 // 파일을 읽기만 하고 고치지 않는다. 바깥 패키지 없이 돈다: 주석 · 문자열 · 템플릿 글자를 걷어 낸 사본에서 토큰을 찾고,
 // import … from '…' · export … from '…' · import('…') 를 뽑아 상대 경로를 푼다.
 // 보는 곳은 index.html · css/** · src/** 이고 vendor/** · assets/** 는 json · size · choreo 규칙에서만 본다.
@@ -12,12 +12,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { ownerFaults, packOf } from './owners.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 
 const RULES = ['layer', 'dynamic-import', 'sim-pure', 'sim-order', 'ext-url', 'csp', 'html', 'console', 'exports',
-  'node-load', 'names', 'text', 'size', 'render-ro', 'json', 'choreo', 'resolve', 'app', 'wording', 'glyph', 'check'];
+  'node-load', 'names', 'text', 'size', 'render-ro', 'json', 'choreo', 'resolve', 'app', 'wording', 'glyph', 'career', 'owner', 'check'];
 const LEVELS = ['FAIL', 'WARN', 'MISS', 'INFO'];
 const MILESTONES = ['M0', 'M1', 'M2', 'M3', 'M4', 'M5'];
 const PACKS = ['가', '나', '다', '라', '마', '바', '0'];
@@ -275,6 +276,8 @@ const DATA_FILES = new Set(['src/data/abilities.js', 'src/data/roster.json', 'sr
 const LAB_SCENES = new Set(['viewer', 'fxlab', 'stagelab', 'camlab', 'uilab', 'audiolab', 'simview'].map((s) => `src/scenes/${s}.js`));
 // 상점의 물건과 놀이 고리의 표 (SHOP_SPEC 8.1): 도전 모드만 받는다. src/data/career/ 의 다른 표처럼 위의 예산 밖이고, 대신 둘을 합친 상한을 따로 둔다.
 const SHOP_FILES = ['src/data/career/gear.js', 'src/data/career/loop.js'];
+/** 도전 모드의 묶음: 규칙 · 표 · 화면의 js. 타이틀에서 받지 않는다 (상한은 TOP_SPEC 18.1) */
+const isCareer = (r) => /^src\/(data\/career|career)\//.test(r) || /^src\/ui\/(screens\/)?career[a-z_]*\.js$/.test(r);
 const DYNAMIC_OK = new Set(['src/core/scenes.js', 'src/scenes/boot.js', 'src/data/index.js']);
 const XML_NS = ['http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xhtml', 'http://www.w3.org/1999/xlink'];
 
@@ -414,7 +417,7 @@ function checkJsFile(r, text) {
 
 const CSS_PREFIX = { 'css/base.css': 'hk-', 'css/hud.css': 'hud-', 'css/touch.css': 'tp-', 'css/cutin.css': 'ci-', 'css/fx2d.css': 'fx2d-', 'css/intro.css': 'ti-', 'css/k2.css': 'k2-', 'css/menu.css': 'k2-', 'css/match_menus.css': 'k2-', 'css/modes.css': 'k2-' };
 // 새 메뉴의 한 벌(docs/UI_KIT.md)로 다시 쓰는 시트: 제 머리말과 함께 k2- 도 쓴다
-const K2_TOO = new Set(['css/career.css', 'css/hud.css', 'css/hudhelp.css', 'css/notices.css', 'css/touch.css', 'css/resultfx.css']);
+const K2_TOO = new Set(['css/career.css', 'css/career_front.css', 'css/hud.css', 'css/hudhelp.css', 'css/notices.css', 'css/touch.css', 'css/resultfx.css']);
 // 뿌리 클래스 .k2 는 이 시트들 모두가, 그것과 같은 요소에 붙는 .ui-screen 은 k2.css 만 부른다
 const k2Name = (r, prefix, name) => ((prefix === 'k2-' || K2_TOO.has(r)) && (name === 'k2' || name.startsWith('k2-'))) || (r === 'css/k2.css' && name === 'ui-screen');
 
@@ -544,7 +547,7 @@ function checkSheets(sheets) {
   }
   for (const r of own) if (GROUPS.match.includes(r)) fail(F, `묶음 match 에 ${r} 이 있음 — 영웅만 나오는 경기가 도전 모드의 시트를 받는다`);
   if (own.size) {
-    const mine = (r) => /^src\/(data\/career|career)\//.test(r) || /^src\/ui\/(screens\/)?career[a-z_]*\.js$/.test(r) || r === 'src/ui/toast.js';
+    const mine = (r) => isCareer(r) || r === 'src/ui/toast.js';
     for (const r of ['src/ui/career.js', 'src/ui/screens/career_save.js']) if (!exists(r) || !readText(r).includes("await loadSheets('career')") && !readText(r).includes("loadSheets('career')])")) fail(r, "loadSheets('career') 를 기다리지 않음 — 도전 모드의 화면과 경기에 시트가 없다");
     for (const r of walkFiles('src')) {
       if (!r.endsWith('.js') || mine(r)) continue;
@@ -629,7 +632,13 @@ const MILESTONE_FILES = {
     // 시험판 9 의 약속 (POLISH_SPEC 9.3): 묶음들이 서로 부르는 이름
     ['src/data/balance_drama.js', ['BALANCE_DRAMA']], ['src/sim/drama.js', N('dramaOf watchDrama goalStory loneOnGoal')], ['src/sim/events.js', N('emitNearMiss emitBeat emitLineClear')],
     ['src/ui/coach.js', N('whyOf coachLine SAID')], ['src/ui/text_coach.js'], ['src/ui/practice.js', ['drillIntent']],
-    ['src/data/career/club_style.js', N('CLUB_STYLE styleOfClub')], ['src/career/book.js', N('repairBook bookMatch bookSeason bookOf')], ['src/career/gen.js', ['boostOf']],
+    ['src/data/career/club_style.js', N('CLUB_STYLE styleOfClub')], ['src/career/book.js', N('repairBook bookMatch bookSeason bookOf')], ['src/career/gen.js', N('boostOf mixOf starOf')],
+    // 시험판 10 의 약속 (TOP_SPEC 16장)
+    ['src/career/cup.js', N('dayOf cupFixture _drawCup _cupTurn _restCup restCup cupBoard calendarOf repairCup')], ['src/career/stake.js', N('stakeOf otherOf')], ['src/career/match.js', N('skipOf skipRound')],
+    ['src/career/quest.js', N('cupSpecial judgeCup clockOf')], ['src/career/transfer.js', N('wishOf wishesOf cardsOf')], ['src/career/season.js', N('_planSeason awardsOf')], ['src/career/loop.js', ['settleMedals']],
+    ['src/career/news.js', N('_makeArticle lineOf')], ['src/data/career/venues.js', ['stageOf']], ['src/audio/stands_table.js', ['BEATS']], ['src/ui/screens/career_cup.js', N('careerCup careerCupWin')], ['src/ui/screens/career_post.js', ['careerSkip']],
+    ['src/data/career/season_balance.js', N('SB WISHES AWARDS TOP_GOALS')], ['src/data/career/foe_balance.js', ['FB']], ['src/data/career/text_cup.js', ['TEXT_CUP']], ['src/data/career/text_top.js', ['TEXT_TOP']],
+    ['src/data/career/clubs_top.js', N('TOP_CLUBS topClub')],
   ],
   M5: [],
 };
@@ -743,6 +752,7 @@ const BUDGET_CODE = 1.2 * 1024 * 1024;   // 17.4절: src/** + css/**
 const MARGIN_CODE = 50 * KB;             // 이만큼은 비워 둔다 (모자라면 WARN)
 const BUDGET_DATA = 0.35 * 1024 * 1024;  // 17.4절: 데이터 세 파일
 const BUDGET_SHOP = 64 * 1024;             // 상점의 물건과 놀이 고리의 표 (SHOP_SPEC 8.1)
+const BUDGET_CAREER_DATA = 352 * KB, BUDGET_CAREER = 1100 * KB;      // 도전 모드의 표(src/data/career/**) · 도전 모드의 js 전부 (TOP_SPEC 18.1)
 
 /** 보통 실행(메뉴 · 경기)에서는 받지 않는 파일: dev=1 · mock=1 의 받침과 주소로만 여는 실험실 장면 */
 function isDevOnly(r) { return r.startsWith('src/dev/') || LAB_SCENES.has(r); }
@@ -838,6 +848,8 @@ function checkNamesAndSize(files, sheets) {
   if (dataTotal > BUDGET_DATA) report('size', 'FAIL', 'src/data', 0, `데이터 세 파일 ${(dataTotal / 1048576).toFixed(2)} MB — 17.4절의 예산 0.35 MB 를 넘음`);
   const shop = SHOP_FILES.filter(exists), shopTotal = shop.reduce((n, r) => n + fs.statSync(abs(r)).size, 0);
   report('size', shopTotal > BUDGET_SHOP ? 'FAIL' : 'INFO', 'src/data/career', 0, `상점의 표 ${shop.length}개 ${(shopTotal / KB).toFixed(1)} KB / ${BUDGET_SHOP / KB} KB (도전 모드만 받는다)`);
+  const career = files.filter(isCareer), bytes = (list) => list.reduce((n, r) => n + fs.statSync(abs(r)).size, 0), tables = bytes(career.filter((r) => r.startsWith('src/data/'))), whole = bytes(career);
+  for (const [what, n, top] of [['표(src/data/career)', tables, BUDGET_CAREER_DATA], ['js 전부(표 · 규칙 · 화면)', whole, BUDGET_CAREER]]) report('size', n > top ? 'FAIL' : 'INFO', '도전 모드', 0, `${what} ${(n / KB).toFixed(1)} KB / ${top / KB} KB (타이틀에서 받지 않는다. TOP_SPEC 18.1)`);
   for (const r of shop) if (code.title.has(r) || code.match.has(r)) report('size', 'FAIL', r, 0, '타이틀이나 모든 경기가 받는 길에 있음 — 상점의 표는 도전 모드만 받는다 (SHOP_SPEC 8.1)');
   for (const r of walkFiles('assets/heroes')) {
     if (!r.endsWith('.glb')) continue;
@@ -995,7 +1007,7 @@ function checkApp() {
 
 // ── 규칙: 고치기로 한 글 (POLISH_SPEC 8.2 · 8.3 · 5.3 · 5.8) ─────────────────────
 
-/** [고칠 묶음, 파일, 남아 있으면 안 되는 옛 글 …]. 새 글과 줄 번호는 8.2 의 표에 있다 */
+/** [시험판 9 에서 고친 묶음, 파일, 남아 있으면 안 되는 옛 글 …]. 새 글과 줄 번호는 8.2 의 표에 있다 */
 const OLD_WORDS = [
   ['라', 'src/ui/text.js', '불러오지 못했어요', '버튼', '빠름이면 기력이'],
   ['라', 'src/data/text_hud.js', '크로스가 올라갑니다', '{RUN} 달립니다', '밀어 움직입니다', '단추가 켜집니다', '끝까지 밀면 달립니다'],
@@ -1018,9 +1030,9 @@ function wordsOf(r) {
 }
 const isWords = (r) => r.startsWith('src/') && /\.js(on)?$/.test(r);
 
-/** 화면에 나오는 글만 본다 (주석은 옛 말을 써도 된다). pack 을 주면 다른 묶음의 줄은 INFO 다 */
-function checkWording(files, pack) {
-  const say = (who, r, line, msg) => report('wording', pack === null || pack === who ? 'FAIL' : 'INFO', r, line, `[${who}] ${msg}`);
+/** 화면에 나오는 글만 본다 (주석은 옛 말을 써도 된다) */
+function checkWording(files) {
+  const say = (who, r, line, msg) => report('wording', 'FAIL', r, line, msg);
   for (const [who, r, ...old] of OLD_WORDS) for (const s of wordsOf(r)) for (const w of old) if (s.value.includes(w)) say(who, r, s.line, `옛 글 '${w}' 이 남아 있음 (POLISH_SPEC 8.2)`);
   if (!readText('src/career/news.js').includes('/선수단 구단/g')) say('마', 'src/career/news.js', 0, "fill() 이 '계주 선수단 구단' 을 '계주 선수단' 으로 줄이지 않음 (POLISH_SPEC 8.2)");
   // 경기 중의 안내는 해요체다
@@ -1033,6 +1045,41 @@ function checkWording(files, pack) {
   // 공의 설명
   const balls = readText('src/data/balls.js'), ballsAt = lineStarts(balls);
   for (const m of balls.matchAll(/\bdesc:\s*'([^'\n]*)'/g)) if (!/니다\.$/.test(m[1])) say('라', 'src/data/balls.js', lineOf(ballsAt, m.index), "공의 설명이 '니다.' 로 끝나지 않음 (POLISH_SPEC 8.3)");
+}
+
+// ── 규칙: 도전 모드의 숫자 파일과 단계 (TOP_SPEC 15.4 · 18.5) ─────────────────────
+
+/** season_balance.js 의 SB · WISHES · AWARDS 와 foe_balance.js 의 FB 의 모양. 숫자는 두 묶음이 고쳐도 되지만 모양은 다른 묶음이 읽는다 */
+async function checkCareer() {
+  const load = (r) => import(pathToFileURL(abs(r)).href), SF = 'src/data/career/season_balance.js', FF = 'src/data/career/foe_balance.js';
+  const [{ SB, WISHES, AWARDS, TOP_GOALS }, { FB }, L, LL, { CB }, M, ST] = await Promise.all([SF, FF, 'src/data/career/leagues.js', 'src/data/career/leagues_later.js', 'src/data/career/career_balance.js', 'src/core/store_migrate.js', 'src/career/state.js'].map(load));
+  const need = (file, ok, msg) => { if (!ok) report('career', 'FAIL', file, 0, msg); };
+  const num = Number.isFinite, int = Number.isInteger, sum = (a) => a.reduce((x, y) => x + y, 0), up = (a) => a.every((v, i) => !i || v > a[i - 1]), nums = (a, n) => Array.isArray(a) && a.length === n && a.every(num), keys = (o, s) => Object.keys(o).sort().join() === s.trim().split(/\s+/).sort().join();
+  const clubs = (t) => { const l = [...L.LEAGUES, ...LL.LATER_LEAGUES].find((x) => x.tier === t); return l ? [...L.CLUBS, ...LL.LATER_CLUBS].filter((x, i, a) => x.league === l.id && a.findIndex((y) => y.id === x.id) === i) : []; };
+  // 단계: 세 곳이 같은 수를 말한다
+  need('src/data/career/leagues.js', L.OPEN_TIER - 2 === ST.LEVEL && ST.LEVEL === M.SCHEMA.career.level, `OPEN_TIER − 2 (${L.OPEN_TIER - 2}) · state.js 의 LEVEL (${ST.LEVEL}) · store_migrate.js 의 SCHEMA.career.level (${M.SCHEMA.career.level}) 이 다름 (15.4)`);
+  need('src/career/state.js', ST.VERSION === M.SCHEMA.career.v, `VERSION ${ST.VERSION} 이 SCHEMA.career.v ${M.SCHEMA.career.v} 와 다름`);
+  need('src/data/career/career_balance.js', L.LEAGUES.every((l) => clubs(l.tier).length === CB.tiers[l.tier].n + 1), 'tiers[].n 이 그 리그의 구단 수에서 하나를 뺀 것이 아님');
+  // SB
+  need(SF, keys(SB, 'moves prize cup skip card wish award medal') && keys(SB.cup, 'from to seats foe draw days late crowd final pay pop rep'), 'SB 의 칸이 18.5 와 다름');
+  need(SF, Object.values(SB.moves).every((v) => int(v) && v >= 1 && v <= 3) && Object.entries(SB.prize).every(([n, a]) => int(+n) && nums(a, 3)), 'moves · prize');
+  const C = SB.cup, tiers = Array.from({ length: C.to - C.from + 1 }, (_, i) => C.from + i);
+  for (const [open, row] of Object.entries(C.seats)) need(SF, sum(Object.values(row)) === 8 && Object.keys(row).every((t) => tiers.includes(+t) && +t <= +open), `cup.seats[${open}] 의 자리가 여덟이 아니거나 열리지 않은 단계가 있음`);
+  need(SF, L.OPEN_TIER in C.seats, `cup.seats 에 OPEN_TIER ${L.OPEN_TIER} 의 줄이 없음`);
+  for (const t of tiers) need(SF, C.foe[t] && sum(Object.values(C.foe[t])) === 100, `cup.foe[${t}] 의 무게가 100 이 아님`);
+  for (const [n, d] of Object.entries(C.days)) need(SF, nums(d, 3) && up(d) && d[0] >= 1 && d[2] < +n, `cup.days[${n}] 이 라운드 사이의 세 날이 아님`);
+  for (const [r, d] of Object.entries(C.late)) need(SF, nums(d, 3) && up(d) && d[0] >= +r, `cup.late[${r}]`);
+  need(SF, nums(C.crowd, 2) && C.final > 0 && C.final <= 1 && num(C.draw) && ['semi', 'second', 'win', 'golden'].every((k) => num(C.pay[k])) && ['second', 'win', 'golden', 'upMul'].every((k) => num(C.pop[k])) && ['second', 'win'].every((k) => num(C.rep[k])), 'cup 의 관중 · 상금 · 인기도 · 평판');
+  need(SF, ['from', 'share', 'lastKeep', 'weak'].every((k) => num(SB.skip[k])) && ['from', 'pay', 'grow', 'fame'].every((k) => num(SB.card[k])) && num(SB.wish.from) && nums(SB.wish.pay, 3) && num(SB.wish.popHard) && ['from', 'play', 'pop', 'young'].every((k) => num(SB.award[k])) && ['bronze', 'silver', 'gold'].every((k) => int(SB.medal[k])), 'skip · card · wish · award · medal 의 칸');
+  need(SF, WISHES.length === 13 && WISHES.every((w, i) => w.id === `V${String(i + 1).padStart(2, '0')}` && [0, 1, 2].includes(w.lv) && [undefined, 'cup', 'rival', 'last'].includes(w.when) && [w.n, ...(w.by ? ['FW', 'MF', 'DF', 'GK'].map((r) => w.by[r]) : [])].filter((x, k) => k || !w.by).every((x) => x && tiers.every((t) => int(x[t])))), 'WISHES 의 줄 (5.2)');
+  need(SF, AWARDS.length === 7 && new Set(AWARDS).size === 7 && TOP_GOALS.length === 6, 'AWARDS 일곱 · TOP_GOALS 여섯');
+  // FB
+  need(FF, keys(FB, 'mixBy hardAdd softMul step doze stylePow shape star cup') && keys(FB.cup, 'band mix goals'), 'FB 의 칸이 18.5 와 다름');
+  const share = (v) => num(v) && v >= 0 && v <= 1 && Math.abs(v / FB.step - Math.round(v / FB.step)) < 1e-9;
+  for (const [t, rows] of Object.entries(FB.mixBy)) need(FF, up(rows.map((r) => r[0])) && rows[rows.length - 1][0] === clubs(+t).length && rows.every((r) => share(r[1])), `mixBy[${t}] 가 그 리그의 끝 순위까지 덮지 않거나 몫이 ${FB.step} 의 눈금이 아님`);
+  need(FF, [FB.hardAdd, FB.doze.first, FB.doze.second, ...FB.cup.mix].every(share) && num(FB.softMul) && clubs(4).some((c) => c.id === FB.doze.club), 'hardAdd · softMul · doze · cup.mix');
+  need(FF, keys(FB.shape, 'press counter short long body trick') && Object.values(FB.shape).every((a) => nums(a, 5) && sum(a) === 0), 'shape 는 색깔 여섯마다 자리 다섯의 합이 0');
+  need(FF, FB.cup.band.length === 3 && FB.cup.band.every((b) => nums(b, 2) && b[0] < b[1]) && FB.cup.mix.length === 3 && num(FB.cup.goals) && Object.values(FB.stylePow).every(num) && ['tier', 'up', 'rest'].every((k) => num(FB.star[k])), 'cup.band · cup.mix · stylePow · star');
 }
 
 // ── 규칙: 화면 글꼴에 있는 음절 ─────────────────────────────────────────────────
@@ -1096,8 +1143,11 @@ export async function runCheck({ require: required = null, pack = null } = {}) {
   safely('json', '', () => checkJson());
   if (ENUMS) safely('choreo', '', () => checkChoreo(BALANCE, ENUMS));
   safely('app', '', () => checkApp());
-  safely('wording', '', () => checkWording(files, pack));
+  safely('wording', '', () => checkWording(files));
   safely('glyph', '', () => checkGlyphs(files));
+  try { await checkCareer(); } catch (e) { report('check', 'FAIL', '', 0, `career 검사 중 예외: ${e && e.stack ? e.stack.split('\n').slice(0, 2).join(' / ') : e}`); }
+  for (const [r, msg] of ownerFaults(exists)) report('owner', 'FAIL', r, 0, `${msg} (tools/owners.mjs, TOP_SPEC 18.3)`);
+  if (pack !== null) for (const x of results) { const who = x.level === 'FAIL' && packOf(x.file); if (who && who !== pack && (pack === '0' || who !== '합')) { x.level = 'INFO'; x.msg = `[${who} 의 파일] ${x.msg}`; } }
 
   // M5: sim-order · console · text 의 WARN 도 0 이어야 한다 (18.4절)
   if (required === 'M5') for (const x of results) if (x.level === 'WARN' && ['sim-order', 'console', 'text'].includes(x.rule)) { x.level = 'FAIL'; x.msg += ' (M5 는 WARN 0)'; }

@@ -4,21 +4,24 @@
 //
 //   defaultDraft() · presetDraft(id) · randomDraft(seed)      만들기 화면의 초안
 //   checkDraft(draft)   → { ok, errors: [{ step, code }] }
-//   createCareer(draft, seed) → state (아직 구단이 없다. transfer.js 의 joinClub 으로 들어간다)
-//   validateCareer(doc) → { ok, errors }     migrate(doc) → { ok, doc, from, code, fixed 고친 칸, opened 이번에 새로 열린 리그 }
+//   createCareer(draft, seed, now) → state (아직 구단이 없다. transfer.js 의 joinClub 으로 들어간다). now = 만든 때(밀리초): 이 뒤에 딴 연습 메달만 센다 (loop.js 의 settleMedals)
+//   validateCareer(doc) → { ok, errors }     migrate(doc) → { ok, doc, from, code, fixed 고친 칸, opened 이번에 새로 열린 리그, note 컵의 알림 'cup' | 'cup.next' | null }
 // 저장 칸 요약(profile.slots)은 core/store_migrate.js 의 slotSummary 가 문서에서 만든다
 
 import { CB, ATTRS, ROLES } from '../data/career/career_balance.js';
 import { getNation } from '../data/career/nations.js';
 import { getClub, getLeague, LEAGUES } from '../data/career/leagues.js';
+import { SB } from '../data/career/season_balance.js';
 import { initStreams, hashRng, hash, rand, randInt } from './rng.js';
-import { zeros, clamp, draftAttrs, startAttrs, isLocked, checkPoints, recommendPoints, pointsFrom, weightRange, weightBase } from './attrs.js';
+import { zeros, clamp, draftAttrs, startAttrs, isLocked, checkPoints, recommendPoints, pointsFrom, weightRange, weightBase, isObj } from './attrs.js';
 import { checkName, checkBackName, backName, genName, hasPool } from './names.js';
 import { genLook } from './gen.js';
-import { initLeagues, repairLeagues, roundCount, seasonOver } from './season.js';
+import { initLeagues, repairLeagues, roundCount, seasonOver, myLeague, calendar, gamesOf, _planSeason } from './season.js';
+import { addResult, emptyRow } from './table.js';
 import { _inviteNow } from './transfer.js';
+import { _drawCup, repairCup } from './cup.js';
 import { freshQuest, repairQuest, repairOffer, renewOffer } from './quest.js';
-import { okArticle } from './news.js';
+import { okArticle, mendArticle } from './news.js';
 import { freshStyle, repairStyle } from './style.js';
 import { freshBook, repairBook } from './book.js';
 import { freshGear, repairGear } from './gear.js';
@@ -26,7 +29,10 @@ import { freshAbil, repairAbil } from './ability.js';
 import { freshSpon, freshTeach, repairTeach, repairSpon, repairCall } from './loop.js';
 
 export const FORMAT = 'herokick-career';
-export const VERSION = 2;
+export const VERSION = 3;
+/** 이 판이 아는 가장 높은 단계: 언제나 OPEN_TIER − 2 이고 core/store_migrate.js 의 SCHEMA.career.level 과 같다 (tools/check.mjs 가 셋을 견준다). 새 리그를 여는 판에서만 오른다 (TOP_SPEC 15.4) */
+export const LEVEL = 1;
+export const CARDS = ['pay', 'grow', 'fame'];
 const C = CB.create;
 
 const baseLook = () => ({ skin: 2, hair: 0, hairCol: 0, face: 0, beard: 0, boots: 0, acc: 0, cele: 0, voice: 1 });
@@ -95,13 +101,13 @@ export function checkDraft(d) {
 }
 
 /** 확인을 누른 초안 → 커리어 문서. 구단은 아직 없다 */
-export function createCareer(draft, seed) {
+export function createCareer(draft, seed, now = 0) {
   const chk = checkDraft(draft);
   if (!chk.ok) throw new Error('career: bad draft ' + JSON.stringify(chk.errors));
   const sd = hash('career', seed);
   const left = checkPoints(draft).left;
   return {
-    fmt: FORMAT, v: VERSION, rev: 0, updatedAt: 0, sum: '', seed: sd, rng: initStreams(sd),
+    fmt: FORMAT, v: VERSION, need: LEVEL, rev: 0, updatedAt: 0, sum: '', seed: sd, rng: initStreams(sd),
     opts: { difficulty: 0, lengthMul: 1, lock: false, autoAp: false },
     me: {
       name: checkName(draft.name).name, nameEn: checkBackName(draft.nameEn || backName(draft.name)).name, no: draft.no, nation: draft.nation, age: C.ageStart, role: draft.role, foot: draft.foot,
@@ -109,32 +115,67 @@ export function createCareer(draft, seed) {
       attr: draftAttrs(draft), gauge: zeros(), apUsed: zeros(), lv: 1, xp: 0, bank: 0, ap: left, pop: 0, caps: 0, captain: false, freeReset: false,
       sp: { slots: {}, known: {} }, abil: freshAbil(),
     },
-    club: null, season: null, leagues: initLeagues(sd), train: { chances: 0, last: CB.train.first[draft.role], paid: false },
+    club: null, season: null, leagues: initLeagues(sd), train: { chances: 0, last: CB.train.first[draft.role], paid: false, best: {}, medal: {}, from: Number.isInteger(now) && now > 0 ? now : 0 },
     wallet: { coin: 0, ticket: 0, stamp: 0, token: 0, scroll: 0 }, scout: { count: 0, sinceHero: 0 }, heroes: [], mats: 0, masters: [], story: [],
     nt: { qual: [], called: false }, news: [], history: [], playMin: 0, style: freshStyle(), quest: freshQuest(), call: null,
     gear: freshGear(), spon: freshSpon(), teach: freshTeach(), book: freshBook(),
   };
 }
 
-// ── 읽기: 버전 올리기와 검사 (13.4 의 7) ─────────────────────────────────────
+// ── 읽기: 버전 올리기와 검사 (13.4 의 7) ──
 
 /**
  * 버전 v 의 문서를 v+1 로 올리는 함수들 (core/store_migrate.js 의 SCHEMA.career 와 나란하다).
  * 1 → 2 (2026-12-26): 떡케이크 · 핫케이크 리그와 초대장 칸(call). 빠진 리그를 넣는 셈은 규칙이 필요해 repair 의 맨 앞(repairLeagues)에서 한다: 여기서는 옮길 칸이 없다.
+ * 2 → 3 (시험판 10, TOP_SPEC 15장): 컵 · 결과만 보기 · 약속 · 계약 카드 · 메달의 칸. 채우는 일은 여기에 넣지 않는다: 게임에서는 core/store.js 가 먼저 v 를 3 으로 적으므로
+ *   이 함수가 돌지 않는다. 그래서 _fillV3 와 _cupNow 가 버전이 아니라 빠진 칸(undefined)을 보고 채운다. 두 길의 결과는 글자까지 같다 (compat_proof.mjs)
  */
-export const MIGRATE = { 1: (d) => d };
+export const MIGRATE = { 1: (d) => d, 2: (d) => d };
 
-/** → { ok, doc, from, code: null | 'format' | 'newer' | 'broken', opened: 이번에 새로 열린 리그 id 들 }. 새 버전의 문서는 고치지 않고 'newer' 를 돌려준다(읽기만) */
+/** 버전 3 의 빈 칸 (제자리에서). 컵은 온전한 문서에서만 뽑고(_cupNow) 책의 새 칸은 repairBook 이 넣는다 */
+function _fillV3(d) {
+  d.need = Math.max(Number.isInteger(d.need) && d.need > 0 ? d.need : 1, LEVEL);
+  const put = (o, k, v) => { if (o[k] === undefined) o[k] = v; };
+  if (isObj(d.train)) { put(d.train, 'best', {}); put(d.train, 'medal', {}); put(d.train, 'from', 0); }
+  if (isObj(d.season)) { put(d.season, 'skips', []); put(d.season, 'wish', null); put(d.season, 'fine', 0); put(d.season, 'plan', null); }
+  if (isObj(d.club) && d.club.card !== null && !CARDS.includes(d.club.card)) d.club.card = null;
+}
+
+/**
+ * 컵이 없던 판의 저장에 골이야컵을 넣는다 (제자리에서, 검사를 지난 문서에만. 15.3 의 표) → 'cup' 이번에 생겼다 | 'cup.next' 떡케이크 위인데 이번 시즌에는 없다 | null
+ * k = 끝난 라운드 + 킥오프한 경기: 하던 리그 경기가 먼저다. 첫 날은 언제나 k 이거나 그 뒤라서 지나간 컵의 날이 생기지 않는다. 컵의 칸이 있으면(null 이어도) 아무 일도 하지 않으므로 두 번 불러도 같다
+ */
+function _cupNow(d) {
+  const s = d.season, C = SB.cup;
+  if (!s || s.cup !== undefined) return null;
+  s.cup = null;
+  if (d.club.tier < C.from || d.club.tier > C.to) return null;
+  const n = roundCount(d), k = s.round + (s.tries > 0 ? 1 : 0), days = C.days[n], due = !days || s.end ? null : k < days[1] - 1 ? days : n === 7 ? C.late[k] : null;
+  if (!due) return 'cup.next';
+  _drawCup(d, due);
+  return d.season.cup ? 'cup' : null;
+}
+
+/** → { ok, doc, from, code: null | 'format' | 'newer' | 'broken', opened: 이번에 새로 열린 리그 id 들, note: 'cup' 이번에 골이야컵이 생겼다 | 'cup.next' 다음 시즌부터 나간다 | null (저장하지 않는다) }. 새 버전의 문서는 고치지 않고 'newer' 를 돌려준다(읽기만) */
 export function migrate(doc) {
   if (!doc || typeof doc !== 'object' || doc.fmt !== FORMAT || !Number.isInteger(doc.v)) return { ok: false, doc, from: 0, code: 'format' };
-  if (doc.v > VERSION) return { ok: false, doc, from: doc.v, code: 'newer' };
+  if (doc.v > VERSION || (doc.need || 1) > LEVEL) return { ok: false, doc, from: doc.v, code: 'newer' };
   let d = JSON.parse(JSON.stringify(doc));
   for (let v = doc.v; v < VERSION; v++) { d = MIGRATE[v] ? MIGRATE[v](d) : d; d.v = v + 1; }
-  const opened = repairLeagues(d);                            // 맨 먼저: 아래의 고치기와 검사가 모두 리그를 읽는다
-  const fixed = repair(d);
-  const chk = validateCareer(d);
-  if (chk.ok && opened.length) _inviteNow(d, opened);                 // 새 리그가 열리기 전에 이미 조건을 채운 선수 (7.1 의 A · B). 온전한 문서에만
-  return { ok: chk.ok, doc: d, from: doc.v, code: chk.ok ? null : 'broken', errors: chk.errors, fixed, opened };
+  let opened = [], fixed = [], chk, note = null;
+  try { // 던지면 저장 화면 전체가 멈춘다 (K13)
+    opened = repairLeagues(d);                                // 맨 먼저: 아래의 고치기와 검사가 모두 리그를 읽는다
+    _fillV3(d);
+    fixed = repair(d);
+    chk = validateCareer(d);
+  } catch (e) { chk = { ok: false, errors: ['throw ' + e.message] }; }
+  if (chk.ok) { // 대진 · 차례 · 초대장은 검사를 지난 문서에만. 여기서 막혀도 저장은 열린다
+    const add = (what, fn, undo) => { try { return fn(); } catch (e) { undo(); chk.errors.push(`${what} ${e.message}`); return null; } }, end = d.season && d.season.end && JSON.stringify(d.season.end), { call } = d;
+    if (d.season && d.season.plan === undefined) add('plan', () => _planSeason(d), () => { d.season.plan = null; }); // 상한 차례만. 빠진 칸은 _fillV3 이 채웠다
+    note = add('cup', () => _cupNow(d), () => { d.season.cup = null; });
+    if (opened.length) add('call', () => _inviteNow(d, opened), () => { d.call = call; if (end) d.season.end = JSON.parse(end); });      // 새 리그가 열리기 전에 이미 조건을 채운 선수 (7.1 의 A · B)
+  }
+  return { ok: chk.ok, doc: d, from: doc.v, code: chk.ok ? null : 'broken', errors: chk.errors, fixed, opened, note };
 }
 
 /** 곁가지 칸이 이상하면 저장을 물리치지 않고 처음 값으로 되돌린다: 훈련 종목 · 이번 라운드의 미션 · 스페셜 · 기사 · 스타일. 닫힌 능력치에 쓴 포인트는 돌려준다. → 고친 칸의 이름들 (제자리에서 고친다) */
@@ -145,10 +186,12 @@ function repair(d) {
     const ok = CB.train.drills.some((x) => x.id === tr.last) && Number.isInteger(tr.chances) && tr.chances >= 0 && tr.chances <= CB.train.stack && typeof tr.paid === 'boolean';
     if (!ok) {
       d.train = {
-        chances: Number.isInteger(tr.chances) ? clamp(tr.chances, 0, CB.train.stack) : 0, last: CB.train.drills.some((x) => x.id === tr.last) ? tr.last : CB.train.first[d.me.role], paid: tr.paid === true,
+        ...tr, chances: Number.isInteger(tr.chances) ? clamp(tr.chances, 0, CB.train.stack) : 0, last: CB.train.drills.some((x) => x.id === tr.last) ? tr.last : CB.train.first[d.me.role], paid: tr.paid === true,
       };
       fixed.push('train');
     }
+    for (const k of ['best', 'medal']) if (!okGrades(d.train[k])) { d.train[k] = Object.fromEntries(Object.entries(isObj(d.train[k]) ? d.train[k] : {}).filter(([, v]) => okGrade(v))); fixed.push('train.' + k); }
+    if (!(Number.isInteger(d.train.from) && d.train.from >= 0)) { d.train.from = 0; fixed.push('train.from'); }
     if (nums(d.me.attr, ATTRS.length) && nums(d.me.apUsed, ATTRS.length) && Number.isFinite(d.me.ap)) {      // 지금은 닫힌 능력치에 쓴 포인트는 돌려준다
       const start = startAttrs(d.me);
       let back = 0;
@@ -156,23 +199,75 @@ function repair(d) {
       if (back) { d.me.ap += back; fixed.push('me.attr'); }
     }
   }
+  if (isObj(d.season)) for (const k of repairPlay(d)) fixed.push('season.' + k); // 책과 스타일이 읽는다: 그 앞에
+  if (repairCup(d)) fixed.push('season.cup');
+  if (isObj(d.season)) for (const k of repairSide(d.season)) fixed.push('season.' + k);      // 시계(clockOf)가 skips 를 읽는다: 스페셜을 고치기 앞에
   const before7 = d.quest === undefined;                         // 시험판 6 까지의 저장에는 이 칸이 없다: 조용히 채우고, 아직 뛰지 않은 라운드면 새 미션을 바로 준다
   if (repairQuest(d)) fixed.push('quest');
   if (isObj(d.season) && isObj(d.me) && ROLES.includes(d.me.role) && isObj(d.quest)) {
     if (repairOffer(d)) fixed.push('season.missions');
     else if (before7) renewOffer(d);
   }
-  if (Array.isArray(d.news) && !d.news.every(okArticle)) { d.news = d.news.filter(okArticle); fixed.push('news'); }
+  if (Array.isArray(d.history) && !d.history.every(isObj)) { d.history = d.history.filter(isObj); fixed.push('history'); }
+  if (Array.isArray(d.news)) {
+    const old = d.news.length, n = isObj(d.season) && int(d.season.n) ? d.season.n : 1;
+    d.news = d.news.filter(okArticle);
+    if (d.news.map((a) => mendArticle(a, n)).includes(true) || d.news.length < old) fixed.push('news');
+  }
   if (repairStyle(d)) fixed.push('style');
-  // 상점 · 기술 · 수업 · 후원 (SHOP_SPEC 8.3): 없는 칸은 조용히 채우고, 상한 칸은 읽을 수 있는 것만 남긴다. 스타일 뒤에 한다: 지난 시즌에 센 수와 '헛다리 짚기' 를 본다
+  // 상점 (SHOP_SPEC 8.3): 없는 칸은 채우고, 상한 칸은 읽을 수 있는 것만 남긴다. 스타일 뒤에 한다: '헛다리 짚기' 를 본다
   for (const [k, mend] of [['gear', repairGear], ['abil', repairAbil], ['teach', repairTeach], ['spon', repairSpon], ['call', repairCall], ['book', repairBook]]) if (mend(d)) fixed.push(k);
   return fixed;
 }
 
-const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const okGrade = (v) => Number.isInteger(v) && v >= 1 && v <= 3;
+const okGrades = (x) => isObj(x) && Object.values(x).every(okGrade);
+const WISH = /^V\d{2}$/;
+/** 시즌의 곁가지 칸 (15.2): 상했으면 처음 값으로 → 고친 칸의 이름들. plan 은 비워 두면 migrate 가 다시 정한다 */
+function repairSide(s) {
+  const out = [], mend = (k, ok, v) => { if (!ok) { s[k] = v; out.push(k); } };
+  mend('skips', Array.isArray(s.skips) && s.skips.every((k, i) => Number.isInteger(k) && k >= 0 && k < s.round && s.skips.indexOf(k) === i), []);
+  mend('wish', s.wish === null || (isObj(s.wish) && Array.isArray(s.wish.show) && s.wish.show.every((x) => WISH.test(x)) && WISH.test(s.wish.pick)), null);
+  mend('fine', Number.isInteger(s.fine) && s.fine >= 0 && s.fine <= 15, 0);
+  mend('plan', s.plan === null || (Array.isArray(s.plan) && s.plan.length > 0 && s.plan.every((p) => Number.isInteger(p)) && new Set(s.plan.map((p) => (p < 0 ? -p - 1 : p))).size === s.plan.length && s.plan.every((p) => (p < 0 ? -p - 1 : p) < s.plan.length)), undefined);
+  return out;
+}
+const int = (v) => Number.isInteger(v) && v >= 0;
+/** 한 경기의 골과 한 시즌의 수가 이보다 크면 상한 값이다: 골마다 임자를 나누는 셈(shareGoals)이 화면을 세운다 */
+const GOALS = 99, SUM = 999;
+const MY = ['m', 'g', 'a', 'p', 'st', 'kd', 'sv', 'cl', 'conc', 'mvp', 'rateSum', 'done'], RAW = MY.slice(0, 7);
+/** 이번 시즌의 기록이 상했으면 읽을 수 있는 것만 남긴다: 그대로 두면 다음 경기를 마치는 순간에 멈춘다. 순위표는 그대로다 */
+function repairPlay(d) {
+  const s = d.season, n = roundCount(d), mine = myLeague(d).id, out = [], mend = (k, ok, v) => { if (!ok) { s[k] = v(); out.push(k); } };
+  if (isObj(s.end) && s.round !== n) { s.round = n; out.push('round'); }       // 시즌은 마지막 라운드 뒤에만 끝난다
+  if (!int(s.round) || s.round > n) return out;
+  const sane = (v) => Number.isFinite(v) && v >= 0 && v <= 99999, sums = (x, keys) => Object.fromEntries(keys.map((k) => [k, sane(isObj(x) && x[k]) ? x[k] : 0])), full = (x, keys) => isObj(x) && keys.every((k) => sane(x[k])), rows = (x) => (Array.isArray(x) ? x : []);
+  mend('my', full(s.my, MY) && full(s.my.raw, RAW), () => ({ ...s.my, ...sums(s.my, MY), raw: sums(isObj(s.my) && s.my.raw, RAW) }));
+  mend('mates', Array.isArray(s.mates) && s.mates.length === 5 && s.mates.every((x) => nums(x, 2)), () => [0, 1, 2, 3, 4].map((i) => (nums(rows(s.mates)[i], 2) ? s.mates[i] : [0, 0])));
+  const okLog = (x) => isObj(x) && int(x.r) && !!getClub(x.opp) && Number.isFinite(x.rate);
+  mend('log', Array.isArray(s.log) && s.log.every(okLog), () => rows(s.log).filter(okLog));
+  if (isObj(s.scores)) for (const lid of Object.keys(d.leagues)) {
+    const size = d.leagues[lid].clubs.length, len = size * (lid === mine ? s.round : Math.floor((s.round * (size - 1)) / n)), flat = rows(s.scores[lid]), fine = (v) => int(v) && v <= GOALS;
+    if (flat.length !== len || !flat.every(fine)) { s.scores[lid] = Array.from({ length: len }, (_, i) => (fine(flat[i]) ? flat[i] : 0)); out.push('scores.' + lid); }
+    const T = isObj(s.tables) ? rows(s.tables[lid]) : [];
+    if (T.length === size && T.every((row) => nums(row, 5)) && !T.every((row) => row.every((v) => int(v) && v <= SUM))) {      // 순위표의 수가 상했으면 결과에서 다시 센다
+      const sum = T.map(emptyRow);
+      for (const g of gamesOf(d, lid)) addResult(sum, ...g);
+      s.tables[lid] = sum;
+      out.push('tables.' + lid);
+    }
+  }
+  const okRes = (x) => /^[WDL]\d+-\d+$/.test(x), res = (k) => { const f = calendar(d)[k].find((x) => x.mine), [a, b] = f.home === d.club.id ? f.score : [f.score[1], f.score[0]]; return `${a > b ? 'W' : a < b ? 'L' : 'D'}${a}-${b}`; };
+  mend('results', Array.isArray(s.results) && s.results.length === s.round && s.results.every(okRes), () => Array.from({ length: s.round }, (_, k) => (okRes(rows(s.results)[k]) ? s.results[k] : res(k))));
+  if (isObj(s.end)) {
+    const e = s.end, ok = rows(e.offers).filter((o) => isObj(o) && getClub(o.club) && CB.tiers[o.tier] && Number.isFinite(o.wage) && Number.isFinite(o.fee));
+    if (ok.length !== rows(e.offers).length || !int(e.pick) || e.pick >= ok.length) { e.offers = ok; e.pick = 0; out.push('end'); }
+  }
+  return out;
+}
 const nums = (a, n) => Array.isArray(a) && a.length === n && a.every((v) => Number.isFinite(v));
 
-/** 문서가 규칙 모듈이 다룰 수 있는 모양인가 */
+/** 문서가 규칙 모듈이 다룰 수 있는 모양인가. season.cup 은 없어도(undefined) 된다: 대진은 이 검사를 지난 뒤에 뽑는다 */
 export function validateCareer(d) {
   const errors = [];
   const need = (ok, what) => { if (!ok) errors.push(what); };
@@ -196,10 +291,10 @@ export function validateCareer(d) {
     for (const lid of Object.keys(d.leagues)) {
       const lg = d.leagues[lid];
       need(!!getLeague(lid) && isObj(lg) && Array.isArray(lg.clubs) && nums(lg.drift, lg.clubs.length) && Array.isArray(lg.last), `leagues.${lid}`);
-      for (const c of (isObj(lg) && lg.clubs) || []) { need(!!getClub(c) && !seen.has(c), `club ${c}`); seen.add(c); }
+      for (const c of isObj(lg) && Array.isArray(lg.clubs) ? lg.clubs : []) { need(!!getClub(c) && !seen.has(c), `club ${c}`); seen.add(c); }
     }
   }
-  need((d.club === null) === (d.season === null), 'club');
+  need(d.club === null ? d.season === null : isObj(d.club) && isObj(d.season), 'club');
   if (isObj(d.club) && isObj(d.season) && !errors.length) {
     const s = d.season;
     need(!!getClub(d.club.id) && Number.isInteger(d.club.tier) && !!CB.tiers[d.club.tier] && Number.isFinite(d.club.wage), 'club.id');
@@ -210,7 +305,7 @@ export function validateCareer(d) {
       need(Array.isArray((s.tables || {})[lid]) && s.tables[lid].length === n && s.tables[lid].every((row) => nums(row, 5)), `season.tables.${lid}`);
       need(Array.isArray((s.scores || {})[lid]), `season.scores.${lid}`);
     }
-    if (!errors.length) { need(s.round <= roundCount(d), 'season.round'); need(!seasonOver(d) || isObj(s.end), 'season.end'); }
+    if (!errors.length) { need(s.round <= roundCount(d), 'season.round'); need(s.end ? isObj(s.end) && Array.isArray(s.end.offers) && s.end.offers.length > 0 : !seasonOver(d), 'season.end'); }
   }
   return { ok: errors.length === 0, errors };
 }

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """화면 글꼴 네 벌을 굽는다: 게임의 글자에 든 음절만 담은 두 벌(cut-black · cut-text)과, 사람이 지은 이름에만 나오는 드문 음절 두 벌(cut-black-more · cut-text-more).
 
-  python3 tools/pipeline/menu_fonts.py <WantedSans ttf 폴더> [--more-only]
+  python3 tools/pipeline/menu_fonts.py <WantedSans ttf 폴더> [--more-only] [--also 파일 …]
+
+--also 뒤의 파일에 든 음절도 앞의 두 벌에 담는다: 아직 src 에 없는 초안의 글(docs/career/top_draft/*.js)이나, 여러 묶음의 글을 한 번에 구울 때.
 
 원본은 npm 꾸러미 wanted-sans 1.0.3 의 fonts/ttf (SIL OFL 1.1, assets/fonts/LICENSE-wanted-sans.txt). fontTools 와 brotli 가 있어야 한다.
 제목은 장평 84%, 나머지는 92% 로 좁힌다. 드문 음절은 이름 글자판이 받는 2,350자(KS X 1001)에서 앞의 두 벌에 없는 것이고,
@@ -25,7 +27,7 @@ SIGNS = set(map(chr, range(32, 127))) | set(map(chr, range(0x3131, 0x3164))) | s
 
 
 def game_hangul():
-    files = glob.glob(ROOT + 'src/**/*.js', recursive=True) + glob.glob(ROOT + 'src/**/*.json', recursive=True)
+    files = glob.glob(ROOT + 'src/**/*.js', recursive=True) + glob.glob(ROOT + 'src/**/*.json', recursive=True) + (sys.argv[sys.argv.index('--also') + 1:] if '--also' in sys.argv else [])
     s = ''.join(open(f, encoding='utf8').read() for f in files)
     s = re.sub(r'(^|[\s;{}(,])//[^\n]*', '', re.sub(r'/\*.*?\*/', '', s, flags=re.S))
     return set(re.findall('[가-힣]', s))

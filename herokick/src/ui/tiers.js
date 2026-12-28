@@ -97,6 +97,9 @@ function teamOf(match, id) {
 }
 
 const kmh = (v) => Math.round((Number(v) || 0) * 3.6);
+/** 후반이 비긴 채 끝나 골든골로 이어지는가: 같은 틱에 휘슬(full)과 golden 0 이 함께 온다. 판정으로 끝난 뒤의 휘슬은 진짜 끝이다 */
+export const goesOn = (m) => m.score[0] === m.score[1] && !(m.golden && m.golden.judged) && (m.period === 3 || !!(m.cfg && m.cfg.options && m.cfg.options.golden));
+
 /** 이 골이 버저비터인가: 시계가 0:00 이 된 뒤에 들어갔다 (전반 · 후반). 슛이 나갈 때는 아직 모른다: 버저비터는 들어간 골의 이름이다 */
 export const isBuzzer = (ev, match) => !ev.own && match.period !== 3 && !!match.clock && match.clock.limit > 0 && match.clock.ticks >= match.clock.limit;
 
@@ -211,16 +214,17 @@ function classify(ev, match, st) {
       const g = st.lastGoal || {};
       const chainN = g.chain >= (PR.chainGoal ?? 5) ? g.chain : 0;
       return {
-        tier: 1, key: ev.own ? 'banner.ownGoal' : 'banner.goal', team: ev.team, side: 'center', cls: 'S',
+        tier: 1, key: match.period === 3 && !(ev.own && ev.team === 1 - hum) ? 'banner.golden.0' : ev.own ? 'banner.ownGoal' : 'banner.goal', goal: true, team: ev.team,      // 골든골: 상대의 자책골로 이겨도 골든골이다. 우리의 자책골만 '자책골'
+        side: 'center', cls: 'S',
         ticks: MG.bannerTicks || TK.T1, after: match.phase === 'goal' && match.phaseLen > (MG.bannerDelay || 0) ? MG.bannerDelay || 0 : 0,
         scorer: ev.scorer, own: !!ev.own, buzzer: isBuzzer(ev, match), chain: chainN, hatTrick: !ev.own && g.n === (PR.hatTrick ?? 3), force: true,
       };
     }
-    case 'golden': return ev.stage === 0 ? { tier: 1, key: 'banner.golden.0', side: 'center', cls: 'S', color: '#FFD23C' }
+    case 'golden': return ev.stage === 0 ? { tier: 1, key: 'banner.golden.0', sub: 'banner.golden', side: 'center', cls: 'S', color: '#FFD23C', force: true }
       : { tier: 2, key: 'banner.golden.' + ev.stage, side: 'center', cls: 'A', color: '#FFD23C' };
     case 'clock':
       return ev.kind === 'last' && hum >= 0 && ev.team === hum ? { tier: 2, key: 'banner.last', side: 'center', cls: 'S', color: '#FFC93C', force: true } : null;      // 상대의 마지막 공격은 시계와 소리가 말한다. 0:00 에 떠 있는 슛(buzzer)은 소리만: 글자는 들어간 뒤에
-    case 'whistle': return ev.kind === 'full' ? { tier: 1, key: 'banner.full', side: 'center', cls: 'S' } : null;   // 하프는 하프타임 판이 크게 보인다
+    case 'whistle': return ev.kind === 'full' && !goesOn(match) ? { tier: 1, key: 'banner.full', side: 'center', cls: 'S' } : null;   // 하프는 하프타임 판이 크게 보인다
     case 'phase': return ev.phase === 'fulltime' && match.period === 3 && !(match.golden && match.golden.judged)      // 골든골: 휘슬 없이 끝난다 — 끝난 것과 이긴 팀을 함께 알린다
       ? { tier: 1, key: 'banner.full', side: 'center', cls: 'S', winner: match.score[0] > match.score[1] ? 0 : 1, force: true } : null;
     case 'kickoff': {
@@ -486,7 +490,7 @@ export function commentaryPick(ev, match, st) {
       return cand('kickoff');
     case 'whistle':
       if (ev.kind === 'half') return cand('half');
-      if (ev.kind === 'full') return cand('full');
+      if (ev.kind === 'full' && !goesOn(match)) return cand('full');
       return null;
     case 'goal': {
       const g = st.lastGoal || {};

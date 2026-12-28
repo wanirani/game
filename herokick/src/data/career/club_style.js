@@ -4,6 +4,8 @@
 // 숫자는 sim 의 것(balance_ai.js)이고 여기는 짝만 있다. 경기 앞의 한 줄은 text_screens.js 의 'career.foe.<색깔>'. 한 리그 안에 같은 색깔은 둘까지다.
 // 동네와 권역의 구단은 색깔이 없다: 첫 두 무대는 지금 그대로다. 표에 없는 구단은 null 이고, 경기 설정에 options.foeStyle 을 넣지 않는 것과 같다.
 
+import { TOP_CLUBS } from './clubs_top.js';
+
 export const CLUB_STYLE = Object.freeze({
   // 떡케이크 리그
   kr4_geoje: 'counter',      // 거저먹기
@@ -23,6 +25,7 @@ export const CLUB_STYLE = Object.freeze({
   kr3_pyeongtaek: 'counter', // 평생혜택
   kr3_chuncheon: 'press',    // 강력추천
   kr3_yeosu: 'counter',      // 여우야 뭐하니
+  ...Object.fromEntries(TOP_CLUBS.map((c) => [c.id, c.style])),      // 컵케이크 · 케이크 리그: 구단의 표에 함께 적혀 있다
 });
 
 /** 구단의 색깔 | null */

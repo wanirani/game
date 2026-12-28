@@ -200,6 +200,8 @@ export const BALANCE_AI = {
       body: { set: { comboMax: 3 }, mul: { aggressionPerSec: 1.6, dodgeChance: 0.5 } },
       trick: { set: { specialUse: 1 }, mul: { dodgeChance: 2, passError: 1.2 }, play: { dribble: 0.12 } },
     },
+    // 섞은 세기 (docs/TOP_SPEC.md 6.1): from 줄에서 to 줄 쪽으로 options.aiMix 의 몫만큼 간다. keep = 섞지 않는 칸(상대의 모양이라 색깔의 몫이다), whole = 섞거나 색깔의 세기(options.stylePow)를 곱한 뒤 반올림하는 칸(틱과 사람 수)
+    mix: { from: 'normal', to: 'hard', keep: ['pressers', 'comboMax', 'markDist'], whole: ['reactionTicks', 'decisionTicks', 'gkReactionAdd', 'leadMercyTicks', 'passReact', 'chargeReact', 'pressers', 'comboMax'] },
     styleCap: { tackleChance: [0, 0.95], dodgeChance: [0, 0.95], pressers: [1, 2], markDist: [0.6, 3], passReact: [2, 40], decisionTicks: [4, 40] },
   },
 

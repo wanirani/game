@@ -13,6 +13,7 @@
 // 세는 말: 앞 글자 없음 = 내 선수, t. = 우리 팀, o. = 상대 팀.
 //   골의 종류는 sim 의 골 기록(core.goals)과 같다. 자책골은 누구의 골도 아니고, 남의 몸에 맞고 들어간 공은 마지막에 닿은 사람의 골이다.
 //   kd(내 선수가 넘어뜨림)는 태클과 몸싸움만이다: 필살기 하나가 여럿을 날려 '넘어뜨리기' 를 한 번에 끝내지 않게 (시험판 8). 모자(cap)와 우리 팀의 수(t.kd · t.cap)는 필살기도 센다.
+//   골든골(period 3)은 전반도 후반도 아니다: 후반과 '막판' 의 칸은 오르지 않는다 (TOP_SPEC 12.3)
 //   패스는 동료가 받은 것만 센다(p.try 만 찬 것 모두). 크로스는 동료가 받거나 바로 슛으로 이은 것.
 //   골문 앞과 막판의 장면(POLISH_SPEC 2장 · 3장): line 골라인에서 걷어냄 · sv.lone 1대1을 막음 · sv.twice 연속 선방 · g.re 튀어나온 공을 다시 차 넣음 · t.g.last / o.g.last 시계가 0 이 된 뒤의 골 (.h1 = 그 가운데 전반의 것).
 //   near 와 near.<까닭> 만은 내 선수가 아니라 사람의 손을 센다: 사람이 조종해 찬 슛이 까닭 있게 골대에 맞거나 아깝게 빗나간 수. 코치의 한마디(ui/coach.js)가 읽는다.
@@ -83,7 +84,7 @@ const ON = {
     if (e.by === c.slot && c.shot && c.shot.by === c.slot) onTarget(c);
     if (e.gk !== c.slot) return;
     c.n.sv += 1;
-    add(c, 'sv.catch', e.kind === 'catch' || e.kind === 'smother'); add(c, c.period === 1 ? 'sv.h1' : 'sv.h2'); add(c, 'sv.super', e.super === true);
+    add(c, 'sv.catch', e.kind === 'catch' || e.kind === 'smother'); add(c, c.period === 1 ? 'sv.h1' : 'sv.h2', c.period < 3); add(c, 'sv.super', e.super === true);
     add(c, 'sv.lone', e.lone === true); add(c, 'sv.twice', e.twice === true);
   },
   pass(c, e) { c.pass = { by: e.by, kind: e.kind, one: e.oneTouch === true, team: e.by < 5 ? 0 : 1 }; },
@@ -110,7 +111,7 @@ const ON = {
     if (e.by !== c.slot) return;
     c.n.st += 1; c.stole = now(c); c.out = true;
     add(c, 'st.cut', e.how === 'intercept'); add(c, 'st.slide', e.how === 'slide'); add(c, 'st.barge', e.how === 'barge'); add(c, 'st.strike', e.how === 'strike' || e.how === 'poke' || e.how === 'contest' || e.how === 'counter');
-    add(c, 'st.high', e.x > 0); add(c, c.period === 1 ? 'st.h1' : 'st.h2'); add(c, 'st.star', c.star >= 0 && e.from === c.star);
+    add(c, 'st.high', e.x > 0); add(c, c.period === 1 ? 'st.h1' : 'st.h2', c.period < 3); add(c, 'st.star', c.star >= 0 && e.from === c.star);
   },
   knockdown(c, e, m) {
     if (e.by < 0 || e.by > 4 || e.victim < 5) return;
@@ -127,11 +128,11 @@ const ON = {
   perfectDodge(c, e) { add(c, 'dodge', e.by === c.slot); },
   combo(c, e) { if (e.by === c.slot) top(c, 'combo', e.count); },
   goal(c, e, m) {
-    const at = now(c), h1 = c.period === 1, left = m.clock.limit - m.clock.ticks, late = !h1 && left <= R.late * TICKS, last = left <= 0 && c.period !== 3;      // 골든골에는 시계가 없다
+    const at = now(c), h1 = c.period === 1, reg = c.period < 3, left = m.clock.limit - m.clock.ticks, late = c.period === 2 && left <= R.late * TICKS, last = reg && left <= 0;
     const log = m.core.goals[m.core.goals.length - 1];
     if (e.team === 0) {
       const n = c.n, first = m.score[0] + m.score[1] === 1, answer = c.down >= 0 && at - c.down <= R.answer * TICKS;
-      n['t.g'] += 1; add(c, h1 ? 't.g.h1' : 't.g.h2'); add(c, 't.g.first', first); add(c, 't.g.answer', answer); add(c, 't.g.late', late); add(c, 't.g.last', last); add(c, 't.g.last.h1', last && h1); add(c, 't.g.re', !!e.rebound);
+      n['t.g'] += 1; add(c, h1 ? 't.g.h1' : 't.g.h2', reg); add(c, 't.g.first', first); add(c, 't.g.answer', answer); add(c, 't.g.late', late); add(c, 't.g.last', last); add(c, 't.g.last.h1', last && h1); add(c, 't.g.re', !!e.rebound);
       add(c, 't.g.pass', !e.own && c.chain >= R.chain); add(c, 't.a', e.assist >= 0);
       const air = log.kind === 'header' || log.kind === 'volley';
       add(c, 't.g.air', air);
@@ -141,13 +142,13 @@ const ON = {
         if (s) onTarget(c);                                               // 슛 기록 없이 밀어 넣은 골은 feed 가 유효 슛 하나로 센다
         n.g += 1; add(c, 'g.air', air); add(c, 'g.head', log.kind === 'header'); add(c, 'g.one', log.kind !== 'normal' && log.kind !== 'special');
         if (s) { add(c, 'g.perf', s.perf); add(c, 'g.curl', s.curl); add(c, 'g.far', s.far); }
-        add(c, h1 ? 'g.h1' : 'g.h2'); add(c, 'g.first', first); add(c, 'g.answer', answer); add(c, 'g.late', late); add(c, 'g.re', !!e.rebound);
+        add(c, h1 ? 'g.h1' : 'g.h2', reg); add(c, 'g.first', first); add(c, 'g.answer', answer); add(c, 'g.late', late); add(c, 'g.re', !!e.rebound);
       }
       if (e.assist === c.slot) { n.a += 1; add(c, 'a.cross', c.kind === 'cross'); add(c, 'a.thr', c.kind === 'through'); add(c, 'a.h1', h1); } else if (!e.own && c.shot && c.shot.cross && c.shot.by === e.scorer) n['a.cross'] += 1;      // 크로스를 바로 머리나 발에 댄 골은 sim 의 도움에 들지 않지만 내 크로스가 만든 골이다
       add(c, 'st.goal', c.stole >= 0 && at - c.stole <= R.quick * TICKS);
       c.down = -1;
     } else {
-      c.n['o.g'] += 1; add(c, h1 ? 'o.g.h1' : 'o.g.h2'); add(c, 'o.g.late', late); add(c, 'o.g.last', last); add(c, 'o.g.last.h1', last && h1); add(c, 'o.g.re', !!e.rebound); add(c, 'o.star.g', !e.own && e.scorer >= 0 && e.scorer === c.star);
+      c.n['o.g'] += 1; add(c, h1 ? 'o.g.h1' : 'o.g.h2', reg); add(c, 'o.g.late', late); add(c, 'o.g.last', last); add(c, 'o.g.last.h1', last && h1); add(c, 'o.g.re', !!e.rebound); add(c, 'o.star.g', !e.own && e.scorer >= 0 && e.scorer === c.star);
       c.down = at;
     }
     const d = m.score[0] - m.score[1];
@@ -194,11 +195,11 @@ export function countsFrom(summary, slot) {
   n['t.g'] = summary.score[0]; n['o.g'] = summary.score[1];
   if (summary.teams) { n['t.sh'] = summary.teams[0].shots | 0; n['o.sh'] = summary.teams[1].shots | 0; }
   for (const g of summary.goals || []) {
-    const air = g.kind === 'header' || g.kind === 'volley';
+    const air = g.kind === 'header' || g.kind === 'volley', reg = !(g.half > 2);
     if (g.team === 0) {
-      add({ n }, g.half === 1 ? 't.g.h1' : 't.g.h2'); add({ n }, 't.g.air', air);
-      if (g.by === slot) { add({ n }, 'g.air', air); add({ n }, 'g.head', g.kind === 'header'); add({ n }, 'g.one', g.kind !== 'normal' && g.kind !== 'special'); add({ n }, g.half === 1 ? 'g.h1' : 'g.h2'); }
-    } else add({ n }, g.half === 1 ? 'o.g.h1' : 'o.g.h2');
+      add({ n }, g.half === 1 ? 't.g.h1' : 't.g.h2', reg); add({ n }, 't.g.air', air);
+      if (g.by === slot) { add({ n }, 'g.air', air); add({ n }, 'g.head', g.kind === 'header'); add({ n }, 'g.one', g.kind !== 'normal' && g.kind !== 'special'); add({ n }, g.half === 1 ? 'g.h1' : 'g.h2', reg); }
+    } else add({ n }, g.half === 1 ? 'o.g.h1' : 'o.g.h2', reg);
   }
   return n;
 }

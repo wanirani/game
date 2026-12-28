@@ -4,7 +4,7 @@
 // 나머지 음절만 든 글꼴(assets/fonts/cut-*-more.woff2)을 같은 이름으로 더해 받는다. 그런 이름이 없으면 아무것도 받지 않는다.
 // RARE 는 tools/pipeline/menu_fonts.py 가 적는다 (한 음절에 한 비트, 차례는 KS X 1001).
 
-const RARE = 'aGDzvg/i5qUIDw7x9f8euM76gWAVExn/19l3I6DfD7j7WTFShiYg1DF5stEslff/Ku098LSkAKPpSwXJ84PBQwZYd4NQOuj4gz/7k98Oqng/gOtsCMBCcID/e/D/wwsMABKox0MRvkZS//fAM/79QRVCAPVHgftABqT/keF7Ty4luOq+uPHegqf+VCI6348ahCzXSfF9zx+I/h1NCSCgRB0PB+///R/GsYGD9KPDAYGBggl6oYEeX58PBlm/D1xJvweBoAyi/wGQ94Yk/3+Hg/oHQwHc83f+z+//+b7pAgDND8heR3P/AOz/fCjAez9KuqZBPG/3+78QCDK+Q+3vgf6TXfJRfzAxwTd9eJyDv0ft/8PwEFykRReKSwp9rsf+n9uHObww';
+const RARE = 'aGDyvg/i5qUIDw7x9f8euM76gWAVExn/18l3I6DfD7j7WTFShiYg1CF5MtEslff/Ku098LSkAKPpSwXJ84PBAwZYd4NQOuj4gz/7k88Oqng/gOtsAMBCcID/e8D/wwkMABKox0MRvkZS//fAM/79QRVCAPVHgfoABqT/keB7Ty4luOq+uPHegqf+VCI6348ahCzXSfF9zx+I/h1NCSCgRB0PB+///R/GsYGD9KHDAYGBggl6oYEeX58PBlm/D1xJvweBoAyi/wGQ94Yk/3+Hg/oHQwHY83f+z+//+b7pAgDND8heR3P/AOz/fCjAez9KuqZBPG/3+78QCDK+Q23vgd6TXfJRfyAxwTd9eJSDv0ft/8PwEFykRReKSwp9rof+n9uHObww';
 const FACES = [['HK Title', 'cut-black-more'], ['HK UI', 'cut-text-more']];
 
 let rare = null;

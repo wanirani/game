@@ -274,7 +274,7 @@ export class Notices {
 
   _center(n, match) {
     let sub = '';
-    if (n.key === 'banner.goal' || n.key === 'banner.ownGoal') {
+    if (n.goal) {
       const p = match.players[n.scorer];
       let name = '';
       if (p) { try { name = this.ctx.data.getHero(this.ctx.data.whoOf(match, p)).name; } catch { name = ''; } }
@@ -288,7 +288,7 @@ export class Notices {
     let vars = n.vars, key = n.key;
     if (n.prompt) { const dev = this.hud.ui && this.hud.ui.touch && this.hud.ui.touch.visible ? 'touch' : keyDevice(this.ctx); vars = { key: (KEY_NAMES[dev] || KEY_NAMES.kb).S }; if (dev === 'touch') key = n.key + '.touch'; }      // 필살기로 막아라! · 맨손으로 막아라! (글은 text_hud.js)
     const won = n.winner >= 0 ? match.teams[n.winner] : null;
-    this.hud.banner(t(key, vars), { rank: n.tier === 1 || n.cls === 'S' ? 'big' : (n.key.startsWith('banner.golden') ? 'big' : RANK[n.tier]), color: n.color, ticks: n.ticks, sub: won ? t('result.teamWin', { team: won.name }) : '' });
+    this.hud.banner(t(key, vars), { rank: n.tier === 1 || n.cls === 'S' ? 'big' : (n.key.startsWith('banner.golden') ? 'big' : RANK[n.tier]), color: n.color, ticks: n.ticks, sub: won ? t('result.teamWin', { team: won.name }) : n.sub ? t(n.sub) : '' });
     this.word.key = n.key; this.word.seq = this.hud.banners.seq;
     this._reMid();
   }
@@ -689,7 +689,8 @@ export class Notices {
     if (lateOn && this.lateSaid < 1 && left <= (L.orangeSec ?? 60) && left > (L.pulseSec ?? 30)) { this.lateSaid = 1; this._offer('last60', tick); }
     if (lateOn && this.lateSaid < 2 && left <= (L.pulseSec ?? 30) && left > 10) { this.lateSaid = 2; this._offer('last30', tick); }
     const tag = golden && m.phase !== 'end' && m.phase !== 'ended', watch = !!this.hud.watchEl;
-    toggle(this.goldEl, 'nt-on', tag && !watch);           // 관전이면 그 자리에 '관전 중' 이 있고, 골든골은 시계 밑의 글자가 말한다
+    const B = this.hud.banners, big = this.word.key === 'banner.golden.0' && B.life > 0 && B.seq === this.word.seq;      // 큰 '골든골!' 아래에 같은 말이 서 있는 동안
+    toggle(this.goldEl, 'nt-on', tag && !watch && !big);           // 관전이면 그 자리에 '관전 중' 이 있고, 골든골은 시계 밑의 글자가 말한다
     toggle(this.root, 'hud-tagged', watch || tag);
     // 찬스: 사람 팀이 있으면 그 팀의 공격만, 관전이면 누구든
     let lv = m.phase === 'play' ? chanceLevel(m, st.humanTeam) : 0;

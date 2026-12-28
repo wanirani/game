@@ -6,7 +6,7 @@
 |---|---|---|
 | 부품 44개 (줄, 계단, 난간, 벽, 지붕 7종, 벤치 지붕, 선수 통로, 전광판, 조명탑, 현수막, 사진 기자 …) | `assets/props/stands_kit.glb`, 목록 `index.stands.json` | `/opt/hk-venv/bin/python tools/stands/kit.py` (Blender, 5초) |
 | 구장별 손그림 칠판 (512 × 768, 12칸) | `assets/tex/stands/<구장>.webp` (`track` = 핫케이크 리그의 구장) | `/opt/hk-venv/bin/python tools/stands/trim.py [구장 …] [--sheet 확인.png]` |
-| 광고 (지어낸 스폰서, 전광판용 · 천막용) | `assets/tex/stands/ads_led.webp`, `ads_cloth.webp` | `node tools/stands/ads.mjs` |
+| 광고 (지어낸 스폰서, 전광판용 · 천막용) | `assets/tex/stands/ads_led.webp`, `ads_cloth.webp`, `ads_town.webp`(컵케이크), `ads_nation.webp`(케이크) | `node tools/stands/ads.mjs` |
 | 설계 | `src/gfx/stage/standplans.js` | 손으로 쓴다. 낱말 풀이는 파일 머리에 있다 |
 | 쌓는 코드 | `src/gfx/stage/stands.js` | `buildStands({ pitch, plan, quality, night, assets })` |
 | 검사 | `tools/stands/sight_check.mjs` | 설계가 맞물리는지, 어느 카메라에서도 공과 운동장을 가리지 않는지 |
@@ -26,14 +26,14 @@
 
 ## 도전 모드 구장 V2–V7 (CAREER_SPEC 11장)
 
-설계는 `venuePlan('V2' … 'V7')` 에 있다. **V3 은 핫케이크 리그의 구장으로 이어져 있다** (아래 '이어진 길'). 나머지는 화면으로 확인만 했고 아직 경기에 잇지 않았다.
+설계는 `venuePlan('V2' … 'V7')` 에 있다. **V3 은 핫케이크, V4 는 컵케이크, V5 는 케이크 리그의 구장으로 이어져 있다** (아래 '이어진 길'). 나머지는 화면으로 확인만 했고 아직 경기에 잇지 않았다.
 
 | 등급 | 설계 | 자리 수(그림) |
 |---|---|---|
 | V2 | 한쪽에 세 줄 나무 의자, 조명 기둥 4 | 159 |
-| V3 | 앞줄을 23 m 까지 물려 트랙을 깔았다(`front.apron` 7 m), 본부석만 지붕 | 1,617 |
-| V4 | 사방 한 층 7줄, 본부석 지붕, 조명탑 4 | 1,500 |
-| V5 | 두 층 + 지붕, 위층 끝 LED 띠, 모서리 전광판 | 2,596 |
+| V3 | 앞줄을 23 m 까지 물려 트랙을 깔았다(`front.apron` 7 m), 본부석만 지붕 | 1,696 |
+| V4 | 사방 한 층 8줄, 본부석 지붕 끝의 빛 띠, 조명탑 4 | 1,808 |
+| V5 | 두 층(끝 위층 5줄) + 지붕, 위층 끝 LED 띠, 모서리 전광판 | 2,768 |
 | V6 | `upper` 를 두 개 쓴 세 층, LED 두 단 | 3,317 |
 | V7 | V6 + 모든 칸 현수막, 깃발 띠, 금빛 간판 틀 | 3,317 |
 
@@ -41,7 +41,7 @@
 
 1. `context.venue.tier` 가 V2 이상이면 `planOf(pitch)` 대신 `venuePlan(tier)` 를 쓴다. 지금은 `dress`(V0 · V1 의 꾸밈)가 있으면 관중석을 아예 부르지 않으므로 그 조건을 `dress && !venuePlan(tier)` 로 바꾼다.
 2. 사람 수는 `style.fill` 과 각 면의 `fill`(0–1)로 정한다: `resolveVenue().crowd.fill` 을 곱한 사본을 넘긴다. 구단마다 다르게 하려면 시드로 `cloth.seq` · `board` · `glow` 와 `far[0].cols` 의 순서를 바꾼 사본을 넘긴다. 설계는 얼어 있으니(`Object.freeze`) 펼쳐서 새로 만든다.
-3. 간판: `boards.js` 는 구장 종류로 광고 판을 고른다. 동네 · 지역 이름(V2 · V3)은 `ads_cloth`, 전국 · 세계 이름(V4 부터)은 `ads_led` 를 쓰면 된다. 간판 수(V2 6–8개)는 울타리 조각을 덜 세워 줄인다.
+3. 간판: `boards.js` 는 구장 종류로 광고 판을 고른다. 동네 · 지역 이름(V2 · V3)은 `ads_cloth`, V4 는 `ads_town`, V5 는 `ads_nation` 을 쓴다. 컵의 결승은 어느 구장이든 금빛 전광이다. 간판 수(V2 6–8개)는 울타리 조각을 덜 세워 줄인다.
 
 ### 이어진 길 (V3, POLISH_SPEC 6.4)
 

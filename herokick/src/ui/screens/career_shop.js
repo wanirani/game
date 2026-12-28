@@ -3,7 +3,7 @@
 // 이름표는 어느 탭에서나 같은 자리다. 다른 탭을 고르면 'shop.<탭>' 으로 닫고 ui/career.js 의 shop() 이 다음 화면을 연다. 이번 판에 없는 것(SHIP)은 이름표에도 없다.
 
 import { t } from '../text.js';
-import { el, num, shirtOf, shirtPic, calmMode, anim } from './career_parts.js';
+import { el, num, shirtOf, shirtPic, calmMode, anim, spinRoom } from './career_parts.js';
 import { fetchBits, menuPath } from '../menupics.js';
 import { s as svg } from '../career_art.js';
 import { SHIP, shipsSlot } from '../../data/career/loop.js';
@@ -177,7 +177,7 @@ export function roomOf(ui, kit, parent, st) {
   const box = kit.enter(el('div', 'cr-st-view k2-noswipe', parent), 'fade');
   const kick = el('span', 'cr-st-kick', box), P = ui.ctx.portraits;
   const hint = P && P.lookRoom && !everTurned ? el('span', 'cr-st-turn', box, t('career.shop.turn')) : null;      // 한 번 돌려 보면 다시 나오지 않는다
-  let room = null, shut = false, act = null, turned = false, want = null, onRoom = null, x = 0, on = false, v = 0, at = 0;
+  let room = null, shut = false, act = null, turned = false, want = null, onRoom = null;
   const flat = () => { if (!shut) { const p = cardOf(st, false); shirtOf(kit, box, { club: myClub(st), gear: wornKit(st), name: p.name, no: p.no, w: Math.min(box.clientHeight * 0.72, 230 * kit.U) }); } };
   const face = () => {
     if (!room || !want) return;
@@ -202,15 +202,7 @@ export function roomOf(ui, kit, parent, st) {
       if (act) play();
       if (onRoom) onRoom();
     }, flat);
-    box.addEventListener('pointerdown', (ev) => { if (ev.button > 0 || !kit.alive()) return; on = true; x = ev.clientX; v = 0; at = ev.timeStamp; try { box.setPointerCapture(ev.pointerId); } catch { /* 합성한 누름 */ } });
-    box.addEventListener('pointermove', (ev) => {
-      if (!on || !room) return;
-      const d = (ev.clientX - x) * 0.55, dt = Math.max(1, ev.timeStamp - at);
-      x = ev.clientX; at = ev.timeStamp; v = v * 0.6 + (d / dt) * 0.4;
-      if (d) { room.turn(d); turned = everTurned = true; if (hint) hint.remove(); }
-    });
-    const up = (ev) => { if (on && room && ev.timeStamp - at < 80) room.fling(v * 130); on = false; };
-    for (const k of ['pointerup', 'pointercancel']) box.addEventListener(k, up);
+    spinRoom(kit, box, () => room, () => { turned = everTurned = true; if (hint) hint.remove(); });
   } else flat();
   kit.onClose(() => { shut = true; if (room) { if (typeof room.play === 'function') room.play(null); if (typeof room.match === 'function') room.match(null); room.close(); } });
   return {

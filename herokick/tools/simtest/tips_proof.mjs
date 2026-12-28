@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // tools/simtest/tips_proof.mjs — 화면의 말 증명 (POLISH_SPEC 5장 · 12.1 의 묶음 라).
-//   node tools/simtest/tips_proof.mjs [names tiers save hints ring clock surge reason why] [--shots 폴더] [--root 나무] [--n .5] [--seed 7]
-//   이름을 주지 않으면 모두. names · tiers · save 는 node 만으로 몇 초, hints · ring · clock · surge · reason 은 진짜 브라우저로 한 가지에 20 ~ 60초, why 는 사람을 흉내 낸 봇의 경기 예순 판(10분 안팎).
+//   node tools/simtest/tips_proof.mjs [names tiers golden save hints ring clock surge reason why] [--shots 폴더] [--root 나무] [--n .5] [--seed 7]
+//   이름을 주지 않으면 모두. names · tiers · golden · save 는 node 만으로 몇 초, hints · ring · clock · surge · reason 은 진짜 브라우저로 한 가지에 20 ~ 60초, why 는 사람을 흉내 낸 봇의 경기 예순 판(10분 안팎).
 // names   모든 안내 줄 · 고리의 글 · 단추 이름을 조작 방식 둘 × 장치 셋으로 지어 본다: 빈 이름과 남은 { } 가 없다
 // tiers   지어낸 사건으로 새 알림의 규칙: 맨손 · 1대1 · 연속 선방 · 골라인 · 마지막 공격 · 등지고 받기 · 까닭의 간격과 자리
+// golden  후반이 비겨 골든골로 가면 '경기 종료' 가 아니라 '골든골!' 과 '먼저 넣으면 승리', 그 골도 '골든골!'(우리의 자책골만 '자책골'), 진짜 끝에만 '경기 종료'. 지어낸 사건과 진짜 시뮬 둘 다
 // save    설정 열넷이 저장되고 되읽힌다. 옛 저장(열둘이 없는 것)도 열린다. '처음 안내 다시 보기' 가 모두 비운다
 // hints   첫 경기의 안내: 해내면 체크가 차고 끝난다 · 못 해낸 줄은 다음 경기에 먼저 · 네 번째 경기에는 없다 · 먼저 해낸 것은 뜨지 않는다 · 벌써 끝낸 사람에게는 새 줄 둘만 · 안내를 켠 경기와 끈 경기의 해시가 같다
 // ring    맨손의 고리: 글이 정해지는 세 자리(알림의 표 · 터치로 바꾸는 곳 · 알림이 꺼졌을 때의 대신)와 단추 이름 '막기'. 하나라도 빠지면 떨어진다. 필살 세이브의 고리는 지금 글 그대로
@@ -158,6 +159,29 @@ PARTS.tiers = () => {
   for (const k of ['special', 'bare']) { ok(ring(k, '', 'goal') === 'banner.late', `${k} 고리를 누르지 않고 먹힘: 판정에서 '늦었다!' 한 번`, ring(k, '', 'goal')); ok(!/late/.test(ring(k, '', 'parry')), `${k} 고리를 누르지 않았는데 막힘: '늦었다!' 가 없다`, ring(k, '', 'parry')); }
   for (const g of ['perfect', 'good', 'ok']) { ok(ring('bare', g, 'parry') === 'banner.bare', `맨손의 고리를 맞춰 누르고 막음 (${g}): 언제나 '맨손으로 막았다!'`, ring('bare', g, 'parry')); ok(ring('bare', g, 'goal') === 'banner.bare.goal', `맨손의 고리를 맞춰 눌렀는데 먹힘 (${g}): 까닭을 말한다`, ring('bare', g, 'goal')); }
   ok(ring('bare', 'miss', 'goal') === '' && ring('bare', 'miss', 'parry') !== 'banner.bare', '너무 빨리 누른 맨손의 고리: 누를 때 이미 말했다', ring('bare', 'miss', 'goal'));
+};
+
+PARTS.golden = async () => {
+  const mk = (o = {}) => ({ tick: 9000, simTick: 9000, phase: 'kickoff', period: 3, score: [1, 1], events: [], golden: { judged: false }, clock: { ticks: 0, limit: 0, last: -1 }, cfg: { options: { golden: true } }, teams: [{ human: 0 }, { human: -1 }], players: Array.from({ length: 10 }, (_, id) => ({ id, team: id < 5 ? 0 : 1 })), ...o });
+  const say = (m, ...evs) => { const st = T.newNoticeState(0); return evs.map((ev) => T.noticeTier(ev, m, st)); };
+  let [a, b] = say(mk(), { type: 'whistle', kind: 'full' }, { type: 'golden', stage: 0 });
+  ok(!a && b && b.key === 'banner.golden.0' && b.tier === 1 && b.sub === 'banner.golden' && X.t(b.sub) !== b.sub, "비긴 채 끝난 컵의 후반: '경기 종료' 없이 '골든골!' 과 '먼저 넣으면 승리'", [a, b]);
+  ok(!T.commentaryPick({ type: 'whistle', kind: 'full' }, mk(), T.newNoticeState(0)), '해설도 끝났다고 하지 않는다');
+  for (const [what, o] of [['판정으로 끝남', { phase: 'fulltime', golden: { judged: true, winner: 0 } }], ['비긴 리그 경기', { phase: 'fulltime', period: 2, cfg: { options: { golden: false } } }], ['이긴 컵 경기', { phase: 'fulltime', period: 2, score: [2, 1] }]]) { [a] = say(mk(o), { type: 'whistle', kind: 'full' }); ok(a && a.key === 'banner.full', `진짜 끝에는 '경기 종료' (${what})`, a); }
+  const goal = (team, own, o) => say(mk({ phase: 'goal', score: team ? [1, 2] : [2, 1], ...o }), { type: 'goal', team, scorer: own === (team === 0) ? 7 : 3, own })[0].key;
+  ok(goal(0, false) === 'banner.golden.0' && goal(1, false) === 'banner.golden.0' && goal(0, true) === 'banner.golden.0', '골든골을 넣음 · 내줌 · 상대의 자책골로 이김: 모두 큰 글자가 골든골이다');
+  ok(goal(1, true) === 'banner.ownGoal' && goal(0, false, { period: 2 }) === 'banner.goal' && goal(0, true, { period: 2 }) === 'banner.ownGoal', '우리의 자책골은 자책골, 골든골이 아닌 골은 그대로');
+  const { loadData } = await import('../../src/data/index.js'), { createMatch, step } = await import('../../src/sim/index.js');
+  if (loadData) await loadData();
+  for (let i = 0; i < 3; i++) {                                       // 진짜 시뮬: 끝나기 조금 앞에 비기게 하고 골든골까지 다 뛴다
+    const m = createMatch({ home: TEAMS[i], away: TEAMS[i + 3], seed: SEED + i, headless: true, halfSeconds: 20, humans: [], options: { intro: false, golden: true } }), st = T.newNoticeState(0), said = [];
+    for (let k = 0; k < 40000 && m.phase !== 'ended'; k++) {
+      if (m.period === 2 && m.clock.limit - m.clock.ticks < 60) m.score[0] = m.score[1] = 1;
+      step(m, []);
+      for (const ev of m.events) { const n = T.noticeTier(ev, m, st); if (n && n.tier === 1 && m.period === 3) said.push(n.key.slice(7) + (ev.own ? '*' : '')); }
+    }
+    ok(/^golden\.0 (golden\.0\*? |ownGoal\* )?full$/.test(said.join(' ')) && (said.length === 3 || m.golden.judged), `진짜 경기 ${i + 1}: 큰 글자는 차례로 ${said.join(', ')}`, { said, judged: m.golden.judged });
+  }
 };
 
 PARTS.save = async () => {

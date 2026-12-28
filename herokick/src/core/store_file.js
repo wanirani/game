@@ -139,9 +139,9 @@ export const samePlayer = (a, b) => !!(a && b && a.seed && a.seed === b.seed);
 /** 내용이 똑같은가 (겉봉의 번호와 때는 보지 않는다) */
 export const sameDoc = (a, b) => sumOf(a) === sumOf(b);
 
-/** 어느 쪽이 더 나아갔나: 시즌 → 라운드 → 뛴 시간 → 레벨 → 저장한 때. 양수면 a */
+/** 어느 쪽이 더 나아갔나: 시즌 → 라운드 → 컵에서 뛴 경기 → 뛴 시간 → 레벨 → 저장한 때. 양수면 a */
 export function ahead(a, b) {
-  const key = (d) => [d.season && d.season.n, d.season && d.season.round, Math.round((d.playMin || 0) * 10), d.me && d.me.lv, d.updatedAt].map((v) => Number(v) || 0);
+  const key = (d) => [d.season && d.season.n, d.season && d.season.round, d.season && d.season.cup && Array.isArray(d.season.cup.my) ? d.season.cup.my.length : 0, Math.round((d.playMin || 0) * 10), d.me && d.me.lv, d.updatedAt].map((v) => Number(v) || 0);
   const x = key(a), y = key(b);
   for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i];
   return 0;
@@ -225,7 +225,7 @@ export function bestRecords(a, b) {
   return { ...(a || b), teams };
 }
 
-/** 과제마다: 해낸 것은 남고, 시간은 빠른 쪽, 횟수는 많은 쪽 */
+/** 과제마다: 해낸 것은 남고, 시간은 빠른 쪽, 횟수는 많은 쪽, 메달을 딴 때(at)는 늦은 쪽 */
 function bestDrills(a, b) {
   const drills = { ...((a && a.drills) || {}) };
   for (const [id, y] of Object.entries((b && isObj(b.drills) && b.drills) || {})) {
@@ -233,7 +233,7 @@ function bestDrills(a, b) {
     const x = drills[id];
     if (!isObj(x)) { drills[id] = y; continue; }
     const secs = [x.bestSec, y.bestSec].filter((v) => Number.isFinite(v) && v > 0);
-    drills[id] = { ...x, done: !!(x.done || y.done), clears: Math.max(int(x.clears), int(y.clears)), bestSec: secs.length ? Math.min(...secs) : x.bestSec ?? null };
+    drills[id] = { ...x, done: !!(x.done || y.done), clears: Math.max(int(x.clears), int(y.clears)), bestSec: secs.length ? Math.min(...secs) : x.bestSec ?? null, ...(x.at || y.at ? { at: [0, 1, 2].map((i) => Math.max(int(x.at && x.at[i]), int(y.at && y.at[i]))) } : null) };
   }
   return { ...(a || b), drills };
 }

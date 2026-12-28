@@ -1088,7 +1088,7 @@ export function createDemo(drillId) {
 const SAVE_KEY = 'practice';
 
 /**
- * 과제별 기록 → { [drillId]: { done: bool, bestSec: number|null, clears: int } }. 모르는 과제 열쇠는 버리고,
+ * 과제별 기록 → { [drillId]: { done: bool, bestSec: number|null, clears: int, at: [동, 은, 금] 그 메달 이상을 마지막으로 딴 때(밀리초, 모르면 0) } }. 모르는 과제 열쇠는 버리고,
  * 틀린 값(음수 · 수가 아닌 시간 · 제한 시간보다 긴 기록)은 없는 것으로 본다. 통과했으면 통과 횟수는 적어도 1.
  */
 export function loadPracticeRecords(save) {
@@ -1100,7 +1100,7 @@ export function loadPracticeRecords(save) {
     const done = !!(x && x.done === true);
     const best = x && typeof x.bestSec === 'number' && Number.isFinite(x.bestSec) && x.bestSec > 0 && x.bestSec <= d.limitSec ? x.bestSec : null;
     const clears = x && Number.isInteger(x.clears) && x.clears >= 0 ? x.clears : 0;
-    out[d.id] = { done, bestSec: done ? best : null, clears: done ? Math.max(1, clears) : 0 };
+    out[d.id] = { done, bestSec: done ? best : null, clears: done ? Math.max(1, clears) : 0, at: [0, 1, 2].map((i) => (done && Array.isArray(x.at) && Number.isInteger(x.at[i]) && x.at[i] > 0 ? x.at[i] : 0)) };
   }
   return out;
 }
@@ -1120,15 +1120,17 @@ export function recordLine(rec) {
 
 /**
  * 끝난 과제를 기록한다 (통과했을 때만 고친다) → { record, newBest }.
- * herokick.practice = { v: 1, drills: { [drillId]: { done, bestSec, clears } } } — bestSec 은 통과까지 걸린 진행 시간(초, 소수 첫째 자리).
+ * herokick.practice = { v: 1, drills: { [drillId]: { done, bestSec, clears, at } } } — bestSec 은 통과까지 걸린 진행 시간(초, 소수 첫째 자리).
+ * at 은 이번 통과의 메달까지 now 로 적는다: 이미 금인 과제도 다시 금으로 통과하면 금의 때가 바뀐다 (도전 모드의 새 저장은 만든 뒤에 딴 메달만 값을 받는다, TOP_SPEC 13.5)
  */
-export function recordDrill(save, run) {
+export function recordDrill(save, run, now = Date.now()) {
   const all = loadPracticeRecords(save);
   const cur = all[run.drill];
   if (!run || run.short || run.status !== 'passed') return { record: cur, newBest: false };
   const sec = Math.round((run.ticks / TPS) * 10) / 10;
   const newBest = cur.bestSec === null || sec < cur.bestSec;
-  const record = { done: true, bestSec: newBest ? sec : cur.bestSec, clears: cur.clears + 1 };
+  const got = medalOf(run.drill, { done: true, bestSec: sec });
+  const record = { done: true, bestSec: newBest ? sec : cur.bestSec, clears: cur.clears + 1, at: cur.at.map((v, i) => (i < got ? now : v)) };
   if (save) {
     save.update(SAVE_KEY, (old) => {
       const drills = old && old.drills && typeof old.drills === 'object' ? { ...old.drills } : {};

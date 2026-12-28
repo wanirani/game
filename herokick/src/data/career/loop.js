@@ -80,7 +80,7 @@ export const FIRST_SP = deepFreeze({
   pow: [62, 66, 70], at: [0, 5, 15],                         // 1 · 2 · 3단계의 힘(60 + 2m, m = 1 · 3 · 5)과 단계가 오르는 쓴 횟수
 });
 
-// ── 상대의 기술 (4.9): 내가 기술을 하나라도 고르고 나간 경기에서만. 단계 0 … 3, 그 위는 3 과 같다 ──
+// ── 상대의 기술 (4.9): 내가 기술을 하나라도 고르고 나간 경기에서만. 단계 0 … 5, 그 위는 5 와 같다 ──
 // ace 에이스가 하나씩 고르는 갈래(배열 안의 하나) · max 고를 수 있는 기술의 값 · level 단계 · sp 필살기도 쓰는가 · more 그 밖에 하나씩 쓰는 사람 수와 단계
 
 const SOME = ['shot', 'play'];
@@ -89,6 +89,8 @@ export const FOE_ABIL = deepFreeze([
   { ace: [['drib'], SOME], max: 760, level: 1, sp: false, more: [0, 0] },
   { ace: [['drib'], SOME], max: 1800, level: 2, sp: true, more: [1, 1] },
   { ace: [['drib'], SOME], max: 1800, level: 2, sp: true, more: [2, 2] },
+  { ace: [['drib'], SOME], max: 1800, level: 2, sp: true, more: [2, 2] },      // 여기부터 ace 는 이름이 정해진 선수의 것(clubs_top.js)
+  { ace: [['drib'], SOME], max: 1800, level: 3, sp: true, more: [3, 2] },
 ]);
 
 // ── 모자 사냥 (7.2): specials.js 의 S20 바로 뒤에 들어갈 한 줄. SHIP.hunt 를 켤 때 그 표로 옮긴다 ──
@@ -102,6 +104,7 @@ export const TITLES = deepFreeze([
   { id: 'goal1', key: 'g', n: 1 }, { id: 'pupil', key: 'teach', n: 1 }, { id: 'goal10', key: 'g', n: 10 }, { id: 'assist', key: 'a', n: 10 }, { id: 'thief', key: 'st', n: 30 },
   { id: 'rock', key: 'kd', n: 25 }, { id: 'wall', key: 'sv', n: 20 }, { id: 'promise', key: 'mis', n: 20 }, { id: 'dandy', key: 'set', n: 1 }, { id: 'hat', key: 'hat', n: 1 },
   { id: 'champ', key: 'champ', n: 1 }, { id: 'goal50', key: 'g', n: 50 }, { id: 'champ3', key: 'champ', n: 3 },
+  { id: 'cup', key: 'cup', n: 1 }, { id: 'stars', key: 'stars', n: 11 }, { id: 'unbeaten', key: 'unbeaten', n: 1 }, { id: 'double', key: 'double', n: 1 },
 ]);
 
 // ── 글자 (4.12 · 4.14 · 7.2 · 7.5 · 7.7 · 7.8) ─────────────────────────────────

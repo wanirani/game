@@ -32,11 +32,7 @@ export const WP_LEAGUES = [
 ];
 
 // ── 구단 120 ──────────────────────────────────────────────────────────────────
-//   name   점수판의 이름. 띄어쓰기까지 10자 이하     short  순위표 · 좁은 칸, 6자 이하     code  세 글자
-//   nick   기사에서 달리 부르는 말                  town   기사의 {city} 자리. 땅 이름일 뿐 구단의 이름이 아니다
-//   colors [윗옷, 둘째 색]    pattern 0 민무늬 · 1 세로 줄 · 2 가로 줄 · 3 어깨띠    crest  look_paint.js 의 모양 0 … 5 와 무늬. 무늬는 한 리그 안에서 겹치지 않는다
-//   base   리그 안의 기본 세기 0 … 1               rival  맞수 (서로 가리킨다)
-// colors · pattern · crest · base · rival 은 leagues.js 의 구단과 뜻이 같다. dong 은 없다 (아래 두 리그의 전단에만 쓴다).
+// 칸의 뜻은 docs/career/TABLES.md 에 있다.
 
 const c = (id, name, short, code, nick, town, c1, c2, pattern, shape, icon, base, rival, trick) => ({
   id, league: id.split('_')[0].replace(/^kr(\d)$/, 'kr_l$1').replace(/^([a-z]{2})$/, '$1_l1'),
@@ -148,14 +144,14 @@ export const WP_CLUBS = [
   c('kr1_seoul', 'FC 서운해', '서운해', 'SUH', '토라진 한강', '서울', '#C0242F', '#22242A', 3, 1, 'drop', 0.84, 'kr1_suwon', 'word'),
   c('kr1_ulsan', '울다웃산', '울다웃산', 'UDU', '웃음보 군단', '울산', '#2F5FC4', '#F7E38B', 0, 3, 'sunrise', 0.92, 'kr1_pohang', 'mix'),
   c('kr1_pohang', '포옹 훔치러', '포옹', 'HUG', '따뜻한 두 팔', '포항', '#E0452F', '#30333A', 1, 0, 'camellia', 0.8, 'kr1_ulsan', 'word'),
-  c('kr1_jeonju', '전부 모였스', '전부모였스', 'ALL', '총출동 군단', '전주', '#2F8F4E', '#E6F08A', 2, 2, 'sun', 1, 'kr1_daejeon', 'talk'),
+  c('kr1_jeonju', '전부 모였스', '전부모였스', 'ALL', '총출동 군단', '전주', '#E6F08A', '#17402C', 2, 2, 'sun', 1, 'kr1_daejeon', 'talk'),
   c('kr1_daejeon', '대빵 시식단', '대빵', 'DPG', '빵 굽는 대장', '대전', '#6E2F8F', '#F3D9A4', 0, 2, 'crown', 0.9, 'kr1_jeonju', 'mix'),
   c('kr1_suwon', '수월한 윙크', '수월', 'WNK', '푸른 윙크', '수원', '#3358D4', '#FFB8B0', 2, 3, 'wave', 0.72, 'kr1_seoul', 'word'),
   c('kr1_gwangju', '꽉줘 FC', '꽉줘', 'GRP', '악력 대장', '광주', '#F5C52B', '#7A2E1D', 0, 1, 'shield', 0.6, 'kr1_daegu', 'talk'),
   c('kr1_daegu', '대굴대굴 FC', '대굴대굴', 'DGG', '구르는 공', '대구', '#6DB7E8', '#2B3A55', 0, 4, 'wind', 0.54, 'kr1_gwangju', 'mime'),
   c('kr1_incheon', '인정이 넘쳐유', '인정', 'IJU', '인정 많은 이웃', '인천', '#2A4C9B', '#9FD0F0', 0, 5, 'boat', 0.62, 'kr1_jeju', 'talk'),
   c('kr1_jeju', '재주부려', '재주부려', 'JJB', '재주꾼들', '제주', '#F2772B', '#2C3E50', 0, 0, 'hill', 0.58, 'kr1_incheon', 'word'),
-  c('kr1_gangneung', '응원 FC', '응원', 'CHR', '목청 부대', '강릉', '#2F7A63', '#FFB27A', 0, 4, 'tree', 0.66, 'kr1_changwon', 'ball'),
+  c('kr1_gangneung', '응원 FC', '응원', 'CHR', '목청 부대', '강릉', '#FFB27A', '#12463D', 0, 4, 'tree', 0.66, 'kr1_changwon', 'ball'),
   c('kr1_changwon', '겨냥 FC', '겨냥', 'AIM', '명사수들', '창원', '#A62639', '#F2D35E', 0, 5, 'bolt', 0.4, 'kr1_gangneung', 'ball'),
 
   // 한국 2부
@@ -163,11 +159,11 @@ export const WP_CLUBS = [
   c('kr2_seongnam', '성났남 FC', '성났남', 'ANG', '씩씩거리는 팀', '성남', '#2A2B30', '#FF7A5C', 0, 3, 'bolt', 0.74, 'kr2_anyang', 'dial'),
   c('kr2_bucheon', '부추전 FC', '부추전', 'BCJ', '지글지글단', '부천', '#8E2B2B', '#BFE08A', 0, 1, 'pan', 0.86, 'kr2_gimpo', 'food'),
   c('kr2_anyang', 'FC 안녕', '안녕', 'HEY', '인사성 대장', '안양', '#5E3AA1', '#F7D774', 0, 0, 'sunrise', 1, 'kr2_seongnam', 'talk'),
-  c('kr2_gimpo', '김폴폴 FC', '김폴폴', 'GPP', '모락모락단', '김포', '#2E7D5B', '#F4EFD9', 0, 5, 'steam', 0.66, 'kr2_bucheon', 'mime'),
+  c('kr2_gimpo', '김폴폴 FC', '김폴폴', 'GPP', '모락모락단', '김포', '#F2F1EC', '#1B4F63', 0, 5, 'steam', 0.66, 'kr2_bucheon', 'mime'),
   c('kr2_cheonan', '편안 시티', '편안', 'CZY', '소파 부대', '천안', '#8CCBEA', '#34507A', 0, 2, 'wave', 0.44, 'kr2_asan', 'word'),
   c('kr2_cheongju', '충분청춘', '충분청춘', 'YNG', '영원한 청춘', '청주', '#2B3C6B', '#FF9FA0', 0, 1, 'tree', 0.5, 'kr2_gwangyang', 'talk'),
-  c('kr2_asan', '아삭 FC', '아삭', 'CRP', '아삭아삭단', '아산', '#F4E04D', '#2C6E49', 0, 3, 'camellia', 0.56, 'kr2_cheonan', 'mime'),
-  c('kr2_ansan', '안사요 FC', '안사요', 'NTX', '지갑 지킴이', '안산', '#3F9B57', '#23302A', 0, 4, 'shield', 0.32, 'kr2_yongin', 'talk'),
+  c('kr2_asan', '아삭 FC', '아삭', 'CRP', '아삭아삭단', '아산', '#F4E04D', '#1C4A33', 0, 3, 'camellia', 0.56, 'kr2_cheonan', 'mime'),
+  c('kr2_ansan', '안사요 FC', '안사요', 'NTX', '지갑 지킴이', '안산', '#EE8FB4', '#23302A', 0, 4, 'shield', 0.32, 'kr2_yongin', 'talk'),
   c('kr2_gwangyang', '전날 드르렁즈', '드르렁즈', 'SNR', '꿀잠 챔피언', '광양', '#FFCF3A', '#2C3566', 2, 2, 'wind', 0.78, 'kr2_cheongju', 'mime'),
   c('kr2_gimhae', '힘내 FC', '힘내', 'GOO', '토닥토닥단', '김해', '#E4604E', '#FFF3DC', 0, 0, 'sun', 0.4, 'kr2_busan', 'talk'),
   c('kr2_yongin', '요긴 FC', '요긴', 'YGN', '만능 공구함', '용인', '#3E4A89', '#C9F0E0', 0, 5, 'bridge', 0.48, 'kr2_ansan', 'word'),
@@ -194,10 +190,6 @@ export const WP_CLUBS = [
 ];
 
 // ── 별 같은 선수 36 ────────────────────────────────────────────────────────────
-//   id     대표 동작의 이름 (상점의 물건과 짝을 지을 때 쓴다). 이름을 바꿔도 id 는 그대로 둔다
-//   name   온 이름, 띄어쓰기까지 9자 이하     call  짧게 부르는 이름, 5자 이하     back  등 이름, 로마자 대문자 10자 이하
-//   h      키 cm (160 … 200)    body  thin · slim · normal · solid · big (career.body.*)    no  등 번호. 널리 알려진 번호는 일부러 피했다
-//   women  여자 선수           moves [갈래, 글] 갈래 = cele 세리머니 · shot 슛 · drib 드리블 · defend 수비 · save 선방. 첫 줄이 대표 동작
 // 살빛 · 머리 · 얼굴은 적지 않는다. 생성기가 나라와 id 의 씨앗으로 고르는 평범한 얼굴을 쓴다 (누구의 얼굴도 흉내 내지 않는다).
 
 const s = (id, name, call, back, nation, role, h, body, no, trick, ...moves) => ({ id, name, call, back, nation, role, h, body, no, women: false, trick, moves });
@@ -284,6 +276,8 @@ export const WP_COMPS = [
 export const WP_AWARDS = [
   n('best_player', '발놀림도르', '발놀림도르', '한 해 최고의 선수', 'ball'),
   n('top_scorer', '골든붓', '골든붓', '득점 1위', 'word'),
+  n('best_assist', '도움닫기상', '도움닫기상', '도움 1위', 'word'),
+  n('best_defender', '수비니어상', '수비니어상', '가장 단단한 수비수', 'word'),
   n('best_keeper', '골든 고무장갑', '고무장갑', '가장 잘 막은 골키퍼', 'word'),
   n('best_goal', '푸하하스상', '푸하하스상', '가장 멋진 골', 'mime'),
   n('young_player', '영차플레이어상', '영차상', '가장 빛난 어린 선수', 'mime'),

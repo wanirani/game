@@ -387,6 +387,10 @@ export function paintGeneric(g, uv, o) {
     const [x, y, w, h] = A.crest_front, k = 0.158;
     clip('shirt_front', () => { g.translate(x + w / 2 - 50 * k, y + h / 2 - 56 * k); g.scale(k, k); paintCrest(g, { colors: [K.c1, K.c2], crest: K.crest }, P); });
   }
+  if (o.cupStar) {                                                       // 지난 시즌에 컵을 든 구단: 문장 위의 금색 별 하나 (지름 26, TOP_SPEC 5.6)
+    const [x, y, w] = A.crest_front, cx = x + w / 2, cy = y - 11;
+    clip('shirt_front', () => { for (const [q, c, r] of [[15, '#3a2404', 0.58], [10.6, '#ffd23f', 0.47]]) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 5 - 0.5) * Math.PI, d = i % 2 ? q * r : q; g.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); } g.closePath(); g.fill(); } });
+  }
   if (o.gear) for (const k of ['shirt_front', 'shirt_back']) clip(k, () => put('logo', { back: k === 'shirt_back' }));
   fill('sleeve', P);
   clip('sleeve', (x, y, w, h) => {

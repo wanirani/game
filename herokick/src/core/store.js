@@ -10,6 +10,7 @@
 //   store.resolve(id, 'mine'|'theirs')          충돌 · 고르기 대화 상자의 답
 //   store.keepLocal(id)                         읽기 실패 대화 상자의 '이 기기에만 저장'
 //   store.survey({ quick })                     커리어 칸 셋 → { 1: { sum, doc, err }, … }. 문서를 직접 본다. quick = 칸 요약이 온전한 칸은 요약만 쓴다
+//   store.salvage(id, fits)                     규칙이 열지 못하는 문서를 사본으로 되살린다 (깨진 문서와 같은 길)
 //   store.lift()                                이 기기에만 있던 문서를 계정에 올린다 → 올린 id 들
 //   store.remove · list · slots · savedAt · exportText · importText · on('status', fn) · hold · flush · idle · migrateFrom(save)
 //
@@ -233,16 +234,27 @@ export async function openStore(opts = {}) {
   }
 
   /** 13.4 의 6: 깨진 문서를 거울 → .bak 순서로 살린다 */
-  async function recover(r, bad, mir) {
+  async function recover(r, bad, mir, fits = () => true) {
     for (const back of new Set([backOf(r), mirror].filter(Boolean))) { try { await back.set(r.id + '.broken', { v: 1, raw: bad.raw }); } catch { /* 남기지 못해도 살리기는 한다 */ } }
     const tries = [['mirror', async () => mir]];
     if (CAREER.test(r.id)) tries.push(['bak', () => peek(backOf(r), r.id + '.bak')], ['bak', () => peek(r.local ? null : mirror, r.id + '.bak')]);
     for (const [name, get] of tries) {
       const got = await get();
-      if (got.kind === 'doc') { warn(`${r.id} was damaged, recovered from ${name}`); return accept(r, got, { recovered: name, base: bad.token, floor: Math.max(bad.rev, got.rev) }); }
+      if (got.kind === 'doc' && fits(got.doc)) { warn(`${r.id} was damaged, recovered from ${name}`); return accept(r, got, { recovered: name, base: bad.token, floor: Math.max(bad.rev, got.rev) }); }
     }
     r.base = bad.token; r.rev = bad.rev;
     return block(r, 'broken');
+  }
+
+  /**
+   * 확인 값은 맞는데 규칙이 열지 못하는 문서 (ui/career.js 의 load 가 migrate 로 안다): 깨진 문서와 같은 길로 살린다. 상한 것은 '.broken' 에 남는다.
+   * fits(doc) = 그 사본은 열 수 있는가. 살릴 사본이 없으면 'broken' 으로 막힌 칸이 되고, 상한 문서는 exportText 로 꺼낼 수 있다
+   */
+  async function salvage(id, fits) {
+    const r = recOf(id), doc = r.doc;
+    if (r.state !== 'ready' || !doc || r.readOnly || r.busy) return { ok: false, doc: null, rev: r.rev, err: r.why || 'broken' };
+    r.reading = (async () => recover(r, { raw: JSON.stringify(doc), token: r.base, rev: r.rev }, r.local ? NONE : await peek(mirror, id), fits))().finally(() => { r.reading = null; });      // 읽기의 이어짐이다: 막혀도 '저장하지 못했습니다' 가 뜨지 않는다
+    return r.reading;
   }
 
   async function readNow(r) {
@@ -640,7 +652,7 @@ export async function openStore(opts = {}) {
 
   return {
     backend: main.kind, mirrored: !!mirror,
-    read, write, update, writeSoon, writeSeason, replace, oldOf, resolve, keepLocal, remove, list, survey, exportText, importText, migrateFrom, lift, idle,
+    read, write, update, writeSoon, writeSeason, replace, oldOf, resolve, keepLocal, remove, list, survey, salvage, exportText, importText, migrateFrom, lift, idle,
     slots() { const d = latest(recOf('profile')); return plain((d && d.slots) || EMPTY_SLOTS); },
     state(id) { const r = recOf(id); return { state: r.state, err: r.why, rev: r.rev, readOnly: r.readOnly, local: r.local }; },
     /** 마지막으로 저장된 때(초). id 가 없으면 읽어 둔 문서 가운데 가장 늦은 것. 모르면 0 */

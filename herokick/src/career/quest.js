@@ -20,15 +20,19 @@
 
 import { CB } from '../data/career/career_balance.js';
 import { SPECIALS, SPECIAL_SKIP } from '../data/career/specials.js';
+import { MISSION_WEAK } from '../data/career/missions.js';
 import { hashRng, rand, weighted } from './rng.js';
 import { fixtureAt, roundCount, seasonOver } from './season.js';
 import { isWide, offerMissions, okMissions, swapFor, goalOf, statusOf, showOf, runOf, knownMission, oldMission, asksOf, missionAsks } from './missions.js';
 import { clone } from './growth.js';
 import { owned, _giveGear } from './gear.js';
+import { getLeague } from '../data/career/leagues.js';
+import { styleOfClub } from '../data/career/club_style.js';
+import { leagueOf, starOf } from './gen.js';
+import { isObj } from './attrs.js';
 
 const Q = CB.quest;
 const BY = new Map(SPECIALS.map((x) => [x.id, x]));
-const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const PAST = 4;
 
 export const specialOf = (id) => BY.get(id) || null;
@@ -36,31 +40,35 @@ export const freshQuest = () => ({ past: [], off: [], next: -1, on: null, seen: 
 
 /** 커리어를 통틀어 몇 번째 라운드인가 (0부터). 닫힌 시즌은 history 에 들어 있다 */
 export function clockOf(st) {
-  const past = (st.history || []).reduce((a, h) => a + ((h && h.m) | 0), 0);
-  return past + (st.season && !st.season.end ? st.season.round : 0);
+  const past = (st.history || []).reduce((a, h) => a + ((h && h.m) | 0), 0), S = st.season;
+  return past + (S && !S.end ? S.round - (Array.isArray(S.skips) ? S.skips.length : 0) : 0);      // 결과만 본 라운드는 history.m 에도 없다: 시즌이 닫혀도 시계가 뒤로 가지 않는다 (TOP_SPEC 4.4)
 }
 
 /** 이 포지션의 줄. 없으면 null */
 const rowOf = (m, role) => (!m ? null : m.by ? (m.by[role] ? { ...m, ...m.by[role], by: null } : null) : m);
 const lenOf = (m) => m.len || 1;
+/** 그날에만 뜻이 있는 스페셜인가: 맞수전 · 마지막 경기 · 상대의 색깔 */
+const dated = (m) => Boolean(m.when || m.foe);
 /** 이 리그의 이 포지션에게는 새로 내지 않는 스페셜인가 */
 export const skippedSpecial = (id, role, tier) => Boolean(((SPECIAL_SKIP[tier] || {})[role] || []).includes(id));
 
 // ── 라운드 열기 ────────────────────────────────────────────────────────────────
 
-const where = (s) => ({ seed: s.seed, season: s.season.n, round: s.season.round, role: s.me.role, tier: s.club ? s.club.tier : 0, past: s.quest.past, off: s.quest.off.map(([id, k]) => [id, clockOf(s) - k]), on: s.quest.on ? rowOf(BY.get(s.quest.on.id), s.me.role) : null });
+/** 이번 상대의 빈 곳에 맞는 미션들 (12.1): 컵케이크 리그부터. 그 아래는 null 이라 셋이 앞 판과 같다 */
+const weakOf = (s) => (s.club && s.club.tier >= 4 && !seasonOver(s) ? MISSION_WEAK[styleOfClub(fixtureAt(s, s.season.round).opp)] || null : null);
+const where = (s) => ({ weak: weakOf(s), seed: s.seed, season: s.season.n, round: s.season.round, role: s.me.role, tier: s.club ? s.club.tier : 0, past: s.quest.past, off: s.quest.off.map(([id, k]) => [id, clockOf(s) - k]), on: s.quest.on ? rowOf(BY.get(s.quest.on.id), s.me.role) : null });
 
 /** 스페셜 하나를 고른다. 요즘 나온 것과 이번 라운드의 미션이 이미 시키는 것은 빼고, 맞수전 · 마지막 라운드에만 나오는 것은 그날 더 잘 뽑힌다 */
 function drawSpecial(s, k) {
   const f = fixtureAt(s, s.season.round);
-  const last = s.season.round === roundCount(s) - 1;
+  const last = s.season.round === roundCount(s) - 1, star = starOf(s, f.opp), day = { rival: f.rival, last, home: f.home, away: !f.home, star: Boolean(star && star.slot) };      // 골키퍼인 별은 세는 칸(o.star)이 보지 않는다. 'cup' 은 여기에 없다
   const fit = SPECIALS.filter((m) => s.club.tier >= m.tier[0] && s.club.tier <= m.tier[1] && (!m.by || m.by[s.me.role]) && !skippedSpecial(m.id, s.me.role, s.club.tier)
-    && (!m.when || { rival: f.rival, last, home: f.home, away: !f.home }[m.when]));
+    && (!m.when || day[m.when]) && (!m.foe || styleOfClub(f.opp) === m.foe));
   const taken = new Set(s.season.missions.match.flatMap(missionAsks));
   for (const back of [Q.fresh, Math.floor(Q.fresh / 2), 1]) {
     const seen = new Set(s.quest.seen.slice(-back));
     const list = fit.filter((m) => !seen.has(m.id) && !asksOf(rowOf(m, s.me.role)).some((a) => taken.has(a)));
-    if (list.length) return list[weighted(hashRng('special', s.seed, k), list.map((m) => (m.when ? Q.day : 1)))];
+    if (list.length) return list[weighted(hashRng('special', s.seed, k), list.map((m) => (dated(m) ? Q.day : 1)))];
   }
   return null;
 }
@@ -136,14 +144,13 @@ export function specialLine(on, role, half) {
 }
 
 /**
- * 이번 라운드에 걸린 스페셜 → { …specialLine, turn 몇 번째 경기인가(1부터), sum 모은 수, prize, stepCoin } | null
+ * 이번 라운드에 걸린 스페셜 → { …specialLine, turn 몇 번째 경기인가(1부터), sum 모은 수, prize, stepCoin } | null. 컵의 날에는 on 에 그날의 것 { id, sum: 0, step: 0 } 을 준다
  */
-export function specialInfo(st, half) {
-  const on = st.quest && st.quest.on;
+export function specialInfo(st, half, on = st.quest && st.quest.on) {
   const x = on && st.club && specialLine(on, st.me.role, half);
   if (!x) return null;
   const m = rowOf(BY.get(on.id), st.me.role);
-  return { ...x, turn: Math.max(1, clockOf(st) - on.from + 1), sum: on.sum, prize: prizeOf(st, m), stepCoin: x.len > 1 && !m.sum ? Math.round(Q.step * wage(st)) : 0 };
+  return { ...x, turn: Number.isInteger(on.from) ? Math.max(1, clockOf(st) - on.from + 1) : 1, sum: on.sum, prize: prizeOf(st, m), stepCoin: x.len > 1 && !m.sum ? Math.round(Q.step * wage(st)) : 0 };
 }
 
 /** 경기 중의 형편 (missions.js 의 statusOf 와 같은 모양). on = { id, sum } 은 경기의 intent 에 적힌 것. 모으는 스페셜은 앞 경기에서 모은 수에 더한다 */
@@ -180,27 +187,29 @@ export function _judgeSpecial(s, mis, k, half) {
     if (!m.sum) out.coin = Math.round(Q.step * wage(s));
     return out;
   }
-  if (out.state === 'done') {
-    const P = prizeOf(s, m);
-    out.prize = P;
-    out.coin = P.coin;
-    if (P.coupon) q.coupons = [...q.coupons, P.coupon].slice(-Q.coupons);
-    if (P.boots !== null) { s.me.ownBoots.push(P.boots); s.me.look.boots = P.boots; }      // 받자마자 신는다. 선수 화면에서 언제든 바꿔 신는다
-    if (P.gear) _giveGear(s, P.gear, { wear: 'empty' });                                   // 머리가 비어 있으면 바로 쓴다. 쓰고 있던 모자는 벗기지 않는다
-    s.me.pop = Math.min(CB.pop.max, Math.round((s.me.pop + P.pop) * 100) / 100);           // 인기도 상은 적힌 만큼 그대로 (단계의 배수를 거치지 않는다)
-    q.tally[1] += 1;
-  }
+  if (out.state === 'done') { _prize(s, m, out); q.tally[1] += 1; }
   q.on = null;
   return out;
+}
+
+/** 해낸 스페셜의 상을 준다 (제자리에서). 코인과 훈련은 match.js 가 수당 · 훈련 기회와 함께 넣는다 */
+function _prize(s, m, out) {
+  const P = prizeOf(s, m), q = s.quest;
+  out.prize = P;
+  out.coin = P.coin;
+  if (P.coupon) q.coupons = [...q.coupons, P.coupon].slice(-Q.coupons);
+  if (P.boots !== null) { s.me.ownBoots.push(P.boots); s.me.look.boots = P.boots; }      // 받자마자 신는다. 선수 화면에서 언제든 바꿔 신는다
+  if (P.gear) _giveGear(s, P.gear, { wear: 'empty' });                                   // 머리가 비어 있으면 바로 쓴다. 쓰고 있던 모자는 벗기지 않는다
+  s.me.pop = Math.min(CB.pop.max, Math.round((s.me.pop + P.pop) * 100) / 100);           // 인기도 상은 적힌 만큼 그대로 (단계의 배수를 거치지 않는다)
 }
 
 /** 스페셜이 끝난 라운드 뒤에, 라운드와 시즌이 넘어간 다음 부른다: 다음 스페셜의 때를 정한다 */
 function restSpecial(s) { const k = clockOf(s); s.quest.next = k + gapFrom(s, k); }
 
-/** 남은 라운드를 뛰지 않고 시즌을 마칠 때 (match.js 의 finishEarly): 맞수전 · 마지막 경기처럼 그날에만 뜻이 있는 스페셜은 없던 것으로 한다. 나머지는 다음 경기로 이어진다 */
+/** 내가 뛰지 않고 라운드를 넘길 때 (match.js 의 finishEarly · skipRound): 그날에만 뜻이 있는 스페셜은 없던 것으로 한다. 나머지는 다음 경기로 이어진다 */
 export function _dropDaySpecial(s) {
   const q = s.quest, m = q && q.on && BY.get(q.on.id);
-  if (!m || !m.when) return;
+  if (!m || !dated(m)) return;
   q.on = null;
   q.tally[0] -= 1;
   restSpecial(s);
@@ -208,12 +217,14 @@ export function _dropDaySpecial(s) {
 
 /**
  * 경기를 넣은 뒤 한 번 (match.js 의 finish, 시즌이 닫힌 뒤): 끝난 라운드의 셋을 past 에 적고 다음 라운드를 연다. special = _judgeSpecial 의 값
+ * soon = 새것이 없던 경기였다: 다음 경기에 스페셜을 앞당긴다 (문 K5, 컵케이크 리그부터)
  */
-export function _turnRound(s, special) {
+export function _turnRound(s, special, soon = false) {
   const q = s.quest, k = clockOf(s);
   q.past = [...q.past, s.season.missions.match.slice()].slice(-PAST);
   q.off = q.off.filter((x) => k - x[1] <= PAST);
   if (special && !q.on) restSpecial(s);
+  if (soon && q.next > k) q.next = k;
   _openRound(s);
 }
 
@@ -236,11 +247,11 @@ export function repairQuest(d) {
   const off = Array.isArray(o.off) ? o.off.filter((x) => Array.isArray(x) && knownMission(x[0]) && intIn(x[1], 0, 1e6)).slice(-PAST) : [];
   const tally = Array.isArray(o.tally) && o.tally.length === 2 && o.tally.every((v) => intIn(v, 0, 1e6)) ? o.tally : [0, 0];
   const next = {
-    past, off, next: intIn(o.next, -1, 1e6) ? Math.min(o.next, isObj(d.season) ? clockOf(d) + Q.gap[Q.gap.length - 1] + 1 : 1e6) : isObj(d.season) ? clockOf(d) + 1 : -1, on: okOn(o.on, d.me.role) ? { id: o.on.id, from: o.on.from, step: o.on.step, sum: o.on.sum } : null,
+    past, off, next: intIn(o.next, -1, 1e6) ? Math.min(o.next, isObj(d.season) ? clockOf(d) + Q.gap[Q.gap.length - 1] + 1 : 1e6) : isObj(d.season) ? clockOf(d) + 1 : -1, on: okOn(o.on, d.me.role) ? { ...o.on } : null,
     seen: Array.isArray(o.seen) ? o.seen.filter((x) => BY.has(x)).slice(-Q.keep) : [], coupons: Array.isArray(o.coupons) ? o.coupons.filter(okCoupon).slice(-Q.coupons).map((x) => ({ off: x.off, max: x.max })) : [], tally,
   };
   const bad = JSON.stringify(Object.keys(next).map((k) => o[k])) !== JSON.stringify(Object.keys(next).map((k) => next[k]));
-  d.quest = next;
+  d.quest = { ...o, ...next };                                         // 이 판이 모르는 칸은 남긴다 (TOP_SPEC 15.2)
   return bad;
 }
 /**
@@ -261,4 +272,35 @@ export function repairOffer(d) {
   const round = intIn(d.season.round, 0, 1e4) ? d.season.round : 0;
   d.season.missions = { ...(isObj(m) ? m : {}), match: offerMissions({ seed: d.seed, season: d.season.n, round, role, tier: isObj(d.club) ? d.club.tier : 0, past: d.quest.past }), pick: 0, swap: null };
   return true;
+}
+
+// ── 컵의 스페셜 (TOP_SPEC 12.3) ────────────────────────────────────────────────
+
+/** 오늘 컵 경기의 스페셜 id | '' 없음. stage 0 … 2, up = 윗리그 구단을 만나는가. 해시로 정하므로 다시 열어도 같다. 이번 시즌의 앞 단계에 나온 것은 빼고, 저장의 quest 는 읽지도 고치지도 않는다 (S-17) */
+export function cupSpecial(state, { stage, up }) {
+  const c = state.season.cup, tier = state.club.tier, had = new Set();
+  let id = '';
+  for (let k = 0; k <= stage; k++) {                                    // 앞 단계의 것은 적혀 있지 않다: 같은 해시로 다시 셈한다
+    const high = k === stage ? up : Boolean(c) && getLeague(leagueOf(state, c.field[k === 0 ? 1 : c.win[1]])).tier > tier;
+    const list = SPECIALS.filter((m) => m.when === 'cup' && tier >= m.tier[0] && tier <= m.tier[1] && (!m.by || m.by[state.me.role]) && !had.has(m.id) && (!m.cup || ((!m.cup.up || high) && k >= (m.cup.from || 0))));
+    id = list.length ? list[weighted(hashRng('cup-sp', state.seed, state.season.n, k), list.map((m) => m.weight || 1))].id : '';
+    had.add(id);
+  }
+  return id;
+}
+
+/** 컵의 스페셜을 해냈는가 → { ok, got 세어진 수, need, reward 표의 상 | null }. counts = null 이면 기권. result = 'W' | 'L': 점수가 같은 판정승도 이긴 것이다. 저장은 고치지 않는다 (S-17) */
+export function judgeCup(id, role, half, counts, result) {
+  const mis = counts && result === 'W' && !(counts['t.g'] > counts['o.g']) ? { ...counts, 't.g': counts['o.g'] + 1 } : counts;
+  const st = mis && specialStatus({ id, sum: 0 }, { role, half, mis, period: 3, over: true }), ok = Boolean(st && st.state === 'done');
+  return { ok, got: st ? st.have : 0, need: st ? st.need : 0, reward: ok ? BY.get(id).prize : null };
+}
+
+/** 컵의 날의 스페셜을 판정하고 상을 준다 (제자리에서) → _judgeSpecial 과 같은 모양 | null */
+export function _judgeCupDay(s, id, mis, half, result) {
+  const m = rowOf(BY.get(id), s.me.role);
+  if (!m) return null;
+  const j = judgeCup(id, s.me.role, half, mis, result), out = { id, state: j.ok ? 'done' : 'fail', have: j.got, need: j.need, step: j.ok ? 1 : 0, len: 1, want: 0, coin: 0, prize: null };
+  if (j.ok) _prize(s, m, out);
+  return out;
 }

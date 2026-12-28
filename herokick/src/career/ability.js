@@ -12,7 +12,7 @@
 //   buyAbil(st, id)          산 것은 그 칸에 바로 고른다 → { …, cost }      wearAbil(st, slot, id)  id 가 '' 이면 빼 둔다
 //   abilDef(st)              → { abil: [[id, 단계] …] | null, hand: 같은 모양 | null }      내 선수의 def.abil, 내 팀 필드 동료의 def.abilHand
 //   foeAbil(st, clubId, ace) → 상대 다섯의 def.abil, 없으면 null. 내가 기술을 하나도 고르지 않았으면 모두 null: 그 경기는 기술이 없던 때와 한 틱도 다르지 않다
-//   foeSp(st, clubId, ace)   → 떡케이크 리그부터 상대 에이스의 { specials, spPow } | null
+//   foeSp(st, clubId, ace)   → 떡케이크 리그부터 상대 에이스의 { specials, spPow } | null. 이름이 정해진 선수가 있으면 그의 것이고 칸은 spSeat (TOP_SPEC 6.5)
 //   spChoices(st)            → [{ id, name, desc }] 셋        pickSp(st, id)        spDef(st) → { specials, spPow } | null (고르지 않았으면 맨 앞의 것을 빌려 준다)
 //   lessonOf · lessonNeed · lessonHave · lessonsFor · lessonKey   수업의 셈
 //   repairAbil(doc)          → 고쳤는가. 읽은 저장에 빠진 칸을 채운다 (제자리에서)
@@ -23,15 +23,13 @@ import { SHIP, LESSONS, LESSON_RULE, STYLE_GIFT, FIRST_SP, FOE_ABIL } from '../d
 import { ELEMENTS } from '../data/enums.js';
 import { commonSpecial, parseCommonId } from '../data/playerdef.js';
 import { hashRng, rand, shuffled } from './rng.js';
-import { SLOT_ROLES } from './gen.js';
+import { SLOT_ROLES, headOf } from './gen.js';
 import { clone } from './growth.js';
 import { needOf, starSlot } from './gear.js';
+import { isObj, no, yes } from './attrs.js';
 
-const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const has = (st) => isObj(st) && isObj(st.me) && isObj(st.me.abil) && isObj(st.gear);
-const no = (state, code) => ({ ok: false, code, state });
-const yes = (state, more = {}) => ({ ok: true, code: null, state, ...more });
 const ships = (id) => SHIP.abil.includes(id);
 const SLOTS = Object.freeze([...AB_CATS, 'sp']);
 const LEVELS = 3, USES_MAX = 99999;
@@ -156,10 +154,11 @@ export function foeAbil(st, clubId, ace = 0) {
   const T = foeRow(st), r = hashRng('abil', st.seed, st.season.n, clubId);
   const pick = (list) => { const k = rand(r); return list.length ? list[Math.floor(k * list.length)] : null; };
   const from = (cats, level) => { const x = pick(ABILITIES.filter((y) => ships(y.id) && cats.includes(y.cat) && y.price <= T.max)); return x ? [x.id, level] : null; };
-  const star = ace || starSlot(st, clubId);
-  const list = T.ace.map((cats) => from(cats, T.level)).filter(Boolean);
+  const top = ace || starSlot(st, clubId), who = headOf(st, clubId), star = who ? who.slot : top;
+  const list = who ? who.abil.map((id) => [id, T.level]) : T.ace.map((cats) => from(cats, T.level)).filter(Boolean);
   if (list.length) out[star] = list;
   const rest = shuffled(r, [1, 2, 3, 4].filter((i) => i !== star));       // 골키퍼에게는 주지 않는다
+  if (star !== top) rest.unshift(...rest.splice(rest.indexOf(top), 1));    // 알린 에이스도 하나는 쓴다
   for (let k = 0; k < T.more[0]; k++) { const x = from(AB_CATS, T.more[1]); if (x) out[rest[k]] = [x]; }
   return out;
 }
@@ -202,8 +201,12 @@ export function spDef(st) {
   return asDef(id, FIRST_SP.pow[spLevel(st, id) - 1]);
 }
 
+export const spSeat = (st, clubId, ace = 0) => (headOf(st, clubId) || { slot: ace }).slot;
+
 export function foeSp(st, clubId, ace = 0) {
   if (!SHIP.special || !clubId || !isObj(st.season) || !isObj(st.club) || !abilDef(st).abil || !foeRow(st).sp) return null;
+  const who = headOf(st, clubId);
+  if (who) return asDef(who.sp, FIRST_SP.pow[foeRow(st).level - 2]);
   const of = FIRST_SP.of[SLOT_ROLES[ace || starSlot(st, clubId)]], r = hashRng('foesp', st.seed, st.season.n, clubId);
   const base = of[Math.floor(rand(r) * of.length)], el = ELEMENTS[Math.floor(rand(r) * ELEMENTS.length)];
   return asDef(`${base}@${el}`, FIRST_SP.pow[foeRow(st).level - 2]);      // 상대의 단계 2 는 내 1단계의 힘으로 본다: 처음 만나는 필살기다

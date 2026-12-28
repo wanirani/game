@@ -38,7 +38,7 @@ export function tuneLight(v, t) {
   return v;
 }
 
-/** look(·night(true 밤 보기 · 'lit' 조명을 켠 저녁) · 경기장 id) → 빛 값. 순수 함수 */
+/** look(·night(true 밤 보기 · 'lit' 조명을 켠 저녁 · 'dusk' 노을) · 경기장 id) → 빛 값. 순수 함수 */
 export function lightValues(look, night = false, pitchId = null) {
   const s = look.sky.sun;
   // 비추는 방향은 look.key 가 정한다: 하늘의 해는 대개 먼 쪽(-Z)에 떠 있어 그대로 비추면 카메라가 보는 앞면이 모두 그늘이다
@@ -68,6 +68,18 @@ export function lightValues(look, night = false, pitchId = null) {
     v.rimColor = col('#D6E6FF');
     v.rimIntensity *= 1.35;
     v.fogColor = v.fogColor.clone().lerp(col('#0B1030'), 0.86);
+  } else if (night === 'dusk') {
+    // 노을 경기 (컵케이크 리그부터, 구단이 고른다): 해가 낮게 물들고 그늘은 보랏빛이다. 빛의 수와 셰이더는 낮과 같다
+    if (!look.sky.stars) {
+      v.sunColor = col('#FFD9A8');
+      v.sunIntensity *= 1.05;
+      v.ambientSky = v.ambientSky.clone().lerp(col('#B79AC8'), 0.4);
+      v.ambientGround = v.ambientGround.clone().multiplyScalar(0.85);
+      v.ambientIntensity *= 0.92;
+      v.rimColor = col('#FFC48A');
+      v.rimIntensity *= 1.25;
+      v.fogColor = v.fogColor.clone().lerp(col('#C98F7A'), 0.5);
+    }
   } else if (night && !look.sky.stars) {
     v.sunColor = col('#BFD3FF');
     v.sunIntensity *= 0.32;

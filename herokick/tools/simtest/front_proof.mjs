@@ -152,6 +152,7 @@ if (MAIN) {
       // 크게 졌거나 밀린 경기는 아까운 경기가 아니다 (선방이 많아도, 골라인에서 걷어냈어도)
       ['0 대 5 에 선방 6번', S({ saves: 6 }, {}, null, { score: [0, 5] }), 'coach.lost.far', 'guard'], ['0 대 3', S({ steals: 8, passesDone: 25 }, {}, null, { score: [0, 3], mis: { line: 1, 'sv.lone': 1 } }), 'coach.lost.far', 'guard'],
       ['할 일이 있는 까닭은 크게 져도 먼저다', S({ steals: 2 }, {}, null, { score: [0, 4] }), 'coach.steal', 'guard'], ['공을 거의 갖지 못했다', S({ possession: 0.3, saves: 4 }), 'coach.lost.under', 'pass'], ['반쯤 가졌으면 밀린 것이 아니다', S({ possession: 0.45, saves: 4 }), 'coach.good.save', ''],
+      ['팀은 덜 뺏었어도 나는 여섯 번 뺏었다', S({ steals: 6 }, { steals: 12 }, null, { score: [1, 4], mis: { st: 6 } }), 'coach.lost.far', 'guard'], ['나도 한 번뿐이었다', S({ steals: 2 }, {}, null, { mis: { st: 1 } }), 'coach.steal', 'guard'],
       ['튀어나온 공에 내줬다', S({ steals: 2 }, {}, null, { mis: { 'o.g.re': 1 } }), 'coach.rebound', 'guard'],
       ['골라인에서 걷어냈다', S({ steals: 8 }, {}, null, { mis: { line: 1, 'sv.lone': 1 } }), 'coach.good.line', ''], ['1대1을 막았다', S({}, {}, null, { mis: { 'sv.lone': 1 } }), 'coach.good.lone', ''],
     ];
@@ -161,6 +162,7 @@ if (MAIN) {
     const ace = S({}, {}, null, { mis: { 'o.star.g': 1 } });
     ok(C.coachLine(ace, 0, false, { ace: '강철' }).key === 'coach.ace' && C.coachLine(ace, 0, false, { ace: '강철' }).text.includes('강철') && C.coachLine(ace, 0, false).key !== 'coach.ace', '에이스에게 졌으면 이름을 부르고, 이름을 모르면 그 글을 쓰지 않는다');
     ok(CASES.every(([, s]) => C.coachLine({ ...s, winner: 0 }, 0, false) === null), '이긴 경기에는 나오지 않는다');
+    ok(CASES.every(([, s]) => C.coachLine(s, 0, false, { stole: true }).key !== 'coach.steal'), '뺏기의 미션을 해낸 경기에는 뺏기가 적었다고 하지 않는다');
     ok(CASES.every(([, s]) => !['special', 'clash'].includes(C.whyOf(s, 0, true).drill)), '필살기가 없는 팀에는 필살기 과제를 권하지 않는다');
     ok(CASES.every(([, s]) => { const a = C.coachLine(s, 0, false), b = C.coachLine(s, 0, false, { last: a.key }); return b.key !== a.key || a.key === 'coach.good.none'; }), '같은 까닭이 잇달아 나오지 않는다');
     Object.assign(C.SAID, { half: '', last: '', n: Object.create(null) });            // 앞의 갈래(flow)가 한 말을 잊고 처음부터: 같은 까닭의 둘째 말은 글이 다르다

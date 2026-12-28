@@ -1,0 +1,358 @@
+{
+ "note": "위 단계까지 올려 주는 결과 모델 봇(bot.mjs)의 얼린 값. 시험판마다 한 번만 바꾼다: real_sim.mjs --merge … --climb. 반 60초로 고친 값, goal = 그 단계 이상으로 올라갈 때만 쓴다",
+ "tiers": {
+  "0": {
+   "n": 2688,
+   "half": 60,
+   "goals": [
+    1.97,
+    0.63
+   ],
+   "roles": {
+    "FW": {
+     "me": {
+      "goals": 0.78,
+      "assists": 0.32,
+      "shots": 2.26,
+      "passes": 6.95,
+      "steals": 0.62,
+      "hits": 0.57,
+      "knockdowns": 0.14,
+      "saves": 0,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    },
+    "MF": {
+     "me": {
+      "goals": 0.31,
+      "assists": 0.29,
+      "shots": 1.08,
+      "passes": 9.93,
+      "steals": 0.84,
+      "hits": 1.14,
+      "knockdowns": 0.38,
+      "saves": 0,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    },
+    "DF": {
+     "me": {
+      "goals": 0,
+      "assists": 0.44,
+      "shots": 0.01,
+      "passes": 8.26,
+      "steals": 0.41,
+      "hits": 0.13,
+      "knockdowns": 0.03,
+      "saves": 0,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    },
+    "GK": {
+     "me": {
+      "goals": 0,
+      "assists": 0,
+      "shots": 0,
+      "passes": 0.47,
+      "steals": 0.06,
+      "hits": 0,
+      "knockdowns": 0,
+      "saves": 0.7,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    }
+   }
+  },
+  "1": {
+   "n": 4032,
+   "half": 60,
+   "goals": [
+    1.76,
+    0.84
+   ],
+   "roles": {
+    "FW": {
+     "me": {
+      "goals": 0.74,
+      "assists": 0.22,
+      "shots": 2.25,
+      "passes": 6.63,
+      "steals": 0.63,
+      "hits": 0.65,
+      "knockdowns": 0.15,
+      "saves": 0,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    },
+    "MF": {
+     "me": {
+      "goals": 0.34,
+      "assists": 0.33,
+      "shots": 1.17,
+      "passes": 9.93,
+      "steals": 0.77,
+      "hits": 1.08,
+      "knockdowns": 0.32,
+      "saves": 0,
+      "perfectDodges": 0.01,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    },
+    "DF": {
+     "me": {
+      "goals": 0,
+      "assists": 0.25,
+      "shots": 0.01,
+      "passes": 7.51,
+      "steals": 0.34,
+      "hits": 0.13,
+      "knockdowns": 0.04,
+      "saves": 0,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    },
+    "GK": {
+     "me": {
+      "goals": 0,
+      "assists": 0,
+      "shots": 0,
+      "passes": 0.46,
+      "steals": 0.02,
+      "hits": 0,
+      "knockdowns": 0,
+      "saves": 0.9,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    }
+   }
+  },
+  "2": {
+   "goal": 4,
+   "n": 2016,
+   "half": 60,
+   "goals": [
+    1.65,
+    0.74
+   ],
+   "roles": {
+    "FW": {
+     "me": {
+      "goals": 0.63,
+      "assists": 0.17,
+      "shots": 1.78,
+      "passes": 6.72,
+      "steals": 0.59,
+      "hits": 0.68,
+      "knockdowns": 0.14,
+      "saves": 0,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    },
+    "MF": {
+     "me": {
+      "goals": 0.23,
+      "assists": 0.25,
+      "shots": 0.93,
+      "passes": 9.06,
+      "steals": 0.95,
+      "hits": 1,
+      "knockdowns": 0.3,
+      "saves": 0,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    },
+    "DF": {
+     "me": {
+      "goals": 0,
+      "assists": 0.27,
+      "shots": 0,
+      "passes": 7.16,
+      "steals": 0.36,
+      "hits": 0.15,
+      "knockdowns": 0.05,
+      "saves": 0,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    },
+    "GK": {
+     "me": {
+      "goals": 0,
+      "assists": 0,
+      "shots": 0,
+      "passes": 0.42,
+      "steals": 0.01,
+      "hits": 0,
+      "knockdowns": 0,
+      "saves": 0.62,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    }
+   }
+  },
+  "3": {
+   "goal": 4,
+   "n": 2016,
+   "half": 90,
+   "goals": [
+    1.63,
+    0.87
+   ],
+   "roles": {
+    "FW": {
+     "me": {
+      "goals": 0.63,
+      "assists": 0.19,
+      "shots": 1.75,
+      "passes": 6.62,
+      "steals": 0.61,
+      "hits": 0.69,
+      "knockdowns": 0.13,
+      "saves": 0,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    },
+    "MF": {
+     "me": {
+      "goals": 0.27,
+      "assists": 0.24,
+      "shots": 1.01,
+      "passes": 9,
+      "steals": 0.87,
+      "hits": 0.89,
+      "knockdowns": 0.31,
+      "saves": 0,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    },
+    "DF": {
+     "me": {
+      "goals": 0,
+      "assists": 0.27,
+      "shots": 0,
+      "passes": 7.27,
+      "steals": 0.3,
+      "hits": 0.14,
+      "knockdowns": 0.03,
+      "saves": 0,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    },
+    "GK": {
+     "me": {
+      "goals": 0,
+      "assists": 0,
+      "shots": 0,
+      "passes": 0.45,
+      "steals": 0.01,
+      "hits": 0,
+      "knockdowns": 0,
+      "saves": 0.75,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    }
+   }
+  },
+  "4": {
+   "goal": 5,
+   "n": 2816,
+   "half": 90,
+   "goals": [
+    1.61,
+    0.91
+   ],
+   "roles": {
+    "FW": {
+     "me": {
+      "goals": 0.62,
+      "assists": 0.14,
+      "shots": 1.76,
+      "passes": 6.8,
+      "steals": 0.64,
+      "hits": 0.78,
+      "knockdowns": 0.19,
+      "saves": 0,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    },
+    "MF": {
+     "me": {
+      "goals": 0.31,
+      "assists": 0.26,
+      "shots": 1.06,
+      "passes": 9.48,
+      "steals": 0.93,
+      "hits": 1.09,
+      "knockdowns": 0.33,
+      "saves": 0,
+      "perfectDodges": 0.01,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    },
+    "DF": {
+     "me": {
+      "goals": 0,
+      "assists": 0.26,
+      "shots": 0,
+      "passes": 7.83,
+      "steals": 0.34,
+      "hits": 0.19,
+      "knockdowns": 0.04,
+      "saves": 0,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    },
+    "GK": {
+     "me": {
+      "goals": 0,
+      "assists": 0,
+      "shots": 0,
+      "passes": 0.46,
+      "steals": 0.01,
+      "hits": 0,
+      "knockdowns": 0,
+      "saves": 0.75,
+      "perfectDodges": 0,
+      "clashWins": 0,
+      "spWins": 0
+     }
+    }
+   }
+  }
+ }
+}

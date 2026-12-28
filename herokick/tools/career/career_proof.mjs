@@ -4,7 +4,7 @@
 // 만들기 → 가입 → 7경기 → 시즌 끝 → 서명 → 권역 리그 첫 경기. 시드 셋 × 포지션, 가운데에서 저장(JSON)하고 다시 읽은 것과 끝까지 같은가.
 import fs from 'node:fs';
 import path from 'node:path';
-import { load, ROOT, playSeason, playBot } from './bot.mjs';
+import { load, ROOT, playSeason, playBot, cupDays } from './bot.mjs';
 
 const SHOW = process.argv.includes('--show');
 const [A, G, GR, M, MI, N, NM, R, RT, S, SE, T, TB, L, NA, D, TXT, NT, CBM, PD, DM] = await Promise.all(['src/career/attrs.js', 'src/career/gen.js', 'src/career/growth.js', 'src/career/match.js',
@@ -57,7 +57,7 @@ section('creation tables: role and body modifiers sum to zero, ranges, presets',
   const bad = S.presetDraft('striker'); bad.name = '가온'; bad.nameEn = 'GAON'; bad.pts[0] = 16;
   ok(!S.checkDraft(bad).ok, 'over the per-attribute limit is refused');
   eq(NA.NATIONS.length, 51, 'nations'); eq(new Set(NA.NATIONS.map((n) => n.id)).size, 51, 'nation ids'); ok(NA.NATIONS.every((n) => NA.CONTINENTS.some((c) => c.id === n.conf)), 'continents');
-  eq(L.CLUBS.length, 32, 'clubs'); ok(L.CLUBS.every((c) => L.getClub(c.rival) && L.getClub(c.rival).league === c.league && L.getClub(c.rival).rival === c.id), 'rivals are mutual');
+  eq(L.CLUBS.length, sum(L.LEAGUES.map((l) => CB.tiers[l.tier].n + 1)), 'clubs'); ok(L.CLUBS.every((c) => L.getClub(c.rival) && L.getClub(c.rival).league === c.league && L.getClub(c.rival).rival === c.id), 'rivals are mutual');
 });
 
 section('growth numbers: need, caps, points, gauges', () => {
@@ -138,11 +138,11 @@ await later('create to the first regional match: 3 seeds x 4 roles, saved and lo
     const c = await run(null);
     eq(a.s, b.s, `${tag} same document after save and load`); eq(a.s, c.s, `${tag} same document twice`);
     const F = a.first;
-    eq(F.season.my.raw.m, 7, `${tag} seven matches`); eq(F.season.results.length, 7, `${tag} results`);
+    const rounds = SE.roundCount(F); eq(F.season.my.raw.m, rounds, `${tag} a match every round`); eq(F.season.results.length, rounds, `${tag} results`);
     for (const lid of Object.keys(F.leagues)) {
-      const rows = F.season.tables[lid];
-      ok(rows.every((x) => x[0] + x[1] + x[2] === 7), `${tag} ${lid} everybody played 7`); eq(sum(rows.map((x) => x[3])), sum(rows.map((x) => x[4])), `${tag} ${lid} goals for = against`);
-      eq(F.season.scores[lid].length, 56, `${tag} ${lid} scores`);
+      const rows = F.season.tables[lid], n = rows.length;
+      ok(rows.every((x) => x[0] + x[1] + x[2] === n - 1), `${tag} ${lid} everybody played ${n - 1}`); eq(sum(rows.map((x) => x[3])), sum(rows.map((x) => x[4])), `${tag} ${lid} goals for = against`);
+      eq(F.season.scores[lid].length, n * (n - 1), `${tag} ${lid} scores`);
     }
     const mine = SE.standings(F).find((x) => x.club === 'kr6_guwol');
     eq([mine.w, mine.d, mine.l], ['W', 'D', 'L'].map((x) => F.season.results.filter((q) => q[0] === x).length), `${tag} table row = my results`);
@@ -245,7 +245,7 @@ section('missions: the match shows the coins of the card, also at a club that pa
     ok(k.intent.config.away.lineup[p.ace].name === C.aceWho.name && C.aceWho.name.length > 1, 'the man on the pitch is the man on the card');
   }
   const star = DM.MATCH_MISSIONS.filter((m) => !m.old && CBM.ROLES.some((r) => m.at[r] && MI.missionInfo(m.id, r, 60).star)).map((m) => m.id);
-  eq(star, DM.MATCH_MISSIONS.filter((m) => !m.old && TEXTS[`career.mission.${m.id}`].includes('에이스')).map((m) => m.id), 'every mission that says ace is marked, no other');
+  eq(star, DM.MATCH_MISSIONS.filter((m) => !m.old && TEXTS[`career.mission.${m.txt || m.id}`].includes('에이스')).map((m) => m.id), 'every mission that says ace is marked, no other');
 });
 
 section('missions: a chain of passes. the running number falls to nothing when the ball is lost, the best one stays for the verdict', () => {
@@ -279,7 +279,7 @@ section('missions: the pool. enough different play for every position, every lin
     for (const lv of [1, 2, 3]) ok(list.filter((m) => m.at[role][0] === lv).length >= 5, `${role} level ${lv}: enough for a window of four rounds`);
     // 서로 다른 놀이인가: 묻는 칸이 다르다. 같은 칸을 묻는 두 줄은 수준이 다른 것 하나까지만
     const asks = {}; for (const m of list) { const g = MI.goalOf(m, role, 60); const key = JSON.stringify([g.need.map((x) => x[0]), g.most && g.most[0], g.win, g.gap > 0]); (asks[key] = asks[key] || []).push(m.id); }
-    ok(Object.keys(asks).length >= (role === 'GK' ? 14 : 20) && Object.values(asks).every((v) => v.length <= 2), `${role}: ${Object.keys(asks).length} different asks, ${JSON.stringify(Object.values(asks).filter((v) => v.length > 1))}`);
+    ok(Object.keys(asks).length >= (role === 'GK' ? 14 : 20) && CBM.CB.tiers.slice(0, 6).every((_, tier) => Object.values(asks).every((v) => v.filter((id) => !MI.skipped(id, role, tier)).length <= 2)), `${role}: ${Object.keys(asks).length} different asks, ${JSON.stringify(Object.values(asks).filter((v) => v.length > 1))}`);      // 어느 리그에서도 셋이 함께 나오지 않는다 (from 과 MISSION_SKIP 으로 리그마다 나오는 줄이 다르다)
   }
   for (const m of DM.MATCH_MISSIONS) for (const role of CBM.ROLES) for (const half of [60, 90, 120]) {
     const x = MI.missionInfo(m.id, role, half); if (!x) continue;
@@ -318,10 +318,11 @@ async function follow(role, seed, seasons, { swap = false, from = null } = {}) {
   for (let y = 0; y < seasons; y++) {
     while (!SE.seasonOver(s)) {
       if (swap && R.rand(r) < 0.5) { const w = QU.swapMission(s, Math.floor(R.rand(r) * 3)); if (w.ok) s = w.state; }
-      const k = M.kickoff(s);
-      out.push({ clock: QU.clockOf(s), round: s.season.round, season: s.season.n, match: s.season.missions.match.slice(), off: cp(s.quest.off), swap: s.season.missions.swap, on: cp(s.quest.on), tier: s.club.tier });
+      const k = M.kickoff(s), cup = Boolean(k.intent.context.career.cup), kept = JSON.stringify([s.season.missions, s.quest.on, s.quest.past, QU.clockOf(s)]);
+      if (!cup) out.push({ clock: QU.clockOf(s), round: s.season.round, season: s.season.n, match: s.season.missions.match.slice(), off: cp(s.quest.off), swap: s.season.missions.swap, on: cp(s.quest.on), tier: s.club.tier });
       const x = M.applySummary(k.state, playBot(k.intent, M.preview(s), 'normal', r), k.intent.context.career);
-      s = x.state; out[out.length - 1].special = x.report.special;
+      s = x.state;
+      if (cup) { if (JSON.stringify([s.season.missions, s.quest.on, s.quest.past, QU.clockOf(s)]) !== kept) throw new Error('a cup day moved the missions of the league'); } else out[out.length - 1].special = x.report.special;      // 컵의 날에는 리그의 셋과 스페셜이 그대로 기다린다
     }
     s = T.acceptOffer(s, s.season.end.pick).state;
   }
@@ -514,7 +515,48 @@ section('repair: an odd side field is put right instead of losing the career', (
   bend('pick outside', (x) => { x.season.missions.pick = 7; }, 'season.missions');
   bend('null article', (x) => { x.news.push(null); }, 'news');
   bend('article of an unknown club', (x) => { x.news[0].club = 'nowhere'; x.news[0].slots = null; }, 'news');
+  // 기사의 시즌과 호수만 상했으면 기사를 버리지 않는다 (심사 S1: 화면 전체가 비고 뒤로 가기도 듣지 않았다)
+  for (const v of [undefined, null, 'x', {}, -1, 1.5]) for (const key of ['s', 'issue']) {
+    if (key === 'issue' && v === undefined) continue;
+    bend(`article with ${key} ${JSON.stringify(v)}`, (x) => { if (v === undefined) delete x.news[0][key]; else x.news[0][key] = v; }, 'news');
+    const x = cp(s); x.news[0][key] = v; ok(x.news.every((a) => /^[\d]+$/.test(`${N.renderArticle(a).issue}${N.renderArticle(a).season}`)), `the reader stands it too: ${key} ${JSON.stringify(v)}`);
+    const y = S.migrate(x).doc; eq([y.news.length, S.migrate(cp(y)).fixed], [s.news.length, []], 'the article is kept, and mended once');
+  }
+  // 경기에서 나올 수 없는 골의 수는 상한 값이다 (심사 S2: 골마다 임자를 나누는 셈이 화면을 세운다). 순위표는 결과에서 다시 센다
+  let one = s; for (let i = 0; i < 3; i++) { const k = M.kickoff(one); one = M.applySummary(k.state, playBot(k.intent, M.preview(one), 'good', R.hashRng('odd', i)), k.intent.context.career).state; }
+  for (const lid of Object.keys(one.leagues)) for (const v of [1e9, 3e6, -1, 1.5]) {
+    const x = cp(one), y = cp(one), full = one.season.scores[lid].length > 0; x.season.tables[lid][1][3] = v; const m = S.migrate(x);
+    ok(m.ok && m.fixed.includes('season.tables.' + lid), `${lid}: ${v} goals of a club: ${m.fixed}`); eq(m.doc.season, one.season, `${lid}: counted again from the results`);
+    if (!full) continue;
+    y.season.scores[lid][0] = v; const n = S.migrate(y), at = Date.now(); ok(n.ok && n.fixed.includes('season.scores.' + lid) && Math.max(...n.doc.season.scores[lid]) < 100, `${lid}: a score of ${v}: ${n.fixed}`);
+    N.lineOf(n.doc); SE.leaders(n.doc); SE.standings(n.doc, lid); ok(Date.now() - at < 5000, `${lid}: the screens do not stand still`);
+  }
+  eq(S.migrate(cp(one)).fixed, [], 'sound numbers are left alone');
+  // 끝난 시즌은 라운드의 수가 상해도 서명까지 간다 (지난날에는 열리지만 어떤 제안도 받아들여지지 않았다). 시즌의 셈은 한 번에 낫고, 다시 열면 고칠 것이 없다
+  let over = one; for (let i = 0; !SE.seasonOver(over); i++) { const k = M.kickoff(over); over = M.applySummary(k.state, playBot(k.intent, M.preview(over), 'good', R.hashRng('odd2', i)), k.intent.context.career).state; }
+  for (const v of [0, 3, 99, 'x', null]) { const x = cp(over); x.season.round = v; const m = S.migrate(x); ok(m.ok && m.fixed.includes('season.round'), `an ended season, round ${JSON.stringify(v)}`); eq(m.doc.season.round, over.season.round, 'the last round'); ok(T.acceptOffer(m.doc, m.doc.season.end.pick).state.season.n === over.season.n + 1, 'and it can be signed'); }
+  for (const v of [-1, 1e9]) for (const at of ['g', 'mvp', 'done']) { const x = cp(one); x.season.my[at] = v; if (at === 'g') x.season.my.raw.g = v; const m = S.migrate(x); ok(m.ok && m.fixed.includes('season.my'), `my ${at} ${v}`); eq(S.migrate(cp(m.doc)).fixed, [], `my ${at} ${v} is mended once`); eq(S.migrate(cp(m.doc)).doc, m.doc, 'the second opening changes nothing'); }
   ok(!S.migrate({ ...cp(s), me: null }).ok, 'a save without a player is still refused');
+});
+
+await later('the stored news stream: only the papers of trial 9 draw it (TOP_SPEC 0.1 no. 23, the judge of 10.0: S3)', async () => {
+  const next = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/career/saves/next.json'), 'utf8')), OLD = ['join', 'up', 'stay', 'champ', 'special'], seen = {}, off = [];
+  for (let i = 0; i < 40; i++) {
+    const e = S.migrate(next.T2_call_end).doc; e.seed = R.hash('stream', i) >>> 0; let s = T.acceptOffer(e, i % e.season.end.offers.length).state; const r = R.hashRng('stream', i);
+    for (let y = 0; y < 2; y++) {
+      while (!SE.seasonOver(s)) {
+        const was = s, k = M.kickoff(s), cup = k.intent.context.career.cup, g = playBot(k.intent, M.preview(s), 'good', r); if (cup && g.score[0] === g.score[1]) { g.score[0] += 1; g.winner = 0; }
+        s = M.applySummary(k.state, g, k.intent.context.career).state;
+        const made = s.news.filter((a) => a.issue !== undefined && !was.news.some((b) => JSON.stringify(a) === JSON.stringify(b))).map((a) => a.kind), draws = cup ? 0 : made.filter((x) => OLD.includes(x) || (x === 'double' && s.club.tier === 3)).length, q = { s: was.rng.news >>> 0 };
+        for (const x of made) seen[(cup ? 'cup ' : '') + x] = (seen[(cup ? 'cup ' : '') + x] || 0) + 1;
+        for (let n = 0; n < draws * 4; n++) R.rand(q);
+        if (q.s >>> 0 !== s.rng.news >>> 0) off.push(`${i} ${y} ${cup ? 'cup' : 'league'} ${made}`);
+      }
+      const q = { s: s.rng.news >>> 0 }, x = T.acceptOffer(s, s.season.end.pick).state; for (let n = 0; n < 4; n++) R.rand(q); if (q.s >>> 0 !== x.rng.news >>> 0) off.push(`${i} ${y} signing`); s = x;
+    }
+  }
+  console.log(`     papers written: ${Object.entries(seen).map((x) => x.join(' ')).join(', ')}`);
+  eq(off, [], 'a cup day never draws it, a league day only for the papers trial 9 had'); ok(seen['cup cupwin'] && seen['cup special'] && seen.award && seen.special && seen.double, 'all kinds were seen');
 });
 
 section('names and numbers after the start: name between seasons, number any time', () => {
@@ -542,11 +584,11 @@ await later('crowd and ground: grows with rank, derby and last round; the ground
     for (let year = 0; year < 3; year++) {
       const tier = s.club.tier;
       while (!SE.seasonOver(s)) {
-        const p = M.preview(s), k = M.kickoff(s), v = k.intent.context.venue, [lo, hi] = CB.tiers[tier].crowd, own = L.getClub(v.club);
-        ok(p.crowd >= lo && p.crowd <= hi && v.crowd === p.crowd, `tier ${tier}: ${p.crowd} in ${lo}..${hi}`);
-        eq([v.name, p.venue], Array(2).fill([`${own.dong} 학교 운동장`, `${own.city} 지역 구장`, `${own.city} 시민 운동장 보조구장`, `${own.city} 종합 운동장`][tier]), 'name of the ground, the same before the match');
-        seen[tier].push(p.crowd);
-        if (tier) {
+        const p = M.preview(s), k = M.kickoff(s), v = k.intent.context.venue, [lo, hi] = CB.tiers[v.tier].crowd, own = L.getClub(v.club);      // 컵은 그 구장의 리그를 따른다
+        ok(p.crowd >= lo && p.crowd <= hi && v.crowd === p.crowd && (p.cup || v.tier === tier), `tier ${v.tier}: ${p.crowd} in ${lo}..${hi}`);
+        if (v.tier < 4 || v.neutral) eq([v.name, p.venue], Array(2).fill(v.neutral ? '골이야 주경기장' : [`${own.dong} 학교 운동장`, `${own.city} 지역 구장`, `${own.city} 시민 운동장 보조구장`, `${own.city} 종합 운동장`][v.tier]), 'name of the ground, the same before the match');
+        if (!p.cup) seen[tier].push(p.crowd);
+        if (tier && !p.cup) {
           const at = (p.ranks[0] + p.ranks[1]) / 2;
           const full = p.crowd / hi;                         // 단계마다 사람 수가 다르므로 그 단계의 가장 많은 수에 견준다
           (p.round === SE.roundCount(s) - 1 ? by.last : by.mid).push(full); (p.rival ? by.rival : by.plain).push(full);
@@ -593,13 +635,18 @@ section('difficulty: a middle step that only the opponents feel, offered after t
   for (const v of ['soft', -1]) eq(run(M.setOption(s, 'level', v), ['0-1', '0-4', '0-3']), '000', `never at ${v}`); eq(run(M.setOption(s, 'level', 1), ['0-1', '0-2']), '01', 'also at hard');
   let x = s; for (const c of ['0-1', '0-2']) { const z = M.kickoff(x), g = playBot(z.intent, M.preview(z.state), 'normal', R.hashRng('adv2')); g.score = c.split('-').map(Number); x = M.applySummary(z.state, g, z.intent.context.career).state; }
   eq([x.season.advised, x.season.advisedAt, x.season.tip], [true, 1, 'easier'], 'what is written'); const y = M.setOption(x, 'level', 'soft'); eq([y.season.tip, M.softWord(y)], [undefined, ''], 'one tap: the word is gone'); ok(sum(M.preview(y).bars[1] ? Object.values(M.preview(y).bars[1]) : []) < sum(Object.values(M.preview(x).bars[1])), 'and the bars of the next opponent are lower');
+  // 너무 쉽다는 말씀: 말만 하지 않고 한 칸 위를 그 자리에서 권한다
+  let e = s; for (const c of ['3-0', '4-1', '2-0']) { const z = M.kickoff(e), g = playBot(z.intent, M.preview(z.state), 'normal', R.hashRng('adv3')); g.score = c.split('-').map(Number); e = M.applySummary(z.state, g, z.intent.context.career).state; }
+  const low = cp(e); low.opts.difficulty = -1; const top = cp(e); top.opts.difficulty = 1;
+  eq([e.season.tip, M.softWord(e), M.softWord(low), M.softWord(top)], ['harder', 'career.note.harder', 'career.note.harder', ''], 'three easy wins: the word that offers one step up, but not at the top step');
+  const h = M.setOption(e, 'level', 1); eq([h.season.tip, M.softWord(h)], [undefined, ''], 'one tap: the word is gone'); ok(sum(Object.values(M.preview(h).bars[1])) > sum(Object.values(M.preview(e).bars[1])), 'and the bars of the next opponent are higher');
   // 새 무대의 첫 경기 앞
   const up = cp(s); up.history = [{ s: 1, club: 'kr6_yeonsan', tier: 0, rank: 1, m: 7, g: 5, a: 1, rate: 7 }]; up.club.tier = 1;
   eq([M.softWord(s), M.softWord(up)], ['', 'career.tip.stage'], 'a new stage, not the very first one'); const been = cp(up); been.history.push({ ...up.history[0], s: 2, tier: 1 }); const down = cp(up); down.history = [{ ...up.history[0], tier: 2 }]; const later1 = cp(up); later1.season.round = 1;
   eq([been, down, later1, M.setOption(up, 'level', 'soft'), M.setOption(up, 'level', -1)].map(M.softWord), ['', '', '', '', ''], 'not where I have been, not after going down, only before the first match, not at soft or easy');
 });
 
-section('club styles: two leagues have them, the first two stay as they were', () => {
+section('club styles: every league from the third up has them, the first two stay as they were', () => {
   const d = S.presetDraft('striker'); d.name = '가온'; d.nameEn = 'GAON';
   const base = T.joinClub(S.createCareer(d, 'style'), 'kr6_yeonsan').state; let seen = 0;
   for (const lg of L.LEAGUES) {
@@ -608,7 +655,7 @@ section('club styles: two leagues have them, the first two stay as they were', (
     const s = cp(base); s.club = { ...s.club, id: s.leagues[lg.id].clubs[0], tier: lg.tier }; s.season.sched = s.season.sched;
     for (let r = 0; r < SE.roundCount(s); r++) { s.season.round = r; const k = M.kickoff(s), f = SE.currentFixture(s), want = lg.tier >= CB.styleFrom ? CS.styleOfClub(f.opp) : null; eq([k.intent.config.options.foeStyle || null, 'foeStyle' in k.intent.config.options, M.preview(s).foeStyle], [want, !!want, want], `${lg.id} round ${r + 1}: the match knows the style of its opponent`); }
   }
-  eq(seen, 16, 'sixteen clubs with a style');
+  eq(seen, L.LEAGUES.filter((lg) => lg.tier >= CB.styleFrom).reduce((n, lg) => n + base.leagues[lg.id].clubs.length, 0), 'every club from the third league up has a style');      // 두 리그면 열여섯, 여섯 리그가 다 열리면 마흔
   const low = cp(base), away = 'kr4_geoje'; low.leagues.kr_l4.clubs[low.leagues.kr_l4.clubs.indexOf(away)] = low.leagues.kr_l5.clubs[1]; low.leagues.kr_l5.clubs[1] = away; low.club = { ...low.club, id: low.leagues.kr_l5.clubs[0], tier: 1 };
   let met = 0; for (let r = 0; r < SE.roundCount(low); r++) { low.season.round = r; if (SE.currentFixture(low).opp === away) { met += 1; ok(!('foeStyle' in M.kickoff(low).intent.config.options), 'a relegated club has no style in the league below'); } } eq(met, 1, 'it was met');
 });
@@ -675,12 +722,65 @@ section('scenes in front of goal and at the last whistle (trial 9.1): counted, r
   eq([s.book.big, s.season.big, BK.bigOf(s).line], [{ last: 0, line: 2, lone: 1, re: 0 }, { last: 0, line: 2, lone: 1, re: 0 }, 2], 'kept for the career and for the season'); eq(S.migrate(cp(s)).fixed, [], 'a sound field is left alone');
   { const y = cp(s); y.book.big = { line: -1, x: 3 }; const z = S.migrate(y); ok(z.ok && z.fixed.includes('book'), 'a damaged field is put right'); eq(z.doc.book.big, { last: 0, line: 0, lone: 0, re: 0 }, 'only what can be read'); }
   // 기사: 장면이 있던 시즌의 기사에만 그 줄이 나올 수 있다
-  while (!SE.seasonOver(s)) play(); const i = s.season.end.offers.findIndex((o) => o.kind !== 'promo'), old = cp(s); delete old.season.big;
+  while (!SE.seasonOver(s)) play();
+  s.season.end = { ...s.season.end, champ: false, awards: [] };      // 우승과 상은 장면보다 먼저다 (아래에서 본다)
+  const i = s.season.end.offers.findIndex((o) => o.kind !== 'promo'), old = cp(s); delete old.season.big;
   eq(T.acceptOffer(s, i).article.slots.scene, ['line', 2], 'the paper hears of it'); ok(!('scene' in T.acceptOffer(old, i).article.slots) && !T.acceptOffer(s, i).state.season.big, 'and only of that season');
   for (const f of ['N0', 'N1', 'N2']) for (const [j, x] of NT.BODIES[f].entries()) if (x.t.includes('{scene')) for (const [k] of BK.SCENES) {
     const a = { fmt: f, kind: x.kind || 'join', tpl: 0, body: j, paper: 0, side: 0, s: 2, slots: { club: 'kr6_yeonsan', league: 'kr_l6', from: 'kr6_yeonsan', name: '가온', pos: 'DF', age: 18, nation: 'kor', no: 4, stat: ['DF', 7, 9], rank: 2, wage: 30, scene: [k, 3] } }, t = N.renderArticle(a).body;
     ok(N.okArticle(a) && /3[개번]/.test(t) && !/[{}]|undefined| {2}/.test(t), `news with a scene: ${t}`); ok(!N.okArticle({ ...a, slots: { ...a.slots, scene: ['x', 1] } }), 'an unknown scene is not drawn');
   }
+});
+
+section('the papers tell the right thing on the right day (the judge of 10.0: F8, F9, F12)', () => {
+  // F8 떠올리는 것: 2관왕 · 컵 · 우승 · 상이 먼저고, 세는 장면은 두 번부터
+  const big = { last: 0, line: 0, lone: 0, re: 1 }, of = (end, b = big) => BK.sceneOf({ big: b, end });
+  eq([of(null), of({ champ: false, cup: 'out', awards: [] }), of(null, { ...big, re: 2 })], [null, null, ['re', 2]], 'one rebound is no memory, two are');
+  eq([of({ champ: true, cup: 'win', awards: ['best_player'] }), of({ champ: false, cup: 'win', awards: ['best_player'] }), of({ champ: true, cup: 'out' }), of({ champ: false, cup: null, awards: ['best_player'] })], [['both', 1], ['cup', 1], ['title', 1], ['award', 1, 'best_player']], 'the great things first');
+  const base = { club: 'kr6_yeonsan', league: 'kr_l6', from: 'kr6_yeonsan', name: '가온', pos: 'MF', age: 18, nation: 'kor', no: 4, stat: ['MF', 7, 6], rank: 1, wage: 30 };
+  for (const [scene, word] of [[['both', 1], '2관왕'], [['cup', 1], '골이야컵 우승'], [['title', 1], '리그 우승'], [['award', 1, 'best_player'], '발놀림도르 수상']]) for (const f of ['N0', 'N1', 'N2', 'N3']) for (const [j, x] of NT.BODIES[f].entries()) if (x.t.includes('{scene')) {
+    const a = { fmt: f, kind: x.kind || 'join', tpl: 0, body: j, paper: 0, side: 0, s: 2, slots: { ...base, scene } }, t = N.renderArticle(a).body; ok(N.okArticle(a) && t.includes(word) && !/[{}]|undefined| {2}/.test(t), `the memory reads well: ${t}`);
+  }
+  // F9 1면의 숫자: 골과 도움을 함께, 컵은 따로. 옛 기사에는 없다
+  const box = (pos, tally) => { const r = N.renderArticle({ fmt: 'N3', kind: 'cupwin', tpl: 0, body: 0, paper: 0, side: 0, s: 2, slots: { ...base, pos, tally } }); return [r.tally, r.cup]; };
+  eq([box('MF', { l: [5, 9, 6, 3, 0], c: [3, 4, 0, 1, 0] }), box('DF', { l: [7, 1, 0, 22, 0] }), box('GK', { l: [7, 0, 0, 0, 31], c: [1, 0, 0, 0, 0] }), box('FW', undefined), box('FW', { l: 'x' })], [['5경기 9골 도움 6개', '3경기 4골'], ['7경기 1골 공 뺏기 22번', ''], ['7경기 선방 31번', '1경기 출전'], ['', ''], ['', '']], 'goals and assists, league and cup');
+  eq([N.tallyOf(null), N.tallyOf({ my: { raw: { m: 0 } } }), N.tallyOf({ my: { raw: { m: 5, g: 9, a: 6, st: 3, sv: 0 } }, cup: { raw: { m: 3, g: 4 } } })], [null, null, { l: [5, 9, 6, 3, 0], c: [3, 4, 0, 0, 0] }], 'what is written down');
+  // F12 옆 칸의 소식: 날에 맞고, 한 시즌에 두 번 나오지 않는다. F9 컵의 기록은 그 시즌의 것만
+  const s = S.migrate(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/career/saves/next.json'), 'utf8')).GK_T2).doc; ok(s && s.club.tier === 2, 'a sample of the third league');
+  for (let seed = 0; seed < 40; seed++) {
+    const d = cp(s); d.rng = { ...d.rng, news: ((d.rng && d.rng.news) | 0) + seed * 7919 }; d.news = []; const seen = [];
+    for (const [kind, info] of [['join', { from: 'kr6_yeonsan', stat: ['FW', 7, 3] }], ['special', { sp: 'S01' }], ['special', { sp: 'S02' }], ['special', { sp: 'S03' }], ['cupwin', { foe: d.club.id, foeL: 2 }], ['double', { stat: ['FW', 7, 3] }]]) {
+      const a = N._makeArticle(d, kind, info); if (!a) continue;
+      const texts = N.renderArticle(a).side, L = NT.SIDES[a.fmt], at = [a.side, (a.side + 1) % L.length];
+      ok(!texts.some((x) => seen.includes(x)), `no short item twice in a season: ${texts.join(' / ')}`); seen.push(...texts);
+      const open = ['join', 'up', 'stay'].includes(kind), end = ['double', 'champ', 'award'].includes(kind), w = at.map((k) => (NT.SIDE_WHEN[a.fmt] || {})[k]);
+      ok(!w.includes(open ? 'run' : 'open') && !(end && w.includes('run')), `fits the day (${kind}): ${texts.join(' / ')}`);
+    }
+  }
+  for (const x of NT.EVE) ok(!/전날|내일/.test(x) && x.length <= 34, `the club screen of the cup day: ${x}`);
+});
+
+await later('a cup day is a big day (the judge of 10.0: F13, F14, F15)', async () => {
+  const next = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/career/saves/next.json'), 'utf8')), low = [[], [], []], top = [];
+  for (let i = 0; i < 24; i++) {
+    const e = S.migrate(next.T2_call_end).doc; e.seed = R.hash('bigday', i) >>> 0; const s = T.acceptOffer(e, i % e.season.end.offers.length).state, [lo, hi] = CB.tiers[s.club.tier].crowd, share = (n, [a, b]) => (n - a) / (b - a);
+    if (!s.season.cup) continue;
+    for (let k = 0; k < SE.roundCount(s); k++) low[0].push(share(SE.crowdAt(s, k), [lo, hi]));
+    for (const d of await cupDays(s, 'good', R.hashRng('bigday', i))) {
+      const V = d.intent.context.venue, T = CB.tiers[V.tier].crowd; ok(V.crowd <= T[1] && d.stage === V.cup, `T${s.club.tier} ${d.stage}: ${V.crowd} people`);
+      if (V.neutral) top.push(V.crowd / T[1]); else (d.stage ? low[2] : low[1]).push(share(V.crowd, T));
+    }
+  }
+  const mean = (a) => sum(a) / Math.max(1, a.length), [league, q, h] = low.map(mean); console.log(`     filled of the ground: league ${league.toFixed(2)}, first cup day ${q.toFixed(2)}, second ${h.toFixed(2)}, final ${mean(top).toFixed(2)} (${low.map((a) => a.length)}, ${top.length})`);
+  ok(q > league + 0.2 && h >= q && h < mean(top) + 0.001, `clearly more people than in the league, the most in the final: ${[league, q, h, mean(top)].map((x) => x.toFixed(2))}`);
+  ok(/intro: !!cup \|\|/.test(fs.readFileSync(path.join(ROOT, 'src/ui/career.js'), 'utf8')), 'every cup day opens with the band of the final');
+  // K07: 수비수는 몸싸움이 적어서 횟수가 다르다. 90초 반은 60초 반의 한 배 반 안
+  for (const role of ['FW', 'MF', 'DF', 'GK']) { const [a, b] = [60, 90].map((x) => QU.specialLine({ id: 'K07', sum: 0, step: 0 }, role, x).n); ok(a <= 7 && b <= 10 && b <= a * 1.5 && (role !== 'DF' || a < 7), `K07 ${role}: ${a} / ${b}`); }
+  // 약속: 쉬운 것과 보통도 한 경기 값에 가깝다. 도전 약속의 별은 정말로 기록실에 남는다. 세 구단의 이름을 말한다
+  const { SB, WISHES } = await load('src/data/career/season_balance.js'), hard = WISHES.find((x) => x.lv === 2).id; eq(SB.wish.pay, [1.3, 1.7, 2.5], 'the pay of the promises');
+  const line = (wish) => { const s = S.migrate(next.T2_call_end).doc, n = s.book.seasons.length; s.season.end = { ...s.season.end, wish }; BK.bookSeason(s); return s.book.seasons[n].wish; };
+  eq([line({ id: hard, ok: true, coin: 9 }), line({ id: hard, ok: false, coin: 0 }), line({ id: 'V01', ok: true, coin: 9 }), line(null)], [1, undefined, undefined, undefined], 'a kept hard promise leaves its star in the book');
+  const e = S.migrate(next.T2_call_end).doc, x = T.acceptOffer(e, 0); eq([x.sign.three.length, x.sign.three.includes(x.state.club.id), T.threeOf(x.state)], [3, false, x.sign.three], 'the three clubs of the last season');
 });
 
 section('stats that do not count yet: last in the list, no points go in', () => {

@@ -393,7 +393,7 @@ export function resolveKits(home, away)     // ResolvedTeam 둘 → [colors0, co
 ```
 Team    { id, name, nameEn, colors:{primary,secondary,accent}, flagDesc, motto, homePitch, captain, lineup:[5 heroId — GK,DF,MF,FW,FW 순] }
 Hero    { id, name, nameEn, team, role:'GK'|'DF'|'MF'|'FW', era, title, bio, stats:{speed,power,shot,pass,defense,tech}(1…10),
-          height(m), build:'slim'|'normal'|'big', look, lookPrompt, voice:{shout,goal,hit},
+          height(m), build:'slim'|'normal'|'big', look, voice:{shout,goal,hit},
           specials:{shot,dribble,defense,save,ultimate}(id|null), atkStyle:'fist'|'kick'|'sword'|'heavy'|'magic' }
 Special { id, hero, name, nameEn, kind:'shot'|'dribble'|'defense'|'save'|'ultimate', archetype, element, cost, power, quote, summon(id|null), desc,
           fx:{color,color2,motif}, choreo:{ launch?|guard?, impact, camera, beat } }

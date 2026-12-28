@@ -5,7 +5,7 @@
 //   --sound  브라우저: 가짜로 센 재생으로 setPitch / react 가 사람 수를 따르는지, 영웅 경기의 길은 그대로인지
 //   --hero   브라우저: 여덟 경기장 × high · low 의 지문(메시 이름 · 정점 · 자리 행렬 · 재질 색 · 캔버스 그림의 점). 동네 구장 둘을 먼저 지은 뒤에 잰다. --write 로 적고 --against 로 견준다
 //   --goals  브라우저: 골 다섯을 넣고 축하 장면을 찍는다. 넣은 선수가 가운데 있고, 앞을 가리는 사람이 없고, 뒤에 구장의 무언가가 있는가. 다시 보기에서는 진짜 자리로 돌아가는가
-//   --ground 브라우저: 핫케이크의 구장(V3). 말한 수 800 · 1,600 · 2,500 과 그린 사람의 몫(±3%p), 구단마다 다른 현수막과 간판, 화질을 바꿔도 같은 구장, 사진 (POLISH_SPEC 6.4)
+//   --ground 브라우저: 핫케이크의 구장(V3). 말한 수 800 · 1,600 · 2,500 과 그린 사람의 몫(±3%p), 구단마다 다른 현수막과 간판, 화질을 바꿔도 같은 구장, 사진 (POLISH_SPEC 6.4). 컵케이크 V4 와 케이크 V5: 말한 수 셋과 하늘 셋, 찬 자리(±1%p), 그림 하나에 드는 것 (TOP_SPEC 8장)
 //   --shots  브라우저: 커리어 규칙이 만든 진짜 경기 의도로 열어 등장 · 킥오프 · 경기 · 골을 찍고 사람 수 · 사라진 소품 · 삼각형을 잰다
 // 토막이 들어온 나무에서 돈다. --pure 는 토막 없이도 돈다. 아무 묶음도 고르지 않으면 --pure.
 
@@ -38,13 +38,25 @@ async function pure() {
   const F = BALANCE.field, idx = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/props/index.venue.json'), 'utf8'));
   const meta = Object.fromEntries(idx.props.map((p) => [p.id, p.meta || {}])), size = Object.fromEntries(idx.props.map((p) => [p.id, p.size]));
   ok('맥락이 없으면 null', V.resolveVenue(null) === null && V.resolveVenue({}) === null && V.resolveVenue({ mode: 'cup' }) === null);
-  ok('줄이 없는 단계(V3 … V8)는 null', [3, 4, 5, 6, 7, 8].every((t) => V.resolveVenue(context(t, 500)) === null && T.soundOf(context(t, 500)) === null));
+  const L3 = await import(url('src/data/career/leagues.js')), BARE = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((t) => !T.venueRow(t)), DRAWN = BARE.filter((t) => t <= 5);      // 표에 줄이 없는 단계 · 그 가운데 관중석을 설계로 짓는 단계 (컵에서는 아직 열리지 않은 리그의 구장에도 간다)
+  ok(`줄이 없는 단계(V${BARE[0]} … V8)는 null`, BARE.every((t) => V.resolveVenue(context(t, 500)) === null && T.soundOf(context(t, 500)) === null));
   ok('같은 맥락이면 같은 구장', JSON.stringify(V.resolveVenue(context(0, 18))) === JSON.stringify(V.resolveVenue(context(0, 18))));
   const G = (n, club, tier = 3) => V.groundPlan(context(tier, n, { venue: { club } }));
-  ok('관중석의 설계는 표에 줄이 없는 핫케이크에만', V.groundPlan(null) === null && V.groundPlan({ mode: 'cup', venue: { tier: 3, crowd: 900 } }) === null && [0, 1, 2, 4, 5, 6, 7, 8].every((t) => G(500, 'x', t) === null) && G(900, 'x') !== null);
+  ok(`관중석의 설계는 표에 줄이 없는 ${DRAWN.map((t) => 'V' + t).join(' · ')}에만`, V.groundPlan(null) === null && V.groundPlan({ mode: 'cup', venue: { tier: 3, crowd: 900 } }) === null && [0, 1, 2, 3, 4, 5, 6, 7, 8].every((t) => (G(900, 'x', t) !== null) === DRAWN.includes(t)));
   ok('같은 구단 · 같은 수면 같은 설계, 다르면 다른 열쇠', JSON.stringify(G(900, 'a')) === JSON.stringify(G(900, 'a')) && new Set([G(900, 'a').key, G(1000, 'a').key, G(900, 'b').key]).size === 3);
   ok('말한 수가 자리를 채운다: 800 · 1,600 · 2,500 · 3,000', [800, 1600, 2500, 3000].map((n) => Math.round(G(n, 'a').share * 100)).join() === '31,61,96,100', [800, 1600, 2500, 3000].map((n) => G(n, 'a').share.toFixed(3)).join(' '));
-  const L3 = await import(url('src/data/career/leagues.js')), looks = L3.clubsOf(L3.leagueOfTier(3)[0].id).map((id) => { const p = G(900, id).plan; return p.cloth.seq + '|' + p.board[0]; });
+  ok('컵케이크 리그: 1,000 · 4,500 · 8,000 · 9,000명이 채우는 몫', [1000, 4500, 8000, 9000].map((n) => Math.round(G(n, 'a', 4).share * 100)).join() === '44,70,96,96', [1000, 4500, 8000, 9000].map((n) => G(n, 'a', 4).share.toFixed(3)).join(' '));
+  ok('케이크 리그: 5,000 · 17,500 · 30,000 · 40,000명이 채우는 몫', [5000, 17500, 30000, 40000].map((n) => Math.round(G(n, 'a', 5).share * 100)).join() === '52,71,90,90', [5000, 17500, 30000, 40000].map((n) => G(n, 'a', 5).share.toFixed(3)).join(' '));
+  const day = (tier, more) => context(tier, 900, { venue: { club: 'a', ...more } }), key = (tier, more) => V.groundPlan(day(tier, more)).key;
+  ok('하늘 · 날씨 · 컵이 다르면 다른 구장, 핫케이크의 열쇠는 옛 그대로', key(3, {}) === `V3.a.${Math.round(V.groundPlan(day(3, {})).share * 1000)}` && new Set([key(4, {}), key(4, { sky: false }), key(4, { sky: 'dusk' }), key(4, { sky: 'lit' }), key(4, { sky: 'lit', air: 'snow' }), key(4, { cup: 1 }), key(4, { cup: 2, neutral: true })]).size === 7, [key(3, {}), key(4, { sky: 'dusk', air: 'snow' }), key(5, { cup: 2, neutral: true })].join('  '));
+  ok('하늘: 맥락이 말하지 않으면 조명을 켠 저녁, 말하면 그것', V.skyOf(day(3, {})) === 'lit' && V.skyOf(day(4, { sky: false })) === false && V.skyOf(day(4, { sky: 'dusk' })) === 'dusk' && V.skyOf(day(2, { sky: 'dusk' })) === false && V.skyOf(null) === false);
+  ok('원정석은 컵케이크부터 한쪽 끝에만, 결승은 반반', V.groundPlan(day(4, {})).plan.host === 0 && V.groundPlan({ ...day(5, {}), career: { home: false } }).plan.host === 1 && V.groundPlan(day(3, {})).plan.host === undefined && V.groundPlan(day(5, { cup: 2, neutral: true })).plan.host === undefined && V.groundPlan(day(5, { cup: 2, neutral: true })).plan.cup === true);
+  // 시즌의 하늘과 날씨 (stageOf): 구단마다 정한 것과 라운드의 철. 개막과 마지막 라운드와 컵은 조명
+  { const L = (await import(url('src/data/career/clubs_top.js'))).TOP_CLUBS.map((c) => [c.id.startsWith('kr1') ? 5 : 4, c.id]), all = [], bad = [];
+    for (const [tier, id] of L) for (let round = 0; round < 11; round++) { const st = T.stageOf({ id }, { tier, round, rounds: 11, rival: false, last: round === 10, cup: null }); all.push(st); if (JSON.stringify(st) !== JSON.stringify(T.stageOf({ id }, { tier, round, rounds: 11, rival: false, last: round === 10, cup: null }))) bad.push(id + ' ' + round); if (round === 10 && st.sky !== 'lit') bad.push(id + ' 마지막 라운드 ' + st.sky); if (![false, 'dusk', 'lit'].includes(st.sky) || !st.voice) bad.push(id + ' ' + JSON.stringify(st)); }
+    const n = (f) => all.filter(f).length; ok('두 리그의 홈 경기 264번: 낮과 노을과 저녁이 모두 있고 두 번 물어도 같다', L.length === 24 && !bad.length && [false, 'dusk', 'lit'].every((k) => n((s) => s.sky === k) >= 26), bad.slice(0, 3).join(' ') || `낮 ${n((s) => s.sky === false)} · 노을 ${n((s) => s.sky === 'dusk')} · 저녁 ${n((s) => s.sky === 'lit')} · ` + ['petals', 'motes', 'leaves', 'snow', 'drizzle'].map((a) => a + ' ' + n((s) => s.air === a)).join(' '));
+    ok('핫케이크까지는 아무 칸도 없다', [0, 1, 2, 3].every((t) => JSON.stringify(T.stageOf({ id: 'kr3_mokpo' }, { tier: t, round: 3, rounds: 11 })) === '{}')); }
+  const looks = L3.clubsOf(L3.leagueOfTier(3)[0].id).map((id) => { const p = G(900, id).plan; return p.cloth.seq + '|' + p.board[0]; });
   ok('구단의 구장이 서로 다르게 보인다', new Set(looks).size >= Math.ceil(looks.length * 0.6), `${new Set(looks).size} / ${looks.length}`);
   const k = (c) => V.resolveVenue(c).key;
   ok('구단 · 사람 수 · 라운드 · 홈이 다르면 열쇠가 다르다', new Set([k(context(0, 18)), k(context(0, 17)), k(context(1, 18)), k(context(0, 18, { career: { round: 4 } })), k(context(0, 18, { career: { home: false } })), k(context(0, 18, { venue: { club: 'kr6_dunsan' } }))]).size === 6);
@@ -86,7 +98,7 @@ async function pure() {
   goalStage(V, cat, await import(url('src/gfx/stage/venuecam.js')), F);
   ok('소품 이름이 모두 목록에 있다', T.VENUES.every((r) => r.props.every(([p]) => meta[p] || /^(grass_|cornerflag|dugout)/.test(p))));
   const L = [0, 1, 6, 12, 18, 30, 100, 150, 400, 3000].map((n) => T.crowdLoudness(n));
-  ok('구장의 이름', T.venueName(0, { dong: '상계동', city: '서울' }) === '상계동 학교 운동장' && T.venueName(1, { dong: '상계동', city: '서울' }) === '서울 지역 구장' && T.venueName(2, { dong: '', city: '정읍' }) === '정읍 시민 운동장 보조구장' && T.venueName(3, { dong: '', city: '정읍' }) === '정읍 종합 운동장');
+  ok('구장의 이름', T.venueName(0, { dong: '상계동', city: '서울' }) === '상계동 학교 운동장' && T.venueName(1, { dong: '상계동', city: '서울' }) === '서울 지역 구장' && T.venueName(4, { id: 'kr2_busan', city: '부산' }) === (await import(url('src/data/career/clubs_top.js'))).topClub('kr2_busan').ground && T.venueName(2, { dong: '', city: '정읍' }) === '정읍 시민 운동장 보조구장' && T.venueName(3, { dong: '', city: '정읍' }) === '정읍 종합 운동장');
   ok('함성은 사람 수를 따라 커진다 · 0명이면 0', L[0] === 0 && L.every((v, i) => i === 0 || v > L[i - 1]) && L.at(-1) <= 1, L.map((v) => v.toFixed(2)).join(' '));
 }
 
@@ -323,6 +335,7 @@ async function goals() {
 async function townGround() {
   const save = await (await import(url('tools/career/climb.mjs'))).climb(3), T = await import(url('src/data/career/leagues.js'));
   const clubs = T.clubsOf(T.leagueOfTier(3)[0].id), list = [[800, 0], [1600, 0], [2500, 0], [2500, 1], [1200, 2]];
+  await topGrounds(save);
   const quality = opt('--quality', 'mid'), [w, h] = opt('--size', '1000x609').split('x').map(Number), only = opt('--only', '');
   for (const [n, away] of list.filter(([n, a]) => !only || only.split(',').includes(`${n}_${a}`))) {
     const page = await open(`scene=uilab&quality=${quality}&seed=1&textzoom=1.3`, { width: w, height: h }, Number(opt('--dpr', '1'))), name = `v3_${n}_${away}`;
@@ -368,9 +381,58 @@ async function townGround() {
     await page.context().close();
   }
   if (seen.h && seen.a1) ok('구단마다 다른 현수막 · 간판', new Set(Object.values(seen)).size > 1, JSON.stringify(seen));
-  ok('핫케이크: 콘솔 오류 · 못 찾은 파일 0', errors.length === 0, [...new Set(errors)].slice(0, 5).join(' | '));
+  ok('큰 구장 셋: 콘솔 오류 · 못 찾은 파일 0', errors.length === 0, [...new Set(errors)].slice(0, 5).join(' | '));
 }
 const seen = {};
+
+/** 컵케이크와 케이크의 구장 (TOP_SPEC 8장): 말한 수마다 찬 자리의 몫, 하늘 셋, 홈과 원정의 옷, 그림 하나에 드는 것 */
+const TOP = { 4: { full: 8000, floor: 0.36, top: 0.96, at: [1000, 4500, 8000], club: 'kr2_anyang', ads: 'town' }, 5: { full: 30000, floor: 0.44, top: 0.9, at: [5000, 17500, 30000], club: 'kr1_ulsan', ads: 'nation' } };
+const MOST = { tris: 137358, draws: 41.9 };              // 영웅 경기의 잔디 구장이 지금 쓰는 것 (TOP_SPEC 17장)
+async function topGrounds(save) {
+  const quality = opt('--quality', 'mid'), [w, h] = opt('--size', '1000x609').split('x').map(Number), only = opt('--only', '');
+  for (const tier of [4, 5]) for (const [i, n] of TOP[tier].at.entries()) {
+    const G = TOP[tier], sky = [false, 'dusk', 'lit'][i], name = `v${tier}_${n}`, away = tier === 5 && i === 1; if (only && !only.split(',').includes(name)) continue;
+    const page = await open(`scene=uilab&quality=${quality}&seed=1&textzoom=1.3`, { width: w, height: h }, Number(opt('--dpr', '1')));
+    await page.evaluate(async ([doc, venue, away, intro]) => {
+      const M = await import('/src/career/match.js'), S = await import('/src/career/state.js'), it = M.kickoff(S.migrate(doc).doc, { device: 'touch', intro }).intent;
+      Object.assign(it.context.venue, venue); it.context.career.home = !away;
+      window.__err = null; window.__hk.ctx.scenes.go('match', it).catch((e) => { window.__err = String((e && e.stack) || e); });
+    }, [save, { tier, crowd: n, club: G.club, sky }, away, i === 2]);
+    await page.waitForFunction(() => window.__err || (window.__hk.scene === 'match' && window.__hk.match && window.__hk.ctx.stage.active && window.__hk.ready.then(() => true)), null, { timeout: 180000 }).catch(() => {});
+    const err = await page.evaluate(() => window.__err); ok(name + ' 경기가 열린다', !err, err || '');
+    if (i === 2) {                      // 여는 길: 처음의 자리가 구장의 것이고, 예전의 끝자리를 지나고(= 가장 가까운 때 1.5 m 안), 킥오프까지 멈추지 않는다
+      // 끝의 한 점만 보면 안 된다: 카메라는 그림의 시간으로, 경기는 틱으로 간다. 느린 기계에서는 길이 먼저 끝나 중계 카메라로 흐르기 시작한다 (그때의 자리는 세 구장이 모두 같다)
+      const way = await page.evaluate(async (tier) => [...(await import('/src/gfx/camera/shots.js')).INTRO_WAYS[tier]], tier);
+      const g = await page.evaluate(async () => {
+        const h = window.__hk, m = h.ctx.match, at = () => h.ctx.stage.camera.position.toArray().map((v) => +v.toFixed(2)); let first = null, last = null, near = 99, left = 0;
+        for (let i = 0; i < 900 && m.phase === 'intro'; i++) { await h.step(1); if (m.phase === 'intro') { first ||= at(); last = at(); const d = Math.hypot(last[0] - 20.8, last[1] - 10, last[2] - 24); if (d < near) { near = +d.toFixed(2); left = 0; } else left++; } }
+        return { phase: m.phase, first, last, near, left };
+      }).catch((e) => ({ phase: String(e).slice(0, 160) }));
+      const gap = (p, q) => (p ? Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) : 99);
+      ok(name + ' 여는 길: 제 자리에서 떠나 예전의 끝자리로, 킥오프까지', g.phase !== 'intro' && gap(g.first, way) < 4 && g.near < 1.5 && gap(g.last, [20.8, 10, 24]) < 8, `${JSON.stringify(g)} (처음 ${way.slice(0, 3)})`);
+    }
+    await page.evaluate(() => window.__hk.ffwd(4)); await page.waitForTimeout(500);
+    const f = await page.evaluate(() => {
+      const st = window.__hk.ctx.stage, a = st.active, per = a.stands.anchors.standMeta.per, seats = per.reduce((k, p) => k + p.seatRows.reduce((m, r) => m + r.blocks.reduce((b, [x, y]) => b + Math.round((y - x) / 0.5), 0), 0), 0);
+      const own = a.crowd.seats.filter((s) => s.st !== undefined).length, led = a.root.getObjectByName('stage:ledRibbon'), i = st.info(), sides = [0, 1].map((t) => a.crowd.seats.filter((s) => s.st !== undefined && s.side === t).length);
+      return { key: a.key, seats, own, share: own / seats, night: a.night, ads: led ? led.material.uniforms.uHas.value : 0, plan: a.ground && a.ground.plan.ads, sides, dc: i.drawCalls, tris: i.triangles };
+    });
+    const want = Math.min(G.top, G.floor + (G.top - G.floor) * n / G.full);
+    ok(`${name} 찬 자리 ${(want * 100).toFixed(1)}% ± 1%p`, Math.abs(f.share - want) <= 0.01, `${(f.share * 100).toFixed(1)}% (${f.own} / ${f.seats})`);
+    const hosts = f.sides[away ? 1 : 0] / (f.sides[0] + f.sides[1]);
+    ok(`${name} 옷의 색: 홈 70 · 원정 30 (±5)${away ? ' · 내가 원정인 날' : ''}`, Math.abs(hosts - 0.7) <= 0.05, `홈 ${(hosts * 100).toFixed(1)}%`);
+    ok(`${name} 하늘 ${sky || '낮'} · 제 간판의 그림`, f.night === (sky || false) && f.plan === G.ads && f.ads === 1, `${f.key} ${f.night} ${f.plan} ${f.ads}`);
+    ok(`${name} 그림 하나: 삼각형 ${MOST.tris} · 그리기 ${MOST.draws} 이하`, f.tris <= MOST.tris && f.dc <= MOST.draws, `삼각형 ${f.tris} · 그리기 ${f.dc}`);
+    await page.screenshot({ timeout: 120000, type: 'jpeg', quality: 86, path: path.join(OUT, `${name}_play_${quality}_${w}x${h}.jpg`) });
+    if (quality !== 'low' && i === 1) {
+      await page.evaluate(() => { const st = window.__hk.ctx.stage; window.__old = st.active; st.setQualityName('low'); });
+      await page.waitForFunction(() => window.__hk.ctx.stage.active !== window.__old, null, { timeout: 90000 }).catch(() => {});
+      const k = await page.evaluate(() => window.__hk.ctx.stage.active.key); ok(name + ' 낮은 화질로 다시 지어도 같은 구장', k === f.key, k);
+    }
+    await page.context().close();
+  }
+  ok('컵케이크와 케이크의 구장: 콘솔 오류 · 못 찾은 파일 0', errors.length === 0, [...new Set(errors)].slice(0, 5).join(' | '));
+}
 
 /** 여덟 경기장의 지문: 숫자가 하나라도 다르면 다른 글자가 나온다 */
 async function hero() {

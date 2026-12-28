@@ -47,7 +47,7 @@ function shotPrep(v) {
 /** 난이도 줄 (GDD 11.6): 상대 컴퓨터 팀은 고른 난이도, 사람 팀의 AI 동료는 언제나 '보통' (N8). ai/util.diffOf 와 같은 규칙. */
 function diffOf(match, team) {
   const D = BALANCE.ai.difficulty, R = match.core.diffRow;
-  return match.teams[team].human >= 0 ? D.normal : R ? R[team] : D[match.cfg.difficulty[team]] || D.normal;
+  return match.teams[team].human >= 0 ? match.core.mateRow || D.normal : R ? R[team] : D[match.cfg.difficulty[team]] || D.normal;
 }
 
 /**

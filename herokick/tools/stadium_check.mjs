@@ -13,6 +13,7 @@
 //                  The entries are the ones the game places: after stands.js applyPlan (props the plans move or drop). The stands themselves are
 //                  not in layouts.json: their front lines (standplans.js) stay outside the same margins and the people and gear at the boards
 //                  outside the board ring. How the plans fit together and what hides the ball: tools/stands/sight_check.mjs.
+//                  With grass the career grounds V3 · V4 · V5 are checked too (their pictures and counts: tools/career/venue_check.mjs --ground).
 // Output: <out>/report.json (+ PNGs for --shots) and a console table. Exit 0 pass · 1 fail · 2 infra (server / browser / timeout).
 //
 //   --mood         node only: seeded sim matches → crowdmood. Fields finite and in range, goal → celebrate / despair ≥ 0.95 within 0.1 s,
@@ -56,6 +57,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 // --enable-precise-memory-info: without it performance.memory is quantised and cached (RV-02: the old slope always read 0)
 const LAUNCH_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info'];
+const CAREER_PLANS = ['V3', 'V4', 'V5'];      // the career grounds that stand on the hero grass pitch (venue.js GROUNDS)
 const ALL_PITCHES = ['grass', 'dirt', 'beach', 'moon', 'ice', 'volcano', 'palace', 'desert'];
 const ALL_TIERS = ['low', 'mid', 'high', 'ultra'];
 const QUICK_PITCHES = ['grass', 'beach', 'moon', 'volcano'];
@@ -116,14 +118,14 @@ async function runFit(o) {
   // three comes from the page's import map; in node it is the vendored file
   const three = pathToFileURL(path.join(ROOT, 'vendor/three/three.module.js')).href, addons = pathToFileURL(path.join(ROOT, 'vendor/three/addons/')).href;
   registerHooks({ resolve: (q, c, next) => (q === 'three' ? { url: three, shortCircuit: true } : q.startsWith('three/addons/') ? { url: addons + q.slice(13), shortCircuit: true } : next(q, c)) });
-  const { applyPlan } = await import(pathToFileURL(path.join(ROOT, 'src/gfx/stage/stands.js')).href), { planOf } = await import(pathToFileURL(path.join(ROOT, 'src/gfx/stage/standplans.js')).href);
+  const { applyPlan } = await import(pathToFileURL(path.join(ROOT, 'src/gfx/stage/stands.js')).href), { planOf, venuePlan } = await import(pathToFileURL(path.join(ROOT, 'src/gfx/stage/standplans.js')).href);
   const size = new Map();
   for (const f of fs.readdirSync(path.join(ROOT, 'assets/props')).filter((n) => /^index\..*\.json$/.test(n))) for (const p of read('assets/props/' + f).props || []) if (p && p.id) size.set(p.id, p.size);
   const KEEP_X = L + 2, KEEP_Z = W + 1.5, FENCE_OUT = 0.6, TOL = 0.01;
   const res = { pitches: {}, boardsOutside: 0 };
-  for (const id of o.pitches) {
-    const pitch = data.getPitch(id);
-    const plan = planOf(pitch), list = plan ? applyPlan(plan, layouts[id] || []) : layouts[id] || [];
+  for (const id of [...o.pitches, ...(o.pitches.includes('grass') ? CAREER_PLANS : [])]) {
+    const own = venuePlan(id), at = own ? 'grass' : id, pitch = data.getPitch(at);
+    const plan = own || planOf(pitch), list = plan ? applyPlan(plan, layouts[at] || []) : layouts[at] || [];
     const bad = [];
     if (!plan) bad.push('no stand plan');
     else {

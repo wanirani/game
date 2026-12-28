@@ -21,12 +21,21 @@ export const WEATHER = Object.freeze({
   motes: { count: 160, color: '#D8DEEE', alpha: 0.55, size: 0.06, vel: [0.08, 0.03, 0.05], sway: 0.5, box: [56, 6, 36] },   // moon dust (stage show, no gravity)
 });
 
+/** 도전 모드의 큰 구장: 라운드가 고르는 날씨 (venues.js stageOf 의 air). 보이기만 하고 경기는 그대로다 */
+export const AIR = Object.freeze({
+  petals: { ...WEATHER.petals, count: 160 },
+  motes: WEATHER.motes,
+  leaves: { ...WEATHER.petals, count: 160, color: '#D98A3A', color2: '#B5562B', shape: 2 },
+  snow: { ...WEATHER.snow, count: 750 },
+  drizzle: { count: 700, color: '#C9D8F0', alpha: 0.35, size: 0.05, vel: [0.3, -7, 0.1], sway: 0.05, box: [60, 14, 40], maxPx: 3, near: [5, 11] },
+});
+
 const VERT = /* glsl */ `
 attribute vec4 aSeed;
 uniform float uTime, uSize, uScale, uSway, uMaxPx, uBand;
 uniform vec2 uNear;
 uniform vec3 uVel, uBox, uCenter, uGust;
-varying float vAlpha;
+varying float vAlpha, vKind;       // vKind: which of the two colours
 varying vec3 vRot;                 // petal: cos, sin of the spin, flip (edge-on 0.2 … face-on 1)
 #include <fog_pars_vertex>
 void main() {
@@ -48,13 +57,14 @@ void main() {
   vAlpha *= mix(uBand, 1.0, smoothstep(1.2, 2.6, world.y)); // softer where the ball and players are
   float sp = uTime * (1.2 + aSeed.y * 2.4) + ph * 3.0;
   vRot = vec3(cos(sp), sin(sp), 0.2 + 0.8 * abs(cos(uTime * (1.6 + aSeed.x * 2.2) + ph)));
+  vKind = step(0.5, fract(aSeed.w * 7.0));
   #include <fog_vertex>
 }`;
 
 const FRAG = /* glsl */ `
-uniform vec3 uColor;
+uniform vec3 uColor, uColor2;
 uniform float uAlpha, uShape;
-varying float vAlpha;
+varying float vAlpha, vKind;
 varying vec3 vRot;
 #include <fog_pars_fragment>
 void main() {
@@ -68,7 +78,8 @@ void main() {
     float notch = smoothstep(0.06, 0.02, abs(r.x)) * smoothstep(0.26, 0.36, r.y);
     float a = smoothstep(1.0, 0.82, e) * (1.0 - notch);
     if (a < 0.02) discard;
-    vec3 pc = mix(uColor * 0.82, mix(uColor, vec3(1.0), 0.55), smoothstep(-0.4, 0.35, r.y)) * (0.75 + 0.25 * vRot.z);
+    vec3 hue = mix(uColor, uColor2, vKind);
+    vec3 pc = mix(hue * 0.82, mix(hue, vec3(1.0), uShape > 1.5 ? 0.1 : 0.55), smoothstep(-0.4, 0.35, r.y)) * (0.75 + 0.25 * vRot.z);
     gl_FragColor = vec4(pc, uAlpha * vAlpha * a);
   } else {
   float d = dot(c, c);
@@ -80,13 +91,13 @@ void main() {
   #include <fog_fragment>
 }`;
 
-/** buildWeather(look, quality) → { points|null, update(worldDt, center, gust), setViewport(h, fovDeg), setScale(k), gust(k, sec, dx, dz), tint(Color|null, k) }
+/** buildWeather(look, quality, air) → { points|null, update(worldDt, center, gust), setViewport(h, fovDeg), setScale(k), gust(k, sec, dx, dz), tint(Color|null, k) }
  *  gust(): a show gust on world time (snow squall, ember storm) on top of the hazard gust. tint(): lerp the colour (volcano ash fall). */
-export function buildWeather(look, quality) {
-  const def = WEATHER[look.weather];
+export function buildWeather(look, quality, air = null) {
+  const def = AIR[air] || WEATHER[look.weather];
   if (!def) return { points: null, update() {}, setViewport() {}, setScale() {}, gust() {}, tint() {} };
   const max = def.count;
-  const rnd = seeded('weather:' + look.weather);
+  const rnd = seeded('weather:' + (AIR[air] ? air : look.weather));
   const seeds = new Float32Array(max * 4);
   for (let i = 0; i < seeds.length; i++) seeds[i] = rnd();
   const geo = new THREE.BufferGeometry();
@@ -99,7 +110,7 @@ export function buildWeather(look, quality) {
     uNear: { value: new THREE.Vector2().fromArray(def.near || [2.5, 6]) },
     uVel: { value: new THREE.Vector3().fromArray(def.vel) }, uBox: { value: new THREE.Vector3().fromArray(def.box) },
     uCenter: { value: new THREE.Vector3() }, uGust: { value: new THREE.Vector3() },
-    uColor: { value: def.glow ? hdr(def.color, def.glow) : col(def.color) }, uAlpha: { value: def.alpha },
+    uColor: { value: def.glow ? hdr(def.color, def.glow) : col(def.color) }, uColor2: { value: col(def.color2 || def.color) }, uAlpha: { value: def.alpha },
   }]);
   const mat = new THREE.ShaderMaterial({
     uniforms, vertexShader: VERT, fragmentShader: FRAG, fog: true, transparent: true, depthWrite: false,
@@ -111,6 +122,7 @@ export function buildWeather(look, quality) {
   points.renderOrder = 5;
   let scale = quality.weatherScale ?? 1;
   geo.setDrawRange(0, Math.round(max * scale));
+  if (!def.color2) uniforms.uColor2.value = uniforms.uColor.value;      // one colour: tint() moves both
   const base = uniforms.uColor.value.clone();
   const sg = { k: 0, t: 0, sec: 0, dx: 1, dz: 0.3 };            // show gust: peak k, age, length, direction
   return {

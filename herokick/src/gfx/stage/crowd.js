@@ -109,16 +109,24 @@ function instAttr(geo, name, n) {
 
 /**
  * buildCrowd({ stands, standEnd, meta, staff, density, pitchId, mood, assets, texMax }) → Promise<Crowd>
+ * exact = the taken seats come out at their share to the person (the big career grounds)
+ * host = the team (0 | 1) the ground belongs to in a career league match: the visitors get one end only. -1: both teams have an end and half of the sides
  * given = seats made by somebody else (venue.js: the people of a career ground), each { M, x, y, z, team 0 | 1 | -1, wear, top, size, stands }: nobody is added or left out
  * Crowd = { group, count, seats, ultras: [idx[], idx[]], ringLen, setTeams(match), update(dt, realDt, match), dispose(), stats }
  */
-export async function buildCrowd({ stands, standEnd = [], meta, staff = [], given = null, density = 1, pitchId, mood, assets = null, texMax = 2048 }) {
+export async function buildCrowd({ stands, standEnd = [], meta, staff = [], given = null, density = 1, host = -1, exact = false, pitchId, mood, assets = null, texMax = 2048 }) {
   const group = new THREE.Group();
   group.name = 'crowd';
   const list0 = given ? { seats: given, ringLen: placeSeats(given) } : seatList({ stands, meta, staff }), { ringLen } = list0;
   const share = takenShare(density);
   list0.seats.forEach((s, i) => { s.id = i; });
-  const seats = list0.seats.filter((s) => given || hashF(s.id, 11) < share * (s.fill ?? 1));   // `seats` = the people; empty seats are not in it
+  const luck = (s) => hashF(s.id, 11) / (share * (s.fill ?? 1));
+  let line = 1;
+  if (exact) {                                             // as many people as the screen said, not about as many: the line moves until the number is right
+    const block = list0.seats.filter((s) => s.fill !== undefined), n = Math.round(block.reduce((k, s) => k + Math.min(1, share * s.fill), 0));
+    line = block.map(luck).sort((a, b) => a - b)[n] ?? Infinity;
+  }
+  const seats = list0.seats.filter((s) => given || (exact ? luck(s) < (s.fill === undefined ? 1 : line) : hashF(s.id, 11) < share * (s.fill ?? 1)));   // `seats` = the people; empty seats are not in it
   const half = (texMax || 1024) < 1024;                    // low: the same people at half the pixels
   const atlas = acquireAtlas(assets, half), { tex, art } = await atlas.p;
   const uniforms = {
@@ -201,6 +209,7 @@ export async function buildCrowd({ stands, standEnd = [], meta, staff = [], give
       if (neutral.length < 4) neutral = ['#5C6472', '#33343B', '#CDC4AE', '#94795A'].map((h) => new THREE.Color(h));
       const weights = (s) => {
         const u = s.wx * homeSign;
+        if (host === 0 || host === 1) { const out = host ? u > 0 : u < 0; return Math.abs(s.wx) > BALANCE.field.halfLength && out ? (host ? [0.94, 0] : [0, 0.94]) : host ? [0.02, 0.8] : [0.8, 0.02]; }      // a league match at a big ground: the visitors have the one end they attack, the rest wears the club's colours
         if (Math.abs(s.wx) > BALANCE.field.halfLength) return u > 0 ? [0.94, 0] : [0, 0.94];
         return u > 2.5 ? [0.82, 0.02] : u < -2.5 ? [0.02, 0.82] : [0.36, 0.36];
       };
@@ -222,7 +231,13 @@ export async function buildCrowd({ stands, standEnd = [], meta, staff = [], give
       for (const t of [0, 1]) ultras[t].forEach((i, k) => ultra.set(i, k));
       const WHITE = new THREE.Color(0.9, 0.9, 0.9), c = new THREE.Color(), tr = new THREE.Color();
       const tifB = [0, 1].map((t) => { const k = pal[t][1]; return 0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b < 0.05 ? WHITE : k; });
-      const pattern = [0, 1].map((t) => Math.floor(hashF(((T && T[t] && T[t].id) || 'ab').charCodeAt(0) + t * 7, 5) * 6));
+      const pattern = [0, 1].map((t) => {
+        const id = (T && T[t] && T[t].id) || 'ab';
+        if (!id.includes('_')) return Math.floor(hashF(id.charCodeAt(0) + t * 7, 5) * 6);
+        let n = 7; for (let i = 0; i < id.length; i++) n = (n * 31 + id.charCodeAt(i)) % 99991;      // career clubs all begin with the same letter: the whole id picks
+        return Math.floor(hashF(n, 5) * 6);
+      });
+      if (T && T[0] && T[1] && pattern[0] === pattern[1] && String(T[1].id).includes('_')) pattern[1] = (pattern[1] + 1) % 6;      // two ends never hold up the same picture
       const W = wardrobe(pitchId), taken = new Map();
       // front row of each singing block: a lettered cloth over the rail, drums beside it
       const front = [0, 1].map((t) => ultras[t].filter((i) => seats[i].row === 0));
