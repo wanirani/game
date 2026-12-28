@@ -2360,3 +2360,4 @@ G-M6 · G-M7 · F12 와 `possession` 은 씨앗 하나만 보면 값이 크게 �
 - 11.1: 따로 된 나무(`S/t11/grow/herokick`, 바탕 `S/t11/grow/base/herokick`)에서 켜기 · 판정 · 고치기(묶음 wf_50f911b1-f03). 11.0 을 보낸 뒤에 세 갈래로 합친다.
 - 크게 재기의 준비가 끝남(`S/t11/night/PLAN.md`): 한 코어로 12 ~ 13.5시간, 일꾼 넷으로 4시간쯤. T0 ~ T2 는 11.0 의 고치기가 끝나면 먼저 돌릴 수 있다(`early.sh`). 나머지는 여섯 리그가 열린 11.1 의 나무가 있어야 한다. 그릇이 다시 켜지면 `night.sh again` 을 사람이 부른다.
 - 10.1 은 마지막 문을 도는 중, 10.2 는 그다음(`S/t10/up.js`, 묶음 wf_fa68ea22-1cf).
+- (05:35 KST) 10.1 이 얼려짐(`S/t10/FINAL101`), 10.2 를 만드는 중. 11.0 의 판정 셋이 끝나고 **고치기를 두 나무로 나누어 함께** 함: 묶음 wf_488edc10-4af (`S/t11/repair.js`): 가 = 저장 · 이름 · 컵케이크 · 구단 화면 (`S/t11/join/herokick`), 나 = 훈련 놀이 · 외형 (`S/t11/join/r2/herokick`), 바탕 `S/t11/join/judged/herokick` → 합치고 모든 문 → 마지막 눈 둘 → 고침. 이름과 규칙이 굳으면 `S/t11/join/repair/RULES_READY` 가 생기고, 그때 크게 재기의 앞몫(`S/t11/night/early.sh`)을 시작한다.
