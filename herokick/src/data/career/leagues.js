@@ -5,7 +5,7 @@
 import { openLeagues } from './leagues_later.js';
 
 /** 지금 갈 수 있는 가장 높은 단계 */
-export const OPEN_TIER = 4;
+export const OPEN_TIER = 5;
 const LATER = openLeagues(OPEN_TIER);
 
 export const LEAGUES = [

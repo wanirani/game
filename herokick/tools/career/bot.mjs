@@ -166,11 +166,11 @@ async function cupField(s) {
 /** 그 단계의 컵 경기의 의도. 게임의 kickoff 가 컵의 날에 하는 일을 같은 함수들로 한다: 상대의 세기를 띠에 맞추고(3.3), 골든골을 켜고, 섞는 몫을 더하고, 색깔의 세기는 넣지 않는다 */
 async function cupIntent(s, stage, opp, opts) {
   const [M, G, L, GE, AB, { FB }, { CB }] = await Promise.all(['src/career/match.js', 'src/career/gen.js', 'src/data/career/leagues.js', 'src/career/gear.js', 'src/career/ability.js', 'src/data/career/foe_balance.js', 'src/data/career/career_balance.js'].map(load));
-  const ours = G.clubOvr(s, s.club.id), was = G.clubOvr(s, opp), [lo, hi] = G.cupForce(s.club.tier, stage).band, boost = Math.min(Math.max(was, ours + lo), ours + hi) - was;
+  const ours = G.clubOvr(s, s.club.id), was = G.clubOvr(s, opp), F = G.cupForce(s.club.tier, stage), [lo, hi] = F.band, boost = Math.min(Math.max(was, ours + lo), ours + hi) - was;
   const st = structuredClone(s), lg = st.leagues[G.leagueOf(st, opp)];
   lg.drift[lg.clubs.indexOf(opp)] += boost;                                    // squadOf 의 boost 와 같은 덧셈이다
   const T = CB.tiers[s.club.tier], cut = T.opp;
-  T.opp = null;                                                                  // 컵의 상대는 리그의 깎는 값(tiers[].opp)을 받지 않는다: 막대에 보이는 세기 그대로 달린다. match.js 의 oppSquad(state, id, band) 와 같다
+  if (!F.cut) T.opp = null;                                                      // 컵의 상대는 리그의 깎는 값(tiers[].opp)을 받지 않는다(FB.cup.own 의 cut 이 말하는 단계만 받는다). match.js 의 oppSquad(state, id, band) 와 같다
   const squad = M.oppSquad(st, opp), star = G.starOf(s, opp);
   T.opp = cut;
   const { intent } = M.kickoff(s, { ...opts, plain: true });

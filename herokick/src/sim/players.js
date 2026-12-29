@@ -120,7 +120,7 @@ function kiScale(match, p) {
   const G = BALANCE.special.kiGain;            // 사람 없는 경기(구경)에는 맞출 난이도가 없다: 두 팀이 같은 느긋한 몫
   let pace = !canSpecial(p) ? 1 : !human && match.teams[1 - team].human < 0 ? G.watch : G[human ? 'human' : 'ai'][cfg.difficulty[human ? 1 - team : team]];
   if (p.isGK && pace > 1) pace = 1;            // 늘려 주는 몫은 필드 영웅만. 골키퍼까지 늘리면 잘 찬 보통 슛을 필살 세이브로 더 자주 막는다
-  return cfg.options.kiSpeed * d * pace * KI.comeback.scaleByDeficit[deficit];
+  return cfg.options.kiSpeed * d * pace * KI.comeback.scaleByDeficit[deficit] * (p.d.kiMul || 1);      // kiMul: 필살기 셋을 낀 내 선수
 }
 
 function setKi(match, p, value, delta, reason) {
@@ -221,7 +221,7 @@ const abRow = (list) => (list && list.length ? Object.fromEntries(list) : null);
 
 /**
  * ms = 공 무게의 차는 힘 배율 √mass (physics.massScale — 기본 공 1): 땅볼 패스 · 슛 빠르기의 상한을 나눈다 (FOOTBALL2 6.2).
- * ab = 기술이 하나라도 있는 경기(match.core.ab): 열 명에게 ab · abHand · spPow 를 모두 붙인다(없으면 null). 없는 경기에는 칸이 없다.
+ * ab = 기술이 하나라도 있는 경기(match.core.ab): 열 명에게 ab · abHand · spPow · kiMul 을 모두 붙인다(없으면 null). 없는 경기에는 칸이 없다.
  * own = 능력치로 셈한 몸이 있는 경기(match.core.own, GROW_SPEC 10.1): 그 선수의 칸은 정의의 body.d 로 덮고 own 에 새 숫자를 담는다. 나머지 아홉은 null
  */
 function derived(hero, ultimate, ms, ab, own) {
@@ -245,7 +245,7 @@ function derived(hero, ultimate, ms, ab, own) {
     throughLead: statLerp(BALANCE.pass.through.lead, s.pass),
     catchSpeed: statLerp(BALANCE.gk.catchSpeed, s.defense),
     diveSpeed: statLerp(BALANCE.gk.diveSpeed, s.defense),
-    ...(ab ? { ab: abRow(hero.abil), abHand: abRow(hero.abilHand), spPow: hero.spPow || null } : null),
+    ...(ab ? { ab: abRow(hero.abil), abHand: abRow(hero.abilHand), spPow: hero.spPow || null, kiMul: hero.kiMul || 1 } : null),
     cleanSteal: statLerp(BALANCE.combat.slide.cleanSteal, s.defense),
     ...(hero.ext ? { foot: feet(hero.ext) } : null),
     ...(own ? { own: null } : null),

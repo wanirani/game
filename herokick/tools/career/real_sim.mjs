@@ -92,15 +92,15 @@ const ABIL = ['none', 'gift', 'light', 'play', 'full'];
 const CATS = ['drib', 'shot', 'play'];
 /** 묶음에 맞게 경기의 선수들에게 기술과 필살기를 싣거나 뺀다. 커리어 k 마다 다른 기술 셋이라 열둘이 고루 나온다. 레벨이 모자란 동네에서도 든 것으로 친다 → 경기 설정 */
 function armed(cfg, state, ctx, k, mode, AB, abilitiesOf) {
-  const bare = (d) => { const { abil, abilHand, spPow, ...o } = d; return spPow ? { ...o, specials: Object.fromEntries(Object.entries(o.specials).map(([x, v]) => [x, x in spPow ? null : v])) } : o; };
+  const bare = (d) => { const { abil, abilHand, spPow, kiMul, ...o } = d; return spPow ? { ...o, specials: Object.fromEntries(Object.entries(o.specials).map(([x, v]) => [x, x in spPow ? null : v])) } : o; };
   const home = cfg.home.lineup.map(bare), away = cfg.away.lineup.map(bare), me = ctx.mySlot, ace = ctx.ace - 5;
-  if (SP3.includes(mode)) { const sp = AB.G.armSp(state, GROW.sp, k); home[me] = { ...home[me], specials: { ...home[me].specials, ...sp.specials }, spPow: { ...home[me].spPow, ...sp.spPow } }; } else if (mode === 'gift') { const s = structuredClone(state); s.me.lv = Math.max(6, s.me.lv); const sp = AB.spDef(s); if (sp) home[me] = { ...home[me], specials: { ...home[me].specials, ...sp.specials }, spPow: sp.spPow }; } else if (mode !== 'none') {
+  if (SP3.includes(mode)) { const sp = AB.G.armSp(state, GROW.sp, k); home[me] = { ...home[me], specials: { ...home[me].specials, ...sp.specials }, spPow: { ...home[me].spPow, ...sp.spPow }, ...(sp.kiMul ? { kiMul: sp.kiMul } : null) }; } else if (mode === 'gift') { const s = structuredClone(state); s.me.lv = Math.max(6, s.me.lv); const sp = AB.spDef(s); if (sp) home[me] = { ...home[me], specials: { ...home[me].specials, ...sp.specials }, spPow: sp.spPow }; } else if (mode !== 'none') {
     const s = structuredClone(state), a = s.me.abil;
     s.me.lv = Math.max(6, s.me.lv);
     a.own = {};
     CATS.forEach((c, i) => { const l = abilitiesOf(c), id = l[(k + i * (1 + Math.floor(k / l.length))) % l.length].id; a.own[id] = [mode === 'full' ? 3 : (k + i) % 3 === 0 ? 2 : 1, 0]; a.wear[c] = id; });
     if (mode === 'full') for (const id of Object.values((AB.spDef(s) || { specials: {} }).specials)) s.me.sp.known[id.split('@')[0]] = 99;
-    const mine = AB.abilDef(s), foe = AB.foeAbil(s, cfg.away.id, ace), put = (d, sp) => (sp ? { ...d, specials: { ...d.specials, ...sp.specials }, spPow: sp.spPow } : d);
+    const mine = AB.abilDef(s), foe = AB.foeAbil(s, cfg.away.id, ace), put = (d, sp) => (sp ? { ...d, specials: { ...d.specials, ...sp.specials }, spPow: sp.spPow, ...(sp.kiMul ? { kiMul: sp.kiMul } : null) } : d);
     home[me] = { ...home[me], abil: mine.abil };
     foe.forEach((x, i) => { if (x) away[i] = { ...away[i], abil: x }; });
     if (mode !== 'light') { home[me] = put(home[me], AB.spDef(s)); const at = AB.spSeat(s, cfg.away.id, ace); away[at] = put(away[at], AB.foeSp(s, cfg.away.id, ace)); }
@@ -276,12 +276,12 @@ function foesOf(list) {
 
 /**
  * 별을 켜고 끈 두 묶음 (문 K8): --star-table 켠.jsonl … --off 끈.jsonl … [--save]. 끈 묶음은 --set FB.star.up=0,FB.star.rest=0 으로 뛴다: 사람과 기술은 그대로이고 능력의 덤만 없다.
- * → { on: [판, 승 %], off: [판, 승 %], shots: 별의 유효 슛 ÷ 같은 팀 필드 선수의 평균 유효 슛 (골키퍼인 별은 빼고) }
+ * → { on: [판, 승 %], off: [판, 승 %], shots: 별의 유효 슛 ÷ 같은 팀 필드 선수의 평균 유효 슛 (골키퍼와 수비수인 별은 빼고) }
  */
 function starRows(on, off) {
   const read = (files) => files.flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))).filter((x) => x.t === 'm' && x.tier >= 5);
-  const win = (l) => [l.length, pct(l.filter((m) => m.s[0] > m.s[1]).length, l.length)], a = read(on), b = read(off), field = a.filter((m) => m.star && m.sum.hit);
-  const mine = mean(field.map((m) => m.sum.hit[m.star])), mate = mean(field.flatMap((m) => m.sum.hit.filter((_, i) => i && i !== m.star)));
+  const win = (l) => [l.length, pct(l.filter((m) => m.s[0] > m.s[1]).length, l.length)], a = read(on), b = read(off), field = a.filter((m) => m.star > 6 && m.sum.hit);      // star = 경기 안의 번호(상대는 5 ~ 9), hit = 상대의 자리 0 ~ 4. 골키퍼(5)와 수비수(6)인 별은 별이 아니어도 슛을 하지 않는다
+  const mine = mean(field.map((m) => m.sum.hit[m.star - 5])), mate = mean(field.flatMap((m) => m.sum.hit.filter((_, i) => i && i !== m.star - 5)));
   return { on: win(a), off: win(b), shots: f2(mine / mate) };
 }
 

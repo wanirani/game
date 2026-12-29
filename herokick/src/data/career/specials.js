@@ -67,15 +67,15 @@ export const SPECIALS = [
   { id: 'Q01b', tier: [4, 4], foe: 'counter', most: ['o.g.h1', 0], win: true, prize: { coin: 2, train: 2 } },
   { id: 'Q01c', tier: [4, 4], foe: 'short', need: [['st', '=']], n: 2, long: [3, 5], hand: true, by: { FW: {}, MF: { n: 4, long: [6, 9] }, DF: { n: 3, long: [4, 6] } }, prize: { coin: 2, train: 2 } },
   { id: 'Q01d', tier: [4, 4], foe: 'long', need: [['t.g.pass', '=']], n: 2, prize: { coin: 2, train: 2 } },
-  { id: 'Q01e', tier: [4, 4], foe: 'body', need: [['beat', '=']], n: 1, long: [2, 3], hand: true, by: { FW: { n: 5, long: [7, 10] }, MF: { n: 6, long: [9, 13] }, DF: { n: 2, long: [3, 4] } }, prize: { coin: 2, train: 2 } },
+  { id: 'Q01e', tier: [4, 4], foe: 'body', need: [['beat', '=']], n: 1, long: [2, 3], hand: true, by: { FW: { n: 5, long: [8, 11] }, MF: { n: 6, long: [9, 13] }, DF: { n: 2, long: [3, 4] } }, prize: { coin: 2, train: 2 } },
   { id: 'Q01f', tier: [4, 4], foe: 'trick', need: [['t.g.h1', '=']], n: 2, prize: { coin: 2, train: 2 } },
   // 컵케이크와 케이크 리그
   { id: 'Q02', tier: [5, 5], when: 'star', win: true, most: ['o.star.g', 0], prize: { coin: 2, pop: 2 } },
-  { id: 'Q03', tier: [5, 5], when: 'star', need: [['t.st.star', '=']], n: 2, long: [2, 3], hand: true, prize: { pop: 2.5 } },
-  { id: 'Q04', tier: TOP, when: 'away', win: true, need: [['t.g.h2', '=']], by: { FW: {}, MF: {}, DF: { n: 2 }, GK: { n: 2 } }, prize: { coin: 2.5 } },
-  { id: 'Q05', tier: TOP, len: 3, sum: ['t.g', 8], by: { FW: {}, MF: {}, DF: {}, GK: { sum: ['t.g', 9] } }, prize: { train: 3, coin: 2 } },
+  { id: 'Q03', tier: [5, 5], when: 'star', need: [['t.st.star', '=']], n: 3, long: [4, 5], hand: true, prize: { pop: 2.5 } },
+  { id: 'Q04', tier: TOP, when: 'away', win: true, need: [['t.g.h2', '=']], by: { FW: { n: 2 }, MF: {}, DF: { n: 2 }, GK: { n: 2 } }, prize: { coin: 2.5 } },
+  { id: 'Q05', tier: TOP, len: 3, sum: ['t.g', 8], by: { FW: { sum: ['t.g', 9] }, MF: {}, DF: {}, GK: { sum: ['t.g', 10] } }, prize: { train: 3, coin: 2 } },
   { id: 'Q06', tier: TOP, when: 'home', need: [['t.g.first', '=']], most: ['o.g.h1', 0], prize: { coupon: { off: 100, max: 6 } } },
 ];
 
 /** 새로 내지 않는 자리: 단계 → 포지션 → id 들. (WHY 52) */
-export const SPECIAL_SKIP = Object.freeze({ 0: { FW: ['S15'], DF: ['S05', 'S15', 'S16'] }, 2: { FW: ['P03'], GK: ['P03'] }, 3: { FW: ['S21'], DF: ['P03'] }, 4: { GK: ['P07'] } });
+export const SPECIAL_SKIP = Object.freeze({ 0: { FW: ['S14', 'S15'], DF: ['S05', 'S15', 'S16'], GK: ['S03'] }, 2: { FW: ['P03'], GK: ['P03'] }, 3: { FW: ['S21'], DF: ['P03'] }, 4: { GK: ['P05', 'P07'] }, 5: { FW: ['P03'], DF: ['P03'], GK: ['Q03'] } });

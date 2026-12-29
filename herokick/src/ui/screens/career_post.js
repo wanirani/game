@@ -11,14 +11,15 @@ import { stakeOf, heavy } from '../../career/stake.js';
 import { CB } from '../../data/career/career_balance.js';
 import { need } from '../../career/growth.js';
 import { missionInfo } from '../../career/missions.js';
-import { diffOf, starOf } from '../../career/gen.js';
+import { diffOf } from '../../career/gen.js';
 import { softWord } from '../../career/match.js';
 import { specialLine } from '../../career/quest.js';
 import { roundCount, fixtureAt, standings, myLeague } from '../../career/season.js';
-import { nearest } from '../../career/loop.js';
+import { nearest, spWaits } from '../../career/loop.js';
 import { slotOpen } from '../../career/ability.js';
 import { SHIP } from '../../data/career/loop.js';
 import { abilityOf } from '../../data/abilities.js';
+import { getSpecial } from '../../data/index.js';
 import { gearOf, gearName, brandOf } from '../../data/career/gear.js';
 import { wantInfo, abilMark, brandMark, bestOf } from './career_shop.js';
 import { styleOf } from '../../data/career/styles.js';
@@ -42,7 +43,7 @@ function cupFoe(st, stage) {
   return id ? say('career.cup.foe', { round: cupRound(stage), club: clubName(getClub(id)) }) : '';
 }
 
-/** 오늘 가장 크게 말할 하나 (SHOP_SPEC 7.6) → [갈래 … (WHY kcyt) */
+/** 오늘 가장 크게 말할 하나 (SHOP_SPEC 7.6) → [갈래, 큰 글, 작은 글, 위의 글] | null: 컵 승리 → 리그 우승 → 배운 기술 → 열린 칸 → 받은 물건 → 해낸 스페셜 → 전체 세트 → 오른 레벨 */
 function bigOf(st, r) {
   const c = r.cup;
   if (c && c.won) return ['cup', c.stage === 2 ? t('career.cup.win') : t('career.cup.in', { round: cupRound(c.stage + 1) }), c.stage === 2 ? `${t('career.pay.cup')} ${t('career.hub.coin', { n: num(c.coin) })}` : cupFoe(st, c.stage + 1), c.how === 'golden' ? t('career.pay.golden') + '!' : ''];
@@ -63,12 +64,14 @@ const setText = (x) => t(x.kind === 'l' ? 'career.gear.set.done' : 'career.gear.
 const teachText = (T) => t('career.teach.hub', { title: t(`career.teach.${T.id}.t`), a: Math.min(T.a, T.b), b: T.b });
 
 /** 아래 한 줄 → [글, 눈에 띄게, 연습할 과제의 id]. (WHY 78) */
-function footLine(st, r, said, big, coach) {
+function footLine(st, r, said, big, coach, rise) {
   const S = r.style || { gift: [], open: [], seen: [] }, G = { gift: [], open: [], seen: [], set: [], ...r.gear }, A = { up: [], ...r.abil }, want = wantInfo(st), name = (id) => styleOf(id).name, goods = (id) => gearName(gearOf(id));
   const gifts = big === 'gift' ? G.gift.slice(1) : G.gift, small = G.set.find((x) => x.kind === 's' || big !== 'set');
   if (S.gift.length) return [t('career.style.post.gift', { name: name(S.gift[0]) }), true];
   if (gifts.length) return [t('career.gear.post.gift', { name: goods(gifts[0]) }), true];
+  if (rise && rise[1] === 4 && !st.me.sp.cry) return [t('career.sp.post.cry', { name: getSpecial(rise[0]).name, n: 4 }), true];      // 내 구호가 열린 날
   if (said) return [said, true];
+  if (rise) return [t('career.sp.post.up', { name: getSpecial(rise[0]).name, n: rise[1] }), true];      // 드문 소식이라 진 날에도 까닭보다 먼저다
   const why = coach && r.res !== 'W' && !r.forfeit ? coach() : null;
   if (why) return [why.text, true, why.drill];
   if (r.teach && r.special && !r.teach.done && !r.teach.sp) return [teachText(r.teach), false];                 // 스페셜의 날에는 수업의 줄이 없다
@@ -77,6 +80,7 @@ function footLine(st, r, said, big, coach) {
   if (small) return [setText(small), true];
   if (want && want.ready && st.wallet.coin - r.coin.total - G.set.reduce((n, x) => n + (x.coin || 0), 0) < want.price) return [t('career.gear.post.ready', { name: want.name }), true];      // 오늘 번 코인으로 값이 모인 날에 한 번만
   if (r.story) return [t(r.story.key, { n: r.story.n }), true];
+  if (spWaits(st)) return [t('career.sp.wait.post'), true];      // 고르지 않으면 시작하지 않는 수업이라, 고를 때까지 더 급한 소식이 없는 날마다 말한다
   const near = SHIP.nearest ? nearest(st, r) : null;
   if (near) return [t(near.key, Object.fromEntries(Object.entries(near.vars || {}).map(([k, v]) => [k, typeof v === 'string' && v.startsWith('career.') ? t(v) : v]))), false];
   if (r.xp.capped) return [t('career.post.bank'), false];
@@ -158,7 +162,7 @@ function missText(sp, line, forfeit) {
   return t('career.special.fail');
 }
 
-export default function careerPost(ui, { state: st, report: r, level = null, coach = null, again = false }) {
+export default function careerPost(ui, { state: st, report: r, level = null, coach = null, rise = null, again = false }) {
   const me = getClub(st.club.id), opp = getClub(r.opp);
   const open = gate(400);
   const ap = st.me.ap, X = r.xp, big = bigOf(st, r), kind = big ? big[0] : '', got = (r.teach && (r.teach.done || r.teach.sp)) || '', T = r.special || got ? null : r.teach || null;
@@ -189,6 +193,8 @@ export default function careerPost(ui, { state: st, report: r, level = null, coa
       for (const [k, l] of REC[st.me.role]) best(fig(figs, r.rec[k], t('career.post.' + l)), k);
       const move = !cup && r.rank.from ? r.rank.from - r.rank.to : 0;
       const rank = cup ? null : fig(figs, t('career.post.rank', { n: (kind !== 'title' && r.rank.from) || r.rank.to }), kind === 'title' ? big[1] : !r.rank.from ? t('career.post.first') : move > 0 ? t('career.post.up', { n: move }) : move < 0 ? t('career.post.down', { n: -move }) : t('career.post.same'), kind === 'title' ? 'cr-rate-hi' : move > 0 ? 'cr-rk-up' : move < 0 ? 'cr-rk-down' : '');
+      const star = r.star && (r.star.held || r.star.first) ? r.star : null;      // 골을 준 날에는 별 잡기의 셈만. 컵의 날에는 '윗리그 구단' 의 자리에
+      const caught = (at, cls) => { const x = el('p', cls, at, star.held ? t('career.star.won', { name: star.name }) + ' ' : ''); if (star.first) el('span', 'cr-star-n', x, t('career.star.catch', { n: Math.min(11, st.book.stars.length) })); rareFont(ui.ctx, star.name); };
       const oth = el('div', 'cr-post-oth' + (cup ? ' cr-post-cup' : ''), s);
       if (cup) {
         // 컵: 어디까지 왔는지, 어떻게 정해졌는지, 그리고 대진표
@@ -197,7 +203,7 @@ export default function careerPost(ui, { state: st, report: r, level = null, coa
         if (how) el('p', 'cr-cup-how', oth, t(`career.cup.how.${how}.${cup.won ? 'w' : 'l'}`));
         const foe = cup.won ? cupFoe(st, cup.stage + 1) : '';
         if (foe) { el('p', 'cr-cup-how cr-cup-foe', oth, foe); rareFont(ui.ctx, foe); }
-        if (cup.won && cup.up) el('p', 'cr-cup-how cr-up', oth, t('career.cup.up'));
+        if (star) caught(oth, 'cr-cup-how cr-up'); else if (cup.won && cup.up) el('p', 'cr-cup-how cr-up', oth, t('career.cup.up'));
         const fill = cupTree(kit, oth, st, cup, rl);
         h.classList.add('cr-wait');
         rl.at(420, () => { fill(); if (!rl.fast) cue(kit, cup.won ? 'good' : 'move'); });
@@ -207,8 +213,8 @@ export default function careerPost(ui, { state: st, report: r, level = null, coa
         for (const g of nearGames(st, r.others)) game(oth, g);
       }
       // 다음 날, 그리고 지금 걸린 것: 많아야 두 줄
-      const N = el('div', 'cr-post-next', L), star = r.news === 'starcatch' || r.star ? starOf(st, r.opp) : null;
-      if (star) el('p', 'cr-hot', N, t('career.star.won', { name: star.name }));
+      const N = el('div', 'cr-post-next', L);
+      if (star && !cup) caught(N, 'cr-hot');
       const hold = r.ended || (dayOf(st) || {}).kind !== 'league' || (cup ? !heavy(stakeOf(st)) : star) ? '' : stakeText(st);      // 컵을 뛴 날에는 시즌이 갈리는 말만
       if (!r.ended && st.club.tier >= SB.cup.from) for (const [x, c] of [[nextText(st, cup), ''], [hold, cup ? 'cr-hot' : 'k2-sm']]) if (x) { el('p', c || null, N, x); rareFont(ui.ctx, x); }
       if (!N.children.length) N.remove(); else L.classList.add('cr-post-tight');
@@ -327,7 +333,7 @@ export default function careerPost(ui, { state: st, report: r, level = null, coa
 
       // 아래: 감독님의 말씀이나 스타일 상점의 소식 한 줄, 그리고 갈 곳
       const said = SAY.find((k) => r.notes.some((n) => n.key === k) && (k !== 'career.note.easier' || softWord(st)));      // 이미 쉽게 바꾼 뒤에 다시 열면 권하지 않는다
-      const [note, hot, drill] = footLine(st, r, said ? t(said) : '', kind, coach);
+      const [note, hot, drill] = footLine(st, r, said ? t(said) : '', kind, coach, rise);
       if (note) rareFont(ui.ctx, note);
       const foot = el('div', 'cr-foot-l' + (hot ? ' cr-foot-said' : ''), s);
       if (level && said && said === softWord(st) && note === t(said)) softTip(kit, foot, { say: said, was: diffOf(st), set: level, open });      // 받은 것을 먼저 알리는 날에는 운동장과 경기 앞에서 권한다

@@ -8,7 +8,7 @@ export const TEXT_TOP = {
   'career.air.petals': '꽃잎이 날립니다', 'career.air.leaves': '낙엽이 날립니다', 'career.air.snow': '첫눈이 내립니다', 'career.air.drizzle': '보슬비가 내립니다',
   'career.stage.crowd': '관중 {n}명', 'career.stage.neutral': '골이야 주경기장',
   // 별 (케이크 리그)과 간판 선수 (컵케이크 리그)
-  'career.star.tag': '별', 'career.star.foe': '{club}의 별 {name} 선수입니다.', 'career.star.face': '{club}의 간판 {name} 선수입니다.', 'career.star.sp': '필살기는 {sp}입니다.',
+  'career.star.foe': '{club}의 별 {name} 선수입니다.', 'career.star.face': '{club}의 간판 {name} 선수입니다.', 'career.star.sp': '필살기는 {sp}입니다.',
   'career.star.none': '{club}에는 별이 없습니다. 다섯 명의 실력이 고릅니다.',
   'career.star.tip.fast.0': '공을 받기 전에 붙으세요.', 'career.star.tip.fast.1': '뒷공간을 먼저 막으세요.',
   'career.star.tip.finish.0': '골문 앞에서 등을 돌리게 하세요.', 'career.star.tip.finish.1': '차는 쪽에 먼저 서세요.',

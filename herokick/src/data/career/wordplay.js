@@ -141,10 +141,10 @@ export const WP_CLUBS = [
   c('kr1_daejeon', '대빵 시식단', '대빵', 'DPG', '빵 굽는 대장', '대전', '#6E2F8F', '#F3D9A4', 0, 2, 'crown', 0.9, 'kr1_jeonju', 'mix'),
   c('kr1_suwon', '수월한 윙크', '수월', 'WNK', '푸른 윙크', '수원', '#3358D4', '#FFB8B0', 2, 3, 'wave', 0.72, 'kr1_seoul', 'word'),
   c('kr1_gwangju', '꽉줘 FC', '꽉줘', 'GRP', '악력 대장', '광주', '#F5C52B', '#7A2E1D', 0, 1, 'shield', 0.6, 'kr1_daegu', 'talk'),
-  c('kr1_daegu', '대굴대굴 FC', '대굴대굴', 'DGG', '구르는 공', '대구', '#6DB7E8', '#2B3A55', 0, 4, 'wind', 0.54, 'kr1_gwangju', 'mime'),
+  c('kr1_daegu', '대굴대굴 FC', '대굴대굴', 'DGG', '구르는 공', '대구', '#6CB8E8', '#2B3A55', 0, 4, 'wind', 0.54, 'kr1_gwangju', 'mime'),
   c('kr1_incheon', '인정이 넘쳐유', '인정', 'IJU', '인정 많은 이웃', '인천', '#2A4C9B', '#9FD0F0', 0, 5, 'boat', 0.62, 'kr1_jeju', 'talk'),
   c('kr1_jeju', '재주부려', '재주부려', 'JJB', '재주꾼들', '제주', '#F2772B', '#2C3E50', 0, 0, 'hill', 0.58, 'kr1_incheon', 'word'),
-  c('kr1_gangneung', '응원 FC', '응원', 'CHR', '목청 부대', '강릉', '#FFB27A', '#12463D', 0, 4, 'tree', 0.66, 'kr1_changwon', 'ball'),
+  c('kr1_gangneung', '응원 FC', '응원', 'CHR', '목청 부대', '강릉', '#FFB27A', '#12463D', 1, 4, 'tree', 0.66, 'kr1_changwon', 'ball'),
   c('kr1_changwon', '겨냥 FC', '겨냥', 'AIM', '명사수들', '창원', '#A62639', '#F2D35E', 0, 5, 'bolt', 0.4, 'kr1_gangneung', 'ball'),
 
   // 한국 2부

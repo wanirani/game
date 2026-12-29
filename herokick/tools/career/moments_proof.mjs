@@ -103,7 +103,7 @@ const RUN = {
     const rows = await page.evaluate(() => [...document.querySelectorAll('.cr-offer')].map((c) => { const box = c.getBoundingClientRect(), edge = parseFloat(getComputedStyle(c).paddingRight) - 1; return { n: c.querySelectorAll('.cr-pf').length, out: [...c.querySelectorAll('.cr-pf')].filter((r) => { const a = document.createRange(), b = document.createRange(); a.selectNodeContents(r.firstChild); b.selectNodeContents(r.lastChild); const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return y.right > box.right - edge + 0.5 || y.bottom > box.bottom || (x.right > y.left - 2 && x.bottom > y.top + 3); }).map((r) => r.textContent) }; }));
     await pic('end5'); ok('제안 다섯 장: 이름과 값이 겹치지 않고 카드 안에 있다', rows.length === 5 && rows.every((r) => r.n >= 3 && !r.out.length), rows);
     await toEnd(D.mvp); const text = await page.evaluate(() => window.__hk.ctx.ui.cur.el.innerText); await pic('mvp'); ok('상을 받은 시즌: 발놀림도르만 말하고 시즌 최우수 선수라고 또 적지 않는다', text.includes('발놀림도르') && !text.includes('시즌 최우수'), text.replace(/\s+/g, ' '));
-    await seat(D.mvpNext); await tap('tab1', 900); await tap('book', 900); await until('career_book', 900); await grow(ZOOM); await pic('mvp_book');
+    await seat(D.mvpNext); await tap('tab1', 900); await until('career_player', 300); await tap('book', 900); await until('career_book', 900); await grow(ZOOM); await pic('mvp_book');
     const b = await page.evaluate(() => ({ line: document.querySelector('.cr-book-t').innerText.replace(/\s+/g, ' '), prize: [...document.querySelectorAll('.cr-book-r .cr-book-best')][1].innerText.replace(/\s+/g, ' '), named: (document.querySelector('.cr-book-awards') || { innerText: '' }).innerText })), n = D.mvpNext.book.seasons.filter((x) => x.mvp).length - D.mvpNext.book.awards.best_player.length;
     ok('기록실도 그 상을 한 이름으로만 적는다: 시즌의 줄과 상의 칸', b.line.includes('발놀림도르') && !b.line.includes('시즌 최우수') && b.named.includes('발놀림도르') && (n > 0 ? new RegExp(`${n} ?시즌 최우수|시즌 최우수 선수 ?${n}`).test(b.prize) : !b.prize.includes('시즌 최우수')), b);
   },
@@ -121,7 +121,7 @@ const RUN = {
     const b = await read(D.moved, 'paper_new'); ok("새 구단의 기사: 우승을 먼저 떠올리고 '1개' 짜리 장면은 말하지 않는다", !/(골|선방|수비) 1[개번]/.test(b.text), b.text);
     // 지킨 도전 약속의 별은 기록실의 그 시즌 줄에 있다
     const kept = structuredClone(D.moved); kept.book.seasons[kept.book.seasons.length - 1].wish = 1;
-    await seat(kept); await tap('tab1', 900); await tap('book', 900);
+    await seat(kept); await tap('tab1', 900); await until('career_player', 300); await tap('book', 900);
     await until('career_book', 900); await grow(ZOOM); await pic('book');
     const w = await page.evaluate(() => [...document.querySelectorAll('.cr-book-t')].map((m) => { const x = m.querySelector('.cr-star'), b = x && x.getBoundingClientRect(), p = m.parentElement.getBoundingClientRect(); return { text: m.innerText.replace(/\s+/g, ' '), star: !!b && b.width > 8 && b.right <= p.right && b.bottom <= p.bottom + 1 }; }));
     const under = await page.evaluate(() => { const b = document.querySelector('.cr-btn-main').getBoundingClientRect(); return [...document.querySelectorAll('.cr-book-r *')].filter((x) => !x.children.length && x.textContent.trim()).filter((x) => { const r = x.getBoundingClientRect(); return r.right > b.left + b.height * 0.3 && r.bottom > b.top; }).map((x) => x.textContent); });

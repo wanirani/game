@@ -188,7 +188,7 @@ export class Hud {
     this.surgeTell = -1; this.surgeMine = this._surgeNew(match);
     this.lastCard = -2;
     this.banners.life = 0;
-    toggle(this.bannerEl, 'hud-on', false);
+    toggle(this.bannerEl, 'hud-on', false); toggle(this.root, 'hud-worded', false);
     this.combo.life = 0;
     toggle(this.comboEl, 'hud-on', false);
     if (this.notices) this.notices.resync(match);

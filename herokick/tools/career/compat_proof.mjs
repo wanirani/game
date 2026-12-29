@@ -22,13 +22,20 @@ const ROOT = path.resolve(HERE, '../..');
 const DIR = path.join(HERE, 'saves');
 
 // ── 앞으로의 판을 메모리에서 켠다 (ship_all.mjs 의 표): 주소 끝의 ?v4 … ?v6 이 들여오는 모든 모듈로 이어져, 한 프로그램 안에 판마다 따로 선다 ──
-const VERS = { v4: ['11.0', 'on', { yard: true, names: true }, 4], v5: ['11.1', 'grow', {}, 5], v6: ['11.2', 'gk', {}, 5] }, TAIL = /\?(v[456])$/;
+const VERS = { v4: ['11.0', 'on', { yard: true, names: true }, 4], v5: ['11.1', 'grow', {}, 5], v6: ['11.2', 'gk', {}, 5], v7: ['11.1 에서 셋째 칸을 연 판', 'grow', { third: true }, 5], v8: ['미션의 표만 시험판 9 의 것인 이 판', ''] }, TAIL = /\?(v[4-8])$/;
+// 11.1 은 새 몸으로 다시 재어 미션 몇 줄을 뺐다 (GROW_SPEC 12.7). 줄이 빠지면 뽑기의 순서가 모두 달라져 시험판 9 와 견줄 수 없으므로, 견줄 때에는 그 줄만 메모리에서 옛 표로 돌려 놓는다: 표 말고 다른 것이 달라지면 여전히 붉다
+const OLD_ROWS = {
+  'src/data/career/missions.js': [["0: { FW: ['N08', 'N33b'],", "0: { FW: ['N08'],"], ["1: { FW: ['N15'], DF: ['N17', 'N23', 'N23b', 'N28'] },", "1: { DF: ['N23', 'N28'] },"], [/\n {2}3: \{ \.\.\.LONG, .*/, '\n  3: LONG,'], ['at: { FW: [2, 1], MF: [2, 2, 2], DF: [1] }', 'at: { FW: [2, 1, 2], MF: [2, 2, 2], DF: [1] }']],
+  'src/data/career/specials.js': [["0: { FW: ['S14', 'S15'], DF: ['S05', 'S15', 'S16'], GK: ['S03'] },", "0: { FW: ['S15'], DF: ['S05', 'S15', 'S16'] },"]],
+};
+const oldRows = (rel, src) => (OLD_ROWS[rel] || []).reduce((s, [a, b]) => { const x = s.replace(a, b); if (x === s) throw new Error(`compat_proof: ${rel} 에 ${a} 가 없다`); return x; }, src);
 registerHooks({
   resolve(spec, ctx, next) { const r = next(spec, ctx), v = (TAIL.exec(ctx.parentURL || '') || [])[1]; return v && r.url.startsWith('file:') && !r.url.includes('?') ? { ...r, url: r.url + '?' + v } : r; },
   load(url, ctx, next) {
     const v = (TAIL.exec(url) || [])[1]; if (!v) return next(url, ctx);
     const file = fileURLToPath(url.replace(TAIL, '')), rel = path.relative(ROOT, file).split(path.sep).join('/'), [, mode, more, level] = VERS[v], src = fs.readFileSync(file, 'utf8');
     if (!rel.startsWith('src/')) return next(url, ctx);
+    if (!mode) return { format: 'module', shortCircuit: true, source: oldRows(rel, src) };
     const text = asShipped(rel, src, mode, more) || src;
     return { format: 'module', shortCircuit: true, source: rel === 'src/career/state.js' ? text.replace(/export const LEVEL = \d+;/, `export const LEVEL = ${level};`) : rel === 'src/core/store_migrate.js' ? text.replace(/(career: \{ v: \d+, level: )\d+/, '$1' + level) : text };
   },
@@ -67,6 +74,7 @@ const samples = () => fs.readdirSync(DIR).filter((x) => /^t\d+\.json$/.test(x)).
  * 새로 쓴 기사의 옆 칸(side)과 본문(body)의 번호, 장면(scene)은 견주지 않는다: 시험판 10 은 날에 맞는 소식을 고르고(심사 F12), 우승과 상을 셈보다 먼저 말한다(F8). 이미 저장된 기사는 '연 때' 에서 글자까지 견준다. 제목 · 신문 · 뽑는 흐름은 그대로다.
  * 다만 이번 판의 규칙으로 끝낸 시즌에서 상(12.3)을 받았으면 평판이 오르므로, 그 뒤의 돈 · 제안 · 상점 · 신문은 달라지는 것이 맞다: 순위표 · 결과 · 스페셜 · 미션 · 리그만 견준다.
  * 시험판 11 을 켠 판에서는 새로 더한 칸(외형의 셋, 몸, 다시 정할 권리, 필살기 수업)을 빼고 견준다. 레벨 15 부터는 필살기 수업이 먼저 오므로 연 날의 것만 견준다.
+ * 시험판 11.1 은 새 몸으로 핫케이크 리그를 다시 재어 내 평점의 기준(rate.tune)을 고쳤다. 핫케이크에서 끝낸 시즌은 내 평점이 든 조각(책 · 표 · 결산)을 견주지 않는다: 앞의 기준을 넣은 나무와 --against 로 잎마다 견주면 다른 것은 내 평점뿐이다(6.53 → 6.41). 순위표와 다른 경기의 결과(표3)는 그대로 견준다.
  * 시험판 9 는 핫케이크까지 안다. 그 위가 열린 판에서는 핫케이크의 구단이 시즌마다 위와 바뀌므로 시즌 끝의 제안을, 그리고 서명한 뒤로는 핫케이크의 칸('3' 이 붙은 조각)과 핫케이크에서 뛰는 저장의 앞날을 견주지 않는다 */
 function future(G, doc) {
   const out = {}, tierOf = (id) => G.getLeague(id).tier, part = (o, ok) => Object.fromEntries(Object.entries(o).filter(([id]) => ok(tierOf(id)))), low = (o) => part(o, (t) => t < 3), hot = (o) => part(o, (t) => t === 3), high = G.OPEN_TIER > 3, was = doc.me.look || {};
@@ -88,6 +96,7 @@ function future(G, doc) {
   while (!G.seasonOver(s)) s = playOne(G, s, k++);
   prize = Array.isArray(s.season.end.awards) && s.season.end.awards.length > 0;
   see('시즌 끝', s); top = s.club.tier > 2; if (high && top) delete out['시즌 끝.나'];      // 위에서 오는 제안을 뽑는다
+  if (G.LEVEL >= 5 && top) for (const k of ['책', '표', '결산']) delete out['시즌 끝.' + k];
   s = dry(G.acceptOffer(s, s.season.end.pick).state);
   see('서명', s); top ||= s.club.tier > 2;
   for (let i = 0; i < 2; i++) s = playOne(G, s, k++);
@@ -216,9 +225,38 @@ async function cakes(G, g, out, { endWith, upto, size, R, B }) {
   out.T4_end_champ = await endWith(four, 'good', 'c4', (e) => e.champ);
   out.T4_end_mid = await endWith(four, 'normal', 'm4', (e) => e.rank > 3 && e.rank < 8);
   out.T4_end_last = await endWith(four, 'weak', 'l4', (e, x) => e.rank === size(x));
-  const next = JSON.parse(JSON.stringify(await upto(sign(out.T4_end_champ, 2), 'good', R.hashRng('go5'), 7))); next.me.pop = Math.max(next.me.pop, 60); out.T4_ready5 = next;      // 인기도만 채워 준다: 케이크의 문턱(36)을 넘긴 우승자
+  const { OPEN_TIER } = await g('src/data/career/leagues.js');
+  if (OPEN_TIER < 5) { const next = JSON.parse(JSON.stringify(await upto(sign(out.T4_end_champ, 2), 'good', R.hashRng('go5'), 7))); next.me.pop = Math.max(next.me.pop, 60); out.T4_ready5 = next; }      // 케이크가 닫힌 판만: 인기도만 채워 준다, 케이크의 문턱(36)을 넘긴 우승자. 열린 판에서는 우승자의 제안이 모두 케이크에서 온다
   if (out.T3_shop_end) out.T4_shop = await upto(sign(await rise(out.T3_shop_end), 3), 'normal', R.hashRng('shop101'), 4);
   for (const [k, from] of [['GK', out.GK_T2], ['DF', out.DF_T3]]) out[k + '_T4'] = await upto(sign(await rise(from), 1), 'normal', R.hashRng(k + '101'), 6);
+  if (OPEN_TIER > 4) await summit(G, g, out, { endWith, upto, size, R, B });
+}
+
+/**
+ * 11. 시험판 10.2 부터의 것: 케이크 리그(가장 높은 리그, 별이 있는 구단)의 저장. 제안을 받은 시즌 끝, 라운드 0 과 킥오프, 별을 잡은 시즌 도중, 더비와 마지막 라운드 앞,
+ * 컵의 날 · 4강 앞 · 결승 앞 · 우승, 시즌 끝의 우승 · 가운데 · 강등, 우승한 다음 시즌(기록실의 정상의 판), 상점의 물건을 걸친 저장, 다른 포지션
+ */
+async function summit(G, g, out, { endWith, upto, size, R, B }) {
+  const top = (e) => e.season.end.offers.some((o) => o.tier === 5);
+  const rise = async (s) => { let e = G.seasonOver(s) ? s : null; for (let i = 0; !(e && top(e)); i++) { if (i > 400) throw new Error('no offer from tier 5'); e = await upto(e ? G.acceptOffer(e, Math.max(0, e.season.end.offers.findIndex((o) => o.tier === 4))).state : s, 'good', R.hashRng('up102', i)); } return e; };
+  const sign = (e, cards, tier = 5) => { const E = e.season.end, k = E.offers.findIndex((o) => o.tier === tier), w = G.wishesOf(e, E.offers[k]), c = G.cardsOf(E.offers[k]); return G.acceptOffer(e, k, { card: cards ? c[cards % c.length] : null, pick: w[cards % w.length] || null }).state; };
+  const end4 = await rise(out.T4_end_champ), five = sign(end4, 1);
+  Object.assign(out, { T5_offer: end4, T5_r0: five, T5_r0_kickoff: G.kickoff(five).state });
+  let s = five; const r = R.hashRng('r102');
+  for (const k of [2, 5, 6, 8, 10]) { s = await upto(s, 'good', r, k); out['T5_r' + k] = s; }
+  out.T5_r5_kickoff = G.kickoff(out.T5_r5).state;
+  let day = five; while (G.dayOf(day).kind !== 'cup') day = await upto(day, 'normal', R.hashRng('day102'), day.season.round + 1);
+  Object.assign(out, { T5_cup_day: day, T5_cup_kickoff: G.kickoff(day).state, T5_cup_rest: G.restCup(day).state });
+  const cup = async (tag, ok) => { for (let i = 0; i < 400; i++) { let x = five; const q = R.hashRng(tag, i); while (!G.seasonOver(x)) { const pre = G.preview(x), k = G.kickoff(x); x = G.applySummary(k.state, B.playBot(k.intent, pre, 'good', q), k.intent.context.career).state; if (ok(x.season.cup, x)) return x; } } throw new Error('no such cup: ' + tag); };
+  out.T5_cup_semi = await cup('semi102', (c) => c.at === 1 && c.end === null);
+  out.T5_cup_final = await cup('final102', (c, x) => c.at === 2 && c.end === null && G.dayOf(x).kind === 'cup');
+  out.T5_cup_won = await cup('won102', (c) => c.end === 'win');
+  out.T5_end_champ = await endWith(five, 'good', 'c5', (e) => e.champ);
+  out.T5_end_mid = await endWith(five, 'normal', 'm5', (e) => e.rank > 3 && e.rank < 8);
+  out.T5_end_last = await endWith(five, 'weak', 'l5', (e, x) => e.rank === size(x));
+  out.T5_champ_next = await upto(sign(out.T5_end_champ, 2), 'good', R.hashRng('next102'), 2);
+  if (out.T4_shop) out.T5_shop = await upto(sign(await rise(out.T4_shop), 3), 'normal', R.hashRng('shop102'), 4);
+  for (const [k, from] of [['GK', out.GK_T4], ['DF', out.DF_T4]]) out[k + '_T5'] = await upto(sign(await rise(from), 1), 'normal', R.hashRng(k + '102'), 6);
 }
 
 if (process.argv.includes('--make')) {
@@ -405,7 +443,7 @@ if (!UP && !PLAY) for (const [f, docs] of samples()) {
 
 // ── 시험판 9 와 같은 앞날 ─────────────────────────────────────────────
 if (!UP && !PLAY) {
-  const { SHIP } = await import(pathToFileURL(path.join(ROOT, 'src/data/career/loop.js')).href);
+  const { SHIP } = await import(pathToFileURL(path.join(ROOT, 'src/data/career/loop.js')).href), W = G.LEVEL >= 5 ? await from(ROOT, '?v8') : G;
   const i = process.argv.indexOf('--against'), old = i > 0 ? await from(path.resolve(process.argv[i + 1])) : null, file = !old && fs.existsSync(BASE9) ? JSON.parse(fs.readFileSync(BASE9, 'utf8')) : null;
   const base = file && Object.fromEntries(Object.entries(file.rows).map(([k, x]) => [k, Object.fromEntries(x.split(' ').map((v, j) => [file.keys[j], v]).filter(([, v]) => v))]));
   check('앞날: 견줄 것이 있다 (saves/base_t9.json 이나 --against)', old || base);
@@ -418,7 +456,7 @@ if (!UP && !PLAY) {
     for (const [f, docs] of samples()) for (const [name, doc] of Object.entries(docs)) {
       const tag = f + ' ' + name;
       if (doc.v >= 3) continue;                          // 시험판 9 가 열지 못하는 저장이다
-      try { const now = future(G, doc); if (SHIP.gk && doc.me.role === 'GK') for (const k of Object.keys(now)) if (/^(시즌 끝|서명|다음 시즌)\.(스페셜|미션)$/.test(k)) delete now[k];      // 11.2: 골키퍼의 새 미션(손)이 뽑기에 든다. 여는 날의 것은 그대로여야 한다
+      try { const now = future(W, doc); if (SHIP.gk && doc.me.role === 'GK') for (const k of Object.keys(now)) if (/^(시즌 끝|서명|다음 시즌)\.(스페셜|미션)$/.test(k)) delete now[k];      // 11.2: 골키퍼의 새 미션(손)이 뽑기에 든다. 여는 날의 것은 그대로여야 한다
         await same(tag, now, old && future(old, doc), base && base[tag]); } catch (e) { check(tag + ': 시험판 9 와 견준다', false, e.stack.split('\n').slice(0, 3).join(' | ')); }
     }
     await same('선수단 1,000 씨앗', squads(G), old && squads(old), base && base['']);
@@ -455,6 +493,8 @@ if (!ALL && (UP || !PLAY)) {
   /** 동료 넷과 상대 다섯, 경기의 씨앗과 정해진 값. 내 선수는 11.1 부터 몸이 얹히므로 따로 본다 */
   const others = (k) => { const c = k.intent.config, me = k.intent.context.career.mySlot; return JSON.stringify([c.seed, c.pitch, c.halfSeconds, c.difficulty, c.away.lineup, c.home.lineup.filter((_, i) => i !== me)]); };
   const at = (d) => (d.club && !d.season.end ? d : null), quiet = (g, d) => { for (const k of d.gear.fresh.filter((x) => x.startsWith('up.'))) d = g.sawAny(d, k).state; return d; };
+  { const g = await from(ROOT, '?v7'), old = all.filter(([, d]) => (d.need || 1) < 5 && d.me.role !== 'GK' && d.me.lv >= 15), say = (x) => g.migrate(cp(x)).doc.gear.fresh.filter((k) => /^up\.sp/.test(k)).join();      // 잠근 셋째 칸의 소식: 열면 레벨 28 부터 둘째 대신 셋째의 말 한 장
+    check('11: 셋째 칸을 연 판의 소식', g.SHIP.third && !V.v5.SHIP.third && old.length > 0 && old.every(([, d]) => say(d) === (d.me.lv >= 28 ? 'up.sp3' : 'up.sp2') && say({ ...cp(d), me: { ...cp(d.me), lv: 28 } }) === 'up.sp3' && say({ ...cp(d), me: { ...cp(d.me), lv: 27 } }) === 'up.sp2'), old.map(([k, d]) => k + ' ' + d.me.lv + ' ' + say(d)).join(' | ')); }
   let big = 0;
   for (const [tag, doc] of all) {
     const base = G.migrate(cp(doc)); if (!base.ok) { check(tag + ': 이 트리에서 열린다', false, base.code); continue; }
@@ -470,7 +510,7 @@ if (!ALL && (UP || !PLAY)) {
           const redrawn = m.opened.length > 0, gone = lost(src, b).filter((x) => !NEW11.test(x) && !(redrawn && /^\.(season\.end\.(offers|pick|moves)|call)/.test(x)) && !(src.quest === undefined && /^\.season\.missions/.test(x)));
           check(T + how + ': 있던 값이 글자까지 그대로', !gone.length, gone.slice(0, 5).join());
           const L = b.me.look, want = was < 4 ? ['up.110'] : [];
-          if (g.LEVEL >= 5 && was < 5) want.push('up.111', 'up.rebuild', ...(b.me.role !== 'GK' && b.me.lv >= 15 ? [b.me.lv >= 28 ? 'up.sp3' : 'up.sp2'] : []), ...(g.SHIP.gk && b.me.role === 'GK' ? ['up.gk'] : []));
+          if (g.LEVEL >= 5 && was < 5) want.push('up.111', 'up.rebuild', ...(b.me.role !== 'GK' && b.me.lv >= 15 ? [g.SHIP.third && b.me.lv >= 28 ? 'up.sp3' : 'up.sp2'] : []), ...(g.SHIP.gk && b.me.role === 'GK' ? ['up.gk'] : []));
           check(T + how + ': 새 칸과 소식', b.need === g.LEVEL && [L.brow, L.sock].every(Number.isInteger) && Number.isInteger(L.tint) && b.train.hand >= 0 && b.train.rec && JSON.stringify(b.gear.fresh.filter((x) => x.startsWith('up.') && !(src.gear && src.gear.fresh || []).includes(x))) === JSON.stringify(want) && b.names === src.names, JSON.stringify([b.need, L, b.train, b.gear.fresh]));
           if (g.LEVEL >= 5) check(T + how + ': 업데이트한 날의 몸과 한 번의 권리', JSON.stringify(b.me.body) === JSON.stringify(was < 5 ? { at: src.me.attr } : src.me.body) && b.me.rebuild === (was < 5 && !src.me.rebuild ? 1 : src.me.rebuild) && JSON.stringify([b.me.attr, b.me.ap, b.me.apUsed]) === JSON.stringify([src.me.attr, src.me.ap, src.me.apUsed]));
           else check(T + how + ': 11.0 은 몸의 칸을 건드리지 않는다', JSON.stringify([b.me.body, b.me.rebuild]) === JSON.stringify([src.me.body, src.me.rebuild]));
@@ -486,7 +526,7 @@ if (!ALL && (UP || !PLAY)) {
           const re = g.migrate(cp(s)); check(T + how + ': 서명하면 새 표의 사람이고, 다시 열어도 그대로다', s.names === g.PEOPLE.v && re.ok && !re.fixed.length && JSON.stringify(re.doc) === JSON.stringify(s) && (doc.opts.later === undefined || s.opts.later === doc.opts.later), JSON.stringify([s.names, re.fixed]));
           // 새 칸을 모두 채워도 저장은 조금만 자란다
           if (g.LEVEL >= 5) { const full = cp(fill11(g, q)); Object.assign(full.train, { hand: 30, rec: Object.fromEntries(Object.keys(g.CB ? g.CB.hand.drills : { d_aim: 1, d_slalom: 1, d_volley: 1, d_wall: 1, d_steal: 1, d_duel: 1, d_ring: 1, d_save: 1 }).map((k) => [k, 9999])) }); const less = cp(full); for (const k of ['hand', 'rec']) delete less.train[k]; for (const k of ['brow', 'tint', 'sock']) delete less.me.look[k]; delete less.me.body; delete less.names; if (less.me.sp) delete less.me.sp.cry; delete less.me.sp.slots.base; full.names = 1; full.me.sp.cry = 12; full.me.body = { at: full.me.attr.slice() }; big = Math.max(big, Buffer.byteLength(JSON.stringify(full)) + 90 - Buffer.byteLength(JSON.stringify(less))); check(T + how + ': 채운 저장도 그대로 열린다', g.migrate(full).ok && !g.migrate(full).fixed.length, g.migrate(full).fixed.join()); }
-          if (how !== ' (옛 저장에서 바로)') below = q;
+          if (how !== ' (옛 저장에서 바로)') below = cp(q);      // 저장된 글 그대로: 기억의 -0 은 저장되면 0 이다
         }
       } catch (e) { check(T, false, e.stack.split('\n').slice(0, 4).join(' | ')); }
     }
@@ -555,14 +595,16 @@ if (ALL || (!UP && !PLAY)) {
   let n = 0, open = 0, i = 0; const threw = [], stuck = [], codes = new Set();
   // 이 판의 저장 (컵이 도는 중 · 컵까지 마친 시즌 끝): 컵의 칸도 망가뜨린다
   { let s = G.migrate(cp(by['t9 T2_r2'])).doc; s = toLeague(G, s); if (!G.seasonOver(s)) s = playOne(G, s, 0); by['지금 컵'] = G.kickoff(s).state; by['지금 시즌 끝'] = season(G, s); }
-  // 컵케이크 리그 (10.1): 카드와 약속을 고른 시즌의 한가운데, 컵의 4강 앞, 시즌 끝. 표본이 없으면 저 위의 셋만 본다
-  const NEWEST = ['t101 T4_r5_kickoff', 't101 T4_cup_semi', 't101 T4_end_mid', 't101 T4_shop'];
+  // 컵케이크 리그 (10.1)와 케이크 리그 (10.2): 카드와 약속을 고른 시즌의 한가운데, 컵의 4강 앞, 시즌 끝. 표본이 없으면 저 위의 셋만 본다
+  const NEWEST = ['t102 T5_r5_kickoff', 't102 T5_cup_semi', 't102 T5_end_champ', 't101 T4_r5_kickoff', 't101 T4_cup_semi', 't101 T4_end_mid', 't101 T4_shop'];
   // 심사가 찾은 것은 언제나 본다 (S1 기사의 시즌과 호수 · S2 경기에서 나올 수 없는 골): 열린 저장의 리그 화면이 비거나 서지 않는다
   const FOUND = [undefined, null, 'x', {}, -1, 1.5].flatMap((v) => [['news.0.s', v], ['news.0.issue', v]]).concat([3e6, 1e9].flatMap((v) => [['season.scores.kr_l3.0', v], ['season.tables.kr_l3.2.3', v]])).map(([p, v]) => ['t8 FW_shop', p.split('.'), v]);
   const found = FOUND.length;
   const every = function* () { yield* FOUND; for (const name of [...NEWEST, '지금 컵', '지금 시즌 끝', 't6 FW_kickoff', 't7 FW_title', 't72 FW_shop', 't8 FW_seasonend', 't9 FW_shop', 't9 T2_call_end', 't9 T2_r4_kickoff', 't9 GK_T2', 't10 T2_cup_kickoff', 't10 T2_cup_won', 't10 T3_shop_end', 't10 GK_T2'].filter((k) => by[k])) for (const p of paths(by[name])) for (const v of BAD) if ((i += 1) % (ALL ? OF : 11) === (ALL ? NTH - 1 : 0) || p.join('.') === 'season.n') yield [name, p, v]; };
   // 시즌의 번호는 사람들이 드나든 해를 하나씩 세는 끝이다: 값마다 다 본다
-  for (const [name, p, v] of every()) {
+  // 11.0 의 저장(훈련장의 칸 · 얼굴 · 이름)도 같은 촘촘함으로
+  const all = function* () { yield* every(); for (const name of ['t110 FW_yard', 't110 T2_cup_kickoff', 't110 T3_shop_end', 't110 GK_yard'].filter((k) => by[k])) for (const p of paths(by[name])) for (const v of BAD) if ((i += 1) % (ALL ? OF : 11) === (ALL ? NTH - 1 : 0)) yield [name, p, v]; };
+  for (const [name, p, v] of all()) {
     const d = cp(by[name]), at = p.slice(0, -1).reduce((o, k) => o[k], d), k = p[p.length - 1], tag = `${name} ${p.join('.')} ← ${v === undefined ? '없음' : JSON.stringify(v)}`;
     if (v !== undefined) at[k] = v; else if (Array.isArray(at)) at.splice(k, 1); else delete at[k];
     n += 1;

@@ -18,7 +18,8 @@ import { newsCards } from './career_hub.js';
 /** 업데이트 뒤 이 탭의 첫 한 장: 훈련장 이야기(8.7), 헤딩과 지구력이 열린 것(8.2) */
 function firstNews(st) {
   const F = (st.gear && st.gear.fresh) || [], a = F.includes('up.110'), b = SHIP.body && F.includes('up.rebuild');
-  return a || b ? [[['up.110', 'up.rebuild'], [a && t('career.up.110'), b && t('career.body.open')].filter(Boolean), a && SHIP.yard && { act: 'yard' }]] : [];
+  const say = [...(a ? ['', '.look', '.cut'].map((x) => t('career.up.110' + x)) : []), ...(b ? [t('career.body.open')] : []), ...(b && !a ? [t('career.up.111.drill')] : [])];
+  return say.length ? [[['up.110', 'up.rebuild'], say, SHIP.yard && { act: 'yard' }]] : [];
 }
 
 export default function careerPlayer(ui, { state: st, focus = null, told = null, next = false, onDrill = null, saw = null }) {
@@ -57,8 +58,8 @@ export default function careerPlayer(ui, { state: st, focus = null, told = null,
       const explain = (i) => {
         const a = ATTRS[i], v = m.attr[i], g = t('career.me.gauge', { a: Math.round(m.gauge[i]), b: gaugeNeed(v) });
         if (SHIP.body && !isLocked(i)) {                       // 뜻 한 문장, 그리고 제 단위로 된 숫자와 지금 레벨의 한도 (GROW_SPEC 2.4 · 8.2)
-          const x = numOf(m, a, v, v + add[i]), y = numOf(m, a, v + add[i], v), top = t(v + add[i] < attrCap(m.lv) ? 'career.body.cap' : 'career.body.full', { n: attrCap(m.lv) });
-          say(t('career.body.mean.' + a + (a === 'keeper' && m.role === 'GK' ? '.GK' : '')), x ? `${add[i] ? t('career.body.if', { now: x.text, then: y.n + y.unit }) : x.text}. ${top}` : top, g);
+          const m2 = { ...m, attr: m.attr.map((w, k) => w + add[k]) }, x = numOf(m, a, v, v + add[i], m2), y = numOf(m2, a, v + add[i], v, m), foot = weakFoot(m2.attr, a), up = add[i] && x && y.n !== x.n, top = t(v + add[i] < attrCap(m.lv) ? 'career.body.cap' : 'career.body.full', { n: attrCap(m.lv) });
+          say(foot ? `${foot} ${t('career.body.foot.mean')}` : t('career.body.mean.' + a + (a === 'keeper' && m.role === 'GK' ? '.GK' : '')), x ? `${up ? t(x.text.endsWith('다') ? 'career.body.if.s' : 'career.body.if', { now: x.text, then: y.n + y.unit }) : x.text}. ${top}` : top, g);
         } else say(isLocked(i) ? t('career.attr.soon.note') : `${attrName(a)}: ${g}, ${CB.soon.includes(a) ? t('career.attr.part.note') : t('career.attr.cap', { n: attrCap(m.lv) })}`);
       };
       for (const i of order) {                                // 지금 경기에 쓰이는 능력치 먼저
@@ -73,8 +74,12 @@ export default function careerPlayer(ui, { state: st, focus = null, told = null,
       const dl = drills(), dn = el('div', 'cr-at cr-drill', A);
       el('span', 'cr-at-l', dn, t('career.me.drill'));
       const fx = (id) => { const d = dl.find((z) => z.id === id); return `${t('career.drill.' + id)}: ${t('career.me.drill.fx', { a: attrName(d.main), b: attrName(d.sub) })}`; };
-      const dit = kit.item(dn, { group: g, key: 'drill', onFocus: () => say(fx(dl[dit.choice.at].id)) });
-      kit.choice(dit, { options: dl.map((d) => ({ value: d.id, label: t('career.drill.' + d.id) })), at: Math.max(0, dl.findIndex((d) => d.id === st.train.last)), as: 'step', onChange: (id) => { if (onDrill) onDrill(id); say(fx(id)); } });
+      /** 두 능력치가 한도이고 막대도 가득 찼다: 이 훈련으로는 오를 것이 없다 */
+      const full = (id) => { const d = dl.find((z) => z.id === id) || dl[0]; return [d.main, d.sub].every((a) => { const i = ATTRS.indexOf(a); return m.attr[i] >= attrCap(m.lv) && m.gauge[i] >= gaugeNeed(m.attr[i]); }); };
+      const tell = (id) => say(fx(id), full(id) ? t('career.me.extra.full') : '');
+      let extra = null;                                      // 고른 훈련이 바뀌면 특별 훈련의 단추도 따라간다
+      const dit = kit.item(dn, { group: g, key: 'drill', onFocus: () => tell(dl[dit.choice.at].id) });
+      kit.choice(dit, { options: dl.map((d) => ({ value: d.id, label: t('career.drill.' + d.id) })), at: Math.max(0, dl.findIndex((d) => d.id === st.train.last)), as: 'step', onChange: (id) => { if (onDrill) onDrill(id); tell(id); if (extra) extra(id); } });
       A.querySelectorAll('.cr-at').forEach((n) => kit.enter(n, 'row'));
 
       // 오른쪽: 내 유니폼과 지금의 나 … (WHY wmnv)
@@ -104,22 +109,36 @@ export default function careerPlayer(ui, { state: st, focus = null, told = null,
 
       // 결정 판과 곁 단추
       const price = trainPrice(st), poor = st.wallet.coin < price, used = m.apUsed.some((v) => v > 0);
+      let drill = st.train.last;
+      /** 특별 훈련의 단추: 코인이 들지만 아무것도 오르지 않을 때에는 꺼 두고 까닭을 말한다 */
+      const trainOf = () => {
+        const end = full(drill), paid = st.train.paid;
+        return { off: paid || poor || end, d: paid ? t('career.look.done') : end ? t('career.look.full') : t('career.look.coin', { n: price }), say: paid ? 'career.me.extra.done' : end ? 'career.me.extra.full' : poor ? 'career.me.poor' : 'career.me.extra.note', more: !paid && end && dl.some((d) => !full(d.id)) ? 'career.me.extra.other' : '' };
+      };
+      /** 나눈 포인트를 되돌리기 전에 한 번 묻는다: 손으로 나눈 것은 다시 돌아오지 않는다 */
+      const askBack = () => {
+        const cost = resetCost(st);
+        kit.ask({ title: t('career.me.reset.ask', { n: m.apUsed.reduce((a, b) => a + b, 0) }), body: t('career.me.reset.body') + ' ' + (cost ? t('career.me.reset.coin', { n: num(cost) }) : t('career.me.reset.free')), yes: t('career.look.reset'), no: t('career.gear.ask.no') })
+          .then((yes) => { if (yes === true && kit.alive()) { kit.sfx('ui_ok'); kit.close({ act: 'reset' }, 'go'); } });
+      };
       const onward = { label: t(seasonOver(st) ? 'career.hub.toEnd' : 'career.post.next'), key: 'onward', value: { act: 'onward' } };
       const list = [
         can && { label: t('career.look.auto'), key: 'auto', cls: 'cr-soft', press: () => auto(), sfx: '' },
         SHIP.yard && { label: t('drill.yard'), key: 'yard', value: { act: 'yard' }, say: 'drill.yard.say', cls: (st.train.hand || 0) < CB.hand.cap ? 'cr-hub-yard' : '' },      // 훈련장 (GROW_SPEC 4.13)
-        { label: t('career.look.train'), key: 'train', d: st.train.paid ? t('career.look.done') : t('career.look.coin', { n: price }), disabled: st.train.paid || poor, value: { act: 'train' }, say: st.train.paid ? 'career.me.extra.done' : poor ? 'career.me.poor' : 'career.me.extra.note', sfx: 'ui_start' },
+        { label: t('career.look.train'), key: 'train', d: ' ', value: { act: 'train' }, tell: () => { const w = trainOf(); say(t(w.say), w.more ? t(w.more) : ''); }, sfx: 'ui_start' },
         { label: t('career.make.s5'), key: 'look', value: { act: 'look' }, say: 'career.me.look.note' },
         SHIP.body && m.rebuild === 1 && { label: t('career.rebuild.open'), key: 'rebuild', d: t('career.rebuild.open.d'), value: { act: 'rebuild' }, say: 'career.rebuild.keep' },      // 몸 다시 정하기 (GROW_SPEC 7장)
         { label: t('career.style.entry'), key: 'style', value: { act: 'style' }, say: 'career.style.honest' },
         !SHIP.yard && { label: t('career.look.tag'), key: 'name', value: { act: 'name' }, say: nameOpen(st) ? 'career.me.name.open' : 'career.me.name.no' },      // 훈련장이 서면 일곱이 되어 외형 방으로 옮긴다 (4.13)
-        { label: t('career.look.reset'), key: 'reset', d: used && m.freeReset ? t('career.look.free') : t('career.look.coin', { n: resetCost(st) }), disabled: !used, value: { act: 'reset' }, say: used ? '' : 'career.me.empty', cls: used && m.freeReset ? 'cr-free' : '' },
+        { label: t('career.look.reset'), key: 'reset', d: used && m.freeReset ? t('career.look.free') : t('career.look.coin', { n: resetCost(st) }), disabled: !used, press: () => (st.wallet.coin < resetCost(st) ? { act: 'reset' } : askBack()), say: used ? '' : 'career.me.empty', cls: used && m.freeReset ? 'cr-free' : '' },
         can && go && onward,
       ].filter(Boolean);
       const act = can ? kit.act(t('career.me.ok'), { key: 'spend', press: () => (spent() ? { act: 'spend', pts: [...add] } : false), sfx: 'ui_start' }) : kit.act(onward.label, { ...onward, sfx: 'ui_ok' });
       act.el.classList.add('cr-btn', 'cr-btn-main');
-      const sg = kit.subs(list.map((o) => ({ label: o.label, key: o.key, value: o.value, press: o.press, disabled: o.disabled, sfx: o.sfx, onFocus: o.say === undefined ? undefined : () => say(o.say ? t(o.say) : '') })));
+      const sg = kit.subs(list.map((o) => ({ label: o.label, key: o.key, value: o.value, press: o.press, disabled: o.disabled, sfx: o.sfx, onFocus: o.tell || (o.say === undefined ? undefined : () => say(o.say ? t(o.say) : '')) })));
       sg.items.forEach((it, i) => { it.el.classList.add('cr-sub'); for (const c of (list[i].cls || '').split(' ')) if (c) it.el.classList.add(c); if (list[i].d) el('i', null, it.el, list[i].d); });
+      extra = (id) => { drill = id; const it = sg.items.find((x) => x.key === 'train'), w = trainOf(); it.disabled = w.off; it.el.classList.toggle('k2-off', w.off); it.el.lastChild.textContent = w.d; };
+      extra(drill);
 
       function paint(live) {
         const n = m.ap - spent();
@@ -135,7 +154,7 @@ export default function careerPlayer(ui, { state: st, focus = null, told = null,
       paint();
       const up = SHIP.body && told && told.was ? m.attr.map((v, i) => v - told.was[i]) : null, top = up ? big(up) : -1;
       if (up && up[top] > 0) {                                 // 방금 올렸다: 마디에 올라선 것과, 다음 경기에서 볼 것
-        const over = ATTRS.map((_, i) => i).filter((i) => markOf(told.was[i], m.attr[i])).sort((a, b) => up[b] - up[a])[0], next = t('career.body.next.' + ATTRS[top]);
+        const over = ATTRS.map((_, i) => i).filter((i) => markOf(told.was[i], m.attr[i])).sort((a, b) => up[b] - up[a])[0], foot = weakFoot(m.attr, ATTRS[top]), next = t('career.body.next.' + ATTRS[top]) + (foot && ' ' + foot);
         if (over === undefined) say(next); else say(t('career.body.mark', { name: attrName(ATTRS[over]), n: markOf(told.was[over], m.attr[over]) }), next);
       } else explain(order[0]);
       newsCards(ui, kit, firstNews(st), saw);
@@ -148,7 +167,9 @@ const big = (list) => list.reduce((k, v, i) => (v > list[k] ? i : k), 0);
 /** 50 · 60 · 70 · 80 · 90 에 올라섰는가 → 그 수 | 0 */
 const markOf = (from, to) => { const n = Math.min(90, Math.floor(to / 10) * 10); return n >= 50 && from < n ? n : 0; };
 /** 이 값일 때의 경기 속 숫자 { n, unit, text } | null … (WHY bjme) */
-const numOf = (m, id, a, b) => { if (id === 'keeper' && m.role !== 'GK') return null; const x = feelOf(m, id, a, b); return x.text ? { n: x.n, unit: t(x.unit), text: t(x.text, { n: x.n }) } : null; };
+const numOf = (m, id, a, b, other) => { if (id === 'keeper' && m.role !== 'GK') return null; const x = feelOf(m, id, a, b, other); return x.text ? { n: x.n, unit: t(x.unit), text: t(x.text, { n: x.n }) } : null; };
+/** 약한 발이면 그 발로 차는 법. 센 발은 앞으로 찰 때도 나가므로 따로 말하지 않는다 */
+const weakFoot = (attr, id) => { const k = id === 'footL' ? 'L' : id === 'footR' ? 'R' : '', of = (x) => attr[ATTRS.indexOf('foot' + x)]; return k && of(k) <= of(k === 'L' ? 'R' : 'L') ? t('career.body.foot.' + k) : ''; };
 const BARS = ['attack', 'defense', 'speed', 'tech'], MOST = 6;
 /** 방금 한 일의 결과: 포인트를 쓴 뒤에는 올린 … (WHY adfu) */
 function gains(kit, rl, parent, told, m, role) {
@@ -162,9 +183,10 @@ function gains(kit, rl, parent, told, m, role) {
   }
   el('p', 'cr-gains-h', box, t(told.train ? 'career.me.told.train' : SHIP.body ? 'career.body.told' : 'career.me.told.spend'));
   /** 능력치 하나가 제 단위로 얼마나 좋아졌는가 … (WHY pfss) */
+  const old = { ...m, attr: told.was || m.attr.map((v, i) => { const x = told.train.find((z) => z.attr === ATTRS[i]); return v - (x ? x.up : 0); }) };      // 하기 전의 선수: 발과 슛 강도는 함께 오르면 서로의 숫자를 바꾼다
   const feel = (k, id, was, now) => {
-    const a = numOf(m, id, was, now), b = numOf(m, id, now, was), r = el('div', 'cr-gains-r cr-gains-f' + (markOf(was, now) ? ' cr-gains-mark' : ''), box), f = pf(r, attrName(id), '');
-    if (!b) { f.textContent = '+' + (now - was); return; }      // 숫자가 없는 것(필드 선수의 골키퍼)은 오른 점수로
+    const a = numOf(old, id, was, now, m), b = numOf(m, id, now, was, old), r = el('div', 'cr-gains-r cr-gains-f' + (markOf(was, now) ? ' cr-gains-mark' : ''), box), f = pf(r, attrName(id), '');
+    if (!b || a.n === b.n) { f.textContent = '+' + (now - was); return; }      // 숫자가 없는 것(필드 선수의 골키퍼)과 1점이 작아 숫자가 서 있는 것은 오른 점수로
     const dec = (String(b.n).split('.')[1] || '').length, fmt = (v) => v.toFixed(dec);
     el('span', null, f, fmt(a.n));
     el('u', 'cr-arw', f);

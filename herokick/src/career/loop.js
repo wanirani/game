@@ -77,6 +77,9 @@ export function lessonNow(st) {
   return L && L.n[st.me.role] && alive(st, L) ? { id: L.id, ...shown(st, L) } : null;
 }
 
+/** 열렸는데 듣지 않는 필살기 수업이 있는가: 시작할 때까지 알린다 */
+export const spWaits = (st) => { const now = lessonNow(st); return SHIP.sp3 && !(now && lessonOf(now.id).sp) && lessonList(st).some((x) => x.sp && !x.done); };
+
 export function setLesson(state, id) {
   const L = lessonOf(id);
   if (!has(state) || !L || !L.n[state.me.role]) return no(state, 'unknown');
@@ -209,7 +212,7 @@ export function repairCall(d) {
   return true;
 }
 
-/** 메달의 상금을 준다 → { state, n 이번에 준 메달 수 … (WHY gqqf) */
+/** 메달의 상금을 준다 → { state, n 이번에 준 메달 수, coin }. records = { 연습 과제 id: { m: 메달 0 없음 … 3 금, at: [동, 은, 금] 그 메달 이상을 마지막으로 딴 때(밀리초, 없으면 0) } }. 저장을 열 때와 연습장에서 돌아올 때 부른다 (TOP_SPEC 13.5). 메달이 오른 과제마다 그 차이를 한 번만 준다 */
 export function settleMedals(state, records) {
   const T = state.train || {}, had = isObj(T.medal) ? T.medal : {}, from = T.from > 0 ? T.from : 0, pay = [SB.medal.bronze, SB.medal.silver, SB.medal.gold], medal = { ...had };
   let n = 0, coin = 0;

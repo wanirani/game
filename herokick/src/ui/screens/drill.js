@@ -84,7 +84,7 @@ const ASK = ['drill.ring.0', 'drill.ring.1'], SEEN = { d_slalom: ['C', 'spin'], 
 
 /** k2-drill-box 는 화면 안내(hudhelp.js)가 비켜 가는 이름이다 */
 function mountBoard(host, s, hands) {
-  const root = el('div', 'k2-vars k2-drill dr-board', host), box = el('div', 'k2-drill-box dr-box', root), [c, on] = pairOf(s.config.home), d = DRILLS[s.id], top = d.medal[2] * FULL;
+  const root = el('div', 'k2-vars k2-drill dr-board dr-' + s.id, host), box = el('div', 'k2-drill-box dr-box', root), [c, on] = pairOf(s.config.home), d = DRILLS[s.id], top = d.medal[2] * FULL;
   root.style.setProperty('--c', c); root.style.setProperty('--on', on);
   host.classList.add('dr-on');
   const head = el('div', 'dr-head', box), v = { root, box, at: 0, marks: [], pops: [], pop: 0 };
@@ -122,16 +122,16 @@ export async function yardSession(ui, intent, sim) {
   const ctx = ui.ctx, { id, no } = intent.context.drill, [sparks, hit, px, buzz, zoom] = FEEL[id], need = DRILLS[id].medal;
   addText(TEXT_DRILLS);
   await loadSheets('drill');
-  let view = null, kit = null, last = 0, live = 0, over = 0, asked = false, medal = 0, word = 0, got = null;
+  let view = null, kit = null, last = 0, live = 0, over = 0, medal = 0, word = 0, got = null;
   const sfx = (name, more) => { if (ctx.bus && name) ctx.bus.emit('ui:sfx', { name, ...more }); };
   const shake = (ms, hard) => { if (ms && ctx.input && ctx.input.rumble) ctx.input.rumble(ms, hard); };
-  const fresh = (n, again) => { s.run = newRun(id, n, again); live = 0; over = 0; asked = false; medal = 0; word = 0; got = null; if (view) for (const p of view.pops) p.el.hidden = true; };
+  const fresh = (n, again) => { s.run = newRun(id, n, again); live = 0; over = 0; medal = 0; word = 0; got = null; if (view) for (const p of view.pops) p.el.hidden = true; };
   const say = (key) => { word = WORD; if (!view) return; setText(view.word, t(key)); toggle(view.word, 'dr-au', /res/.test(key)); anim(view.word, [{ opacity: 0, scale: 1.7 }, { opacity: 1, scale: 1, offset: 0.16 }, { opacity: 1, scale: 1, offset: 0.76 }, { opacity: 0, scale: 0.96 }], { duration: WORD * 1000 / 60, fill: 'both', easing: 'linear' }); };
 
   function pop(e, key) {
     if (!view || !ctx.stage || !ctx.stage.worldToScreen) return;
     ctx.stage.worldToScreen(e, SCR);
-    const p = view.pops[view.pop++ % POPS], W = view.W, H = view.H, x = Math.min(W * 0.86, Math.max(W * 0.12, SCR.x)), y = Math.min(H * 0.8, Math.max(H * (word > 0 ? 0.36 : 0.26), SCR.y - H * 0.06)), up = H * 0.05;
+    const p = view.pops[view.pop++ % POPS], W = view.W, H = view.H, x = Math.min(W * 0.86, Math.max(W * 0.12, SCR.x - W * 0.13 * Math.sign(s.run.mem.ux || 0))), y = Math.min(H * 0.8, Math.max(H * (word > 0 ? 0.36 : 0.26), SCR.y - H * 0.06)), up = H * 0.05;
     setText(p.num, '+' + e.pts); setText(p.say, key ? t('drill.pop.' + key) : ''); toggle(p.el, 'dr-big', !!key || s.run.left <= DRILL.rush * 60);
     p.el.hidden = false;
     const at = (a, b) => `translate(${a.toFixed(1)}px, ${b.toFixed(1)}px) translate(-50%, -50%)`;
@@ -161,7 +161,7 @@ export async function yardSession(ui, intent, sim) {
     const small = e.kind === 'small', big = BIG.includes(e.kind);
     if (!small) { if (e.kind !== 'dash') sfx(hit); shake(e.kind === 'dash' ? 40 : big ? buzz * 1.5 : buzz, big); }
     if (big || e.kind === 'dash') { sfx('prompt_perfect'); sfx('charge_ching'); } else sfx('prompt_good', { pitch: small ? 0.8 : 1 + 0.06 * Math.min(8, Math.max(0, e.streak - 2)) });
-    pop(e, WORDS[e.kind] || (id === 'd_volley' && e.kind === 'hit' ? 'center' : ''));
+    pop(e, WORDS[e.kind] || (id === 'd_volley' && e.kind === 'hit' ? 'fit' : ''));
     if (small) return;
     if (burst(sparks, e.x, Math.max(0.3, e.y), e.z, big ? 1.5 : 1.1)) {
       if (px) ctx.fx.shake(px * (big ? 1.5 : 1), 0.18, AT.x, AT.y, AT.z, 1);
@@ -205,7 +205,7 @@ export async function yardSession(ui, intent, sim) {
       if (r.status === 'over') {
         if (was !== 'over') settle();
         over += 1;
-        if (over >= OVER && !asked) { asked = true; queueMicrotask(() => { if (ctx.bus) ctx.bus.emit('menu:nav', { dir: 'pause', source: 'drill' }); }); }
+        if (over >= OVER && (over - OVER) % 120 === 0) queueMicrotask(() => { if (ctx.bus) ctx.bus.emit('menu:nav', { dir: 'pause', source: 'drill' }); });      // 결과 판이 뜰 때까지 2초마다 다시 부른다
       }
     },
     ended() { return false; },
@@ -235,6 +235,7 @@ export async function yardSession(ui, intent, sim) {
       }
       if (view.at !== r.streak) { view.at = r.streak; setText(view.streak, r.streak > 1 ? t('drill.streak', { n: r.streak }) : ''); }
       toggle(view.root, 'dr-rush', rush);
+      toggle(view.word, 'dr-side', rush && r.status === 'live');
       toggle(view.root, 'dr-hot', r.streak >= DRILL.combo[1] / DRILL.combo[0]);
       const part = r.status === 'live' ? Math.ceil(r.short * 60) : 0;
       if (view.short && view.part !== part) { view.part = part; setVar(view.short, '--v', part / 60); }

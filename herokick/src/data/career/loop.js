@@ -14,8 +14,9 @@ export const SHIP = Object.freeze({
   // 시험판 11 (docs/GROW_SPEC.md 10.5). (WHY vhyz)
   yard: true,                                               // 선수 탭의 훈련장
   names: true,                                              // 새 시즌부터 새 이름과 얼굴(state.names) · 외형의 새 줄
-  body: false,                                              // 능력치 열셋이 저마다 움직이는 몸(def.body) · 숫자와 꼬리표 · 몸 다시 정하기 · 1.5배 체격표
-  sp3: false,                                               // 둘째와 셋째 필살기 · 필살기 수업 셋 · 숙련 4 와 5
+  body: true,                                               // 능력치 열셋이 저마다 움직이는 몸(def.body) · 숫자와 꼬리표 · 몸 다시 정하기 · 1.5배 체격표
+  sp3: true,                                                // 둘째와 셋째 필살기 · 필살기 수업 셋 · 숙련 4 와 5
+  third: false,                                             // 셋째 칸 (레벨 28). 셋을 함께 끼면 아직 너무 세다 (12.6 의 3)
   gk: false,                                                // 만들기의 골키퍼 · 경기에서 골키퍼를 내 손으로(options.keeper)
 });
 
@@ -79,7 +80,8 @@ export const FIRST_SP = deepFreeze({
 
 export const SP_OPEN = Object.freeze([5, 15, 28]);           // 첫째 · 둘째 · 셋째 칸이 열리는 레벨. 첫째는 data/abilities.js 의 AB_SLOT.sp 와 같다
 export const SP_MASTER = Object.freeze([0, 5, 15, 30, 50]);  // 숙련 1 … 5 의 쓴 횟수. 앞의 셋은 FIRST_SP.at 과 같다
-export const SP_POW23 = Object.freeze([62, 66, 70]);         // 둘째와 셋째 칸의 힘 (너무 세면 58 · 62 · 66 으로: 12.6)
+export const SP_POW23 = Object.freeze([58, 62, 66]);         // 둘째와 셋째 칸의 힘. 첫째 칸보다 한 단계 낮다 (12.6 의 3)
+export const SP_KI3 = 0.9;                                   // 셋을 끼고 나가면 기력이 차는 빠르기 (12.6 의 3)
 export const SP_PRICE = 1800;                                // 코인으로 배우는 필살기 하나 (3.3)
 export const SP_CRIES = Object.freeze('받아라!|간다!|비켜라!|이거다!|막아 봐!|끝이다!|어딜 가!|못 간다!|내 공이야!|지금이야!|한 방이다!|날아라!'.split('|'));      // 구호 (me.sp.cry 는 0 정해진 대사 … 12). ui/text_body.js 의 'career.sp.cry.list' 와 같은 글이다: career_proof 가 견준다
 export const SP_CRY = SP_CRIES.length;

@@ -307,7 +307,7 @@ function classify(ev, match, st) {
       const k = kmh(sp);
       const best = speed && k > st.bestKmh;
       if (speed && k > st.bestKmh) st.bestKmh = k;
-      return { tier: 3, key, team: tm, cls, pk, at: ev.by, kmh: speed ? k : 0, best };
+      return { tier: 3, key, team: tm, cls, pk, at: ev.by, kmh: speed ? k : 0, best, foot: match.core ? match.core.kickFoot : null };
     }
     case 'ballPost': {
       const ls = st.lastShot;

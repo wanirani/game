@@ -91,9 +91,10 @@ export async function sameSet(root, parts, each, dress = (c) => c, opt = {}) {
     for (let i = 0; i < 2; i++) run(`dream${i + 1}`, { home: mix(i), away: TEAMS[(i + 4) % TEAMS.length], seed: 6400 + i, halfSeconds: 40, difficulty: DIFF[2 - i], headless: true, humans: [{ team: 0, device: 'kb' }], controlScheme: 'football' }, i + 71);
   }
   if (parts.includes('own')) for (let i = 0; i < 12; i++) {
-    const plain = custom(await careerConfig(root, i < 6 ? 0 : 1, i % 6), i), knows = fs.existsSync(path.join(root, 'src/career/body.js'));
+    const plain = custom(await careerConfig(root, i < 6 ? 0 : 1, i % 6, 40, true), i), knows = fs.existsSync(path.join(root, 'src/career/body.js'));
     if (knows) {
-      const { neutralBody } = await load('src/career/body.js'), cfg = JSON.parse(JSON.stringify(plain));
+      const { neutralBody } = await load('src/career/body.js');
+      const cfg = JSON.parse(JSON.stringify(plain));
       for (const side of i % 3 === 2 ? ['home'] : ['home', 'away']) for (const p of cfg[side].lineup) p.body = neutralBody(p);
       run(`own${i + 1}`, cfg, i + 121);
       if (opt.bare) run(`own${i + 1}.bare`, plain, i + 121);
@@ -112,7 +113,7 @@ export async function sameSet(root, parts, each, dress = (c) => c, opt = {}) {
       run(name, { ...JSON.parse(JSON.stringify(cfg)), halfSeconds: 40, headless: true, controlScheme: n % 2 ? 'classic' : 'football' }, n + 151);
     }
   }
-  if (parts.includes('career')) for (let i = 0; i < 12; i++) run(`${i < 6 ? 'town' : 'area'}${(i % 6) + 1}`, dress(await careerConfig(root, i < 6 ? 0 : 1, i % 6)), i + 91);
+  if (parts.includes('career')) for (let i = 0; i < 12; i++) run(`${i < 6 ? 'town' : 'area'}${(i % 6) + 1}`, dress(await careerConfig(root, i < 6 ? 0 : 1, i % 6, 40, true)), i + 91);
 }
 
 /** 갈래 own 의 설정: 열 명을 모두 '만든 선수' 로 적고(몸은 그 종류에만 붙는다) 셋에 하나는 우리 편 공격수에게 필살 슛을 준다. 돌파는 주지 않는다: 둘을 함께 가지면 새 손짓이 일부러 다르게 논다 */
@@ -122,8 +123,9 @@ function custom(cfg, i) {
   return cfg;
 }
 
-/** 기술이 없는 도전 모드의 한 경기 (단계 tier, 몇째 표본 k): 구단을 그 단계의 것으로 바꿔 넣은 새 커리어 */
-export async function careerConfig(root, tier, k, half = 40) {
+/** 기술이 없는 도전 모드의 한 경기 (단계 tier, 몇째 표본 k): 구단을 그 단계의 것으로 바꿔 넣은 새 커리어.
+ * old = 11.0 까지의 선수(옛 체격표, 몸 없음). 앞 판의 지문과 견주는 두 갈래(own, career)가 쓴다: 11.1 의 새 선수는 시작 능력치도 몸도 달라서 sim 이 앞 판과 같은지를 볼 수 없다. 몸이 하는 일은 attr_proof 와 ability_proof --part body 가 본다 */
+export async function careerConfig(root, tier, k, half = 40, old = false) {
   const load = (p) => import(pathToFileURL(path.join(root, p)).href);
   const S = await load('src/career/state.js');
   const T = await load('src/career/transfer.js');
@@ -132,8 +134,11 @@ export async function careerConfig(root, tier, k, half = 40) {
   const PRE = ['striker', 'winger', 'passer', 'allround', 'stopper', 'striker'];
   const d = S.presetDraft(PRE[k]);
   d.name = '가온'; d.nameEn = 'GAON';
+  if (old) d.t2 = false;
   const clubs = L.clubsOf('kr_l6');
-  const st = T.joinClub(S.createCareer(d, `ability.${tier}.${k}`), clubs[k % clubs.length]).state;
+  const born = S.createCareer(d, `ability.${tier}.${k}`);
+  if (old && born.me.body) { born.me.body.at = born.me.attr.slice(); born.me.rebuild = 1; }      // 이어 온 저장과 같은 꼴 (state.js 의 _fillV11)
+  const st = T.joinClub(born, clubs[k % clubs.length]).state;
   const cfg = JSON.parse(JSON.stringify(M.kickoff(st, { device: 'kb', autoSwitch: 'assist', intro: false }).intent.config));
   if (tier > 0) {                                    // 한 단계 위의 상대와 난이도: 규칙의 차이가 아니라 몸과 AI 의 차이만 본다
     const { CB } = await load('src/data/career/career_balance.js');
@@ -169,15 +174,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (pairs.length) { console.log(`own: ${pairs.length - off.length} of ${pairs.length} 같음 (중립의 몸을 붙인 경기와 붙이지 않은 경기, 틱마다)${off.length ? ' FAIL ' + off.join(' ') : ''}`); if (off.length) process.exitCode = 1; }
   } else {
     const old = {};
-    let bad = 0, n = 0;
+    let bad = 0, n = 0, late = 0;
     await sameSet(path.resolve(base), parts, (r) => { old[r.name] = { hash: r.hash, line: r.line, ticks: r.ticks }; }, undefined, { ...opt, drama: opt.drama === 1 ? undefined : opt.drama });
     await sameSet(root, parts, (r) => {
+      if (old[r.name].hash === 'closed.newer' && r.hash !== 'closed.newer') { late += 1; return; }      // 이 나무보다 새 저장: 앞 판의 앱은 '더 새로운 판의 저장' 이라고 하고 열지 않는다 (9.1). 견줄 경기가 없다
       const o = old[r.name], s = by === 'sim' ? sameLine(o.line, r.line) : { ok: o.hash === r.hash };
       n += 1; if (!s.ok) bad += 1;
       const what = by !== 'sim' ? (s.ok ? `${r.hash}` : `${o.hash} → ${r.hash}`) : !s.ok ? `simTick ${s.off} 에서 처음 다르다` : s.cut >= 0 ? `simTick ${s.seen} 까지 같다 (그 자리에 멈춤과 함께 단계가 바뀌어 뒤는 견주지 않는다)` : `simTick ${s.seen} 모두 같다`;
       console.log(`${s.ok ? 'ok  ' : 'FAIL'} ${r.name} ${r.score} ${what}${o.ticks === r.ticks ? '' : `, 틱 ${o.ticks} → ${r.ticks}`}`);
     }, undefined, opt);
-    console.log(`ability_same: ${n - bad} of ${n} 같음${by === 'sim' ? ' (simTick 마다)' : ' (틱마다)'}`);
+    console.log(`ability_same: ${n - bad} of ${n} 같음${by === 'sim' ? ' (simTick 마다)' : ' (틱마다)'}${late ? `, 앞 판이 '더 새로운 판' 이라고 한 저장 ${late}` : ''}`);
     process.exitCode = bad ? 1 : 0;
   }
   console.error(`${(Number(process.hrtime.bigint() - t0) / 1e9).toFixed(0)}초`);

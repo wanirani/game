@@ -52,7 +52,7 @@ function _openStage(s) {
   c.sp = cupSpecial(s, { stage: c.at, up: tierOf(s, c.field[foeSeat(c, c.at)]) > s.club.tier });
 }
 
-/** 대진을 뽑아 s.season.cup 에 넣는다 (제자리에서). (WHY uneq) */
+/** 대진을 뽑아 s.season.cup 에 넣는다 (제자리에서). due = 몇 라운드를 마친 뒤인가 셋. 단계가 SB.cup.from 보다 낮으면 null. 두 번 불러도 같다. _openRound(s) 의 바로 앞에서 부른다: _startSeason 안의 s.club 은 아직 옛 구단이다 */
 export function _drawCup(s, due) {
   const tier = s.club ? s.club.tier : 0, seats = C.seats[OPEN_TIER];
   s.season.cup = null;
@@ -75,11 +75,11 @@ export function cupFixture(state) {
   const d = dayOf(state);
   if (!d || d.kind !== 'cup') return null;
   const { stage, opp, lid, home } = d, me = state.club.id, foe = getLeague(lid).tier, tier = home === null ? Math.max(...LEAGUES.filter((l) => state.leagues[l.id]).map((l) => l.tier)) : home ? state.club.tier : foe;
-  const ours = clubOvr(state, me), real = clubOvr(state, opp, lid), [lo, hi] = cupForce(state.club.tier, stage).band;        // 띠 (3.3): 우리와 견주어 너무 세지도 너무 약하지도 않게
+  const ours = clubOvr(state, me), real = clubOvr(state, opp, lid), { cut, band: [lo, hi] } = cupForce(state.club.tier, stage);        // 띠 (3.3): 우리와 견주어 너무 세지도 너무 약하지도 않게
   const [low, high] = CB.tiers[tier].crowd, base = (getClub(me).base + getClub(opp).base) / 2;
   const mix = home === null ? C.final : CB.crowd.pull * base + CB.crowd.wobble * rand(hashRng('cupcrowd', state.seed, state.season.n, stage)) + C.crowd[stage];
   return {
-    stage, opp, lid, home, tier, venue: home === null ? SX.venue : venueName(tier, getClub(home ? me : opp)), crowd: Math.round(home === null ? high * mix : low + (high - low) * clamp(mix, 0, C.final - 0.03)),      // 결승을 넘지 않는다
+    stage, opp, lid, home, tier, cut, venue: home === null ? SX.venue : venueName(tier, getClub(home ? me : opp)), crowd: Math.round(home === null ? high * mix : low + (high - low) * clamp(mix, 0, C.final - 0.03)),      // 결승을 넘지 않는다
     boost: Math.round((clamp(real, ours + lo, ours + hi) - real) * 100) / 100, up: foe > state.club.tier, say: stage === 2 ? 'final' : stage === 0 && real > ours + hi ? 'big' : stage === 1 && real < ours + lo ? 'small' : '', sp: state.season.cup.sp,
   };
 }

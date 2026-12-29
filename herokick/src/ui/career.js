@@ -10,7 +10,7 @@ import { MATCH_MISSIONS } from '../data/career/missions.js';
 import { TEXT_CUP } from '../data/career/text_cup.js';
 import { TEXT_TOP } from '../data/career/text_top.js';
 import { TEXT_GEAR, gearOf } from '../data/career/gear.js';
-import { TEXT_LOOP, FIRST_SP, SHIP } from '../data/career/loop.js';
+import { TEXT_LOOP, SHIP } from '../data/career/loop.js';
 import { TEXT_ABIL, abilityOf } from '../data/abilities.js';
 import { styleOf } from '../data/career/styles.js';
 import { TEXT_SHOP } from './text_shop.js';
@@ -24,7 +24,7 @@ import { toast, saveSign, clearLayer } from './toast.js';      // 저장 표시�
 import { createCareer, migrate, setLook, setName, nameOpen } from '../career/state.js';
 import { kickoff, setMission, setOption, applySummary, applyForfeit, finishEarly, skipRound } from '../career/match.js';
 import { restCup, dayOf } from '../career/cup.js';
-import { settleMedals } from '../career/loop.js';
+import { settleMedals, spWaits } from '../career/loop.js';
 import { swapMission, specialOf } from '../career/quest.js';
 import { joinClub, acceptOffer, setNumber, cardsOf, wishesOf } from '../career/transfer.js';
 import { spendAp, resetAp, recommendAp, setDrill, buyTraining, buyBoots } from '../career/growth.js';
@@ -40,7 +40,7 @@ import { wantAll, sawAny } from '../career/gear.js';
 import { trialIntent, drillIntent, DRILLS, loadPracticeRecords, medalOf } from './practice.js';
 import { coachLine, SAID } from './coach.js';
 import { bookOf } from '../career/book.js';
-import { spDef } from '../career/ability.js';
+import { spDef, spMaster, spTop, spPend } from '../career/ability.js';
 import careerSlots from './screens/career_slots.js';
 import careerCreate, { careerName, clubStep } from './screens/career_create.js';
 import careerHub, { careerOptions, careerCall } from './screens/career_hub.js';
@@ -245,8 +245,11 @@ async function firstClub(ui, env) {
 
 // ── 한 바퀴 ──
 
-/** 어느 탭부터 보일까: 새로 열린 기술이나 칸 → 살 수 있는 목표 → 꾸미기 (SHOP_SPEC 5.2) */
+/** 구단 화면의 상점 카드가 '새 필살기 수업' 이나 '필살기 고르기' 를 말하는 때와 같은 조건 */
+const spCall = (st) => spPend(st).length > 0 || (!seasonOver(st) && spWaits(st));
+/** 어느 탭부터 보일까: 기다리는 필살기 수업 → 새로 열린 기술이나 칸 → 살 수 있는 목표 → 꾸미기 (SHOP_SPEC 5.2) */
 function shopTab(st) {
+  if (spCall(st)) return 'abil';
   if (st.gear && !st.gear.first) return 'gear';
   if (freshIn(st, 'abil')) return 'abil';
   const w = wantAll(st);
@@ -256,6 +259,7 @@ function shopTab(st) {
 async function shop(ui, env, tab = '', focus = '') {
   placeAt(ui, env, 'shop');
   let at = tab || shopTab(env.state);
+  if (!tab && at === 'abil' && spCall(env.state)) focus = 'sp';      // 구단 화면의 '새 필살기 수업' 을 누르면 그 줄 앞에 선다
   if (at !== 'spon' && !SHOP_TABS.includes(at)) at = 'style';
   for (;;) {
     const v = await { gear: careerGear, abil: careerAbil, style: careerStyle, spon: careerSpon }[at](ui, { state: env.state, save: (x) => saveSoft(ui, env, x), focus });
@@ -272,7 +276,7 @@ async function tryOut(ui, env, id) {
   const { intent } = kickoff(seasonOver(st) ? { ...st, season: { ...st.season, round: 0 } } : st, { device: humanDevice(ctx), cutin: prefs.cutin, ball: S.ball, controlScheme: S.controlScheme, intro: false, plain: true });      // 돌아온 문서는 버린다. plain: 컵의 날이어도 리그의 연습 설정이다
   delete intent.config.options.foeStyle;                 // 연습에서는 상대의 색깔이 없다
   leave(ui, env);
-  return trialIntent(id, intent.config, { career: st.seed, slot: env.slot, venue: intent.context.venue, pow: FIRST_SP.pow[2] });
+  return trialIntent(id, intent.config, { career: st.seed, slot: env.slot, venue: intent.context.venue, pow: id.startsWith('ab_') ? 0 : spTop(st, id) });
 }
 
 /** 써 보기가 끝났다 → 상점의 그 기술로. 30초 해 보기였으면 경기 기록으로 */
@@ -323,7 +327,7 @@ async function record(ui, env, L, again = false) {
   const r = L.report, on = r.ended ? 'end' : 'pre';
   placeAt(ui, env, 'result', { W: 'win', D: 'draw' }[r.res] || 'loss');
   await breathe(0);
-  const v = await careerPost(ui, { state: env.state, report: r, level: setLevel(ui, env), coach: L.coach, again });
+  const v = await careerPost(ui, { state: env.state, report: r, level: setLevel(ui, env), coach: L.coach, rise: L.rise, again });
   if (v && v.act === 'drill') return drillOut(ui, env, v.id);
   if (env.store.backend === 'memory' && !env.told) await tellTemp(ui, env);
   const cup = r.cup && r.cup.end === 'win' && !again, all = env.state.news, made = all.findLast((a) => a.kind === (r.news || 'special')) || (v === 'news' && all[all.length - 1]); // 이번 경기가 만든 기사
@@ -452,7 +456,7 @@ async function play(ui, env, at, then = null) {
         if (r.ok) { saveSoft(ui, env, r.state); told = { train: r.train }; }
       } else if (v.act === 'name') { focus = 'name'; await rename(ui, env); } else if (v.act === 'yard') { focus = 'yard'; const x = await yard(ui, env); if (x) return x; }
       else if (v.act === 'rebuild') { focus = 'look'; const x = await careerBody(ui, { state: cur }); if (x && x.ok) { saveSoft(ui, env, x.state); toast(ui, t('career.rebuild.done'), 'good'); } }
-      else if (v.act === 'style') { focus = 'style'; const x = await shop(ui, env); if (x) return x; }
+      else if (v.act === 'style') { focus = 'style'; const x = await shop(ui, env, 'style'); if (x) return x; }
       else if (v.act === 'book') { focus = 'book'; await careerBook(ui, { state: st }); }
       else if (v.act === 'look') {
         let x = await careerLook(ui, { state: cur });
@@ -544,6 +548,14 @@ async function autoAsk(ui, env) {
   return r.ok;
 }
 
+/** 이 경기에서 새 단계에 오른 필살기 [id, 단계] | null. 결과 보고에는 없는 것이라 경기 앞뒤의 저장을 견준다. 둘이면 높은 쪽 */
+function spUp(was, now) {
+  const sp = now.me.sp, at = (st, k) => (st.me.sp && st.me.sp.known ? spMaster(st, k) : 1);
+  if (!sp || !sp.known) return null;
+  const [id] = ['first', 'second', 'third'].map((k) => sp.slots[k]).filter((x) => x && at(now, x) > at(was, x)).sort((a, b) => at(now, b) - at(now, a));
+  return id ? [id, at(now, id)] : null;
+}
+
 /** 저장되지 않는 곳에서 첫 경기를 마쳤다: 한 번만, 바로 파일을 받을 수 있게 알린다 */
 async function tellTemp(ui, env) {
   env.told = true;
@@ -558,12 +570,12 @@ export async function afterCareer(ui, summary, intent, toMenu = () => runFlow(ui
   if (c && (!env.state || env.state.seed !== c.seed)) await load(ui, env, c.slot || env.slot || 1);
   let next = null;
   if (c && env.state && env.state.seed === c.seed) {
-    const r = summary ? applySummary(env.state, summary, c) : applyForfeit(env.state, c);
+    const was = env.state, r = summary ? applySummary(env.state, summary, c) : applyForfeit(env.state, c);
     if (r.ok) {
       const w = await save(ui, env, r.state, bakNow(r.state));   // 화면보다 먼저. 여기서 창을 닫아도 결과가 남는다
       if (w !== 'moved') {
         for (const n of r.report.notes) if (n.vars && n.vars.attr) n.vars.attr = attrName(n.vars.attr);
-        env.last = { seed: c.seed, report: r.report, coach: summary ? coachOf(env, summary, c, r.report) : null };
+        env.last = { seed: c.seed, report: r.report, coach: summary ? coachOf(env, summary, c, r.report) : null, rise: spUp(was, r.state) };
         return (await record(ui, env, env.last)) || (await runCareer(ui)) || toMenu();
       }
     }

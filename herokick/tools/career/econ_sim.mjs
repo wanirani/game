@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import { ship } from './ship_all.mjs';
 
-if (!process.env.SHIP_ALL) ship('on');                                           // 규칙 모듈을 읽기 앞에 (bot.mjs 도 읽는다). g 말고는 상점을 보는 셈이 없다
+if (!process.env.SHIP_ALL) ship('tree');                                         // 트리에 적힌 판을 잰다. 11.1 까지는 'on'(시험판 10 의 판)이었는데, 몸과 둘째 필살기가 켜진 뒤로는 그 판이 이 게임이 아니다
 const { load, BASE: BASE0, baseAt, MISSION_MUL, MISSION_MID } = await import('./bot.mjs');
 const { gates, printGates } = await import('./real_sim.mjs');
 
@@ -264,6 +264,7 @@ if (!part || part === 'g') {
   // 연습장에서 동 열둘과 은 넷을 따고 시작한 새 선수 (TOP_SPEC 13.5: 360 코인)
   const { SB: SEASON } = await load('src/data/career/season_balance.js');
   const medal = (role, k) => { const s = born(role, k); s.wallet.coin += 12 * SEASON.medal.bronze + 4 * SEASON.medal.silver; return s; };
+  const SP3 = (await load('src/data/career/loop.js')).SHIP.sp3;
   const Y1 = {};      // 포지션 · 실력 → 새 선수가 권역 리그의 온 시즌에서 번 것 (한 경기)
   console.log(`== G. shop with the rules of the game, ${N} careers x ${GAMES} matches. 새것 = 산 것 · 배운 기술 · 받은 선물. 골키퍼(옛 저장)는 수업이 없어 보여 주기만`);
   for (const [who, start, roles] of [['new', born, ['FW', 'MF', 'DF', 'GK']], ['medal', medal, ['FW', 'MF', 'DF']], ['owner', owner, ['FW', 'MF']]]) for (const role of roles) for (const sk of ['weak', 'normal', 'good']) {
@@ -277,6 +278,9 @@ if (!part || part === 'g') {
     const can = pct(runs.map((x) => x.early), 0.1);
     console.log(`  ${who.padEnd(5)} ${role} ${sk.padEnd(6)} coin ${by.map((x, t) => (x ? `T${t} ${x.coin.toFixed(0)}` : '')).filter(Boolean).join(' ')} · at once ${cnt(0, 0)}, 1-7 ${cnt(1, 7)}, 8-14 ${cnt(8, 14)}, 15-21 ${cnt(15, 21)}, 22-30 ${cnt(22, 30)} · learned ${cnt(0, 30, (e) => e[1] === 'learn')} · new every ${mean(steps).toFixed(1)} (9 of 10 within ${pct(steps, 0.9)}) · longest wait ${pct(waits, 0.5)} (9 of 10: ${w9}) · sponsor ${(100 * share).toFixed(0)}% · can buy after two ${can}`);
     if (role === 'GK') continue;
+    // 필살기 수업 둘은 사람이 고른다. 봇이 고르지 않으면 이 셈이 둘째 필살기 없는 커리어를 재게 된다
+    const grown = SP3 ? runs.filter((x) => x.state.me.lv >= 20) : [], two = grown.filter((x) => x.state.me.sp.slots.second).length;
+    if (grown.length >= 10) check(two >= 0.95 * grown.length, `shop ${who} ${role} ${sk}: ${two} of ${grown.length} careers past level 20 have a second special (at least 95%)`);
     check(w9 <= 7, `shop ${who} ${role} ${sk}: nothing new for ${w9} matches in 9 of 10 careers (at most 7)`);
     check(share <= 0.25, `shop ${who} ${role} ${sk}: sponsor ${(100 * share).toFixed(1)}% of the income (at most 25%)`);
     check(can >= 1, `shop ${who} ${role} ${sk}: the first thing can be bought within two matches (${can} things in 9 of 10 careers)`);

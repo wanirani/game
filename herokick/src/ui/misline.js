@@ -24,6 +24,7 @@ import { CB } from '../data/career/career_balance.js';
 import { getClub, clubName } from '../data/career/leagues.js';
 import { LESSONS, SP_LESSONS, TEXT_LOOP } from '../data/career/loop.js';
 import { abilityOf, AB_GROW } from '../data/abilities.js';
+import { BALANCE, getPitch } from '../data/index.js';
 import { createStyleName } from './stylename.js';
 
 addText(TEXT_LOOP);
@@ -119,20 +120,23 @@ function newLoop(ui, intent) {
   return L;
 }
 
+const LEGS = 600;      // 지구력의 장면이 돌아보는 틱
 /**
  * 올린 능력치의 첫 장면 (GROW_SPEC 2.4): C.feel = [{ id, was, now }]. sim 을 읽기만 한다 → 그 장면이 나온 틱에 say(id, 글) 한 번.
- * 숫자는 그 장면의 진짜 숫자이고, 올리기 전의 가장 큰 값을 넘어야 부른다. 필살기 · 골 장면 동안에는 기다린다
+ * 숫자는 그 장면의 진짜 숫자이고, 올리기 전의 가장 큰 값을 넘어야 부른다. 필살기 · 골 장면 동안에는 기다린다.
+ * 달리기는 바닥이 늦추는 만큼(흙 0.97)을 되돌려 견준다: 선수 탭의 숫자는 잔디의 것이다. 퍼펙트는 타이밍이 더한 만큼을 빼고 견준다
  */
 function newTags(C, say) {
   const F = {}, wait = [], S = {};
   for (const f of C.feel) F[f.id] = f;
-  let left = 0;
+  let left = 0, ground = 1;
+  const legs = F.stamina ? new Uint8Array(LEGS) : null;      // 지난 10초 가운데 질주한 틱: 경기 앞에 한 번 만든다
   const hit = (id, n, key = id) => { if (F[id] && !S[id]) { S[id] = true; wait.push(id, t('career.body.first.' + key, { n })); } };
   const big = (id, v, top) => { const f = F[id]; if (f && f.now > 0 && v > top * f.was / f.now) hit(id, Math.round(v * 3.6)); };
   const E = {
     kick(e) { if (e.kind === 'shot') S.v = e.speed; if (e.foot === 'head') hit('heading'); if (e.kind !== 'shot') { S.px = e.x; S.pz = e.z; } },
     shot(e, m, p) {
-      const f = p.d.foot, foot = m.core.kickFoot, top = p.d.shotMax;
+      const f = p.d.foot, foot = m.core.kickFoot, top = p.d.shotMax * (e.perfect ? BALANCE.shot.perfectSpeedCap : 1);
       if (e.kind === 'normal') { if (foot === 'R' || foot === 'L') big('foot' + foot, S.v, top * f[foot]); big('shotPower', S.v, top * Math.max(f.R, f.L)); }
       if (e.onTarget) hit('shotAcc');
     },
@@ -146,15 +150,16 @@ function newTags(C, say) {
     save(e, m, p) { const f = F.keeper; if (f && e.gk === p.id && e.kind === 'catch' && e.speed * 3.6 > f.was * 0.6) hit('keeper'); },
   };
   return (m) => {
-    if (!m) { for (const k in S) delete S[k]; wait.length = 0; left = TAGS.max; S.miss = -999; S.run = S.turn = S.top = 0; S.px = S.pz = S.yaw = 0; return; }
+    if (!m) { for (const k in S) delete S[k]; wait.length = 0; left = TAGS.max; S.miss = -999; S.run = S.turn = S.top = S.far = S.at = ground = 0; if (legs) legs.fill(0); S.px = S.pz = S.yaw = 0; return; }
+    if (!ground) ground = getPitch(m.cfg.pitch).physics.moveScale || 1;
     const p = m.players[C.mySlot];
     for (const e of m.events) if (E[e.type] && (e.by === p.id || e.attacker === p.id || e.gk === p.id)) E[e.type](e, m, p);
     if (m.phase !== 'play' || m.cine || m.clash) return;
-    // 이어지는 장면 셋: 전력 질주 2초 · 4초, 몰던 공을 90도 넘게 꺾고 반 초 지키기, 헛친 뒤 다시 덤비기
+    // 이어지는 장면 넷: 전력 질주 2초, 10초 사이에 질주 4초 (쉬지 않고 4초는 경기에 거의 없다), 몰던 공을 90도 넘게 꺾고 반 초 지키기, 헛친 뒤 다시 덤비기
     const run = p.sprinting && p.speed > 3;
     S.run = run ? S.run + 1 : 0; S.top = run && !p.hasBall && p.speed <= p.d.sprintSpeed * 1.01 ? Math.max(S.top, p.speed) : 0;
-    if (S.run === 121 && F.speed && S.top * 3.6 > F.speed.was) hit('speed', Math.round(S.top * 36) / 10);
-    if (S.run === 241 && !p.exhausted) hit('stamina');
+    if (S.run === 121 && F.speed && S.top / ground * 3.6 > F.speed.was) hit('speed', Math.round(S.top / ground * 36) / 10);
+    if (legs) { S.at = (S.at + 1) % LEGS; S.far += (run ? 1 : 0) - legs[S.at]; legs[S.at] = run ? 1 : 0; if (S.far > 240 && !p.exhausted) hit('stamina'); }
     if (F.dribble && !S.dribble) {
       if (!p.hasBall || p.speed < 2) S.turn = 0; else if (S.turn) { if (m.tick - S.turn > 30) hit('dribble'); } else if (S.ball && Math.abs(Math.atan2(Math.sin(p.yaw - S.yaw), Math.cos(p.yaw - S.yaw))) > 1.571) S.turn = m.tick;
       if (m.tick % 24 === 0 || !p.hasBall) { S.yaw = p.yaw; S.ball = p.hasBall; }

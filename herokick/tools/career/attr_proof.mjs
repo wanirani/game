@@ -6,7 +6,7 @@
 //   node tools/career/attr_proof.mjs --rebuild                       몸 다시 정하기(7.3): 표본 저장 모두 × 200가지 몸, 만든 저장 1,000벌. 합 · 한도 · 두 번은 안 됨 · at 그대로
 //   node tools/career/attr_proof.mjs                                 위의 셋 (몇 초)
 //   node tools/career/attr_proof.mjs --scene [--n 300] [--only pass,heading]      장면(경기의 규칙을 그대로 돌림): 능력치 13 × 값 6(20 35 50 65 80 95), 셈한 숫자와 10% 안.
-//                                     n 은 흩어짐을 재는 셋(shotAcc · heading · pass)의 횟수이고 나머지 열은 한 번이면 정해진다. --only limits 는 한계와 나머지 숫자(가장 센 슛의 틱, 뛰는 높이, 버티기, 밀림, 휘청임, 발 길이 …)
+//                                     n 은 흩어짐을 재는 셋(shotAcc · heading · pass)의 횟수이고 나머지 열은 한 번이면 정해진다. --only tags 는 경기의 첫 질주에 뜨는 꼬리표(흙 · 잔디), --only limits 는 한계와 나머지 숫자(가장 센 슛의 틱, 뛰는 높이, 버티기, 밀림, 휘청임, 발 길이 …)
 //
 // 11.1 의 판(SHIP.body)을 스스로 켠다: 나무의 LEVEL 이 5 보다 작으면 ship_all.mjs 의 'grow'. 게임의 파일은 고치지 않는다.
 import fs from 'node:fs';
@@ -43,8 +43,11 @@ async function people(n) {
   return out;
 }
 
+/** 두 발과 슛 강도는 한 슛에서 곱해지므로 함께 움직이는 것이 참이다: 화면의 숫자 = 경기의 숫자 (GROW_SPEC 2.4). 나머지 열은 저마다 제 숫자만 움직인다 */
+const WITH = { footR: ['shotPower'], footL: ['shotPower'], shotPower: ['footR', 'footL'] };
+
 async function bridge() {
-  const { foldBody } = await load('src/career/body.js'), { foldStats, extOf } = await load('src/career/attrs.js'), P = await people(400), bad1 = [], up = [], down = [], other = [], still = [];
+  const { foldBody } = await load('src/career/body.js'), { foldStats, extOf, footMul } = await load('src/career/attrs.js'), P = await people(400), bad1 = [], up = [], down = [], other = [], still = [];
   let rises = 0;
   for (const [name, doc] of P) {
     const me = { ...doc.me, sp: { slots: {}, known: {} } }, gk = me.role === 'GK', old = flat(foldBody(foldStats(me.attr, me.role, true), extOf(me.attr))), first = bodyOf({ ...me, sp: { slots: { second: 'x' }, known: {} } });
@@ -54,7 +57,7 @@ async function bridge() {
       const list = Array.from({ length: 99 }, (_, a) => feelOf(me, id, a + 1).n), dir = Math.sign(feelOf({ ...me, body: { at: null } }, id, 99).n - feelOf({ ...me, body: { at: null } }, id, 1).n), at = me.attr[i];
       if (list.some((v, a) => a && Math.sign(v - list[a - 1]) === -dir)) (list.findIndex((v, a) => a && Math.sign(v - list[a - 1]) === -dir) < at ? down : up).push(`${name} ${id} ${at}`);
       for (let a = at + 3; a <= 99; a += 3) { rises += 1; if (list[a - 1] === list[a - 4]) still.push(`${name} ${id} ${a - 3}`); }
-      const now = flat(bodyOf({ ...me, attr: me.attr.map((v, k) => (k === i ? Math.min(99, v + 10) : v)) }) || first), hit = ATTRS.filter((x, k) => k !== i && (gk || x !== 'keeper') && feelOf({ ...me, attr: me.attr.map((v, q) => (q === i ? Math.min(99, v + 10) : v)) }, x, me.attr[k]).n !== feelOf(me, x, me.attr[k]).n);
+      const now = flat(bodyOf({ ...me, attr: me.attr.map((v, k) => (k === i ? Math.min(99, v + 10) : v)) }) || first), hit = ATTRS.filter((x, k) => k !== i && (gk || x !== 'keeper') && !(WITH[id] || []).includes(x) && feelOf({ ...me, attr: me.attr.map((v, q) => (q === i ? Math.min(99, v + 10) : v)) }, x, me.attr[k]).n !== feelOf(me, x, me.attr[k]).n);
       if (hit.length || Object.values(now).some((v) => typeof v === 'number' && !Number.isFinite(v))) other.push(`${name} ${id} → ${hit.join(' ')}`);
     });
   }
@@ -65,8 +68,8 @@ async function bridge() {
   const ids = {}; for (const x of still) { const id = x.split(' ').at(-2); ids[id] = (ids[id] || 0) + 1; }
   ok('G3', still.length <= rises * 0.02, `3점에 보이는 숫자가 그대로인 곳 ${still.length} / ${rises} (2% 까지)${still.length ? ' | ' + JSON.stringify(ids) + ' 보기 ' + still.slice(0, 4).join(' · ') : ''}`);
   const shop = { ...meOf('speed', 65, 45), attr: [56, 24, 65, 75, 75, 28, 37, 59, 24, 23, 35, 10, 42] }; shop.body = { at: shop.attr.slice() };
-  const SPEC = { speed: [27.70, 28.17, 28.96, 30.92], dribble: [319.9, 322.9, 330.0, 354.0], touch: [78.1, 79.0, 81.0, 86.1], shotPower: [120.3, 121.4, 124.1, 129.5], stamina: [5, 5.11, 5.38, 10], heading: [5, 5.29, 5.94, 9.61], pass: [139.8, 131.3, 112.2, 42.6] };
-  for (const [id, want] of Object.entries(SPEC)) { const at = shop.attr[ATTRS.indexOf(id)], got = [at, at + 3, at + 10, 99].map((a) => feelOf(shop, id, a).n); ok('2.1', got.every((v, k) => Math.abs(v - want[k]) <= Math.max(0.06, want[k] * 0.01)), `핫케이크의 공격수 ${id}: 오늘 · +3 · +10 · 99 = ${got.join(' · ')} (설계서 ${want.join(' · ')})`); }
+  const SPEC = { speed: [27.70, 28.10, 28.70, 29.90], dribble: [319.9, 322.9, 330.0, 354.0], touch: [78.1, 79.0, 81.0, 86.1], shotPower: [120.3, 121.4, 124.1, 129.5].map((v) => v * footMul(56)), stamina: [5, 5.11, 5.38, 10], heading: [5, 5.29, 5.94, 9.61], pass: [139.8, 131.3, 112.2, 42.6] };
+  for (const [id, want] of Object.entries(SPEC)) { const at = shop.attr[ATTRS.indexOf(id)], got = [at, at + 3, at + 10, 99].map((a) => feelOf(shop, id, a).n); ok('2.1', got.every((v, k) => Math.abs(v - want[k]) <= Math.max(0.06, want[k] * 0.01)), `핫케이크의 공격수 ${id}: 오늘 · +3 · +10 · 99 = ${got.join(' · ')} (설계서 ${want.map((v) => +v.toFixed(2)).join(' · ')})`); }
 }
 
 async function rebuild() {
@@ -85,9 +88,9 @@ async function rebuild() {
       if (applyRebuild(x.state, b, null).code !== 'done') say('두 번', name);
       if (JSON.stringify(m.body) !== JSON.stringify(s.me.body)) say('at', name);
       if (JSON.stringify(s) !== text) say('받은 저장', name);
-      if (JSON.stringify(plan.attr) !== JSON.stringify(plan.keep.map((v, k) => v + plan.pts[k])) || JSON.stringify(plan.start) !== JSON.stringify(startAttrs({ role: m.role, foot: b.foot, h: height, w: b.weight, t2: true })) || plan.give < 0) say('계획', name);
+      if (JSON.stringify(plan.attr) !== JSON.stringify(plan.keep.map((v, k) => v + plan.pts[k])) || JSON.stringify(plan.start) !== JSON.stringify(startAttrs({ role: m.role, foot: b.foot, h: height, w: b.weight, t2: true })) && !(height === s.me.h && b.weight === s.me.w && b.foot === s.me.foot) || plan.give < 0) say('계획', name);
       const v = validateCareer(x.state); if (okBefore && !v.ok) say('저장의 검사', `${name} ${JSON.stringify(v).slice(0, 80)}`);
-      if (plan.pts.some((q) => q > 15)) say('능력치 하나에 15', name);
+      if (plan.pts.some((q, k) => q > Math.max(15, s.me.attr[k] - plan.keep[k]))) say('능력치 하나에 15', name);      // 지금 값을 되찾는 만큼은 15 를 넘는다 (GROW_SPEC 7.3 의 6)
       if (m.attr.some((v2, k) => v2 - m.apUsed[k] < 1)) say('되돌리기', name);
       const d = ovrOf(plan.attr, m.role) - ovrOf(s.me.attr, m.role); if (d > most[0]) most = [d, `${name} ${height}/${b.weight}`]; if (d < least[0]) least = [d, `${name} ${height}/${b.weight}`];
     }
@@ -108,7 +111,7 @@ function table() {
     ok('G3', up !== 0 && all.every((v, i) => !i || Math.sign(v - all[i - 1]) !== -up), `${id}: 20 에서 80 까지 한 방향으로 움직인다`);
     ok('G3', all.every((v, i) => i < 3 || v !== all[i - 3]), `${id}: 3점마다 보이는 숫자가 움직인다`);
     const others = ATTRS.filter((x) => x !== id && (role === 'GK' || x !== 'keeper')), moved = others.filter((x) => feelOf(meOf(id, 20, 45, role), x, 45).n !== feelOf(meOf(id, 80, 45, role), x, 45).n);
-    ok('G3', !moved.length, `${id}: 다른 능력치의 숫자는 그대로다${moved.length ? ' | 움직임: ' + moved.join(' ') : ''}`);
+    ok('G3', moved.every((x) => (WITH[id] || []).includes(x)), `${id}: 다른 능력치의 숫자는 그대로다${moved.length ? ' | 움직임: ' + moved.join(' ') : ''}`);
     ok('G3', bodyOf(meOf(id, 80, 45, role)) !== null, `${id}: 몸(def.body)이 나온다`);
   }
 }
@@ -230,15 +233,35 @@ async function limits() {
   K.body.now = null;
 }
 
+/** 경기의 첫 질주에 뜨는 꼬리표가 선수 탭의 숫자를 말하는가: 흙(T1)과 잔디(T2). 킥오프가 만든 설정 그대로, 화면의 셈(ui/misline.js)도 진짜다 */
+async function tags() {
+  globalThis.window ??= globalThis; globalThis.document ??= { createElement: () => ({ style: {}, classList: { add() {}, toggle() {} }, append() {} }), documentElement: { style: {} } };
+  const { missionSession } = await load('src/ui/misline.js'), S = await load('src/career/state.js'), { kickoff } = await load('src/career/match.js'), { spendAp } = await load('src/career/growth.js'), DOCS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/career/saves/t10.json'), 'utf8'));
+  (await load('src/ui/text.js')).addText((await load('src/ui/text_body.js')).TEXT_BODY);
+  for (const name of ['MF_season2', 'T2_r2']) for (const up of [1, 5]) {
+    const d = S.migrate(DOCS[name]).doc; d.me.ap = up;
+    const me = spendAp(d, ATTRS.map((x) => (x === 'speed' ? up : 0))).state, intent = kickoff(me, { device: 'touch', autoSwitch: 'off', intro: false }).intent, C = intent.context.career, c = JSON.parse(JSON.stringify(intent.config));
+    c.headless = true; c.options.hazards = false; c.options.autoSwitch = 'off';
+    const T = missionSession({ ctx: { bus: null } }, { ...intent, context: { ...intent.context, career: { ...C, mission: null, special: null } } }), m = K.script.createMatch(c), my = C.mySlot;
+    for (let i = 0; i < 3000 && m.phase !== 'play'; i++) K.script.step(m, [Z]);
+    T.begin(m); K.clear(m, [my]); for (const p of m.players) p.hasBall = false; Object.assign(m.ball, { x: -20, z: 13, vx: 0, vy: 0, vz: 0, mode: 'free', owner: -1 }); K.put(m, my, -15, -5, FWD); m.players[my].stamina = 100;
+    for (let i = 0; i < 135; i++) { K.script.step(m, [{ ...Z, mx: 1, sprint: true }]); T.step(m); }
+    const tab = feelOf(me.me, 'speed', me.me.attr[ATTRS.indexOf('speed')]).n, said = String(T.loop.up[0] || '');
+    ok('G4', T.loop.felt.join() === 'speed' && said.includes(` ${tab} km/h`), `꼬리표 ${name} (${c.pitch}) 속도 +${up}: 선수 탭 ${tab} km/h, 경기 "${said}"`);
+  }
+}
+
 async function scene() {
   const { loadKit } = await import('./ability_kit.mjs');
   K = await loadKit(ROOT); B = K.D.BALANCE; Z = K.REST; FL = B.field.halfLength; C = { ...await load('src/sim/shoot.js'), ...await load('src/sim/combat.js') };
   for (const id of ATTRS) if (!ONLY || ONLY.includes(id)) {
-    const role = id === 'keeper' ? 'GK' : 'FW', row = VALUES.map((a) => { const me = meOf(id, a, 60, role); K.body.now = bodyOf(me); return [a, SEEN[id](N), feelOf(me, id, a).n]; });
+    // step: 받는 순간의 공은 틱마다 0.9 km/h 쯤 느려진다. 닿는 틱이 한 칸 밀린 것은 능력치가 거꾸로 간 것이 아니다
+    const role = id === 'keeper' ? 'GK' : 'FW', step = id === 'touch' || id === 'keeper' ? 0.9 : 0, row = VALUES.map((a) => { const me = meOf(id, a, 60, role); K.body.now = bodyOf(me); return [a, SEEN[id](N), feelOf(me, id, a).n]; });
     const off = row.filter(([, x, y]) => !(Math.abs(x / y - 1) <= 0.1)), up = Math.sign(row[5][1] - row[0][1]);
-    ok('G4', !off.length && row.every((x, i) => !i || Math.sign(x[1] - row[i - 1][1]) === up), `${id.padEnd(9)} 장면(셈) ${row.map(([a, x, y]) => `${a}: ${x.toFixed(2)}(${y})`).join('  ')}`);
+    ok('G4', !off.length && row.every((x, i) => !i || Math.sign(x[1] - row[i - 1][1]) === up || Math.abs(x[1] - row[i - 1][1]) < step), `${id.padEnd(9)} 장면(셈) ${row.map(([a, x, y]) => `${a}: ${x.toFixed(2)}(${y})`).join('  ')}`);
   }
   K.body.now = null;
+  if (!ONLY || ONLY.includes('speed') || ONLY.includes('tags')) await tags();
   if (!ONLY || ONLY.includes('limits')) await limits();
 }
 

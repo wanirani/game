@@ -1,6 +1,10 @@
 // src/ui/screens/career_sign.js — 서명 장면 (docs/CAREER_SPEC.md 6.7). 담당 ui.
 //# allFunctionsCalledOnLoad
-// 자세한 말: docs/career/WHY.md 82
+// 책상 위의 계약서: 서명은 내가 한다. [꾹 눌러 서명] 을 0.8초 누르고 있는 동안 종이 위에 이름이 쓰이고, 다 쓰면 도장이 떨어진다. 놓으면 처음으로 돌아간다. 그때까지는 뒤로 갈 수 있다.
+// 도장 뒤에는 새 유니폼이 날아 들어오고 기사로 간다(결정 = 바로). 저장은 도장이 찍힐 때 한 번: onStamp(). params = { me, sign, cards, wishes, prev, canBack, onStamp } → 'ok' | 'back'
+// 리그가 오르면 서명도 자란다 (TOP_SPEC 10.1 · 10.2). 떡케이크부터는 이번 시즌의 약속을 고른다. 컵케이크는 계약서 밑에 구단의 깃발이 깔리고 계약 카드를 고르며 박수가 이어진다.
+//   케이크는 기자 회견장이다: 후원 상표의 벽, 구단의 색으로 덮은 탁자, 카메라의 불빛, 그리고 질문 하나. 불빛은 1초에 세 번 아래이고 움직임 줄이기에서는 없다.
+// 카드와 약속(TOP_SPEC 16.3)은 컵케이크와 케이크의 계약에만 있다: cards = ['pay', 'grow', 'fame'] | [], wishes = 약속의 id 셋 | [], prev = 지난번에 고른 카드 | null. 고르게 했으면 onStamp({ card, pick }) 으로 돌려준다. 케이크의 회견장까지 했으면 { v: 'ok', say: 0 | 1 | 2 }
 
 import { t } from '../text.js';
 import { el, num, clubName, crest, tint, pf, shirtOf, reel, gate, holdOn, strike, cue, anim, stillMode, calmMode } from './career_parts.js';

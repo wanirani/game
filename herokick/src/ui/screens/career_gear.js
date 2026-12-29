@@ -98,7 +98,7 @@ export default function careerGear(ui, { state, save, focus = '' }) {
       const title = el('b', 'k2-cut', head), brand = el('span', null, head), desc = el('p', null, D), why = el('p', 'cr-st-need', D);
       const note = el('p', 'cr-st-note', s, t('career.gear.honest'));
 
-      const act = kit.act('', { key: 'act', press: () => press() });
+      const act = kit.act('', { key: 'act', steady: true, press: () => press() });
       side = { list, left: () => sg.items[sg.at], right: () => (slot === 'tt' && !first ? pg.items[Math.max(0, pg.at)] : act), more: (dir) => { if (!si || kit.at !== si || dir !== 'down') return false; kit.focusOn(sg.items[0]); return true; } };      // 자리 여섯과 후원은 한 줄로 돈다
       act.el.classList.add('cr-btn-main');
       let far = false;                                          // 경기의 거리에서 보는 중

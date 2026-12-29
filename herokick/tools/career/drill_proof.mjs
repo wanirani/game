@@ -2,7 +2,7 @@
 // tools/career/drill_proof.mjs — 훈련장 종목의 규칙 · 메달 · 상 (docs/GROW_SPEC.md 4장 · 문 G16). 담당 다.
 //
 //   node tools/career/drill_proof.mjs [--only d_aim,d_wall] [--level 4]      규칙: 제한 시간에 끝남 · 씨앗과 입력이 같으면 점수가 같음 · 규칙이 저장을 고치지 않음 · 상의 셈
-//   node tools/career/drill_proof.mjs --medal [--n 40]                       메달: 사람 대신 셋(HANDS)이 진짜 입력 처리(sim/input.js)로 종목마다 n 판. 동 = 서툰 대신의 가운데, 은 = 보통의 가운데, 금 = 능숙한 대신이 열에 셋 넘는 점수 (4.5). 빈 틀 (다)
+//   node tools/career/drill_proof.mjs --medal [--n 40] [--from 1] [--out f.json]    메달 (from 첫 씨앗: 정한 메달은 쓰지 않은 씨앗으로 다시 본다. out 점수를 모두 적는다): 사람 대신 셋(HANDS)이 진짜 입력 처리(sim/input.js)로 종목마다 n 판. 동 = 서툰 대신의 가운데, 은 = 보통의 가운데, 금 = 능숙한 대신이 열에 셋 넘는 점수 (4.5). 빈 틀 (다)
 //
 // 나무의 스위치와 상관없이 grow 의 판에서 돈다. --level 4 는 11.0 의 여섯 종목만.
 import fs from 'node:fs';
@@ -21,7 +21,8 @@ let bad = 0, n = 0;
 const ok = (id, pass, text) => { n += 1; if (!pass) bad += 1; console.log(`${pass ? 'ok  ' : 'FAIL'} ${id}  ${text}`); };
 
 const d0 = S.presetDraft('striker'); d0.name = '가온'; d0.nameEn = 'GAON';
-const state = T.joinClub(S.createCareer(d0, 'drill'), L.clubsOf('kr_l6')[0]).state;
+// --doc 저장.json: 새 선수 대신 이 저장의 선수가 뛴다 (옛 판에서 이어 온 몸은 새 몸과 다르다)
+const state = arg('doc', '') ? S.migrate(JSON.parse(fs.readFileSync(arg('doc', ''), 'utf8'))).doc : T.joinClub(S.createCareer(d0, 'drill'), L.clubsOf('kr_l6')[0]).state;
 const base = () => { const { intent } = M.kickoff(state, { device: 'touch', plain: true, controlScheme: 'football', intro: false }); return { config: { ...intent.config, headless: true }, venue: intent.context.venue }; };
 const Z = { mx: 0, mz: 0, a: false, b: false, c: false, s: false, lob: false, through: false, switch: false, sprint: false, mod1: false, mod2: false };
 /** 한 판. hand(match, run, t) → 명령. 화면(ui/screens/drill.js)과 같은 차례: sim.step 뒤에 stepRun. m0 을 주면 그 경기에서 이어서 '한 번 더' 를 뛴다 */
@@ -158,8 +159,9 @@ export function makeHand(id, hand, seed) {
 /** 메달을 재는 셈: 동 = 서툰 대신의 가운데, 은 = 보통의 가운데, 금 = 능숙한 대신이 열에 셋 넘는 점수. 10점 단위로 내린다 */
 const at = (list, f) => { const a = [...list].sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(f * a.length))]; };
 function medals(d, n) {
-  const got = {};
-  for (const h of Object.keys(HANDS)) { got[h] = []; for (let i = 0; i < n; i++) { const p = play(d.id, i + 1, makeHand(d.id, h, i + 1)); got[h].push(p.run.score); } }
+  const got = {}, from = Number(arg('from', 1)), out = arg('out', '');
+  for (const h of Object.keys(HANDS)) { got[h] = []; for (let i = from; i < from + n; i++) { const p = play(d.id, i, makeHand(d.id, h, i)); got[h].push(p.run.score); } }
+  if (out) fs.appendFileSync(out, JSON.stringify({ id: d.id, from, n, ...got }) + '\n');
   const ten = (v) => Math.floor(v / 10) * 10, want = [ten(at(got.weak, 0.5)), ten(at(got.plain, 0.5)), ten(at(got.good, 0.7))], share = (l, v) => Math.round(100 * l.filter((x) => x >= v).length / l.length);
   console.log(`     ${d.id}  서툰 ${at(got.weak, 0.1)} / ${at(got.weak, 0.5)} / ${at(got.weak, 0.9)}  보통 ${at(got.plain, 0.1)} / ${at(got.plain, 0.5)} / ${at(got.plain, 0.9)}  능숙 ${at(got.good, 0.1)} / ${at(got.good, 0.5)} / ${at(got.good, 0.9)}  → 메달 ${want.join(' / ')} (지금 ${d.medal.join(' / ')})`);
   const gold = share(got.good, d.medal[2]), bronze = share(got.weak, d.medal[0]), silver = share(got.plain, d.medal[1]);
@@ -202,6 +204,23 @@ if (!process.argv.includes('--show') && !process.argv.includes('--medal')) {
     } catch (err) { fail.push(`${f}.${k} ${id}: ${String(err.message).slice(0, 80)}`); }
   }
   ok('G16', who > 0 && !fail.length, `저장 견본 ${who}명(골키퍼 · 필살기를 배운 사람)의 종목이 다 열린다 (${open}${fail.length ? ', 안 열림 ' + fail.length + ': ' + fail[0] : ''})`);
+}
+// 옛 저장의 선수로 모든 종목이 열린다: 필살기를 하나 · 둘 · 셋 든 필드 선수가 골문에 서고, 골키퍼가 필드에 선다. 다른 칸에 서는 종목은 필살기를 들고 가지 않는다 (남의 자리의 필살기는 경기가 거절한다)
+if (!process.argv.includes('--show') && !process.argv.includes('--medal')) {
+  const wrong = [], seen = {}, SE = await load('src/career/season.js'); let k = 0;
+  for (const f of ['t6', 't9', 't10', 'next2']) for (const [name, d] of Object.entries(JSON.parse(fs.readFileSync(path.join(ROOT, `tools/career/saves/${f}.json`), 'utf8')))) {
+    const st = S.migrate(d).doc; if (!st.club) continue;
+    const { intent } = M.kickoff(SE.seasonOver(st) ? { ...st, season: { ...st.season, end: null, round: 0 } } : st, { device: 'touch', plain: true, controlScheme: 'football', intro: false }), mine = intent.config.options.mySlot | 0, sp = Object.values(intent.config.home.lineup[mine].specials || {}).filter(Boolean).length;
+    for (const { id } of list) try {
+      const c = D.yardIntent(st, id, 1, { config: { ...intent.config, headless: true }, venue: intent.context.venue, back: { me: G.MY_SLOT[st.me.role], career: st.seed, slot: 1 } }).config, m = SIM.createMatch(c), r = D.newRun(id, 1), q = m.players[c.options.mySlot]; k += 1;
+      for (let i = 0; i < 200; i++) { SIM.step(m, [Z]); D.stepRun(r, m, SIM); }
+      if (!r.laid || r.status !== 'live') throw new Error('시작하지 않는다');
+      if (c.options.mySlot !== mine && (Object.keys(c.home.lineup[c.options.mySlot].specials).length || c.home.lineup[c.options.mySlot].name !== st.me.name)) throw new Error('다른 칸에 필살기를 들고 섰다');
+      if (q.id === undefined) throw new Error('내가 없다');
+      const key = `${st.me.role === 'GK' ? 'GK' : '필드'} ${sp}개`; seen[key] = (seen[key] || 0) + 1;
+    } catch (e) { wrong.push(`${f} ${name} ${id}: ${e.message.split('\n')[0].slice(0, 90)}`); }
+  }
+  ok('G16', !wrong.length && k > 0, `옛 저장의 선수로 ${k}판이 열리고 시작한다 (필살기의 수: ${Object.entries(seen).map(([a, b]) => `${a} ${b}판`).join(' · ')})${wrong.length ? ': ' + wrong.length + ' ' + wrong.slice(0, 4).join(' | ') : ''}`);
 }
 console.log(`drill_proof: ${n - bad} of ${n}`);
 process.exit(bad ? 1 : 0);

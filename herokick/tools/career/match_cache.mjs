@@ -75,18 +75,19 @@ const PRESETS = { FW: ['striker', 'winger'], MF: ['passer', 'allround'], DF: ['s
  * 지금의 규칙이 단계마다 어떤 경기를 만드는가 → 부르면 { 단계: { cfg, rule } } 를 주는 함수. load = 나무의 파일을 부르는 함수(real_sim.mjs 의 것).
  * 정해진 여덟 선수(포지션 넷 × 둘)가 결과 모델 봇(bot.mjs)으로 단계마다 한 시즌을 뛰며 올라간다. 진짜 경기는 한 판도 뛰지 않는다.
  *   cfg  = 그 여덟 시즌의 경기 설정 전부(와 mySlot · half · ace)의 해시. 적어 둔 것과 같으면 그 단계의 경기는 다시 뛸 까닭이 없다
- *   rule = 그 경기들을 규칙이 셈한 것(평점 · 기여 · 경험치 · 인기도 · 코인 · 미션의 달성)의 해시. 이것만 다르면 창고나 테이프로 다시 세면 된다 (--merge)
+ *   rule = 그 경기들을 규칙이 셈한 것(평점 · 기여 · 경험치 · 인기도 · 코인)의 해시. 미션의 표는 여기 들지 않는다. 이것만 다르면 창고나 테이프로 다시 세면 된다 (--merge)
  * 컵은 없는 것으로 친다: 재는 것은 리그의 경기다. 그래서 컵을 넣거나 고쳐도 두 지문이 그대로다.
  */
 export async function tierPrinter(load) {
-  const [S, T, M, GR, SE, R, MI] = await Promise.all(['state', 'transfer', 'match', 'growth', 'season', 'rng', 'missions'].map((x) => load(`src/career/${x}.js`)));
-  const L = await load('src/data/career/leagues.js'), { MATCH_MISSIONS } = await load('src/data/career/missions.js'), { playBot } = await import('./bot.mjs');
+  const [S, T, M, GR, SE, R] = await Promise.all(['state', 'transfer', 'match', 'growth', 'season', 'rng'].map((x) => load(`src/career/${x}.js`)));
+  const L = await load('src/data/career/leagues.js'), { playBot } = await import('./bot.mjs');
   // 11.1 부터(LEVEL 5) 내 선수의 몸이 경기 설정에 실린다. 몸의 표는 그 선수들이 닿지 않은 능력치의 값도 바꾸므로 표째로 지문에 넣는다: BB.gain 하나만 바꾸어도 cfg 가 달라진다. 화면만 읽는 칸(mark · tag)은 뺀다
   const bodyTable = S.LEVEL >= 5 ? await load('src/data/career/body_balance.js').then(({ BB: { mark, tag, ...x } }) => JSON.stringify(x)) : '';
   const year = (s0, skill, r, goal, each) => {
     let s = s0;
     while (!SE.seasonOver(s)) {
-      s = { ...s, season: { ...s.season, cup: null } };                    // 재는 것은 리그의 경기다. 위 리그를 뺀 문서에는 대진의 자리도 비어 있다
+      // 재는 것은 리그의 경기다. 위 리그를 뺀 문서에는 대진의 자리도 비어 있다. 미션과 스페셜은 주지 않는다: 어느 미션이 나오는가는 경험치 몇 점을 바꿀 뿐인데(수준마다 달성률의 범위가 같다) 지문을 온통 바꾸어, 줄 하나를 고칠 때마다 바탕을 다시 재게 했다. 표가 달라진 것은 줄마다 mission_sim --gate 가 ask · grow 로 잡는다
+      s = { ...s, quest: { ...s.quest, on: null }, season: { ...s.season, cup: null, missions: { ...s.season.missions, match: [], pick: 0 } } };
       const pre = M.preview(s), k = M.kickoff(s), x = k.intent.context.career, sum = playBot(k.intent, pre, skill, r, { goal }), res = M.applySummary(k.state, sum, x);
       if (each) each(k.intent.config, x, sum, res.report, pre);
       s = res.state; if (s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
@@ -106,7 +107,7 @@ export async function tierPrinter(load) {
       for (let t = 0; t <= L.OPEN_TIER; t++) {
         year(s, 'normal', R.hashRng('print', role, k, t), t, (config, x, sum, rep, pre) => {
           at(cfg, t).update(JSON.stringify([config, x.mySlot, x.half, x.ace]));
-          at(rule, t).update(JSON.stringify([rep.rate, rep.contrib, rep.xp.gain, rep.pop.gain, rep.coin.total, rep.mission.id, rep.mission.done, MATCH_MISSIONS.filter((m) => !m.old && m.at && m.at[role] && !MI.skipped(m.id, role, t)).map((m) => MI.judgeMission(m.id, { role, half: pre.half, mis: sum.mis }).done)]));
+          at(rule, t).update(JSON.stringify([rep.rate, rep.contrib, rep.xp.gain, rep.pop.gain, rep.coin.total]));
         });
         if (t >= 3 && t < L.OPEN_TIER) { s = structuredClone(s); SE.repairLeagues(s); upTo(t + 1); }
         for (let g = 0; s.club.tier === t && t < L.OPEN_TIER; g++) {      // 다음 단계로: 잘하는 봇이 올려 준다

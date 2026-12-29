@@ -96,12 +96,12 @@ function seasonEnd(ui, { state: st, fresh = true }, N) {
       fig(f, E.rate.toFixed(2), t('career.end.rate'));
       fig(f, '+' + num(E.prize || 0), t('career.look.prize'));
       const rep = fig(f, '0', t('career.end.rep'));
-      const mv = el('div', 'cr-end-moves', L);
-      const lid = myLeague(st).id;                                // 내 리그가 얽힌 자리바꿈만: 위의 리그와 한 쌍, 아래의 리그와 한 쌍
-      for (const m of E.moves) if (m.from === lid || m.to === lid) for (const [id, cls, key] of [[m.up, 'cr-up', 'career.end.up'], [m.down, 'cr-down', 'career.end.down']]) {
+      const lid = myLeague(st).id, near = E.moves.filter((m) => m.from === lid || m.to === lid), two = near.length > 2;      // 내 리그가 얽힌 자리바꿈만. 셋이 넘으면 두 줄로 세워 아래의 글을 덮지 않는다
+      const mv = el('div', 'cr-end-moves' + (two ? ' cr-end-two' : ''), L);
+      for (const m of near) for (const [id, cls, key] of [[m.up, 'cr-up', 'career.end.up'], [m.down, 'cr-down', 'career.end.down']]) {
         const c = getClub(id), x = el('div', null, mv);
         x.appendChild(crest(c, 'cr-game-crest'));
-        el('span', null, x, clubName(c));
+        el('span', null, x, two ? clubShort(c) : clubName(c));
         el('b', cls, x, t(key));
       }
 

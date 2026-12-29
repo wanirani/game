@@ -357,7 +357,8 @@ export class Notices {
 
   _popup(slot, n, match) {
     const best = slot === 1 && !!n.best && n.kmh > 0 && this.st.bestKmh >= (PR.bestFrom ?? 60);
-    const sub = n.sub ? t(n.sub) : n.kmh > 0 ? t('banner.speed', { v: n.kmh }) + (best ? '  ' + t('banner.best') : '') : '';
+    const o = match && match.cfg && match.cfg.options, my = n.kmh > 0 && (n.foot === 'L' || n.foot === 'R') && !!o && o.mySlot === n.at && !!match.players[n.at].d.foot;      // 도전 모드의 내 슛: 어느 발로 찼는가
+    const sub = n.sub ? t(n.sub) : n.kmh > 0 ? (my ? t('career.body.by.' + n.foot) + ' ' : '') + t('banner.speed', { v: n.kmh }) + (best ? '  ' + t('banner.best') : '') : '';
     // hud.popup 을 거친다 (feelprobe 가 그 함수를 감싸 기록한다)
     this.hud.popup(t(n.key, n.vars), { side: slot === 2 ? 'theirs' : 'mine', cls: n.cls, sub, best, color: n.color, ticks: n.ticks, stampAt: (n.pk === 'perfect' || n.pk === 'perfectTackle') && slot === 1 ? n.at : -1, mid: !!n.top && slot === 1 });
     if (this.pops) this.pops[slot === 2 ? 2 : 1].key = n.key;

@@ -42,5 +42,5 @@ export const TEXT_DRILLS = Object.freeze({
   'drill.d_save.n': '골키퍼 반사 신경', 'drill.d_save.say': '골문에 서서 슛을 막아 내세요', 'drill.d_save.tip': '고리가 닫힐 때 {B}를 누르세요',
 
   // 경기 위의 짧은 말
-  'drill.pop.center': '한가운데!', 'drill.pop.first': '바로 차기!', 'drill.pop.over': '머리 위로!', 'drill.pop.past': '제쳤다!', 'drill.pop.hold': '꽉 잡았다!',
+  'drill.pop.center': '한가운데!', 'drill.pop.fit': '딱 맞췄다!', 'drill.pop.first': '바로 차기!', 'drill.pop.over': '머리 위로!', 'drill.pop.past': '제쳤다!', 'drill.pop.hold': '꽉 잡았다!',
 });

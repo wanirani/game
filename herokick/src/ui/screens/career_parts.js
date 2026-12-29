@@ -41,7 +41,8 @@ const INK = '#0b0c10';
 /** 구단의 한 색과 그 위의 글자색. (WHY bxuh) */
 export function tintOf(club) {
   if (!club) return ['#ff7043', INK];
-  let c = club.colors.find((x) => lum(x) < 0.8 && lum(x) > 0.02) || club.colors.find((x) => { const v = rgb(x); return Math.max(...v) - Math.min(...v) > 90; }) || '#8e94a3';      // 흰색 · 검은색은 강조색이 못 되지만 밝은 노랑은 된다
+  let c = club.colors.find((x) => lum(x) < 0.8 && lum(x) > 0.045) || club.colors.find((x) => { const v = rgb(x); return Math.max(...v) - Math.min(...v) > 90; }) || '#8e94a3';      // 흰색 · 검은색은 강조색이 못 되지만 밝은 노랑은 된다
+  while (lum(c) < 0.1) c = '#' + rgb(c).map((v) => Math.round(v + (255 - v) * 0.06).toString(16).padStart(2, '0')).join('');      // 짙은 남색 · 청록은 어두운 바탕에서 막대가 안 보인다
   if (ratio(c, INK) >= 4.6) return [c, INK];
   for (let k = 0; k < 8 && ratio(c, '#ffffff') < 4.6; k++) c = '#' + rgb(c).map((v) => Math.round(v * 0.95).toString(16).padStart(2, '0')).join('');
   return [c, '#ffffff'];

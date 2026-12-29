@@ -105,7 +105,7 @@ export function config(half, autoSwitch) {
   s = ko.state; ctx = ko.intent.context.career; meet = tier > 3 ? { opp: ko.intent.config.away.id, style: ko.intent.config.options.foeStyle || null, mix: ko.intent.config.options.aiMix || null } : null;
   cnt = newCounter({ slot: ctx.mySlot, half: ctx.half, star: ctx.ace });
   c = blank();
-  if (GROW.sp) { const h = ko.intent.config.home, i = ctx.mySlot, sp = G11.armSp(s, GROW.sp, k), d = h.lineup[i]; return { ...ko.intent.config, home: { ...h, lineup: h.lineup.map((x, j) => (j === i ? { ...d, specials: { ...d.specials, ...sp.specials }, spPow: { ...d.spPow, ...sp.spPow } } : x)) } }; }
+  if (GROW.sp) { const h = ko.intent.config.home, i = ctx.mySlot, sp = G11.armSp(s, GROW.sp, k), d = h.lineup[i]; return { ...ko.intent.config, home: { ...h, lineup: h.lineup.map((x, j) => (j === i ? { ...d, specials: { ...d.specials, ...sp.specials }, spPow: { ...d.spPow, ...sp.spPow }, ...(sp.kiMul ? { kiMul: sp.kiMul } : null) } : x)) } }; }
   return ko.intent.config;
 }
 

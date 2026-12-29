@@ -375,6 +375,7 @@
 .cr-book-l { position: absolute; left: 0; top: 0; bottom: 0; width: calc(520 * var(--u)); display: flex; flex-direction: column; }
 .cr-book-r { position: absolute; right: 0; top: 0; width: calc(372 * var(--u)); }
 .cr-book-list { flex: 1; min-height: 0; max-height: round(down, calc(100% - 26 * var(--u)), calc(58 * var(--u))); } .cr-book-list > .k2-line { height: calc(58 * var(--u)); display: flex; align-items: center; gap: calc(12 * var(--u)); padding: 0 calc(14 * var(--u)); }
+.cr-book-high > .cr-book-list { flex: 0 1 auto; max-height: round(down, calc(100% - 272 * var(--u)), calc(58 * var(--u))); margin-bottom: calc(8 * var(--u)); }
 .cr-book-n { width: calc(62 * var(--u)); } .cr-book-t { flex: 1; min-width: 0; line-height: 1.2; } .cr-book-t > b { display: block; } .cr-book-t > i { display: block; font-size: var(--t6); color: var(--gold); white-space: nowrap; }
 .cr-book-late { margin-left: calc(10 * var(--u)); color: var(--dim); opacity: .8; white-space: nowrap; }
 .cr-book-rk { font-size: calc(26 * var(--u)); }
@@ -424,7 +425,7 @@
 .cr-end-rank p { display: flex; gap: calc(12 * var(--u)); } .cr-end-prize { color: var(--gold); }
 .cr-end-l .cr-post-figs { margin-top: calc(30 * var(--u)); gap: calc(10 * var(--u)) calc(8 * var(--u)); }
 .cr-end-moves { margin-top: calc(14 * var(--u)); }
-.cr-end-moves > div { display: flex; align-items: center; gap: calc(9 * var(--u)); height: calc(32 * var(--u)); border-top: 1px solid var(--rule); font-size: max(13px, calc(15 * var(--u))); } .cr-end-moves b { margin-left: auto; font-weight: 400; }
+.cr-end-moves > div { display: flex; align-items: center; gap: calc(9 * var(--u)); height: calc(32 * var(--u)); border-top: 1px solid var(--rule); font-size: max(13px, calc(15 * var(--u))); } .cr-end-moves b { margin-left: auto; font-weight: 400; } .cr-end-two { display: grid; grid-template-columns: 1fr 1fr; column-gap: calc(18 * var(--u)); }
 .cr-offs { position: absolute; right: var(--edger); top: calc(var(--top) + 8 * var(--u)); width: calc(590 * var(--u)); bottom: calc(var(--acth) + 18 * var(--u)); display: flex; flex-direction: column; }
 .cr-end-none { padding: calc(6 * var(--u)) 0 calc(12 * var(--u)); font-size: max(13px, calc(16 * var(--u))); line-height: 1.35; } .cr-end-none > b { display: block; font-weight: 400; font-size: max(15px, calc(20 * var(--u))); } .cr-end-none > span { color: var(--soft); }
 .cr-offs-row { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: calc(8 * var(--u)); }
@@ -949,7 +950,7 @@
 }
 
 /* 경기 뒤: 다음 날과 걸린 것, 컵의 작은 대진표, 결과만 본 경기 */
-.cr-post-next { margin-top: calc(14 * var(--u)); font-size: max(13px, calc(16 * var(--u))); line-height: 1.36; color: #fff; word-break: keep-all; } .cr-post-next > .k2-sm { color: var(--soft); }
+.cr-post-next { margin-top: calc(14 * var(--u)); font-size: max(13px, calc(16 * var(--u))); line-height: 1.36; color: #fff; word-break: keep-all; } .cr-post-next > .k2-sm { color: var(--soft); } .cr-star-n { color: #fff; }
 .cr-post-tight > .cr-post-word { margin-top: calc(10 * var(--u)); } .cr-post-tight > .cr-post-figs { margin-top: calc(14 * var(--u)); row-gap: calc(8 * var(--u)); } .cr-post-tight > .cr-post-next { margin-top: calc(8 * var(--u)); } .cr-post-tight ~ .cr-post-oth .cr-lg-h { height: calc(20 * var(--u)); line-height: calc(20 * var(--u)); } .cr-post-figs.cr-figs-one { grid-template-columns: repeat(5, 1fr); } .cr-figs-one > .cr-fig-new { position: relative; } .cr-figs-one > .cr-fig-new > i { position: absolute; left: 0; bottom: calc(100% + 4 * var(--u)); margin: 0; line-height: 1; } .cr-post-fresh > .cr-post-word { margin-top: calc(6 * var(--u)); } .cr-post-fresh > .cr-post-figs.cr-figs-one { margin-top: calc(21 * var(--u)); } .cr-post-fresh > .cr-post-next { margin-top: calc(5 * var(--u)); }
 .cr-post-cup { width: calc(420 * var(--u)); } .cr-cup-word { font-size: max(15px, calc(21 * var(--u))); line-height: 1.3; font-weight: 700; } .cr-cup-won { color: var(--gold); } .cr-cup-how { font-size: 13px; line-height: 1.35; color: var(--soft); } .cr-cup-how.cr-up { color: var(--good); } .cr-cup-foe { color: #fff; }
 .cr-tree { display: grid; grid-template-columns: repeat(3, 1fr) auto; align-items: stretch; gap: calc(14 * var(--u)); margin-top: calc(8 * var(--u)); height: calc(120 * var(--u)); } .cr-tree-col { display: flex; flex-direction: column; justify-content: space-around; }
@@ -1017,7 +1018,7 @@
 
 /* ── 시험판 11: 몸 다시 정하기 (GROW_SPEC 7.4) ── */
 .cr-rb .cr-feet { margin-top: calc(12 * var(--u)); } .cr-rb .cr-feet > .k2-cell { height: max(48px, calc(50 * var(--u))); padding: 0; }
-.cr-rb .cr-pts-r > .k2-sm { color: #fff; }
+.cr-rb .cr-pts-r > .k2-sm { color: #fff; } .cr-rb .cr-foot-l { max-width: 39vw; word-break: keep-all; }
 .cr-rb .cr-body-lists { margin-top: calc(18 * var(--u)); } .cr-rb-even { grid-column: 1 / 3; color: var(--soft); }
 .cr-make-cmp .cr-rail { display: none; }
 .cr-make-cmp .cr-mk { left: calc(500 * var(--u)); right: var(--edger); width: auto; top: calc(var(--top) + 8 * var(--u)); }

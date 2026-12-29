@@ -19,7 +19,7 @@ import { cardOf, wornKit, crowdText, vsText } from '../career_view.js';
 import { rareFont } from '../rarefont.js';
 import { howText, prizeTexts, aceText } from '../missionkit.js';
 import { sponList } from '../../career/loop.js';
-import { spDef, slotOpen } from '../../career/ability.js';
+import { spDef, spWhere, slotOpen } from '../../career/ability.js';
 import { SHIP } from '../../data/career/loop.js';
 import { abilityOf } from '../../data/abilities.js';
 import { commonSpecial } from '../../data/playerdef.js';
@@ -70,8 +70,8 @@ const SAY = { big: 0, small: 1, final: 2 };         // preview.cup.say → caree
 const helped = new Set();                           // 이 창에서 골키퍼의 손을 알려 준 커리어
 /** 첫 경기 앞에 한 번 알릴 것 (GROW_SPEC 8.7) … (WHY dhep) */
 function firstCards(st, ctx) {
-  const F = (st.gear && st.gear.fresh) || [], S = (spDef(st) || { specials: {} }).specials, out = [], how = (k) => howText(ctx, { how: k }) || t(k);
-  if (SHIP.sp3 && F.includes('up.where')) out.push([['up.where'], [t('career.sp.where'), ...(S.shot && S.dribble ? [how('career.sp.turn.h')] : [])]]);
+  const F = (st.gear && st.gear.fresh) || [], S = spWhere(st), out = [], how = (k) => howText(ctx, { how: k }) || t(k);
+  if (SHIP.sp3 && S.includes('.') && F.includes('up.where')) out.push([['up.where'], [t('career.sp.where.' + S), ...(S.startsWith('shot.dribble') ? [how('career.sp.turn.h')] : [])]]);
   if (SHIP.gk && st.me.role === 'GK' && !helped.has(st.seed) && (F.includes('up.gk') || !(st.season.round || st.history.length))) { helped.add(st.seed); out.push([['up.gk'], [tk('career.gk.first', keyDevice(ctx))]]); }
   return out;
 }
@@ -140,8 +140,8 @@ function prematch(ui, { state: st, swap, level, focus, saw }) {
       };
       putNews();
       // 상대의 색깔 (6.3): 진 다음 날에 가장 필요한 말이라 늘 제자리에 선다
-      // 컵케이크부터는 아래의 자리가 더 자세히 말한다(강한 곳과 빈 곳, 별을 막는 법). 그 자리가 찬 날과 빈 곳의 글이 없는 색깔은 여기의 한 줄
-      const word = level ? softWord(st) : '', tip = st.season.tip, free = !word && !tip, ways = free && X.tier === SKY && X.top && X.top.style && TEXT_CUP['career.foe.weak.' + X.top.style] ? X.top.style : '', guard = free && X.tier > SKY && X.star && X.star.tip ? X.star.tip : '';
+      // 컵케이크부터는 아래의 자리가 더 자세히 말한다. 그 자리가 찬 날과 빈 곳의 글이 없는 색깔은 여기의 한 줄
+      const word = level ? softWord(st) : '', tip = st.season.tip, free = !word && !tip, ways = free && X.tier === SKY && X.top && X.top.style && TEXT_CUP['career.foe.weak.' + X.top.style] ? X.top.style : '', guard = !free || X.tier <= SKY ? '' : X.star && X.star.tip ? t(`career.star.tip.${X.star.tip}.${st.season.n % 2}`) : p.foeStyle ? t('career.foe.' + p.foeStyle).replace('. ', '.\n') : '';
       if (p.foeStyle && !(hot && p.special && kit.phone) && !ways && !guard) el('p', 'cr-pre-style', p.special && !cup && kit.phone ? s : L, t('career.foe.' + p.foeStyle).replace('. ', '.\n'));      // 두 문장을 한 줄씩. 전화의 스페셜 미션 날에는 카드 아래에
       const cmp = el('div', 'cr-cmp', L), rl = reel(kit), theirs = {};
       const row = (key, a, b, mine, up, gain) => {
@@ -202,7 +202,7 @@ function prematch(ui, { state: st, swap, level, focus, saw }) {
       // 내 유니폼과 오늘의 다섯
       const c = cardOf(st, false);
       const R = kit.enter(el('div', 'cr-pre-r', s), 'right');
-      shirtOf(kit, R, { club: me, gear: wornKit(st), name: c.name, no: c.no, w: kit.phone ? 100 : 172 });
+      shirtOf(kit, R, { club: me, gear: wornKit(st), name: c.name, no: c.no, w: kit.phone ? 100 : st.club.tier > SKY ? 156 : 172 });      // 케이크에서는 별의 한 줄이 들어갈 만큼 줄인다
       const five = el('div', 'cr-five', R), ours = st.club.tier > SKY ? starOf(st, me.id) : null;      // 케이크 리그의 우리 별: 이름 옆의 작은 별과 한 줄
       p.squads[0].forEach((d, i) => {
         const f = el('div', i === p.mySlot ? 'cr-five-me' : null, five);
@@ -221,7 +221,7 @@ function prematch(ui, { state: st, swap, level, focus, saw }) {
       else if (ways) {          // 컵케이크의 구단: 강한 곳과 빈 곳 (6.3)
         const w = el('div', 'cr-pre-ways', say);
         for (const k of ['strong', 'weak']) { const q = el('p', 'cr-pre-' + k, w); el('b', null, q, t('career.foe.' + k)); q.append(t(`career.foe.${k}.${ways}`)); }
-      } else if (guard) el('p', 'cr-pre-style', say, t(`career.star.tip.${guard}.${st.season.n % 2}`));      // 케이크의 별: 막는 법
+      } else if (guard) el('p', 'cr-pre-style', say, guard);      // 케이크: 별을 막는 법, 별이 없는 구단은 색깔의 두 문장
       else { el('u', null, say); el('p', null, say, t(rise ? 'career.pre.key.up' : 'career.pre.key')); }
       const go = kit.act(t('career.pre.go'), { key: 'go', press: () => ({ act: 'go', mission: list ? list.at : 0 }), sfx: 'ui_start' });
       go.el.classList.add('cr-kick');

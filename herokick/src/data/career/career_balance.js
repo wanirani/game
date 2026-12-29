@@ -8,7 +8,8 @@ export const ATTRS = Object.freeze(['footR', 'footL', 'dribble', 'shotPower', 's
 export const ROLES = Object.freeze(['FW', 'MF', 'DF', 'GK']);
 
 const SOFT_UP = { ovr: -8, opp: { speed: -3, shot: -3, pass: -3, defense: -3, power: -1.5 } };
-const SOFT = { ovr: -4, opp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 } };      // '조금 쉽게' 의 권역부터 (opts.soft). SOFT_UP 은 컵케이크부터
+const SOFT_TOP = { ovr: -9, opp: { speed: -3.5, shot: -3.5, pass: -3.5, defense: -3.5, power: -1.5 } };
+const SOFT = { ovr: -4, opp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 } };      // '조금 쉽게' 의 권역부터 (opts.soft). SOFT_UP 은 컵케이크, SOFT_TOP 은 케이크
 
 export const CB = {
   create: {                                     // 3.4 – 3.8
@@ -84,10 +85,11 @@ export const CB = {
   scale: { soft: true, softBase: 2, softMul: 0.08, by: { shot: [4.2, 0.058], pass: [4.2, 0.058] } },
   // 내 선수만 받는 덤 (M3 '크면 이긴다'): 접은 능력치가 from 이면 0, full 에서 가장 크고(by 의 값) … (WHY 23)
   meScale: { from: 30, full: 60, top: 99, by: { speed: 1.8, power: 1.8, shot: 1.4, pass: 1.4, tech: 1.8, defense: 1.8 } },
-  // 에이스 효과 (M3): 내 종합 능력이 그 리그의 가운데보다 높은 만큼(from 에서 0, full 에서 by 의 값) 동료 넷도 잘 뛴다. (WHY 24)
+  // 에이스 효과 (M3): 내 종합 능력이 그 리그의 가운데보다 높은 만큼(from 에서 0, full 에서 by 의 값) 동료 넷도 잘 뛴다
+  // (보통 사람 대신, 권역 168판씩: 포인트를 쓴 선수 90%, 하나도 안 쓴 선수 89%)
   ace: { from: 0, full: 16, by: { speed: 2.2, shot: 1, pass: 1, tech: 1, defense: 1, power: 1 } },
-  soon: ['stamina', 'heading'],                 // CA1 에서 다 들어가지 않는 능력치 (4.2). 화면에서는 맨 뒤에 놓는다
-  locked: ['stamina', 'heading'],               // 포인트를 줄 수 없고 추천에서도 빠지는 능력치 ('다음 시험판부터'). S-5 · S-6 이 들어오면(CA2) 비운다. 발은 S-4 가 들어와 풀렸다
+  soon: [],                                     // 다 들어가지 않는 능력치 (4.2). 화면에서는 맨 뒤에 놓는다. 11.1 부터 열셋이 모두 들어간다
+  locked: [],                                   // 포인트를 줄 수 없고 추천에서도 빠지는 능력치. SHIP.body 와 함께 비웠다 (11.1)
 
   xp: {                                         // 4.3
     maxLv: 60, need: [45, 7.5, 0.02],
@@ -111,10 +113,10 @@ export const CB = {
   hand: {
     gain: [10, 20, 30], sub: 0.5, cap: 30, coin: 10, max: 9999,
     drills: {
-      d_aim: { up: ['shotAcc', 'weak'], medal: [680, 1130, 1320], from: 4 }, d_slalom: { up: ['speed', 'dribble'], medal: [560, 670, 840], from: 4 },
-      d_volley: { up: ['heading', 'shotPower'], medal: [580, 970, 1140], from: 5 }, d_wall: { up: ['touch', 'pass'], medal: [860, 1020, 1240], from: 4 },
-      d_steal: { up: ['tackle', 'strength'], medal: [590, 930, 1040], from: 4 }, d_duel: { up: ['dribble', 'shotAcc'], medal: [340, 510, 740], from: 4 },
-      d_ring: { up: ['pass', 'touch'], medal: [840, 1540, 1920], from: 4 }, d_save: { up: ['stamina', 'strength'], gk: ['keeper', 'strength'], medal: [190, 640, 850], from: 5 },
+      d_aim: { up: ['shotAcc', 'weak'], medal: [680, 1140, 1340], from: 4 }, d_slalom: { up: ['speed', 'dribble'], medal: [560, 670, 840], from: 4 },
+      d_volley: { up: ['heading', 'shotPower'], medal: [620, 980, 1150], from: 5 }, d_wall: { up: ['touch', 'pass'], medal: [860, 1020, 1240], from: 4 },
+      d_steal: { up: ['tackle', 'strength'], medal: [600, 960, 1060], from: 4 }, d_duel: { up: ['dribble', 'shotAcc'], medal: [360, 550, 740], from: 4 },
+      d_ring: { up: ['pass', 'touch'], medal: [850, 1540, 1920], from: 4 }, d_save: { up: ['stamina', 'strength'], gk: ['keeper', 'strength'], medal: [190, 640, 850], from: 5 },
     },
   },
   shop: { boots: 60, resetPerLv: 20 },          // 코인 쓸 곳: 축구화 색 하나, 포인트 초기화 = 레벨 × 20
@@ -126,12 +128,12 @@ export const CB = {
     { n: 7, cup: 2, half: 60, ai: 'normal', ovr: [34, 42], opp: { speed: -1.75, shot: -1, defense: -1 }, W: 70, crowd: [300, 900], pitch: 'grass', xf: 1.45, g: 1.0, pcap: 28, lvCap: 20, pneed: 10 },
     { n: 7, cup: 2, half: 90, ai: 'normal', ovr: [39, 48], opp: { speed: -1.25, shot: -0.75, defense: -0.75 }, W: 100, crowd: [800, 2500], pitch: 'grass', xf: 1.75, g: 1.0, pcap: 36, lvCap: 26, pneed: 18 },
     { n: 11, cup: 2, half: 90, ai: 'normal', mix: 0.15, ovr: [45, 55], opp: { speed: -1.75, shot: -1, defense: -1 }, W: 150, crowd: [1000, 8000], pitch: 'grass', goals: 1.85, xf: 2.1, g: 0.9, pcap: 46, lvCap: 33, pneed: 26 },
-    { n: 11, cup: 2, half: 90, ai: 'normal', mix: 0.4, ovr: [53, 64], opp: { speed: -1.75, shot: -1, defense: -1 }, W: 240, crowd: [5000, 30000], pitch: 'grass', goals: 1.85, xf: 2.5, g: 0.9, pcap: 58, lvCap: 40, pneed: 36 },
+    { n: 11, cup: 2, half: 90, ai: 'normal', mix: 0.2, ovr: [53, 64], opp: { speed: -1.4, shot: -0.8, defense: -0.8 }, W: 240, crowd: [5000, 30000], pitch: 'grass', goals: 1.85, xf: 2.5, g: 0.9, pcap: 58, lvCap: 40, pneed: 36 },
     { n: 7, cup: 2, half: 120, ai: 'hard', ovr: [60, 70], W: 380, crowd: [8000, 40000], xf: 2.9, g: 1.0, pcap: 68, lvCap: 46, pneed: 44 },
     { n: 7, cup: 2, half: 120, ai: 'hard', ovr: [67, 79], W: 520, crowd: [8000, 60000], xf: 3.3, g: 1.0, pcap: 80, lvCap: 52, pneed: 56 },
     { n: 7, cup: 2, half: 120, ai: 'legend', ovr: [76, 90], W: 800, crowd: [25000, 80000], xf: 3.8, g: 1.0, pcap: 100, lvCap: 60, pneed: 70 },
   ],
-  opts: { diffOvr: 4, easyOpp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 }, soft: [{ ovr: -2, opp: { speed: -0.75, shot: -1, pass: -1, defense: -1, power: -0.5 } }, SOFT, SOFT, SOFT, SOFT_UP, SOFT_UP], lengths: [0.75, 1, 1.5], lengthStep: 10, minHalf: 30, lossAdvice: 2, lossBig: 3, winAdvice: { run: 3, by: 2 } },   // 5.1 선택지, 16.3 의 조언. easyOpp · soft = '쉬움' · '조금 쉽게' 가 상대에게 더 거는 값(tiers[].opp 와 같은 모양, soft 는 단계마다). 판단과 보상은 '보통' 그대로다. 절반만 내리면 서툰 봇의 승률이 '보통' 과 거의 같았다. 동네는 상대의 판단이 이미 가장 낮아 절반이다
+  opts: { diffOvr: 4, easyOpp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 }, soft: [{ ovr: -2, opp: { speed: -0.75, shot: -1, pass: -1, defense: -1, power: -0.5 } }, SOFT, SOFT, SOFT, SOFT_UP, SOFT_TOP], lengths: [0.75, 1, 1.5], lengthStep: 10, minHalf: 30, lossAdvice: 2, lossBig: 3, winAdvice: { run: 3, by: 2 } },   // 5.1 선택지, 16.3 의 조언. easyOpp · soft = '쉬움' · '조금 쉽게' 가 상대에게 더 거는 값(tiers[].opp 와 같은 모양, soft 는 단계마다). 판단과 보상은 '보통' 그대로다. 절반만 내리면 서툰 봇의 승률이 '보통' 과 거의 같았다. 동네는 상대의 판단이 이미 가장 낮아 절반이다
   styleFrom: 2,                                 // 이 단계부터 상대 구단에 색깔이 있다 (club_style.js · POLISH_SPEC 6.3)
   forfeit: { goals: 3, rate: 4 },               // 13.4 의 9: 경기 포기는 0 대 3. 경험치 · 수당 · 인기도는 없다
 
@@ -146,13 +148,14 @@ export const CB = {
       FW: { ga: 11, p: 1 / 3, st: 1, cl: 2 }, MF: { ga: 11, p: 1 / 3, st: 1.5 },
       DF: { st: 9, kd: 5, ga: 10, conc: 3 }, GK: { sv: 4.5, conc: 6, cl: 3 },
     },
-    // 단계마다의 보정: tune[단계][포지션] = [평점 바탕에 더하기, 기여에 곱하기]. (WHY 25)
+    // 단계마다의 보정: tune[단계][포지션] = [평점 바탕에 더하기, 기여에 곱하기]. 값은 real_sim.mjs --fit. 없는 단계는 [0, 1]
     tune: [
       { FW: [0.02, 0.9], MF: [0.29, 1.4], DF: [0.22, 1.04], GK: [-0.55, 1] },
       { FW: [0.27, 1.11], MF: [0.3, 1.3], DF: [0.6, 1.6], GK: [-0.36, 1.02] },
       { FW: [0.39, 1.09], MF: [0.36, 1.3], DF: [0.58, 1.42], GK: [-0.36, 1.04] },
-      { FW: [0.3, 1.04], MF: [0.4, 1.29], DF: [0.54, 1.33], GK: [-0.36, 1.02] },
-      { FW: [0.46, 1.11], MF: [0.3, 1.17], DF: [0.5, 1.44], GK: [-0.3, 1.02] },
+      { FW: [0.18, 0.93], MF: [0.31, 1.22], DF: [0.52, 1.47], GK: [-0.24, 1.01] },
+      { FW: [0.32, 1.05], MF: [0.27, 1.15], DF: [0.54, 1.55], GK: [-0.29, 0.99] },
+      { FW: [0.32, 1.03], MF: [0.29, 1.15], DF: [0.56, 1.58], GK: [-0.21, 0.99] },
     ],
   },
   pop: {                                        // 6.1
@@ -198,7 +201,8 @@ export const CB = {
   crowd: { pull: 0.6, wobble: 0.15, rival: 0.15, last: 0.15 },
   venue: { pitch: 'dirt' },                     // CA1 은 늘 지금의 흙 구장 (경기장 등급은 CA4)
 
-  // 15.4 의 문과 미션 달성률의 범위 … (WHY qcyb)
+  // 15.4 의 문과 미션 달성률의 범위(쉬움 · 보통 · 도전, 스페셜 special). slack = 잴 때의 흔들림. human = AI 와 사람 대신이 벌어져도 되는 %p. longEasy = 긴 경기에서 범위보다 쉬워도 되는 %p. winBy = 단계마다의 승률. real_sim.mjs --gate 가 잰 값(measured.json)을 여기에 댄다. 골은 60초 반 한 판의 두 팀의 합, 나머지는 %
+  // abil = 기술과 필살기를 든 선수의 문 (docs/SHOP_SPEC.md 10.4): up 은 기술 없이보다 오른 승률(%p), top 은 묶음마다의 천장(%)
   gates: { abil: { up: 8, top: { gift: 80, light: 78, play: 80, full: 80 } }, min: 112, goals: [2, 5], draw: 35, onTarget: 70, win: [55, 75], winBy: { 4: [58, 66], 5: [52, 62] }, diff: 2, spread: 0.15, mission: [[55, 85], [35, 60], [20, 40]], special: [25, 50], slack: 3, human: 25, longEasy: 20 },
 };
 

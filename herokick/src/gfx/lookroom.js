@@ -20,7 +20,7 @@ import { celeWay } from './chars/party.js';
 import { BallView } from './chars/ball.js';
 import { capAt } from './chars/gear.js';
 
-const DEG = Math.PI / 180, FOV = 22, KEEP_MS = 2500;
+const DEG = Math.PI / 180, FOV = 22, KEEP_MS = 2500, QUIET_MS = 220;
 /** 보는 자리: 가운데의 높이(m, 키 180 기준), 화면에 담는 높이(m), 몸을 돌린 각. 머리와 발은 키를 따라 움직인다 */
 const VIEWS = Object.freeze({
   body: { y: 0.93, h: 2.06, yaw: -20 },
@@ -217,7 +217,8 @@ function createRoom(ctx) {
   let rt = null, px = null, img = null, W = 0, H = 0;
   let actor = null, have = '', want = null, busy = false, bin = 0;
   let face = null;                       // 지금 그림을 받는 손잡이
-  let raf = 0, last = 0;
+  let raf = 0, last = 0, cw = 0, ch = 0;
+  let quiet = 0, fits = 0, still = false;      // 크기가 바뀐 뒤 (refit)
   const cur = { y: 0, h: 0, x: 0, yaw: 0, tall: 1 }, goal = { ...cur };
   // 미리 보기 (play): spin = 달려간 만큼 되돌리고 손가락으로 돌린 각을 거는 손잡이
   const spin = new THREE.Group();
@@ -227,7 +228,8 @@ function createRoom(ctx) {
   const renderer = () => { const r = ctx.stage && ctx.stage.renderer; return r && !r.getContext().isContextLost() ? r : null; };
 
   function size(el) {
-    const dpr = Math.min(2, window.devicePixelRatio || 1), cw = el.clientWidth, ch = el.clientHeight;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cw = el.clientWidth; ch = el.clientHeight;
     if (!cw) return false;
     // 되풀이해 그리는 동안은 작게 (느린 기계에서는 더 작게). 비율은 그대로라 화면이 알아서 키운다
     const far = away(), k = on ? Math.min(dpr, (far ? PLAY.far : PLAY.w) / cw, (far ? PLAY.far : PLAY.h) / ch) * (slow > 0 ? PLAY.small : 1) : Math.min(dpr, 900 / cw, 1200 / ch), w = Math.max(64, Math.round(cw * k)), h = Math.max(64, Math.round(ch * k));
@@ -263,7 +265,7 @@ function createRoom(ctx) {
   /** 렌더러를 빌려 한 장. 상태는 모두 되돌린다 (portrait.js expose 와 같다) */
   function draw() {
     const r = renderer();
-    if (!r || !face || !actor || !size(face.el)) return;
+    if (!r || !face || !actor || (still && have !== want.key) || !size(face.el)) return;
     place();
     const a = r.getClearAlpha(), auto = r.autoClear, sh = r.shadowMap.autoUpdate, was = r.getRenderTarget(), info = { ...r.info.render };
     r.getClearColor(old.c);
@@ -296,7 +298,7 @@ function createRoom(ctx) {
     if (!away()) ground(g);
     if (face.o.ruler) ruler(g, face.o.ruler);
     g.globalCompositeOperation = 'source-over';
-    face.el.dataset.shown = have;
+    face.el.dataset.shown = have; face.cw = cw; face.ch = ch;
     face.el.dataset.play = live && on ? on.id : '';
   }
 
@@ -360,6 +362,27 @@ function createRoom(ctx) {
     if (left || live) raf = requestAnimationFrame(tick);
   }
   const wake = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+
+  /**
+   * 화면이 돌아가거나 펴져서 캔버스의 크기가 바뀌면, 서 있는 그림은 옛 크기로 받은 것이 늘어난 채 남는다: 크기가 조용해지면 다시 받는다.
+   * 방은 하나라서 앞의 손잡이(견주는 두 몸의 왼쪽)부터 한 장씩, 지금의 손잡이가 마지막. 움직이는 미리 보기는 장마다 크기를 보므로 그대로 둔다
+   */
+  const hands = new Set(), stale = (h) => !!h.def && h.el.clientWidth > 0 && (h.cw !== h.el.clientWidth || h.ch !== h.el.clientHeight);
+  const eye = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { clearTimeout(quiet); quiet = setTimeout(refit, QUIET_MS); }) : null;
+  async function refit() {
+    const n = ++fits, top = [...hands].pop(), old = [...hands].filter((h) => h !== top && h.cw && stale(h));
+    still = false;
+    if (!top || !top.def || !hands.has(face) || live) return;
+    if (face === top) { top.yaw = goal.yaw; if (!old.length) { if (have === want.key && stale(top)) wake(); return; } }
+    still = true;                                                    // 옛 몸을 남의 캔버스에 그리지 않는다
+    for (const h of old) {
+      goal.yaw = VIEWS[h.name].yaw;
+      h.show(h.def, h.o); Object.assign(cur, goal); wake();
+      for (let k = 0; k < 90 && n === fits && face === h && stale(h); k++) await new Promise((ok) => { setTimeout(ok, 40); });
+      if (n !== fits || face !== h) return;                          // 그사이 크기가 또 바뀌었거나 화면이 닫혔다: 뒤의 것이 처음부터 다시 한다
+    }
+    goal.yaw = top.yaw; top.show(top.def, top.o); Object.assign(cur, goal); wake();
+  }
 
   function drop() { live = false; if (out) out.drop(); if (actor) { spin.remove(actor.root); actor.dispose(); actor = null; have = ''; } }
 
@@ -531,14 +554,14 @@ function createRoom(ctx) {
 
   /** 새 화면의 캔버스. 앞의 손잡이는 마지막 그림을 단 채 남는다 (사라지는 화면) */
   function open() {
-    clearTimeout(bin); bin = 0;
+    clearTimeout(bin); bin = 0; still = false;
     const el = document.createElement('canvas');
     el.width = el.height = 1;                                   // 모양(클래스)은 부른 화면이 붙인다
     const h = {
-      el, o: {}, view: '',
+      el, o: {}, view: '', def: null, cw: 0, ch: 0, yaw: 0,
       /** def = { look, build, height(m), role, no, nameEn, club }, o = { view: 'body' | 'head' | 'feet' | 'shoe' | 'tall', calm, ruler: { color, font } | null } */
       show(def, o = {}) {
-        face = h; h.o = o;
+        face = h; h.o = o; h.def = def;
         const fresh = !actor || !h.view;
         h.name = o.view === 'arm' && o.side === 'L' ? 'armL' : VIEWS[o.view] ? o.view : 'body'; h.tall = (def.height || 1.8) / 1.8;
         aim(h);
@@ -578,8 +601,9 @@ function createRoom(ctx) {
       turn(deg) { if (face !== h) return; goal.yaw += deg; cur.yaw = goal.yaw; wake(); },
       /** 손을 뗀 뒤 조금 더 돈다 */
       fling(deg) { if (face !== h || h.o.calm) return; goal.yaw += Math.max(-120, Math.min(120, deg)); wake(); },
-      close() { if (face !== h) return; face = null; on = null; live = false; if (actor) actor.st = null; cancelAnimationFrame(raf); raf = 0; clearTimeout(bin); bin = setTimeout(clear, KEEP_MS); },
+      close() { hands.delete(h); if (eye) eye.unobserve(el); if (face !== h) return; face = null; on = null; live = false; if (actor) actor.st = null; cancelAnimationFrame(raf); raf = 0; clearTimeout(bin); bin = setTimeout(clear, KEEP_MS); },
     };
+    hands.add(h); if (eye) eye.observe(el);
     return h;
   }
   return { open, info: () => ({ actor: !!actor, rt: !!rt, face: !!face }) };

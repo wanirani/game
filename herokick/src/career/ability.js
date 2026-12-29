@@ -3,7 +3,7 @@
 // 자세한 말: docs/career/WHY.md 1
 
 import { ABILITIES, AB_CATS, AB_HAND, AB_SLOT, AB_GROW, abilityOf, abilitiesOf } from '../data/abilities.js';
-import { SHIP, LESSONS, SP_LESSONS, LESSON_RULE, STYLE_GIFT, FIRST_SP, FOE_ABIL, SP_OPEN, SP_MASTER, SP_POW23, SP_PRICE, SP_KINDS, SP_CRY, SP_CRIES } from '../data/career/loop.js';
+import { SHIP, LESSONS, SP_LESSONS, LESSON_RULE, STYLE_GIFT, FIRST_SP, FOE_ABIL, SP_OPEN, SP_MASTER, SP_POW23, SP_KI3, SP_PRICE, SP_KINDS, SP_CRY, SP_CRIES } from '../data/career/loop.js';
 import { ELEMENTS } from '../data/enums.js';
 import { commonSpecial, parseCommonId } from '../data/playerdef.js';
 import { hashRng, rand, shuffled } from './rng.js';
@@ -15,7 +15,7 @@ import { isObj, no, yes } from './attrs.js';
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const has = (st) => isObj(st) && isObj(st.me) && isObj(st.me.abil) && isObj(st.gear);
 const ships = (id) => SHIP.abil.includes(id);
-const SP3 = SHIP.special && SHIP.sp3;
+const SP3 = SHIP.special && SHIP.sp3, THIRD = SP3 && SHIP.third;
 const SLOTS = Object.freeze([...AB_CATS, 'sp', 'sp2', 'sp3']);      // 끝의 둘은 told · fresh 에만
 const LEVELS = 3, USES_MAX = 99999;
 
@@ -24,7 +24,7 @@ export const freshAbil = () => ({ own: {}, wear: { shot: '', drib: '', play: '' 
 // ── 칸과 목록 ──
 
 /** 그 칸이 이번 판에 있는가 */
-export const shipsCat = (slot) => (slot === 'sp' ? SHIP.special : slot === 'sp2' || slot === 'sp3' ? SP3 : ABILITIES.some((x) => x.cat === slot && ships(x.id)));
+export const shipsCat = (slot) => (slot === 'sp' ? SHIP.special : slot === 'sp2' ? SP3 : slot === 'sp3' ? THIRD : ABILITIES.some((x) => x.cat === slot && ships(x.id)));
 const slotLv = (slot) => (slot === 'sp2' ? SP_OPEN[1] : slot === 'sp3' ? SP_OPEN[2] : AB_SLOT[slot]);
 export const slotOpen = (st, slot) => Boolean(isObj(st) && isObj(st.me) && shipsCat(slot) && st.me.lv >= slotLv(slot) && (st.me.role !== 'GK' || SHIP.gk || !/^sp\d$/.test(slot)));
 
@@ -96,7 +96,7 @@ export function _startLesson(s) {
   if (!isObj(s.teach)) return '';
   const on = lessonOf(s.teach.on);
   if (s.teach.on && !(on && on.sp && !spLessons(s).includes(on))) return '';
-  const L = lessonsFor(s)[0];
+  const l = lessonsFor(s), L = l.filter((x) => x.sp).length > 1 ? l.find((x) => !x.sp) : l[0];      // 필살기 수업이 둘이면 사람이 고른다: 먼저 끝낸 것이 둘째 칸의 종류가 된다
   s.teach.on = L ? L.id : '';
   return s.teach.on;
 }
@@ -165,7 +165,7 @@ function poolOf(st, kind) {
   return [...SP_KINDS[kind].learn, ...SP_KINDS[kind].shop].map((base, i) => `${base}@${el[n < 0 || kind === 'save' ? i : n ? 8 + (i % 2) : 5 + (i % 3)]}`);
 }
 const spIds = (st) => poolOf(st, firstKind(st)).slice(0, 3);
-const spOpen = (st) => SP_OPEN.filter((lv) => st.me.lv >= lv).length;
+const spOpen = (st) => SP_OPEN.filter((lv, i) => (i < 2 || THIRD) && st.me.lv >= lv).length;
 const knows = (st, id) => own(st.me.sp.known, baseOf(id)) || Object.keys(AT).some((k) => baseOf(st.me.sp.slots[k] || '') === baseOf(id));
 /** 둘째와 셋째의 종류들 */
 function kindsOf(st) {
@@ -184,6 +184,10 @@ const spPicked = (st) => { const id = st.me.sp.slots.first; return id && parseCo
 const homeOf = (st) => { const id = spPicked(st); return id && !isThree(st, id) ? st.me.sp.slots.base || '' : id; };
 /** 필살기의 단계 1 … 3 (쓴 횟수 0 · 5 · 15) */
 export const spLevel = (st, id) => levelAt(st.me.sp.known[baseOf(id)] || 0, FIRST_SP.at);
+/** 경기에 나가는 종류들 → 'shot.dribble' 처럼 (career.sp.where.* 의 열쇠). 하나뿐이면 점이 없다 */
+export const spWhere = (st) => FIELD.filter((k) => (spDef(st) || { specials: {} }).specials[k]).join('.');
+/** 다 익혔을 때의 힘. 첫째 칸의 종류와 나머지가 다르다 */
+export const spTop = (st, id) => (kindOf(id) === firstKind(st) ? FIRST_SP.pow : SP_POW23)[2];
 /** 숙련 1 … 5. 힘은 spLevel 이 정한다 */
 export const spMaster = (st, id) => levelAt(st.me.sp.known[baseOf(id)] || 0, SP_MASTER);
 /** 아직 쓰지 않았는가 */
@@ -225,7 +229,7 @@ function _wearSp(s, slot, id, turn = false) {
 export function pickSp(state, id, slot = 'first') {
   if (!has(state) || !isObj(state.me.sp)) return no(state, 'unknown');
   const first = slot === 'first', kind = kindOf(id), gk = state.me.role === 'GK';
-  if (!SHIP.special || !AT[slot] || (!first && (!SP3 || gk))) return no(state, 'off');
+  if (!SHIP.special || !AT[slot] || (!first && (!shipsCat(AT[slot]) || gk))) return no(state, 'off');
   const i = three(state) && SP_KINDS[kind] ? poolOf(state, kind).indexOf(id) : -1;
   if (first ? i < 0 || kind !== firstKind(state) || (i > 2 && !SP3) : id !== '' && i < 0) return no(state, 'unknown');
   if (!slotOpen(state, AT[slot])) return no(state, 'need');
@@ -268,7 +272,7 @@ export function pickCry(state, n) {
   return yes(s);
 }
 
-/** 낀 필살기 → { specials, spPow, cry? } | null … (WHY hfkb) */
+/** 낀 필살기 → { specials, spPow, kiMul?, cry? } | null … (WHY hfkb) */
 export function spDef(st) {
   if (!has(st) || !isObj(st.me.sp) || !slotOpen(st, 'sp') || !three(st)) return null;
   const q = st.me.sp.slots, id = spPicked(st) || spIds(st)[0], out = asDef(id, FIRST_SP.pow[spLevel(st, id) - 1]), cry = {};
@@ -277,6 +281,7 @@ export function spDef(st) {
     const kind = kindOf(q[k]);
     if (FIELD.includes(kind) && !out.specials[kind] && slotOpen(st, AT[k])) { out.specials[kind] = q[k]; out.spPow[kind] = SP_POW23[spLevel(st, q[k]) - 1]; }
   }
+  if (Object.keys(out.specials).length > 2) out.kiMul = SP_KI3;
   for (const [kind, x] of Object.entries(out.specials)) if (st.me.sp.cry && spMaster(st, x) > 3) cry[kind] = SP_CRIES[st.me.sp.cry - 1];
   return Object.keys(cry).length ? { ...out, cry } : out;
 }

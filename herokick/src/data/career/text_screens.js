@@ -27,7 +27,6 @@ export const TEXT_SCREENS = {
   'career.opt.note': '난이도는 다음 경기부터 바뀝니다',
 
   // 경기 전 · 뒤
-  'career.pre.hard': '도전', 'career.pre.coin': '{n} 코인', 'career.pre.rewardHead': '성공하면',
   'career.pre.key': '내 선수가 자라면 동료들도 힘을 냅니다', 'career.pre.key.up': '내 선수가 더 강해져 동료들도 힘을 냅니다',
   'career.pre.diff': '난이도: {name}',
   // 상대와의 기록 · 상대의 색깔 … (WHY wyyv)
@@ -162,7 +161,7 @@ export const TEXT_SCREENS = {
   'career.style.short.lv': '레벨 {n}', 'career.style.short.pop': '인기도 {n}', 'career.style.short.m': '{n}경기', 'career.style.short.deed': '활약 {n}',
   'career.style.gift.champ': '시즌에서 우승하면 무료로 받습니다.', 'career.style.gift.hat': '한 경기에서 3골을 넣으면 무료로 받습니다.',
   'career.style.gift.air': '머리나 발리로 3골을 넣으면 무료로 받습니다. 지금 {v}골입니다.', 'career.style.gift.mis': '경기 미션을 10번 해내면 무료로 받습니다. 지금 {v}번입니다.',
-  'career.style.post.gift': '새 스타일을 받았습니다: {name}', 'career.style.post.open': '새 스타일이 열렸습니다: {name}', 'career.style.post.ready': '목표로 삼은 스타일을 살 수 있습니다: {name}',
+  'career.style.post.gift': '새 스타일을 받았습니다: {name}', 'career.style.post.open': '새 스타일이 열렸습니다: {name}',
   'career.style.post.toGo': '{name}까지 {n} 코인', 'career.style.post.seen': '오늘 본 스타일: {name}', 'career.style.post.seen2': '오늘 본 스타일: {a}, {b}',
   'career.style.fixed': '스타일 기록의 일부를 읽지 못해 기본 스타일로 되돌렸습니다. 코인은 그대로입니다.',
 };

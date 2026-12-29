@@ -1,6 +1,16 @@
 // src/career/book.js — 기록장: 상대와의 전적 · 한 경기 최고 · 시즌마다 한 줄 (POLISH_SPEC 6.2 · 6.5). 담당 career.
 //# allFunctionsCalledOnLoad
-// 자세한 말: docs/career/WHY.md 2
+//
+//   state.book = { best: { g, a, st, sv, rt }, big?: { last, line, lone, re }, vs: { 구단: [이김, 비김, 짐, 넣은 골, 내준 골, 마지막 경기('L1-2')] }, seasons: [{ s, tier, rank, champ, mvp, scorer, cup? 1 8강 · 2 4강 · 3 준우승 · 4 우승 }],
+//     cup: { w 우승, f 준우승, s 4강의 수, last 마지막 우승 시즌, raw: { m, g, a, st, sv } 컵에서 뛴 기록의 합 }, stars: [이긴 별의 구단], awards: { 상: [받은 시즌] }, top: { unbeaten, double, season: [골, 도움, 선방] } }   (TOP_SPEC 15.2. 0 인 칸은 적지 않는다)
+//   없어도 되는 칸이다. 뒤의 넷은 저장 버전 3 에서 생겼고, 이 판이 모르는 칸은 남긴다.
+//   late: true = 이미 경기를 뛴 저장에 나중에 만들어 준 책. 적혀 있지 않은 것(뺏기와 선방, 지난 시즌의 한 경기 최고)은 0 이 아니라 null(모름)이고,
+//   모르는 칸이 있으면 다음 한 경기가 조용히 채운다. 그 뒤로도 이 책으로는 '신기록' 을 말하지 않는다 (옛 경기가 더 나았을 수 있다): 골 · 도움 · 평점은 '시즌 최고' 라 하고, 뺏기와 선방은 말하지 않는다. 옛 기록이 말해 주는 가장 낮은 값(7경기 19골이면 한 경기 3골)보다 낮추지 않는다
+//
+//   freshBook() · repairBook(doc) → 고쳤는가   새 저장 · 읽은 저장 (제자리에서. state.js 의 repair 가 다른 칸들과 함께 부른다). 칸이 없으면 저장에 이미 적혀 있는 것(지난 시즌의 순위, 이번 시즌에 뛴 경기)만 채우고, 나머지는 0 에서 시작한다
+//   bookMatch(doc, summary, foe, cup) → 이번에 넘은 최고 ['g', 'rt', …] (late 인 책에서는 이번 시즌의 최고)      뛴 경기마다 한 번 (제자리에서. match.js 의 finish, season.log 에 그 경기를 적은 뒤). foe = 상대 구단의 id. summary 가 없으면 기권: 0 대 3 으로 진 경기로 센다. 뛰지 않고 어림으로 마친 라운드는 부르지 않는다. cup = { res: 'W2-1g', rate } 는 컵 경기: 결과와 평점을 season.results · log 대신 여기서 읽는다
+//   bookSeason(doc)                    시즌을 닫을 때 한 번 (제자리에서. transfer.js 의 _closeSeason, season.end 를 적은 뒤)
+//   bookOf(doc) → 읽는 모습 | null      { best, seasons, games 센 경기 수, whole 뛴 경기를 모두 아는가 (옛 저장은 지난 시즌의 상대를 모른다), vs(구단) → { w, d, l, gf, ga, last: { res, gf, ga } } | null, late 옛 경기를 다 알지는 못하는 책인가, won · lost: 가장 많이 이긴 · 진 상대 { club, n } | null, awards: { champ, mvp, scorer } }
 
 import { CB } from '../data/career/career_balance.js';
 import { MY_SLOT } from './gen.js';

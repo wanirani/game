@@ -115,14 +115,14 @@ section('rating and contribution by role; seconds are normalised', () => {
   eq(RT.contribOf('GK', { sv: 2, conc: 1 }), 15, 'GK contribution'); eq(RT.contribOf('DF', { st: 1, kd: 1, conc: 0 }), 20, 'DF contribution');
   eq(RT.ratingOf('GK', RT.countsOf({}, 9, 60), 'L'), 4, 'floor');
   eq([60, 90, 120].map((h) => MI.missionInfo('M01', 'GK', h).n), [1, 2, 2], 'mission counts follow the half length');
-  // 단계 보정: 단계를 주면 그 줄이 들어가고, 적지 않은 단계는 그대로다
+  // 단계 보정: 단계를 주면 그 줄이 들어가고, 적지 않은 단계는 그대로다 (여섯 리그는 모두 줄이 있어 없는 단계 9 로 본다)
   const c = RT.countsOf({ ...rec, goals: 1 }, 1, 60);         // 어느 포지션도 위 끝(10)에 닿지 않는 기록
   for (const role of CBM.ROLES) for (const tier of [0, 1]) {
     const [base, mul] = CB.rate.tune[tier][role];
     near(RT.ratingOf(role, c, 'W', tier), Math.min(CB.rate.max, Math.max(CB.rate.min, RT.ratingOf(role, c, 'W') + base)), 0.011, `${role} rating shift in tier ${tier}`);
     near(RT.contribOf(role, c, tier), Math.min(CB.rate.contribMax, RT.contribOf(role, c) * mul), 0.2, `${role} contribution factor in tier ${tier}`);
   }
-  eq([RT.ratingOf('FW', c, 'W', 5), RT.contribOf('FW', c, 5)], [RT.ratingOf('FW', c, 'W'), RT.contribOf('FW', c)], 'a tier without a row is left alone');
+  eq([RT.ratingOf('FW', c, 'W', 9), RT.contribOf('FW', c, 9)], [RT.ratingOf('FW', c, 'W'), RT.contribOf('FW', c)], 'a tier without a row is left alone');
 });
 
 const POS = ['striker', 'passer', 'stopper', 'keeper'];
@@ -902,21 +902,21 @@ section('the training ground pays (GROW_SPEC 4.3): one gold between two matches,
   const top = cp(s); top.me.attr[at('shotAcc')] = GR.attrCap(top.me.lv); const t2 = GR.handTrain(top, 'd_aim', H.drills.d_aim.medal[2]).state; ok(t2.me.attr[at('shotAcc')] === top.me.attr[at('shotAcc')] && t2.me.gauge[at('shotAcc')] <= GR.gaugeNeed(t2.me.attr[at('shotAcc')]), 'no attribute passes its limit');
 });
 
-section('the tag that waits for its first scene (GROW_SPEC 2.4): points by hand, two matches, three at once, the true numbers', () => {
+section('the tag that waits for its first scene (GROW_SPEC 2.4): points by hand, five matches, the true numbers', () => {
   const num = BO.hitOf || ((me, id, a) => BO.feelOf(me, id, a).n), wait = (x) => x.gear.fresh.filter((k) => k.startsWith('body.')), at = (id) => A.attrIndex(id), pts = (o) => A.zeros().map((_, i) => o[ATTRS[i]] || 0);
   const play = (x, felt, rec = {}) => { const k = M.kickoff(x); return { ctx: k.intent.context.career, s: M.applySummary(k.state, report(k, rec, null, { felt }), k.intent.context.career).state }; };
   const s = born('striker', 43, 6); s.me.ap = 12; const was = (id) => s.me.attr[at(id)], a = GR.spendAp(s, pts({ footL: 3, shotPower: 2, speed: 1, strength: 1 })).state;
   if (!SHIP.body) { eq([wait(a), 'feel' in play(a, ['footL']).ctx], [[], false], 'nothing waits while the body is off'); return; }
   eq(wait(a).sort(), ['footL', 'shotPower', 'speed', 'strength'].map((id) => `body.${id}_${was(id)}`).sort(), 'one tag for every attribute points went into, with the value before');
-  const one = play(a, ['footL', 'speed']); eq(one.ctx.feel.length, 3, 'three in one match'); ok(one.ctx.feel.every((x) => x.was === num(a.me, x.id, was(x.id)) && x.now === num(a.me, x.id, a.me.attr[at(x.id)])), 'the numbers the ball will show in that scene');
-  eq(wait(one.s).sort(), [`body.shotPower_${was('shotPower')}_2`, `body.strength_${was('strength')}_2`], 'shown ones are gone, the others wait for one more match');
-  eq(wait(play(one.s, []).s), [], 'after two matches they leave quietly');
-  const more = cp(one.s); more.me.ap = 2; const b = GR.spendAp(more, pts({ strength: 2 })).state; ok(wait(b).includes(`body.strength_${was('strength')}`), 'more points: two matches again, the first value stays');
+  const one = play(a, ['footL', 'speed']); eq(one.ctx.feel.map((x) => x.id).sort(), ['footL', 'shotPower', 'speed', 'strength'], 'every waiting one goes to the match (it shows three at most, ui/misline.js)'); ok(one.ctx.feel.every((x) => x.was === num(a.me, x.id, was(x.id)) && x.now === num(a.me, x.id, a.me.attr[at(x.id)])), 'the numbers the ball will show in that scene');
+  eq(wait(one.s).sort(), [`body.shotPower_${was('shotPower')}_2`, `body.strength_${was('strength')}_2`], 'shown ones are gone, the others wait on');
+  let late = one.s; const ends = []; for (let i = 0; i < 4; i++) { late = play(late, []).s; ends.push(wait(late).map((x) => x.split('_')[2]).join('')); } eq(ends, ['33', '44', '55', ''], 'after five matches they leave quietly');
+  const more = cp(one.s); more.me.ap = 2; const b = GR.spendAp(more, pts({ strength: 2 })).state; ok(wait(b).includes(`body.strength_${was('strength')}`), 'more points: five matches again, the first value stays');
   const back = GR.resetAp({ ...cp(a), wallet: { ...a.wallet, coin: 999 } }).state; eq([wait(back).length, 'feel' in play(back, []).ctx], [4, false], 'points taken back: no praise for them'); back.me.ap = 12; eq(play(GR.spendAp(back, pts({ footL: 1 })).state, []).ctx.feel.map((x) => x.id), ['footL'], 'and praise again once they are spent again');
   const f = M.kickoff(a); eq(wait(M.applyForfeit(f.state, f.intent.context.career).state), wait(a), 'a forfeit is no match');
   // 저절로 쓰기: 레벨이 오른 그 경기의 끝에 적은 꼬리표도 두 경기를 산다. 막 띄운 능력치가 다시 올라도 지워지지 않는다
   let auto = cp(s); auto.me.ap = 0; auto.opts.autoAp = true; auto.me.xp = GR.need(auto.me.lv) - 1; const won = play(auto, ATTRS).s;
-  eq([won.me.lv > auto.me.lv, wait(won).length, wait(won).some((k) => k.endsWith('_2'))], [true, 1, false], 'automatic points: the strongest one, and it still has two matches');
+  eq([won.me.lv > auto.me.lv, wait(won).length, wait(won).some((k) => k.endsWith('_2'))], [true, 1, false], 'automatic points: the strongest one, and it still has all its matches');
   ok(S.migrate(cp(won)).fixed.length === 0 && S.validateCareer(won).ok, 'a sound save');
 });
 
@@ -932,7 +932,7 @@ section('three specials (GROW_SPEC 3): slots are kinds, lessons teach them, coin
     const s = born(id, seed, 28), el = R.shuffled(R.hashRng('sp1', s.seed), ELEMENTS); eq(AB.spChoices(s).slice(0, 3).map((x) => x.id), DL.FIRST_SP.of[s.me.role].map((b, i) => `${b}@${el[i]}`), 'the first three keep their element');
     if (!SHIP.sp3) continue;
     s.teach.done.push(...SP_LESSONS.filter((L) => L.n[s.me.role]).map((L) => L.id)); s.wallet.coin = 99999;
-    const all = ['first', 'second', 'third'].map((k) => { const l = AB.spChoices(s, k).map((x) => x.id); return l; });
+    const all = ['first', 'second', ...(SHIP.third ? ['third'] : [])].map((k) => { const l = AB.spChoices(s, k).map((x) => x.id); return l; });
     ok(all.every((l, a) => all.every((m, b) => a >= b || l.every((x) => m.every((y) => EL(x) !== EL(y))))), `seed ${seed} ${id}: three kinds, three elements`);
   }
   if (!SHIP.sp3) {
@@ -946,7 +946,10 @@ section('three specials (GROW_SPEC 3): slots are kinds, lessons teach them, coin
     const tag = preset, s14 = born(preset, 77, 14), s15 = born(preset, 77, 15), kinds = two.map((id) => AB.lessonOf(id).sp), late = (s) => { const x = cp(s); x.me.lv = 28; return x; };
     ok(!AB.lessonsFor(s14).some((L) => L.sp) && AB.spChoices(s14).length === 3 && Object.keys(AB.spChoices(s14)[0]).length === 3, `${tag}: nothing new before level 15`); eq([AB.buySp(s14, SP_KINDS[one].shop[0]).code, AB.pickSp(s14, AB.spChoices(s15)[0].id, 'second').code], ['locked', 'need'], `${tag}: locked before 15`);
     eq(AB.lessonsFor(s15).slice(0, 2).map((L) => L.id).sort(), two, `${tag}: both lessons stand in front at 15`); eq([AB.spChoices(s15, 'second'), AB.spPend(s15), Object.keys(AB.spDef(s15).specials)], [[], [], [one]], `${tag}: nothing is lent`);
-    const busy = cp(s15); busy.teach.on = 'T04'; eq([AB._startLesson(busy), busy.teach.on], ['', 'T04'], `${tag}: the lesson I take is not stopped`); const free = cp(s15); ok(two.includes(AB._startLesson(free)), `${tag}: and starts by itself when there is none`);
+    const busy = cp(s15); busy.teach.on = 'T04'; eq([AB._startLesson(busy), busy.teach.on], ['', 'T04'], `${tag}: the lesson I take is not stopped`); const free = cp(s15), first = AB._startLesson(free); eq([!!first && !two.includes(first), LO.spWaits(free), LO.spWaits(busy)], [true, true, true], `${tag}: with two open the game never chooses for me, an ability lesson starts and the screen keeps telling`);
+    const all = cp(s15); all.teach.done = DL.LESSONS.map((L) => L.id); eq([AB._startLesson(all), all.teach.on, LO.spWaits(all)], ['', '', true], `${tag}: nothing else to learn: it waits for me`);
+    for (const id of two) eq([LO.spWaits(LO.setLesson(free, id).state), LO.lessonNow(LO.setLesson(free, id).state).id], [false, id], `${tag} ${id}: chosen, nothing to tell`);
+    eq([AB.spWhere(s15), ...[0, 1].map((k) => { const x = lesson(s15, two[k])[0]; return AB.spWhere(AB.pickSp(x, AB.spChoices(x, 'second')[0].id, 'second').state); })], [one, ...kinds.map((k) => ['shot', 'dribble', 'defense'].filter((q) => q === one || q === k).join('.'))], `${tag}: the sentence names what I wear`);
     for (const id of two) eq(AB.lessonNeed(s15, AB.lessonOf(id)), AB.lessonOf(id).n[s15.me.role], `${tag} ${id}: no half price`);
     ok(s15.teach.first === true && LO.setLesson(s15, two[1]).ok && LO.lessonCtx(LO.setLesson(s15, two[1]).state).sp === kinds[1], `${tag}: I can choose either`);
     // 하나를 세다 말고 다른 하나를 끝낸다
@@ -954,22 +957,33 @@ section('three specials (GROW_SPEC 3): slots are kinds, lessons teach them, coin
     eq([r.sp, r.done, r.a, done.teach.first, done.teach.done.at(-1)], [kinds[1], '', r.b, true, two[1]], `${tag}: finished, nothing learned yet, the first lesson is still half price`); ok(r.next && !AB.lessonOf(r.next).sp, `${tag}: an ability lesson goes on`);
     eq([AB.spPend(done), AB.lessonsFor(done).some((L) => L.sp), done.teach.n[two[0]], LO.setLesson(done, two[0]).code], [[kinds[1]], false, 1, 'need'], `${tag}: one choice waits, the other lesson is closed and keeps its count`);
     eq(LO.lessonList(done).filter((x) => x.sp).map((x) => [x.id, x.sp, x.done]), [[two[1], kinds[1], true]], `${tag}: it stands among the finished ones`);
-    eq([AB.lessonsFor(late(done)).filter((L) => L.sp).map((L) => L.id), LO.lessonList(late(done)).find((x) => x.id === two[0]).a], [[two[0]], 1], `${tag}: level 28 opens it again with its count`);
+    if (SHIP.third) eq([AB.lessonsFor(late(done)).filter((L) => L.sp).map((L) => L.id), LO.lessonList(late(done)).find((x) => x.id === two[0]).a], [[two[0]], 1], `${tag}: level 28 opens it again with its count`);
+    else eq([AB.lessonsFor(late(done)).some((L) => L.sp), LO.setLesson(late(done), two[0]).code, AB.slotOpen(late(done), 'sp3')], [false, 'need', false], `${tag}: the third slot is locked, level 28 opens nothing`);
+    if (SHIP.third) { const x = late(done); x.teach.on = ''; eq([AB._startLesson(x), LO.spWaits(x)], [two[0], false], `${tag}: only one left at 28: it starts by itself`); }
     const stuck = cp(done); stuck.teach.on = two[0]; eq(LO.lessonNow(stuck), null, `${tag}: a closed lesson is not taken`); ok(AB._startLesson(stuck) && stuck.teach.on !== two[0], `${tag}: and does not hold the place for ever`);
     // 고르기
     const list = AB.spChoices(done, 'second'); eq([list.length, list.every((x) => x.how === 'pick' && x.price === 0 && kindOf(x.id) === kinds[1]), SP_KINDS[kinds[1]].best[done.me.role] === baseId(list[0].id)], [3, true, true], `${tag}: three to choose from, the advised one first`);
     eq([AB.buySp(done, SP_KINDS[kinds[1]].shop[0]).code, AB.pickSp(done, AB.spChoices(done)[0].id, 'second').code, AB.spChoices(done, 'third')], ['locked', 'same', []], `${tag}: buying waits for the choice`);
     const got = AB.pickSp(done, list[1].id, 'second').state; eq([got.me.sp.slots.second, got.me.sp.known[baseId(list[1].id)], AB.spPend(got), S.migrate(cp(got)).fixed], [list[1].id, 1, [], []], `${tag}: learned, once`);
-    const def = AB.spDef(got); eq([Object.keys(def.specials).sort(), Object.values(def.spPow), 'cry' in def], [[one, kinds[1]].sort(), [62, 62], false], `${tag}: two kinds play`);
+    const def = AB.spDef(got); eq([Object.keys(def.specials).sort(), Object.values(def.spPow), 'cry' in def], [[one, kinds[1]].sort(), [62, 58], false], `${tag}: two kinds play`);
     const k = M.kickoff(got).intent.context.career; eq([k.sp.length, Object.values(k.master), k.spNew.sort()], [2, [1, 1], [one, kinds[1]].sort()], `${tag}: the match knows both`); ok(PD.validateDef ? PD.validateDef(M.kickoff(got).intent.config.home.lineup[k.mySlot]).ok !== false : true, `${tag}: a sound player`);
+    if (!SHIP.third) {      // 잠근 셋째 칸: 레벨이 올라도, 저장에 셋이 들어 있어도 경기에는 둘만 나간다. 그 칸은 저장에 그대로 남는다
+      let s = late(got); s.wallet.coin = 18000; let n = 0; for (const K of Object.values(SP_KINDS)) for (const b of [...K.learn, ...K.shop]) { const x = AB.buySp(s, b); if (x.ok) { n += 1; s = x.state; } }
+      eq([n, s.wallet.coin, S.migrate(cp(s)).fixed, Object.keys(AB.spDef(s).specials).length], [6, 18000 - 6 * 1800, [], 2], `${tag}: coins buy the two kinds I have, no third`);
+      const spare = AB.spChoices(s, 'second')[0].id, held = cp(s), third = `${SP_KINDS[AB.lessonOf(two[0]).sp].learn[0]}@water`; Object.assign(held.me.sp.slots, { third, at3: 1 }); held.me.sp.known[baseId(third)] = 7;
+      eq([AB.pickSp(s, spare, 'third').code, AB.spChoices(held, 'third'), AB.pickSp(held, '', 'third').code], ['off', [], 'off'], `${tag}: nothing can be put there`);
+      const def = AB.spDef(held), m = S.migrate(cp(held)); eq([Object.keys(def.specials).length, 'kiMul' in def, m.fixed, m.doc.me.sp.slots.third, M.kickoff(held).intent.context.career.sp.length], [2, false, [], third, 2], `${tag}: a third one in the save waits, untouched`);
+      eq([AB.spTop(s, AB.spChoices(s)[0].id), AB.spTop(s, s.me.sp.slots.second)], [70, 66], `${tag}: the try-out is as strong as the slot can get`);
+      continue;
+    }
     // 코인: 모두 채우면 열 가지, 18,000
     let rich = late(got); rich.wallet.coin = 18000 + 1; { const [x] = lesson(rich, two[0]); rich = AB.pickSp(x, AB.spChoices(x, 'third')[0].id, 'third').state; }
-    eq([Object.keys(AB.spDef(rich).specials).length, new Set(Object.values(AB.spDef(rich).specials).map(EL)).size], [3, 3], `${tag}: three kinds, three elements play`);
+    eq([Object.keys(AB.spDef(rich).specials).length, new Set(Object.values(AB.spDef(rich).specials).map(EL)).size], [3, 3], `${tag}: three kinds, three elements play`); { const d = AB.spDef(rich); eq([Object.values(d.spPow), d.kiMul, 'kiMul' in def, M.kickoff(rich).intent.config.home.lineup[k.mySlot].kiMul], [[62, 58, 58], 0.9, false, 0.9], `${tag}: three fill slower, two do not`); const v = PD.validateDef(M.kickoff(rich).intent.config.home.lineup[k.mySlot]); eq([v.ok, v.errors], [true, []], `${tag}: the match takes the player with three`); eq([AB.spTop(rich, AB.spChoices(rich)[0].id), AB.spTop(rich, rich.me.sp.slots.third)], [70, 66], `${tag}: the try-out is as strong as the slot can get`); }
     let n = 0; for (const K of Object.values(SP_KINDS)) for (const b of [...K.learn, ...K.shop]) { const x = AB.buySp(rich, b); if (x.ok) { n += 1; ok(x.cost === 1800 && Object.values(AB.spDef(x.state).specials).some((y) => baseId(y) === b), `${tag} ${b}: bought and worn`); rich = x.state; } }
     eq([n, rich.wallet.coin, S.migrate(cp(rich)).fixed], [10, 1, []], `${tag}: ten for 18,000`); eq(['drop', 'giant', 'vanish'].map((x) => AB.buySp({ ...rich, wallet: { coin: 9999 } }, 'c_shot_' + x).code), ['unknown', 'unknown', 'unknown'], `${tag}: never for sale`);
     eq(AB.buySp({ ...got, wallet: { ...got.wallet, coin: 1799 } }, SP_KINDS[one].shop[0]).code, 'coin', `${tag}: a coin short`);
     for (const slot of ['second', 'third']) { const l = AB.spChoices(rich, slot); eq([l.length, l.every((x) => x.how === 'have')], [5, true], `${tag} ${slot}: all five`); let x = rich; for (const y of l) { const z = AB.pickSp(x, y.id, slot); ok(z.ok || z.code === 'using', `${tag}: change any time`); if (z.ok) x = z.state; } }
-    const bare = AB.pickSp(rich, '', 'third').state; eq([Object.keys(AB.spDef(bare).specials).length, 'at3' in bare.me.sp.slots, AB.pickSp(bare, '', 'third').code, AB.spPend(bare), AB.spChoices(bare, 'third').length], [2, false, 'using', [], 5], `${tag}: a slot can be left empty`);
+    const bare = AB.pickSp(rich, '', 'third').state; eq('kiMul' in AB.spDef(bare), false, `${tag}: an empty slot gives the pace back`); eq([Object.keys(AB.spDef(bare).specials).length, 'at3' in bare.me.sp.slots, AB.pickSp(bare, '', 'third').code, AB.spPend(bare), AB.spChoices(bare, 'third').length], [2, false, 'using', [], 5], `${tag}: a slot can be left empty`);
   }
   // 첫째 칸: 처음 셋은 한 시즌에 한 번, 산 것은 언제든, 산 것에서 돌아오는 일은 세지 않는다
   let s = born('striker', 5, 15); const [a, b, c] = AB.spChoices(s).map((x) => x.id); s = AB.pickSp(s, a).state; s.season.n = 2; s.wallet.coin = 4000; s = AB.buySp(s, 'c_shot_ground').state;
@@ -980,13 +994,13 @@ section('three specials (GROW_SPEC 3): slots are kinds, lessons teach them, coin
   const same = cp(back); same.me.sp.slots.second = b; eq([Object.values(AB.spDef(same).specials), S.migrate(cp(same)).doc.me.sp.slots.second, M.kickoff(same).intent.context.career.sp], [[a], b, a], 'two of a kind');
   const old = cp(turned); old.me.sp.slots.second = 'c_dribble_dash@ice'; old.teach.done.push('T21'); old.me.sp.known = { c_shot_curve: 4, c_dribble_dash: 29 };
   const k = M.kickoff(old), post = M.applySummary(k.state, report(k, {}, null, { sp: 3, spBy: { shot: 1, dribble: 2, defense: 9, save: 9 } }), k.intent.context.career).state; eq(post.me.sp.known, { c_shot_curve: 5, c_dribble_dash: 31 }, 'uses are counted by kind');
-  eq([AB.spLevel(post, 'c_dribble_dash'), AB.spMaster(post, 'c_dribble_dash'), AB.spMaster(post, 'c_shot_curve'), Object.values(AB.spDef(post).spPow)], [3, 4, 2, [66, 70]], 'mastery'); eq([AB.pickCry(old, 1).code, AB.pickCry(post, 13).code, AB.pickCry(post, 0).code], ['need', 'unknown', 'using'], 'a cry needs stage four');
+  eq([AB.spLevel(post, 'c_dribble_dash'), AB.spMaster(post, 'c_dribble_dash'), AB.spMaster(post, 'c_shot_curve'), Object.values(AB.spDef(post).spPow)], [3, 4, 2, [66, 66]], 'mastery'); eq([AB.pickCry(old, 1).code, AB.pickCry(post, 13).code, AB.pickCry(post, 0).code], ['need', 'unknown', 'using'], 'a cry needs stage four');
   const loud = AB.pickCry(post, 6).state; eq([AB.spDef(loud).cry, M.kickoff(loud).intent.config.home.lineup[3].cry], [{ dribble: '끝이다!' }, { dribble: '끝이다!' }], 'my cry, only on the stage-four one'); eq(Object.keys(AB.spDef(AB.pickCry(loud, 0).state)), ['specials', 'spPow'], 'and off again');
   ok(!M.kickoff(loud).intent.config.away.lineup.some((d) => Object.values(d.specials || {}).some(Boolean) || d.abil), 'a player with specials only does not arm the other side');
   // 레벨이 오른 날의 소식
   const up = born('striker', 9, 15); eq([AB._slots(cp(up), 14), AB._slots(cp(up), 15)], [['sp2'], []], 'the slot opened by this match is told, an older one is not');
   const kp = born('keeper', 9, 28); eq([AB.lessonsFor(kp).length, AB.spPend(kp), AB.buySp(kp, 'c_save_wall').code === 'have', AB.spChoices(kp, 'second'), AB.pickSp(kp, AB.spChoices(kp)[0].id, 'second').code], [0, SHIP.gk ? ['save'] : [], true, [], 'off'], 'a keeper has one slot and no lesson');
-  if (SHIP.gk) { let g = AB.pickSp(kp, AB.spChoices(kp)[0].id).state; for (const n of [1, 2]) { eq(AB.spPend(g), ['save'], `keeper: choice ${n + 1}`); g = AB.pickSp(g, AB.spChoices(g).find((x) => x.how === 'pick').id).state; } eq([AB.spPend(g), Object.keys(g.me.sp.known).length], [[], 3], 'keeper: three saves learned'); g.season.n = 4; for (const x of AB.spChoices(g)) { const z = AB.pickSp(g, x.id); ok(z.ok || z.code === 'using', 'keeper: change before any match'); if (z.ok) g = z.state; } }
+  if (SHIP.gk) { let g = AB.pickSp(kp, AB.spChoices(kp)[0].id).state; for (const n of SHIP.third ? [1, 2] : [1]) { eq(AB.spPend(g), ['save'], `keeper: choice ${n + 1}`); g = AB.pickSp(g, AB.spChoices(g).find((x) => x.how === 'pick').id).state; } eq([AB.spPend(g), Object.keys(g.me.sp.known).length], [[], SHIP.third ? 3 : 2], 'keeper: a save for every open slot'); g.season.n = 4; for (const x of AB.spChoices(g)) { const z = AB.pickSp(g, x.id); ok(z.ok || z.code === 'using', 'keeper: change before any match'); if (z.ok) g = z.state; } }
 });
 
 section('names of a season (GROW_SPEC 6.3) and the body of the first day (9.4)', () => {

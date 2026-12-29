@@ -68,6 +68,7 @@ export function live({ state, skill, matches, r, reach = 8, each = null }) {
     else if (k === 1 && !s.season.round) year = [s.club.tier, 0, 0];
     const offers = L.sponList(s);
     if (offers.length && !s.spon.id) { const c = L.signSpon(s, offers[0].id); if (c.ok) { s = c.state; if (c.gift) log.push([k, 'gift', c.gift, 0]); } }
+    if (L.spWaits(s)) { const c = L.lessonList(s).filter((x) => x.sp && !x.done), x = L.setLesson(s, c[s.seed % c.length].id); if (!x.ok) throw new Error('shop_bot: ' + x.code); s = x.state; }      // 필살기 수업 둘 가운데 하나는 사람이 고른다. 반반으로
     const pre = M.preview(s), go = M.kickoff(s), tier = s.club.tier;
     const sum = seeCounts(playBot(go.intent, pre, skill, r), role, skill, r), ab = {};
     for (const id of go.intent.context.career.abil || []) ab[id] = R.poisson(r, 2);

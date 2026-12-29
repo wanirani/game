@@ -100,11 +100,12 @@ export function bodyOf(me) {
 // 화면의 숫자 (2.4 · 2.5)
 
 const KMH = 3.6, MISS = 2000;      // 20 m 앞에서 빗나가는 폭 (cm)
-const kick = (id) => [0, 1, (v, a) => KMH * ROW.shotMax[1](60) * v(id, a)], km = (key, d) => [d, 1, (v, a) => KMH * v(key, a)];
+// 두 발과 슛 강도는 한 슛에서 곱해진다: 화면도 경기의 사건에 실리는 그 빠르기를 보인다 (GROW_SPEC 2.4)
+const kick = (id) => [0, 1, (v, a) => KMH * v('shotMax') * v(id, a)], km = (key, d) => [d, 1, (v, a) => KMH * v(key, a)];
 const miss = (key, mul, E, near) => [0, 0, (v, a) => MISS * Math.tan(((10 - v(key, a)) * E.perStat + near) * v(mul, a))], SE = BALANCE.shot.error, PE = BALANCE.pass.error;
 /** [짧은 숫자의 소수 자리, 긴 숫자의 자리 … (WHY tbcw) */
 const SHOW = {
-  footR: kick('footR'), footL: kick('footL'), shotPower: km('shotMax', 0), speed: km('sprintSpeed', 1), keeper: km('catchSpeed', 0), touch: km('trapMax', 0),
+  footR: kick('footR'), footL: kick('footL'), shotPower: [0, 1, (v, a) => KMH * v('shotMax', a) * Math.max(v('footR'), v('footL'))], speed: km('sprintSpeed', 1), keeper: km('catchSpeed', 0), touch: km('trapMax', 0),
   shotAcc: miss('acc', 'accMul', SE, SE.pressure), pass: miss('pass', 'passMul', PE, PE.pressure),
   dribble: [0, 0, (v, a) => v('turnBallSprint', a) * 180 / Math.PI], heading: [1, 1, (v, a) => 10 * (1 - (1 - v('duel', a) / BALANCE.aerial.duel.noise) ** 2 / 2)],
   stamina: [1, 2, (v, a) => P.stamina.max / P.stamina.sprintDrainPerSec / v('drain', a)], tackle: [2, 2, (v, a) => Math.round(v('whiff', a)) / 60],
@@ -112,18 +113,11 @@ const SHOW = {
 };
 const cut = (x, d) => Math.round(x * 10 ** d + 1e-9) / 10 ** d;
 
-/** b = 나란히 보일 값: 반올림이 다르면 짧은 숫자, 같으면 한 자리 더. 없으면 긴 숫자 */
-export function feelOf(me, attr, a, b) {
-  const [d, more, f] = SHOW[attr], v = attr === 'keeper' && me.role !== 'GK' ? (k, x) => ROW[k][1](x) : reader(me), x = f(v, a);
-  const short = b !== undefined && (a === b || cut(x, d) !== cut(f(v, b), d));
+/** b = 나란히 보일 값: 반올림이 다르면 짧은 숫자, 같으면 한 자리 더. 없으면 긴 숫자. other = 값이 b 일 때의 선수 (두 발과 슛 강도는 한 슛에서 곱해지므로 함께 올리면 서로 달라진다) */
+export function feelOf(me, attr, a, b, other = me) {
+  const [d, more, f] = SHOW[attr], of = (m) => (attr === 'keeper' && m.role !== 'GK' ? (k, x) => ROW[k][1](x) : reader(m)), x = f(of(me), a);
+  const short = b !== undefined && (a === b || cut(x, d) !== cut(f(of(other), b), d));
   return { n: cut(x, short ? d : more), unit: 'career.body.unit.' + attr, text: 'career.body.num.' + attr };
-}
-
-/** 경기의 사건에 실릴 숫자: 두 발과 슛 강도는 화면의 숫자와 다르다 */
-export function hitOf(me, attr, a) {
-  const v = reader(me), foot = attr === 'footR' || attr === 'footL';
-  if (!foot && attr !== 'shotPower') return feelOf(me, attr, a).n;
-  return cut(KMH * (foot ? v('shotMax') * v(attr, a) : v('shotMax', a) * Math.max(v('footR'), v('footL'))), 1);
 }
 
 export function growOf(me) { return me.attr.map((a) => BB.mark.filter((m) => a >= m).length); }
@@ -132,16 +126,19 @@ export function growOf(me) { return me.attr.map((a) => BB.mark.filter((m) => a >
 
 const sum = (list) => list.reduce((a, b) => a + b, 0), most = (list) => list.indexOf(Math.max(...list));
 
-/** give 돌려받는 점, room 칸마다 더 줄 수 있는 점, pts 추천, attr = keep + pts */
+/** give 돌려받는 점, room 칸마다 더 줄 수 있는 점, pts 처음의 배분(지금의 능력치가 되도록 먼저 채운다. 같은 몸이면 그대로다), attr = keep + pts */
 export function rebuildPlan(me, { height, weight, foot }) {
-  const from = (foot, h, w, t2) => startAttrs({ role: me.role, foot, h, w, t2 }), was = from(me.foot, me.h, me.w, me.rebuild === 2), start = from(foot, height, weight, true);
+  const from = (foot, h, w, t2) => startAttrs({ role: me.role, foot, h, w, t2 }), was = from(me.foot, me.h, me.w, me.rebuild === 2), start = foot === me.foot && height === me.h && weight === me.w ? was : from(foot, height, weight, true);
   const extra = me.attr.map((v, i) => Math.max(0, v - was[i] - me.apUsed[i])), all = sum(extra), back = Math.min(CB.create.points, all), share = extra.map((v) => v * back / Math.max(1, all)), take = extra.map(() => 0);
   for (let k = 0; k < back; k++) take[most(share.map((v, i) => v - take[i]))] += 1;
   // 능력치의 합 + ap 는 그대로다 … (WHY xuhk)
   const cap = attrCap(me.lv), keep = me.attr.map((v, i) => clamp(v - take[i] + start[i] - was[i], 1, Math.max(v, cap)));
   let give = sum(me.attr) - sum(keep);
   while (give < 0) { keep[most(keep)] -= 1; give += 1; }      // 상한 저장에서만
-  const room = keep.map((v, i) => Math.max(0, Math.min(CB.create.perAttr, cap - v))), pts = spreadPoints(me.role, give, (i) => room[i]);
+  const want = keep.map((v, i) => Math.max(0, me.attr[i] - v)), room = keep.map((v, i) => Math.max(0, Math.min(Math.max(CB.create.perAttr, want[i]), Math.max(cap, me.attr[i]) - v)));
+  const pts = spreadPoints(me.role, give, (i) => Math.min(room[i], want[i])), left = () => give - sum(pts);
+  want.forEach((v, i) => { pts[i] += Math.min(left(), Math.min(room[i], v) - pts[i]); });      // 포지션이 쓰지 않는 능력치도 지금 값까지
+  spreadPoints(me.role, left(), (i) => room[i] - pts[i]).forEach((v, i) => { pts[i] += v; });
   return { start, keep, give, room, pts, attr: keep.map((v, i) => v + pts[i]) };
 }
 

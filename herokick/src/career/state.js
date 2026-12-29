@@ -28,7 +28,7 @@ import { freshSpon, freshTeach, repairTeach, repairSpon, repairCall } from './lo
 export const FORMAT = 'herokick-career';
 export const VERSION = 3;
 /** 이 판이 아는 가장 높은 단계: core/store_migrate.js 의 … (WHY qgjh) */
-export const LEVEL = 4;
+export const LEVEL = 5;
 export const CARDS = ['pay', 'grow', 'fame'];
 const C = CB.create;
 
@@ -158,7 +158,7 @@ export function _newsV11(d, was, level = LEVEL) {
   if (!isObj(d.gear) || !Array.isArray(d.gear.fresh)) return;
   const say = (id) => { if (!d.gear.fresh.includes(id)) d.gear.fresh.push(id); };
   if (level >= 4 && was < 4) say('up.110');
-  if (level >= 5 && was < 5) { say('up.111'); say('up.rebuild'); if (d.me.role !== 'GK' && d.me.lv >= SP_OPEN[1]) say(d.me.lv >= SP_OPEN[2] ? 'up.sp3' : 'up.sp2'); }
+  if (level >= 5 && was < 5) { say('up.111'); say('up.rebuild'); if (d.me.role !== 'GK' && d.me.lv >= SP_OPEN[1]) say(SHIP.third && d.me.lv >= SP_OPEN[2] ? 'up.sp3' : 'up.sp2'); }
   if (SHIP.gk && level >= 5 && d.me.role === 'GK' && was < level) say('up.gk');
 }
 

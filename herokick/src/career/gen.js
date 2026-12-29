@@ -249,7 +249,7 @@ function shareOf(state, clubId, mid) {
 /** 컵 상대의 띠와 섞는 몫 (3.3 · 6.1) → { band, mix }. 재어서 따로 둔 단계(FB.cup.own)가 먼저다 */
 export function cupForce(tier, stage) {
   const o = FB.cup.own[tier];
-  return { band: (o || FB.cup).band[stage], mix: o ? o.mix[stage] : (CB.tiers[tier].mix || 0) + FB.cup.mix[stage] };
+  return { cut: Boolean(o && stage < o.cut), band: (o || FB.cup).band[stage], mix: o ? o.mix[stage] : (CB.tiers[tier].mix || 0) + FB.cup.mix[stage] };
 }
 
 /** 섞을 어려움 줄의 몫 → [동료, 상대의 전반 … (WHY adfa) */

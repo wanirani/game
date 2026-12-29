@@ -56,6 +56,9 @@
 .dr-rush .dr-word, .dr-word.dr-au { color: var(--gold); }
 .dr-pop { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; white-space: nowrap; color: #fff; text-shadow: 0 calc(2 * var(--u)) 0 rgba(11, 12, 16, .85), 0 0 calc(8 * var(--u)) rgba(11, 12, 16, .6); }
 .dr-pop > b { font-size: calc(34 * var(--u)); }
+.dr-word.dr-side { left: calc(50% + 180 * var(--u)); right: auto; top: calc(14 * var(--u)); font-size: max(20px, calc(36 * var(--u))); white-space: nowrap; }      /* 마지막 10초의 말('점수 두 배!' 와 메달): 바쁜 때라 점수 칸의 옆이다 */
+/* 막기: 먼 슈터와 머리 위의 경고가 위 가운데에 선다. 점수 칸과 도움말, 그 아래의 말은 왼쪽 관중석 위로 비킨다 */
+.dr-d_save .dr-box { left: 27%; } .dr-d_save .dr-word { left: calc(27% - 165 * var(--u)); right: auto; top: calc(106 * var(--u)); font-size: max(20px, calc(36 * var(--u))); white-space: nowrap; }
 .dr-pop > span { font-size: max(15px, calc(22 * var(--u))); line-height: 1.1; }
 .dr-pop > span:empty { display: none; }
 .dr-pop.dr-big { color: var(--gold); } .dr-pop.dr-big > b { font-size: calc(42 * var(--u)); }
@@ -96,6 +99,7 @@
   .dr-cards, .dr-eight .dr-cards { grid-template-columns: repeat(3, 1fr); }
   .dr-eight .dr-cards { grid-auto-rows: calc(47% - 6 * var(--u)); }
   .dr-card, .dr-eight .dr-card { padding: calc(8 * var(--u)) calc(14 * var(--u)) !important; }
+  .dr-board:not(.dr-d_save) .dr-tip { position: absolute; right: calc(100% + 8 * var(--u)); top: 0; margin: 0; width: max-content; max-width: calc(50vw - 185 * var(--u) - var(--safe-l, 0px)); white-space: normal; word-break: keep-all; }      /* 점수 칸의 왼쪽: 밑에 서면 크로스에 쾅의 내 머리를 덮는다 */
   .dr-word { top: calc(92 * var(--u)); font-size: calc(44 * var(--u)); }
   .dr-res .dr-total > strong { font-size: calc(70 * var(--u)); }
 }

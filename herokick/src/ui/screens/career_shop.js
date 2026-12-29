@@ -12,7 +12,7 @@ import { abilityOf, AB_CATS } from '../../data/abilities.js';
 import { gamesFor, wantOf, priceOf } from '../../career/style.js';
 import { gearDef, goodsList, wantAll } from '../../career/gear.js';
 import { abilList, spDef, spPend } from '../../career/ability.js';
-import { lessonNow, lessonList } from '../../career/loop.js';
+import { lessonNow, lessonList, spWaits } from '../../career/loop.js';
 import { styleOf } from '../../data/career/styles.js';
 import { buildOf } from '../../career/attrs.js';
 import { cardOf, myClub, wornKit } from '../career_view.js';
@@ -37,7 +37,7 @@ export const teachText = (st, l) => t(`career.teach.${l.id}.g${st.me.role === 'D
 /** 그 종류의 필살기 수업을 나타내는 그림: 내 포지션에 처음 권하는 것 */
 export const bestOf = (st, kind) => SP_KINDS[kind].best[st.me.role] || SP_KINDS[kind].learn[0];
 /** 값 없이 고를 것 … (WHY vymn) */
-const waits = (st, tab) => tab === 'abil' && !!st.gear && ((!!spDef(st) && !(st.me.sp.slots && st.me.sp.slots.first)) || spPend(st).length > 0 || (!lessonNow(st) && lessonList(st).some((x) => !x.done)));
+const waits = (st, tab) => tab === 'abil' && !!st.gear && ((!!spDef(st) && !(st.me.sp.slots && st.me.sp.slots.first)) || spPend(st).length > 0 || spWaits(st) || (!lessonNow(st) && lessonList(st).some((x) => !x.done)));
 /** 위 띠: 상점 · 이름표 셋 · 이용권 · 코인 → { bar, tabs, coin, paint(st) } */
 export function shopBar(kit, st, tab) {
   const bar = kit.bar(t(TABS.length > 1 ? 'career.shop.title' : 'career.style.title'));

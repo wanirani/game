@@ -21,6 +21,7 @@ export const SNAP = 'cubic-bezier(.16,1,.3,1)';
 export const TAN = 0.3;                    // 기울기의 탄젠트
 const DECODE_MS = 120;                     // 새 화면의 큰 그림을 기다리는 가장 긴 시간
 const HOLD_MS = 350, REPEAT_MS = 60;       // 화살표를 누르고 있을 때
+const STEADY_MS = 1000;                    // 제 일이 바뀐 결정 판이 다시 눌리기까지 (steady)
 const SWIPE = 70;                          // 옆으로 이만큼(u) 밀면 다음 묶음
 
 export const px = (v) => v.toFixed(2) + 'px';
@@ -319,7 +320,8 @@ export class Kit {
   group(node, opts = {}) { return new Group(this, node, opts); }
 
   /**
-   * 고를 수 있는 칸. opts = { group, key, value | press() → 닫을 값 | undefined(머문다) | false(거절), how, sfx, main, disabled, change(dir, wrap), onFocus(조용히), tap: false(눌러도 고르기만), manual: true(포인터는 화면이 받는다) }
+   * 고를 수 있는 칸. opts = { group, key, value | press() → 닫을 값 | undefined(머문다) | false(거절), how, sfx, main, disabled, change(dir, wrap), onFocus(조용히), tap: false(눌러도 고르기만), manual: true(포인터는 화면이 받는다),
+   *   steady: true(결정 판이 누른 자리에서 다른 일의 단추로 바뀌면, 다른 것을 고르기 전에는 1초 동안 다시 받지 않는다. 그동안 또 누르면 그때부터 다시 1초, 모두 2초까지: 두 번 두드린 손가락이 바뀐 일까지 하지 않게) }
    */
   item(node, opts = {}) {
     const it = { el: node, g: opts.group || null, ...opts };
@@ -330,7 +332,7 @@ export class Kit {
     const g = it.g;
     if (it.manual) return it;              // 화면이 스스로 포인터를 받는다 (메인 메뉴의 누르고 끌기)
     const acts = () => it.press || it.value !== undefined;
-    node.addEventListener('pointerdown', (ev) => { if (ev.button > 0 || !this.alive()) return; it.down = performance.now(); if (g && g.follow && !g.long) this.focusOn(it); });
+    node.addEventListener('pointerdown', (ev) => { if (ev.button > 0 || !this.alive()) return; it.down = performance.now(); if (this.main && this.main !== it) this.main.hush = 0; if (g && g.follow && !g.long) this.focusOn(it); });
     const hover = (ev) => { if (ev.pointerType === 'mouse' && this.alive() && this.at !== it && (g ? g.hover : it.hover) && this.ui._moved(this.c, ev)) this.focusOn(it, true); };
     node.addEventListener('pointerenter', hover);
     node.addEventListener('pointermove', hover);
@@ -373,7 +375,11 @@ export class Kit {
   /** 칸의 일을 한다 */
   fire(it, byKey = false) {
     if (it.disabled) { this.refuse(it.el); return; }
-    const v = it.press ? it.press(byKey) : it.value;
+    if (this.main && this.main !== it) this.main.hush = 0;                      // 다른 칸의 일을 했으면 결정 판은 새 일을 바로 받는다 (손가락 · 글쇠 · 코드가 모두 이 길로 온다)
+    const now = performance.now();
+    if (it.hush > now) { it.hush = Math.min(now + STEADY_MS, it.rest); return; }      // 쉬는 동안의 누름은 쉼을 늘린다: 천천히 세 번 두드린 손가락. 알고 누르는 사람이 갇히지 않게 두 배까지만
+    const word = it.el.dataset.label, v = it.press ? it.press(byKey) : it.value;
+    if (it.steady && it.el.dataset.label !== word) { it.hush = performance.now() + STEADY_MS; it.rest = it.hush + STEADY_MS; }
     if (v === false && it.press) { this.refuse(it.el); return; }
     if (byKey) this.flash(it.el);
     if (v === undefined) { if (it.sfx) this.sfx(it.sfx); return; }
@@ -402,6 +408,7 @@ export class Kit {
     if (!this.live) return;
     this.root.dataset.dev = keyDevice(this.ctx) === 'touch' ? 'kb' : keyDevice(this.ctx);
     this.ui.keyed = true;
+    if (dir !== 'ok' && this.main) this.main.hush = 0;
     if (this.spec.onNav && this.spec.onNav(dir, this) === true) return;
     const it = this.at;
     switch (dir) {

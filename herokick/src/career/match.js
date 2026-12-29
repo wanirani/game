@@ -50,10 +50,14 @@ export function aiOf(state, mix = null) {
 /** 상대 에이스: 필드의 별이 있으면 그 칸 … (WHY wbdg) */
 const aceOf = (squad, star) => (star && star.slot) || squad.reduce((best, d, i) => (i && (!best || d.ovr > squad[best].ovr) ? i : best), 0);
 
-/** 상대 선수단. 단계의 tiers[].opp 와 난이도의 … (WHY kxkm) */
-export function oppSquad(state, clubId, band = null) {
+/**
+ * 상대 선수단. 단계의 tiers[].opp 와 난이도의 몫('쉬움' 은 opts.easyOpp, '조금 쉽게' 는 opts.soft)만큼 sim 능력치를 옮긴다 — 종합 능력 숫자가 아니라 경기에 들어가는 값이라
+ * 경기 전 화면의 막대에도 그대로 보인다. 순위표를 굴리는 어림 계산(quicksim)은 종합 능력만 본다. band · cut = 컵의 띠가 더하는 세기와 깎는가 (cup.js 의 cupFixture). band 가 null 이면 리그의 경기.
+ * 컵의 날에는 리그의 깎는 값을 걸지 않는다(케이크의 8강만 건다): 띠의 숫자(FB.cup)도 그렇게 재서 맞췄다. 막대는 늘 뛰는 세기 그대로다
+ */
+export function oppSquad(state, clubId, band = null, low = band === null) {
   const list = squadOf(state, clubId, boostOf(state) + (band || 0));
-  const cut = [band === null ? CB.tiers[state.club.tier].opp : null, state.opts.difficulty < 0 ? CB.opts.easyOpp : isSoft(state) ? softOf(state).opp : null].filter(Boolean);
+  const cut = [low ? CB.tiers[state.club.tier].opp : null, state.opts.difficulty < 0 ? CB.opts.easyOpp : isSoft(state) ? softOf(state).opp : null].filter(Boolean);
   if (!cut.length) return list;
   return list.map((d, i) => {
     const stats = { ...d.stats };
@@ -85,7 +89,7 @@ function sideOf(clubId, lineup) {
 }
 
 const plus = (d, more) => { const keys = Object.keys(more).filter((k) => more[k]); return keys.length ? { ...d, ...Object.fromEntries(keys.map((k) => [k, more[k]])) } : d; };
-const withSp = (d, sp) => (sp ? { ...d, specials: { ...d.specials, ...sp.specials }, spPow: { ...d.spPow, ...sp.spPow }, ...(sp.cry ? { cry: { ...d.cry, ...sp.cry } } : null) } : d);
+const withSp = (d, sp) => (sp ? { ...d, specials: { ...d.specials, ...sp.specials }, spPow: { ...d.spPow, ...sp.spPow }, ...(sp.kiMul ? { kiMul: sp.kiMul } : null), ...(sp.cry ? { cry: { ...d.cry, ...sp.cry } } : null) } : d);
 /** 꾸밈 · 기술 · 필살기를 두 선수단에 싣는다 … (WHY kaaj) */
 function equip(state, mine, opp, oppId, ace) {
   const me = MY_SLOT[state.me.role], wear = gearDef(state), kit = wear && wear.kt ? { kt: wear.kt } : null, A = abilDef(state);
@@ -102,7 +106,7 @@ export function preview(state, { plain: bare = false } = {}) {
   const f = currentFixture(state);
   if (!f) return null;
   const cup = bare ? null : cupFixture(state), { opp: foe, home } = cup || f, rival = cup ? getClub(state.club.id).rival === foe : f.rival;      // 컵의 날의 상대와 홈 (home 은 결승이면 null)
-  const plain = [mySquad(state), oppSquad(state, foe, cup ? cup.boost : null)], ace = aceOf(isSoft(state) ? squadOf(state, foe) : plain[1], starOf(state, foe));      // 조금 쉽게 해도 에이스는 그 사람이다 (gear.js 의 starSlot 과 같은 규칙)
+  const plain = [mySquad(state), oppSquad(state, foe, cup ? cup.boost : null, cup ? cup.cut : true)], ace = aceOf(isSoft(state) ? squadOf(state, foe) : plain[1], starOf(state, foe));      // 조금 쉽게 해도 에이스는 그 사람이다 (gear.js 의 starSlot 과 같은 규칙)
   const [mine, opp] = equip(state, plain[0], plain[1], foe, ace);
   const half = halfOf(state);
   const T = CB.tiers[state.club.tier], tier = cup ? cup.tier : state.club.tier;

@@ -182,7 +182,7 @@ if (has('save')) {
 /** --pro · --top: 위의 두 리그씩. 한 줄에 두 단계를 나란히 적는다 */
 function upTable(up) {
   const TS = PAIR[up];
-  const rows = {};
+  const rows = {}, was = ((fs.existsSync(FILE) && JSON.parse(fs.readFileSync(FILE, 'utf8'))[up]) || {}).rows || {};
   let bad = 0, miss = 0;
   for (const x of rowsNow(up)) {
     const cell = (pre, t, model) => { const k = `${pre}${x.role}${t}${model}${isLong(t) ? 'L' : ''}`; return rate(x, x.foe && !pre ? [...(hu[k] || []), ...(onlyHu[k] || [])] : hu[k]); };
@@ -192,6 +192,9 @@ function upTable(up) {
     const src = !x.hand ? 'ai' : y && y.flat().some((v) => v !== null) ? 'try' : 'human';
     const v = src === 'ai' ? a : (src === 'try' ? y : h).map(mean), ts = upAt(x, up);
     rows[x.key] = { ...(x.special ? { special: true } : { level: x.level }), by: src, rate: v, ai: a, plain: h.map((q) => q[0]), weak: h.map((q) => q[1]), ...(y ? { try: y } : {}), ask: x.ask, grow: growOf(x) };
+    // 이번에 재지 않은 단계(기록을 주지 않은 단계)는 적어 둔 값을 그대로 둔다: 표가 같을 때만
+    const old = was[x.key];
+    if (old && old.ask === x.ask && old.by === src && JSON.stringify(old.grow) === JSON.stringify(growOf(x))) for (const i of [0, 1]) if (!(ai[x.role + AT(TS[i])] || []).length) for (const k of ['rate', 'ai', 'plain', 'weak', 'try']) if (rows[x.key][k] && old[k]) rows[x.key][k][i] = old[k][i];
     const off = [0, 1].filter((i) => v[i] !== null && !inPro(x, v[i], TS[i])), human = src === 'ai' && x.role !== 'GK' && h.flat().every((q) => q !== null) ? apart(rows[x.key], ts) : 0;
     const wrong = off.some((i) => ts.includes(i)) || Math.abs(human) > L.human, blank = ts.some((i) => v[i] === null);
     if (blank) miss += 1; else if (wrong) bad += 1;

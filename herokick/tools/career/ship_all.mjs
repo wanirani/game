@@ -3,6 +3,7 @@
 //   SHIP_ALL=on node --import ./tools/career/ship_all.mjs tools/career/career_proof.mjs     다른 증거 도구를 고치지 않고 그 판에서 돌린다
 //   SHIP_ALL=grow · SHIP_ALL=gk    시험판 11 을 미리 켠 판 (docs/GROW_SPEC.md 10.5): 'on' 에 yard names body sp3 을 켜고(gk 는 골키퍼까지) 그 판에서 함께 고칠 값(LEVEL 5, 잠긴 능력치 없음)도 메모리에서 바꾼다.
 //     node 의 도구는 위의 줄 그대로, 브라우저의 도구와 serve.mjs 는 SHIP_ALL=grow 를 앞에 붙이기만 하면 된다 (serve.mjs 가 같은 함수로 바꿔 내준다)
+//   SHIP_ALL=third   트리에 적힌 그대로에서 잠근 셋째 필살기 칸(SHIP.third)만 연 판. 잠근 동안에도 그 규칙이 성한지 본다: SHIP_ALL=third node --import ./tools/career/ship_all.mjs tools/career/career_proof.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { registerHooks } from 'node:module';
@@ -23,7 +24,7 @@ export function shipText(mode, more = {}) {
   const grow = mode === 'grow' || mode === 'gk', on = mode === 'on' || grow;
   if (grow) more = { ...Object.fromEntries([...GROW, ...(mode === 'gk' ? ['gk'] : [])].map((k) => [k, true])), ...more };
   const ids = [...fs.readFileSync(path.join(ROOT, 'src/data/abilities.js'), 'utf8').matchAll(/\{ id: '(ab_[a-z]+)', cat:/g)].map((m) => m[1]);
-  const row = { leagues: true, abil: on ? ids : [], gear: on ? ['bt', 'ar', 'tt', 'sk'] : [], hats: on, kits: on, lessons: on, special: on, sponsor: on, sets: on, hunt: on, titles: on, nearest: on, yard: false, names: false, body: false, sp3: false, gk: false, ...more };
+  const row = { leagues: true, abil: on ? ids : [], gear: on ? ['bt', 'ar', 'tt', 'sk'] : [], hats: on, kits: on, lessons: on, special: on, sponsor: on, sets: on, hunt: on, titles: on, nearest: on, yard: false, names: false, body: false, sp3: false, third: false, gk: false, ...more };
   return `const FULL = ${JSON.stringify(row)}; export const SHIP = Object.freeze({ ...FULL, abil: Object.freeze(FULL.abil), gear: Object.freeze(FULL.gear) });`;
 }
 
@@ -31,6 +32,7 @@ export function shipText(mode, more = {}) {
 export function asShipped(rel, src, mode, more = {}) {
   if (rel === 'src/data/career/loop.js') {
     if (!BLOCK.test(src)) throw new Error('ship_all: SHIP 표를 찾지 못했다');
+    if (mode === 'third') return src.replace(/(\n {2}third: )\w+/, '$1true');
     return src.replace(BLOCK, shipText(mode, more));
   }
   const list = mode === 'grow' || mode === 'gk' ? WITH[rel] : null;

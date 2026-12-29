@@ -228,7 +228,7 @@ part('미션: 재어 보니 너무 쉽거나 너무 어려운 줄은 그 리그�
   const { offerMissions, swapFor, skipped } = await import(pathToFileURL(path.join(ROOT, 'src/career/missions.js')).href);
   const { MISSION_SKIP, MATCH_MISSIONS } = await import(pathToFileURL(path.join(ROOT, 'src/data/career/missions.js')).href);
   const known = new Set(MATCH_MISSIONS.filter((m) => !m.old).map((m) => m.id));
-  check('빼는 표는 단계 0 – 3 에 있고 컵케이크와 케이크의 줄은 둘이 함께 있거나 없다(동네는 다섯 줄, 권역은 수비수의 두 줄). 아는 줄만 적는다', ['0,1,2,3', '0,1,2,3,4,5'].includes(Object.keys(MISSION_SKIP).join()) && same(MISSION_SKIP[0], { FW: ['N08'], MF: ['N27', 'N57b'], DF: ['N47'], GK: ['N71'] }) && same(MISSION_SKIP[1], { DF: ['N23', 'N28'] }) && Object.values(MISSION_SKIP).every((t) => Object.values(t).flat().every((id) => known.has(id))));
+  check('빼는 표는 단계 0 – 3 에 있고 컵케이크와 케이크의 줄은 둘이 함께 있거나 없다(동네는 여섯 줄, 권역은 공격수의 한 줄과 수비수의 네 줄: 11.1 의 새 몸으로 다시 잰 것). 아는 줄만 적는다', ['0,1,2,3', '0,1,2,3,4,5'].includes(Object.keys(MISSION_SKIP).join()) && same(MISSION_SKIP[0], { FW: ['N08', 'N33b'], MF: ['N27', 'N57b'], DF: ['N47'], GK: ['N71'] }) && same(MISSION_SKIP[1], { FW: ['N15'], DF: ['N17', 'N23', 'N23b', 'N28'] }) && Object.values(MISSION_SKIP).every((t) => Object.values(t).flat().every((id) => known.has(id))));
   let bad = 0, moved = 0, n = 0;
   for (const role of ['FW', 'MF', 'DF', 'GK']) for (let seed = 1; seed <= 30; seed++) {
     const past = [[], [], [], []];

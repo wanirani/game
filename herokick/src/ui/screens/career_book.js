@@ -80,10 +80,9 @@ export default function careerBook(ui, { state: st }) {
       }
       const two = (big || cups) && kit.phone ? el('div', 'cr-book-two', R) : null;       // 폰에서 장면이나 컵의 줄이 있으면 두 상대를 나란히: 아래의 단추에 가리지 않게
       if (high) {                                             // 케이크 리그: 가장 많이 이긴 상대와 진 상대 대신 정상의 목표판
-        const G = kit.phone ? L : R;                          // 전화기에서는 지난 시즌의 목록 아래로: 목록은 세 줄을 보이고 굴러간다
-        if (kit.phone) L.classList.add('cr-book-high');
-        head(G, t('career.top.head'));
-        for (const g of topGoals(st)) { const r = el('div', 'cr-goal' + (g.done ? ' cr-goal-done' : ''), G); el('i', 'cr-star', r); el('span', null, r, g.text); for (let i = 0; i < g.stars; i++) el('i', 'cr-star cr-star-on', r); }
+        L.classList.add('cr-book-high');                      // 지난 시즌의 목록 아래로: 목록은 남는 만큼의 줄을 보이고 굴러간다. 오른쪽에 두면 마지막 줄이 단추에 가린다
+        head(L, t('career.top.head'));
+        for (const g of topGoals(st)) { const r = el('div', 'cr-goal' + (g.done ? ' cr-goal-done' : ''), L); el('i', 'cr-star', r); el('span', null, r, g.text); for (let i = 0; i < g.stars; i++) el('i', 'cr-star cr-star-on', r); }
       } else for (const [k, z] of [['won', 'w'], ['lost', 'l']]) {
         const box = two ? el('div', null, two) : R;
         head(box, t('career.book.' + k));

@@ -92,7 +92,7 @@ await run('sim', () => {
     for (const m of body.matchAll(/\bhero\.(\w+)/g)) reads.add(m[1]);
     for (const m of body.matchAll(/\bs\.(\w+)/g)) if (name === 'derived') reads.add(`stats.${m[1]}`);
   }
-  const known = new Set(['stats', 'height', 'build', 'atkStyle', 'specials', 'ext', 'abil', 'abilHand', 'spPow', 'body', ...PD.STAT_KEYS.map((k) => `stats.${k}`)]);
+  const known = new Set(['stats', 'height', 'build', 'atkStyle', 'specials', 'ext', 'abil', 'abilHand', 'spPow', 'kiMul', 'body', ...PD.STAT_KEYS.map((k) => `stats.${k}`)]);
   ok('sim 이 영웅에게서 읽는 칸은 모두 아래에서 견준다', [...reads].every((k) => known.has(k)), [...reads].filter((k) => !known.has(k)).join(', '));
   const seen = new Set();
   const teams = DATA.listTeams().map((t) => t.id);
@@ -108,7 +108,7 @@ await run('sim', () => {
       for (const k of ['height', 'build', 'atkStyle']) ok(`${p.heroId} d.${k}`, p.d[k] === h[k] && d[k] === p.d[k]);
       for (const k of ['shot', 'dribble', 'defense', 'save']) ok(`${p.heroId} d.sp.${k}`, p.d.sp[k] === (h.specials[k] || null) && p.d.sp[k] === (d.specials[k] || null));
       // 발(F-34): sim 은 ext 가 있는 선수에게만 d.foot 을 만든다. 영웅에게는 둘 다 없어야 영웅 경기가 그대로다
-      ok(`${p.heroId} 기술과 필살기의 힘을 읽지 않는다`, !('ab' in p.d) && !('abHand' in p.d) && !('spPow' in p.d) && h.abil === undefined && h.abilHand === undefined && h.spPow === undefined && !m.core.ab);
+      ok(`${p.heroId} 기술과 필살기의 힘을 읽지 않는다`, !('ab' in p.d) && !('abHand' in p.d) && !('spPow' in p.d) && !('kiMul' in p.d) && h.kiMul === undefined && h.abil === undefined && h.abilHand === undefined && h.spPow === undefined && !m.core.ab);
       ok(`${p.heroId} 몸(def.body)을 읽지 않는다`, !('own' in p.d) && h.body === undefined && !m.core.own);
       ok(`${p.heroId} 발을 읽지 않는다`, !('foot' in p.d) && h.ext === undefined && d.ext == null);
       const r = p.team ? m.cfg.away : m.cfg.home;
@@ -216,6 +216,9 @@ await run('validate', async () => {
   no('다른 종류의 필살기', { specials: { ...GEN().specials, shot: 'c_dribble_dash@fire' } }, 'specials.shot');
   no('필드 선수의 세이브', { specials: { ...GEN().specials, save: 'c_save_wall@fire' } }, 'specials.save');
   no('위력', { spPow: { shot: 200 } }, 'spPow.shot');
+  good('필살기 셋을 낀 내 선수', GEN({ atkStyle: styleOk, id: 'me', kind: 'custom', kiMul: 0.9 }));
+  for (const kiMul of [0.4, 1.1, '0.9', NaN]) no(`기력이 차는 빠르기 ${kiMul}`, { id: 'me', kind: 'custom', kiMul }, 'kiMul');
+  no('내 선수가 아닌데 기력이 천천히', { kiMul: 0.9 }, 'kiMul');
   no('긴 구호', { cry: { shot: '일곱글자구호다' } }, 'cry.shot');
   no('목소리', { voice: 7 }, 'voice');
   no('궁극기 없는 완장', { ult: true }, 'ult');
@@ -312,6 +315,14 @@ await run('generic', async () => {
   const armed = five('b').map((d, i) => (i === 0 ? { ...d, specials: { ...sp, shot: null, dribble: null, defense: null, save: 'c_save_punch@water' } }
     : { ...d, specials: i === 3 ? { ...sp, ultimate: PD.commonUltimateId('fire') } : sp, ult: i === 3 }));
   const cfgOf = (seed) => ({ home: side('AAA', five('a')), away: side('BBB', clone(armed), { captain: 'b.3' }), seed, halfSeconds: 60, headless: true, humans: [], mode: 'career', options: { golden: false, hazards: false } });
+  // 필살기 셋을 낀 내 선수: 같은 몫을 받아도 기력이 0.9배로 찬다. 정해진 양(addKiRaw)과 나머지 아홉은 그대로다
+  {
+    const KI = await load('src/sim/players.js'), of = (kiMul) => { const c = cfgOf(9); Object.assign(c.home.lineup[3], { id: 'me', kind: 'custom', specials: { ...sp }, spPow: { shot: 62, dribble: 58, defense: 58 }, ...(kiMul ? { kiMul } : null) }); return sim.createMatch(c); };
+    const [one, slow] = [of(0), of(0.9)], gain = (m, i, f) => { const q = m.players[i], was = q.ki; KI[f](m, q, 0.1, 'hit'); return q.ki - was; }, near = (x, y) => Math.abs(x - y) < 1e-9;
+    ok('셋을 낀 내 선수의 기력은 0.9배로 찬다', gain(one, 3, 'addKi') > 0 && near(gain(slow, 3, 'addKi'), 0.9 * gain(one, 3, 'addKi')));
+    ok('나머지 아홉은 그대로다', one.players.every((q, i) => i === 3 || near(gain(slow, i, 'addKi'), gain(one, i, 'addKi'))));
+    ok('정해진 양은 그대로 받는다', near(gain(slow, 3, 'addKiRaw'), 0.1) && near(gain(one, 3, 'addKiRaw'), 0.1));
+  }
   let specials = 0;
   for (const seed of [101, 202, 303]) {
     const cfg = cfgOf(seed);

@@ -860,13 +860,13 @@ params = { state, focus, told: null | { was, bars } | { train }, next: 앞으로
 숫자가 다 올라가기를 기다리지 않아도 결정 한 번에 다음 경기 전 화면으로 간다. 빈 곳을 누르면 숫자가 바로 끝까지 간다.
 왼쪽 가운데에 다음 날 한 줄과 지금 걸린 것 한 줄. 컵의 날에는 순위와 다른 운동장 대신 대진표가 0.9초 동안 채워지고 내 문장이 다음 칸으로 옮겨 간다 (TOP_SPEC 11.6).
 처음 0.4초의 누름은 흘린다(경기 끝에 연타하던 손). params = { state(적용 뒤), report, level(난이도의 칸) → 새 state,
-  coach() → { text, drill } | null 진 까닭 한 줄(그 줄을 보일 차례일 때만 부른다), again: 해 보기에서 돌아와 다시 여는가(숫자를 세지 않는다) } → 'next' | 'hub' | 'end' | 'spend'(포인트 쓰러 가기) | 'news'(스페셜 미션의 기사) | 'abil'(배운 기술을 보러 상점으로) | { act: 'drill', id }(30초 해 보기)
+  coach() → { text, drill } | null 진 까닭 한 줄(그 줄을 보일 차례일 때만 부른다), rise = [id, 단계] | null 이 경기에서 새 단계에 오른 필살기(결과 보고에는 없어 ui/career.js 의 spUp 이 앞뒤의 저장을 견준다), again: 해 보기에서 돌아와 다시 여는가(숫자를 세지 않는다) } → 'next' | 'hub' | 'end' | 'spend'(포인트 쓰러 가기) | 'news'(스페셜 미션의 기사) | 'abil'(배운 기술을 보러 상점으로) | { act: 'drill', id }(30초 해 보기)
 ````
 
-### 78. `function footLine(st, r, said, big, coach) {`
+### 78. `function footLine(st, r, said, big, coach, rise) {`
 
 ````text
-아래 한 줄 → [글, 눈에 띄게, 연습할 과제의 id]. 받은 것 → 감독님의 말씀 → 진 까닭(ui/coach.js) → 오늘 한 번뿐인 소식(기술의 단계 · 새 칭호 · 작은 세트 · 오늘 값이 모인 목표) → 오늘의 장면(career/book.js 의 storyOf) → 가장 가까운 목표 → 모아 둔 경험치 → 새로 열린 것 → 오늘 본 것 → 목표의 형편.
+아래 한 줄 → [글, 눈에 띄게, 연습할 과제의 id]. 받은 것 → 내 구호가 열린 날(필살기 4단계) → 감독님의 말씀 → 필살기의 새 단계(드문 소식이라 이기지 못한 날에도 말한다) → 진 까닭(ui/coach.js) → 오늘 한 번뿐인 소식(기술의 단계 · 새 칭호 · 작은 세트 · 오늘 값이 모인 목표) → 오늘의 장면(career/book.js 의 storyOf) → 가장 가까운 목표 → 모아 둔 경험치 → 새로 열린 것 → 오늘 본 것 → 목표의 형편.
 크게 말한 것(big)은 다시 적지 않는다. 남은 포인트는 옆 단추에 적혀 있다
 /
 ````
@@ -937,7 +937,7 @@ params = { slots: { 1: 요약 | null, … }, more: Promise<{ 1: { doc } , … }>
 3. 슛 정확도와 패스의 숫자는 상대가 붙었을 때의 폭이다. 공을 차는 순간에는 질주가 꺼지므로(actions.js 의 tickKick → hold) 달린 몫은 한 번도 더해지지 않는다. 붙은 상대의 몫이 똑같이 1.5도라 숫자는 맞다. 달린 몫을 살리면 모든 경기가 바뀐다.
 4. feelOf 의 unit 과 text 는 글이 아니라 글의 이름이다 (src/career 는 화면의 글을 부르지 않는다). 넷째 값으로 곁에 보일 능력치를 주면 같아 보이는 두 수에 한 자리를 더 보인다.
 5. 패스의 빠르기는 잔디에서 20 m 까지 누구나 같다: 닿을 만큼만 세게 차는 규칙이 먼저다. 능력치는 흙과 모래, 그리고 먼 패스에서 드러난다.
-6. 화면의 숫자(feelOf)와 경기의 사건에 실리는 숫자(hitOf)는 두 발과 슛 강도에서 다르다. 꼬리표는 hitOf 로 견준다: 그러지 않으면 거짓으로 칭찬한다.
+6. 화면의 숫자와 경기의 사건에 실리는 숫자는 하나다(feelOf). 두 발과 슛 강도는 한 슛에서 곱해지므로 '오른발 슛' 의 숫자에 그 선수의 슛 강도가 들어 있다. 11.1 을 켜기 앞에는 화면이 슛 강도를 60 으로 놓고 셈해서 선수 탭과 꼬리표가 달랐다.
 reader(다리)는 이어 온 선수의 몸을 셈한다. 11.1 로 옮긴 순간의 능력치 at 에서는 옛 셈의 값을 그대로 지나고, 거기서 올린 만큼만 새 셈으로 옮겨 간다. 그래서 첫날의 경기는 한 틱도 다르지 않다.
 ````
 
@@ -986,7 +986,7 @@ reader(다리)는 이어 온 선수의 몸을 셈한다. 11.1 로 옮긴 순간�
 ### dapu. `export function _startLesson(s) {`
 
 ````text
-듣는 수업이 없으면 권하는 것을 시작한다 → 시작한 수업의 id | ''. 닫힌 필살기 수업은 놓는다
+듣는 수업이 없으면 권하는 것을 시작한다 → 시작한 수업의 id | ''. 닫힌 필살기 수업은 놓는다. 필살기 수업이 둘 열려 있으면 그 둘은 건너뛰고 기술 수업을 시작한다: 먼저 끝낸 쪽이 둘째 필살기의 종류를 정하므로 사람이 고른다 (구단 화면과 상점의 노란 점이 고를 때까지 알린다)
 ````
 
 ### rmxf. `function poolOf(st, kind) {`
@@ -1017,7 +1017,7 @@ reader(다리)는 이어 온 선수의 몸을 셈한다. 11.1 로 옮긴 순간�
 ### hfkb. `export function spDef(st) {`
 
 ````text
-낀 필살기 → { specials, spPow, cry? } | null. 첫째는 고르기 전에도 빌려 준다. 같은 종류가 둘이면 뒤의 칸은 싣지 않는다. cry 는 숙련 4 부터
+낀 필살기 → { specials, spPow, kiMul?, cry? } | null. kiMul 은 셋일 때만 0.9. 첫째는 고르기 전에도 빌려 준다. 같은 종류가 둘이면 뒤의 칸은 싣지 않는다. cry 는 숙련 4 부터
 ````
 
 ### ejzq. `export function _grow(s, used, ab, sp = '', spUsed = 0, spBy = null) {`
@@ -1209,12 +1209,6 @@ def.stats(1 … 10)만 읽으므로 영웅에게도 쓴다. spPower(def) 는 가
 
 ````text
 그 단계가 열렸다: 오늘의 스페셜을 정해 적는다. 뒤의 판에서 표가 바뀌어도 킥오프한 경기의 약속은 그대로다 (12.3)
-````
-
-### uneq. `export function _drawCup(s, due) {`
-
-````text
-대진을 뽑아 s.season.cup 에 넣는다 (제자리에서). due = 몇 라운드를 마친 뒤인가 셋. 단계가 SB.cup.from 보다 낮으면 null. 두 번 불러도 같다. 부르는 자리는 _openRound(s) 의 바로 앞이다: _startSeason 안에서는 s.club 이 아직 옛 구단이다
 ````
 
 ### tmvt. `export function cupFixture(state) {`
@@ -1427,22 +1421,22 @@ n 구단(짝수)의 한 번 돌아가기 일정 → rounds[라운드][경기] = 
 이 파일에서 이름이 _ 로 시작하는 함수는 주어진 state 를 고친다(안에서만 쓴다). 나머지는 새 state 를 돌려준다.
 ````
 
-### jnkv. `const FEEL = /^body\.([A-Za-z]+)_(\d{1,2})(_2)?$/;`
+### jnkv. `const FEEL = /^body\.([A-Za-z]+)_(\d{1,2})(?:_([2-5]))?$/;      // 끝의 수 = 기다리는 몇째 경기 (첫 경기`
 
 ````text
-꼬리표를 기다리는 능력치 (GROW_SPEC 2.4): gear.fresh 의 'body.<능력치>_<올리기 전의 값>'. 한 경기가 지나면 끝에 '_2' 가 붙고, 그 경기에도 오지 않으면 지운다
+꼬리표를 기다리는 능력치 (GROW_SPEC 2.4): gear.fresh 의 'body.<능력치>_<올리기 전의 값>'. 한 경기가 지날 때마다 끝에 '_2' … '_5' 가 붙고, 다섯째 경기에도 오지 않으면 지운다 (11.1 의 판정: 두 경기로는 왼발과 힘이 열둘에 둘만 보였다)
 ````
 
 ### wuau. `function _askFeel(state, pts) {`
 
 ````text
-손으로 넣은 능력치마다 하나, 자동 배분(opts.autoAp)이면 가장 많이 오른 하나를 적는다. 이미 기다리면 올리기 전의 값은 앞의 것을 지키고 두 경기를 다시 센다 (제자리에서, 능력치를 올리기 앞에)
+손으로 넣은 능력치마다 하나, 자동 배분(opts.autoAp)이면 가장 많이 오른 하나를 적는다. 이미 기다리면 올리기 전의 값은 앞의 것을 지키고 다섯 경기를 다시 센다 (제자리에서, 능력치를 올리기 앞에)
 ````
 
 ### yuue. `export function feelList(state) {`
 
 ````text
-기다리는 꼬리표 셋까지 → [{ id 능력치, was 올리기 전의 숫자, now 지금의 숫자 }] (숫자는 hitOf: 그 장면의 사건에 실릴 값). match.js 의 kickoff 가 context.career.feel 에 적는다
+기다리는 꼬리표 모두 → [{ id 능력치, was 올리기 전의 숫자, now 지금의 숫자 }] (숫자는 feelOf: 그 장면의 사건에 실릴 값이고 선수 탭이 보이는 값이다). match.js 의 kickoff 가 context.career.feel 에 적는다
 ````
 
 ### uhxu. `export function resetAp(state) {`
@@ -1507,12 +1501,6 @@ AP 로 올린 것만 돌려받는다 (만들 때의 배분과 훈련으로 오�
 기록이 없을 때 한 경기에 하는 만큼: 4.12 의 표(필요한 수 ÷ 처음 하는 사람의 경기 수)와 잰 기록에서. [공격수, 미드필더, 수비수, 골키퍼]
 ````
 
-### gqqf. `export function settleMedals(state, records) {`
-
-````text
-메달의 상금을 준다 → { state, n 이번에 준 메달 수, coin }. records = { 연습 과제 id: { m: 메달 0 없음 … 3 금(ui/practice.js 의 medalOf), at: [동, 은, 금] 그 메달 이상을 마지막으로 딴 때(밀리초, 없으면 0) } }: ui/career.js 가 기록에서 만들어 넘긴다. 저장을 열 때와 연습장에서 돌아올 때 부른다 (S-20, TOP_SPEC 13.5). 메달이 오른 과제마다 그 차이를 한 번만 준다
-````
-
 ## src/career/match.js
 
 ### sqxx. `export function aiOf(state, mix = null) {`
@@ -1525,15 +1513,6 @@ AP 로 올린 것만 돌려받는다 (만들 때의 배분과 훈련으로 오�
 
 ````text
 상대 에이스: 필드의 별이 있으면 그 칸, 없으면 필드 선수 가운데 종합 능력이 가장 높은 선수의 칸 (같으면 앞 칸). '에이스의 공 뺏기' 미션이 본다
-````
-
-### kxkm. `export function oppSquad(state, clubId, band = null) {`
-
-````text
-상대 선수단. 단계의 tiers[].opp 와 난이도의 몫('쉬움' 은 opts.easyOpp, '조금 쉽게' 는 opts.soft)만큼 sim 능력치를 옮긴다 — 종합 능력 숫자가 아니라 경기에 들어가는 값이라
-경기 전 화면의 막대에도 그대로 보인다. 순위표를 굴리는 어림 계산(quicksim)은 종합 능력만 본다. band = 컵의 띠가 더하는 세기 (cup.js 의 cupFixture), null 이면 리그의 경기.
-컵의 날에는 리그의 깎는 값을 걸지 않는다: 막대에 보이는 세기가 그대로 뛰는 세기이고, 띠의 숫자(FB.cup.band)도 그렇게 재서 맞췄다
-/
 ````
 
 ### gytc. `export function setOption(state, key, value) {`
@@ -1821,12 +1800,6 @@ soft = true 는 한 번 알리고 다시 확인하면 받아 주는 것(실존 �
 
 ````text
 '{name|을} …' 채우기. 이름이 '선수단' 으로 끝나는 구단 뒤에는 '구단' 을 겹쳐 쓰지 않는다
-````
-
-### pdtr. `export function issueNow(state) {`
-
-````text
-신문의 호수: 첫 시즌이 시작할 때 19호, 라운드가 하나 지날 때마다 한 호 (E-1). 옛 기사에는 적혀 있지 않다: renderArticle 이 그때의 셈(시즌 × 7 + 12)으로 보인다. 일곱 라운드짜리 시즌에서는 두 셈이 같다
 ````
 
 ### tadw. `export const formatOf = (tier, kind = '') => (kind === 'cupwin' || kind === 'double' || ti`
@@ -2202,7 +2175,7 @@ Poisson (Knuth: 곱해 내려가기). exp 는 표준이 정밀도를 못박지 �
 
 ## src/career/state.js
 
-### qgjh. `export const LEVEL = 4;`
+### qgjh. `export const LEVEL = 5;`
 
 ````text
 이 판이 아는 가장 높은 단계: core/store_migrate.js 의 SCHEMA.career.level 과 같고 OPEN_TIER − 2 보다 작지 않다 (tools/check.mjs 가 셋을 견준다). 10.x 에서는 OPEN_TIER − 2 이고, 그 뒤로는 보낸 차례대로 1씩 올린다 (TOP_SPEC 15.4)
@@ -2539,13 +2512,6 @@ opp = 상대 다섯의 sim 능력치에 더하는 값(골키퍼는 defense 만).
 
 ````text
 예상 관중: 두 팀의 순위(pull), 그날의 우연(wobble), 맞수전(rival), 마지막 라운드(last)를 더해 단계 범위 안에서 고른다. 1위끼리의 마지막 경기가 가장 많다
-````
-
-### qcyb. `gates: { abil: { up: 8, top: { gift: 80, light: 78, play: 80, full: 80 } }, min: 112, goal`
-
-````text
-15.4 의 문과 미션 달성률의 범위(쉬움 · 보통 · 도전, 스페셜 special). slack = 700판쯤 잴 때의 흔들림. human = AI 로 잰 줄이 사람 대신과 벌어져도 되는 %p. longEasy = 1.5배로 긴 경기에서 범위보다 쉬워도 되는 %p. winBy = 단계마다 따로 두는 승률. tools/career/real_sim.mjs --gate 가 진짜 시뮬레이션에서 잰 값(measured.json)을 여기에 댄다. 골은 60초 반 한 판에 두 팀을 더한 값, 나머지는 %
-abil = 기술과 필살기를 든 선수의 문 (docs/SHOP_SPEC.md 10.4): up 은 기술 없이보다 오른 승률(%p), top 은 묶음마다의 천장(%)
 ````
 
 ## src/data/career/foe_balance.js
@@ -3516,7 +3482,7 @@ look 을 그 자리에서 바꾸고 onChange(열쇠) 를, 줄을 고르면 onVie
 오른쪽: 내 유니폼과 지금의 나 — 방금 무언가 했으면 그 결과가 그 자리에 선다
 ````
 
-### bjme. `const numOf = (m, id, a, b) => { if (id === 'keeper' && m.role !== 'GK') return null; cons`
+### bjme. `const numOf = (m, id, a, b, other) => { if (id === 'keeper' && m.role !== 'GK') return nul`
 
 ````text
 이 값일 때의 경기 속 숫자 { n, unit, text } | null. b = 곁에 함께 보일 값. 필드 선수의 골키퍼에는 숫자가 없다 (2.4)
@@ -3528,19 +3494,13 @@ look 을 그 자리에서 바꾸고 onChange(열쇠) 를, 줄을 고르면 onVie
 방금 한 일의 결과: 포인트를 쓴 뒤에는 올린 능력치의 숫자(11.1 앞에는 값 넷)의 전과 뒤, 훈련한 뒤에는 능력치와 막대
 ````
 
-### pfss. `const feel = (k, id, was, now) => {`
+### pfss. `const old = { ...m, attr: told.was || m.attr.map((v, i) => { const x = told.train.find((z)`
 
 ````text
 능력치 하나가 제 단위로 얼마나 좋아졌는가: '왼발 100 → 102 km/h', 그 아래 작은 글로 무엇의 숫자인지
 ````
 
 ## src/ui/screens/career_post.js
-
-### kcyt. `function bigOf(st, r) {`
-
-````text
-오늘 가장 크게 말할 하나 (SHOP_SPEC 7.6) → [갈래, 큰 글, 작은 글, 위의 글] | null: 컵 승리 → 리그 우승 → 배운 기술 → 열린 칸 → 받은 물건 → 해낸 스페셜 → 전체 세트 → 오른 레벨. 컵에서 진 날의 물건과 스페셜과 세트는 아래 한 줄에
-````
 
 ### sqzd. `function nextText(st, cup) {`
 
@@ -3650,7 +3610,7 @@ look 을 그 자리에서 바꾸고 onChange(열쇠) 를, 줄을 고르면 onVie
 ### vymn. `const waits = (st, tab) => tab === 'abil' && !!st.gear && ((!!spDef(st) && !(st.me.sp.slot`
 
 ````text
-값 없이 고를 것(빌린 필살기, 수업을 마친 필살기, 수업)이 기다리는가: 이름표의 노란 점
+값 없이 고를 것(빌린 필살기, 수업을 마친 필살기, 아직 고르지 않은 필살기 수업, 수업)이 기다리는가: 이름표의 노란 점
 ````
 
 ### dthb. `export function wantInfo(st) {`

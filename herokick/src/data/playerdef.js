@@ -252,7 +252,8 @@ export function defSpecials(def) {
 // ── 검사 ──────────────────────────────────────────────────────────────────────
 
 const REQUIRED = ['id', 'kind', 'heroId', 'name', 'role', 'stats', 'height', 'build', 'atkStyle', 'specials'];
-const OPTIONAL = ['nameEn', 'no', 'ext', 'look', 'spPow', 'cry', 'voice', 'ult', 'grade', 'club', 'ovr', 'style', 'abil', 'abilHand', 'gear', 'cupStar', 'body'];
+const OPTIONAL = ['nameEn', 'no', 'ext', 'look', 'spPow', 'cry', 'voice', 'ult', 'grade', 'club', 'ovr', 'style', 'abil', 'abilHand', 'gear', 'cupStar', 'body', 'kiMul'];
+// kiMul 은 필살기 셋을 낀 도전 모드 선수의 기력이 차는 빠르기(0.5 ~ 1). 없으면 1 이다
 // abil · abilHand 는 도전 모드의 기술 [[id, 단계] …] 이고 sim/ability.js 만 읽는다. gear 는 꾸밈 { 자리: id } 이고 그림만 읽는다. 비어 있으면 칸 자체를 넣지 않는다 (SHOP_SPEC 8.4)
 // club · ovr 는 화면이 쓰는 꼬리표 (gen.js), style 은 동작의 이름표 (career/style.js). sim 은 셋 다 읽지 않는다
 /** 외형 칸과 [최소, 최대] (8.1). acc 는 장식(0 이면 없음). cele 는 세리머니(8.6), voice 는 만들기에서 고른 목소리(커리어 문서가 외형과 함께 담는다) */
@@ -395,6 +396,7 @@ export function validateDef(def) {
     if (!isObj(def.spPow)) bad('spPow', '객체가 아님');
     else for (const k of Object.keys(def.spPow)) if (!KINDS.includes(k) || !num(def.spPow[k], 40, POWER_MAX[k])) bad(`spPow.${k}`, '필살기 칸이 아니거나 위력이 범위 밖');
   }
+  if (def.kiMul != null && (def.kind !== 'custom' || !num(def.kiMul, 0.5, 1))) bad('kiMul', '도전 모드의 내 선수에게만, 0.5–1');
   if (def.cry != null) {
     if (!isObj(def.cry)) bad('cry', '객체가 아님');
     else for (const k of Object.keys(def.cry)) if (!KINDS.includes(k) || typeof def.cry[k] !== 'string' || Array.from(def.cry[k]).length > CRY_MAX) bad(`cry.${k}`, `${CRY_MAX}자 이하의 글자여야 함`);

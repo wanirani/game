@@ -12,7 +12,7 @@ export const BB = deepFreeze({
     shotMax: 1.06, accMul: 0.65, gold: [75, 90],
     duel: 0.18, jump: 5.35, headV: 1.18, headE: 0.60,
     passMax: 1.05, passMul: 0.60,
-    speed: 1.06, drain: 0.50, regen: 1.50,
+    speed: 1.025, drain: 0.50, regen: 1.50,
     reach: 1.3, back: 0.92, down: 15, lock: 9,
     push: 1.25, stag: 0.70,
     keeper: 1.04, heavy: 1.1,

@@ -20,8 +20,8 @@ import { fixtureAt, roundCount, seasonOver, rankOf, standings, callOf, myLeague 
 import { CB } from '../../data/career/career_balance.js';
 import { scoutReport } from '../../career/transfer.js';
 import { slotOpen, spDef, spPend, spChoices } from '../../career/ability.js';
-import { sponList, lessonNow, titleOf } from '../../career/loop.js';
-import { SHIP, SPON_RULE, LESSONS, SP_LESSONS } from '../../data/career/loop.js';
+import { sponList, lessonNow, lessonList, spWaits, titleOf } from '../../career/loop.js';
+import { SHIP, SPON_RULE, LESSONS, SP_LESSONS, SP_OPEN } from '../../data/career/loop.js';
 import { AB_CATS, abilityOf } from '../../data/abilities.js';
 import { wantInfo, freshAll, brandMark, abilMark, bestOf, teachText, goodsPic } from './career_shop.js';
 import { gearOf, FIRST_GIFT } from '../../data/career/gear.js';
@@ -42,9 +42,10 @@ export function newsCards(ui, kit, list, saw) {
 /** 허브가 알릴 것. 11.1 의 장이 있으면 훈련장 … (WHY kqmm) */
 function hubNews(st) {
   const F = (st.gear && st.gear.fresh) || [], has = (k) => F.includes('up.' + k), out = [];
-  if (has('111')) out.push([['up.111'], [t('career.up.111'), ...(st.me.rebuild === 1 ? [t('career.rebuild.hub')] : [])]]);
+  if (has('111')) out.push([['up.111'], [t('career.up.111'), ...(st.me.rebuild === 1 ? [t('career.rebuild.hub')] : []), t(has('110') ? 'career.up.110.top' : 'career.up.111.top')]]);
   else if (has('110') && !has('rebuild')) out.push([['up.110'], ['', '.look', '.cut', '.top'].map((x) => t('career.up.110' + x)), SHIP.yard && 'yard']);
   for (const k of ['sp3', 'sp2']) if (has(k)) { out.push([['up.sp2', 'up.sp3'], [t('career.up.' + k)]]); break; }
+  if (has('111') && SHIP.sp3 && st.me.role !== 'GK' && st.me.lv < SP_OPEN[1]) out[0][1].splice(1, 0, t(SHIP.third ? 'career.up.111.sp3' : 'career.up.111.sp', { a: SP_OPEN[1], b: SP_OPEN[2] }));
   return out;
 }
 
@@ -114,7 +115,7 @@ function shopCall(st, over) {
   if (c) return { value: 'shop.abil', a: t('career.hub.slot', { name: t('career.abil.slot.' + c) }), b: t('career.hub.slot.go') };
   const l = SHIP.lessons && !over ? lessonNow(st) : null, L = l && [...LESSONS, ...SP_LESSONS].find((x) => x.id === l.id);
   const n = SHIP.sp3 && !over && st.gear && !(L && L.sp) ? [2, 3].find((k) => st.gear.fresh.includes('slot.sp' + k) && !spChoices(st, k > 2 ? 'third' : 'second').length) : 0;      // 필살기 수업이 열렸다: 한 번 들여다볼 때까지
-  if (n) return { value: 'shop.abil', a: t('career.sp.open' + n), b: t('career.sp.lesson') };
+  if (n) return { value: 'shop.abil', a: t('career.sp.open' + n), b: t(!SHIP.third && lessonList(st).filter((x) => x.sp && !x.done).length > 1 ? 'career.sp.lesson.two' : 'career.sp.lesson') };
   return l ? { value: 'shop.abil', a: t('career.teach.hub', { title: t(`career.teach.${l.id}.t`), a: l.a, b: l.b }), b: teachText(st, l), bar: Math.min(1, l.a / l.b), abil: L.sp ? bestOf(st, L.sp) : L.abil } : null;
 }
 
@@ -277,9 +278,10 @@ function hub(ui, { state: st, memory = false, level = null, medal = null, saw = 
       if (more) g.items[0].el.classList.add('cr-hub-yard');
       g.items[g.items.length - 1].el.classList.add('cr-hub-opt');
       const want = wantInfo(st), fresh = freshAll(st), hello = SHIP.hats && st.gear && !st.gear.first;      // 받을 모자 → 살 수 있는 목표 → 새로 열린 것 → 목표까지 남은 코인
-      const tell = hello ? t('career.shop.free') : want && want.ready ? t('career.style.ready') : fresh ? t('career.style.newN', { n: fresh }) : want && want.left ? t('career.style.toGo', { n: num(want.left) }) : '';
+      const pend = spPend(st).length > 0, wait = pend || (!over && spWaits(st));
+      const tell = wait ? t(pend ? 'career.sp.wait.pick' : 'career.sp.wait') : hello ? t('career.shop.free') : want && want.ready ? t('career.style.ready') : fresh ? t('career.style.newN', { n: fresh }) : want && want.left ? t('career.style.toGo', { n: num(want.left) }) : '';
       // 상점의 판: 지금 볼 만한 물건의 그림과 함께. 새것이나 받을 것이 있으면 노란 띠가 선다
-      const hot = hello || !!fresh || !!(want && want.ready), b = kit.enter(el('button', 'cr-hub-shop' + (hot ? ' cr-hub-shop-hot' : ''), s), 'fade');
+      const hot = wait || hello || !!fresh || !!(want && want.ready), b = kit.enter(el('button', 'cr-hub-shop' + (hot ? ' cr-hub-shop-hot' : ''), s), 'fade');
       const has = Object.values(gearDef(st) || {}), show = [want && want.ready ? want.id : '', hello ? FIRST_GIFT.pick[0] : '', ...(st.gear ? st.gear.fresh.slice().reverse() : []), want ? want.id : '', has[has.length - 1], 'hd_rear'].find((k) => gearOf(k) || abilityOf(k));
       if (gearOf(show)) goodsPic(kit, gearOf(show), b, me); else abilMark(show, b);
       const x = el('span', null, b);

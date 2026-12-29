@@ -5,7 +5,7 @@
 import { CB } from '../data/career/career_balance.js';
 import { SHIP } from '../data/career/loop.js';
 import { ATTRS, attrIndex, spreadPoints, isLocked, zeros } from './attrs.js';
-import { hitOf } from './body.js';
+import { feelOf } from './body.js';
 
 export const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -87,7 +87,7 @@ function _spend(state, pts) {
 }
 
 // 꼬리표를 기다리는 능력치 (GROW_SPEC 2.4) … (WHY jnkv)
-const FEEL = /^body\.([A-Za-z]+)_(\d{1,2})(_2)?$/;
+const FEEL = /^body\.([A-Za-z]+)_(\d{1,2})(?:_([2-5]))?$/;      // 끝의 수 = 기다리는 몇째 경기 (첫 경기는 없음, 다섯까지)
 /** 손으로 넣은 능력치마다 하나, 자동 … (WHY wuau) */
 function _askFeel(state, pts) {
   const g = state.gear;
@@ -100,15 +100,15 @@ function _askFeel(state, pts) {
     g.fresh.push(`body.${x.id}_${old ? old[2] : x.was}`);
   }
 }
-/** 기다리는 꼬리표 셋까지 → [{ id 능력치 … (WHY yuue) */
+/** 기다리는 꼬리표 모두 → [{ id 능력치 … (WHY yuue) */
 export function feelList(state) {
   const m = state.me, list = (state.gear ? state.gear.fresh : []).map((k) => FEEL.exec(k)).filter((x) => x && m.attr[attrIndex(x[1])] > x[2]);      // 되돌린 점은 칭찬하지 않는다
-  return list.slice(0, 3).map(([, id, was]) => ({ id, was: hitOf(m, id, Number(was)), now: hitOf(m, id, m.attr[attrIndex(id)]) }));
+  return list.map(([, id, was]) => ({ id, was: feelOf(m, id, Number(was)).n, now: feelOf(m, id, m.attr[attrIndex(id)]).n }));
 }
 /** 경기 뒤: 뜬 것(felt = 능력치 id 들)을 지우고, 남은 것은 한 경기를 센다 (제자리에서) */
 export function _feelTurn(state, felt) {
   const g = state.gear;
-  g.fresh = g.fresh.map((k) => { const x = FEEL.exec(k); return !x ? k : x[3] || felt.includes(x[1]) ? '' : k + '_2'; }).filter(Boolean);
+  g.fresh = g.fresh.map((k) => { const x = FEEL.exec(k); return !x ? k : x[3] === '5' || felt.includes(x[1]) ? '' : `body.${x[1]}_${x[2]}_${Number(x[3] || 1) + 1}`; }).filter(Boolean);
 }
 
 /** 포인트를 쓴다. pts = 13칸 → { ok, state } */

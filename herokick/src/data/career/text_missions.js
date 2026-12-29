@@ -114,9 +114,9 @@ export const TEXT_MISSIONS = {
 
   // ── 미션 칸 ──
   'career.mis.lv1': '쉬움', 'career.mis.lv2': '보통', 'career.mis.lv3': '도전',
-  'career.mis.swap': '다른 미션으로', 'career.mis.swapped': '새 미션이에요. 한 경기에 한 번만 바꿀 수 있어요', 'career.mis.swap.none': '이번 경기에는 더 바꿀 수 없어요',
+  'career.mis.swap': '다른 미션으로', 'career.mis.swap.none': '이번 경기에는 더 바꿀 수 없어요',
   'career.mis.gain': '성공하면 {coin} 코인, 경험치 +{xp}, 훈련 1번', 'career.mis.got': '{coin} 코인, 경험치 +{xp}, 훈련 1번', 'career.mis.swapSub': '한 경기에 한 번',
-  'career.mis.now': '지금 할 일', 'career.mis.ok': '지금 성공 중', 'career.mis.yet': '아직', 'career.mis.done': '성공', 'career.mis.fail': '실패',
+  'career.mis.ok': '지금 성공 중', 'career.mis.yet': '아직', 'career.mis.done': '성공', 'career.mis.fail': '실패',
   'career.mis.count': '{have}/{need}', 'career.mis.most': '{have}/{need}까지', 'career.mis.win': '이기면 성공', 'career.mis.hit': '미션 성공!', 'career.mis.hitS': '스페셜 미션 성공!', 'career.mis.pay': '+{n} 코인', 'career.mis.best': '최고 {n}',
   'career.mis.ace': '에이스', 'career.mis.aceWho': '{no}번 {name}', 'career.mis.aceMark': '경기 중에 에이스에게 빨간 표시가 붙어요',
 

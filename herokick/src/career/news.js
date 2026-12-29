@@ -49,7 +49,7 @@ export function fill(text, vars) {
 
 // ── 만들기 ──
 
-/** 신문의 호수: 첫 시즌이 시작할 때 19호 … (WHY pdtr) */
+/** 신문의 호수: 첫 시즌이 시작할 때 19호, 라운드가 하나 지날 때마다 한 호 (E-1). 옛 기사에는 적혀 있지 않다: renderArticle 이 그때의 셈(시즌 × 7 + 12)으로 보인다 */
 export function issueNow(state) {
   let n = 19 + state.season.round;
   for (const h of state.history) if (h.s < state.season.n) { const l = leagueOfTier(h.tier)[0]; if (l && state.leagues[l.id]) n += state.leagues[l.id].clubs.length - 1; }
@@ -80,7 +80,14 @@ export const usable = (list, { role, home, kind, from, stat, climb, aka, award =
   && (!x.roles || x.roles.includes(role)) && (!x.kin || (x.kin === 'home') === home) && (!x.climb || climb) && (!x.award || x.award === award) && filled(x, big)
   && (from || !x.t.includes('{from')) && (aka || !x.t.includes('{aka')) && (stat || !x.t.includes('{stat')) && (scene || !x.t.includes('{scene')) && (!stat || stat[0] !== 'none' || !x.t.includes('{stat|'))).map(([, i]) => i);
 
-/** 기사 하나를 뽑는다 (news 흐름). state.club 은 이미 새 구단이어야 한다. (WHY 13) */
+/**
+ * 기사 하나를 뽑는다 (news 흐름). state.club 은 이미 새 구단이어야 한다.
+ * @param {'join'|'up'|'stay'|'champ'|'special'|'cupwin'|'double'|'award'|'upset'|'starcatch'|'cupfinal'} kind @param {{ from: string|null, stat: [string, number, number] | null }} info stat = [통계 열쇠, 경기 수, 횟수], climb = 윗단계로 옮겼다, sp = 해낸 스페셜 미션의 id, scene = 그 시즌의 장면 [이름, 수, 상의 id] (book.js 의 sceneOf), tally = 지난 시즌의 기록 (서명에만)
+ *   foe 상대 구단 · foeL 그 구단의 단계 0 … 5 · award 받은 상의 id(wordplay.js): 컵과 시상식의 기사(TOP_SPEC 10장)에만. slots 에 그대로 적는다 (S-18)
+ *   cup 컵의 날의 스페셜 기사다: 저장된 흐름을 뽑지 않는다
+ *   시즌 상의 기사는 stat 을 주지 않아도 이번 시즌의 기록에서 그 상에 맞는 수를 고른다: 새 시즌을 열기 전에 불러야 한다
+ * @returns 만든 기사 | null 이 신문에 그 갈래의 틀이 없다: 흐름도 뽑지 않고 아무것도 적지 않는다
+ */
 export function _makeArticle(state, kind, { from = null, stat = null, climb = false, sp = null, foe = null, foeL = null, award = null, scene = null, tally = null, cup = false } = {}) {
   const fmt = formatOf(state.club.tier, kind);
   const home = state.me.nation === 'kor', raw = state.season && state.season.my ? state.season.my.raw : null;

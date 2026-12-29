@@ -1078,9 +1078,10 @@ async function checkCareer() {
   need('src/data/career/career_balance.js', L.LEAGUES.every((l) => clubs(l.tier).length === CB.tiers[l.tier].n + 1), 'tiers[].n 이 그 리그의 구단 수에서 하나를 뺀 것이 아님');
   // 시험판 11 의 스위치와 단계 (GROW_SPEC 9.1 · 10.5 · 13.5): 켠 것이 저장에 남기는 칸을 옛 앱이 열면 다치므로 LEVEL 이 먼저 오른다
   const LF = 'src/data/career/loop.js', { SHIP } = await load(LF), shipped = (k) => SHIP[k] === true;
-  need(LF, ['yard', 'names', 'body', 'sp3', 'gk'].every((k) => typeof SHIP[k] === 'boolean'), 'SHIP 에 yard · names · body · sp3 · gk 가 없음 (GROW_SPEC 10.5)');
+  need(LF, ['yard', 'names', 'body', 'sp3', 'third', 'gk'].every((k) => typeof SHIP[k] === 'boolean'), 'SHIP 에 yard · names · body · sp3 · third · gk 가 없음 (GROW_SPEC 10.5)');
   need(LF, !(shipped('yard') || shipped('names')) || ST.LEVEL >= 4, `SHIP.yard · names 를 켜려면 LEVEL 이 4 이상이어야 함 (지금 ${ST.LEVEL})`);
   need(LF, !(shipped('body') || shipped('sp3') || shipped('gk')) || ST.LEVEL >= 5, `SHIP.body · sp3 · gk 를 켜려면 LEVEL 이 5 이상이어야 함 (지금 ${ST.LEVEL})`);
+  need(LF, !shipped('third'), 'SHIP.third(셋째 필살기 칸)는 셋을 다시 재어 +3%p 안일 때만 켬 (GROW_SPEC 12.6 의 3번). 통과한 판에서 이 줄을 지운다');
   need('src/data/career/career_balance.js', shipped('body') === (CB.locked.length === 0) && shipped('body') === (CB.soon.length === 0), `CB.locked · CB.soon 은 SHIP.body 를 켜는 판에서 함께 비운다 (지금 SHIP.body ${SHIP.body}, ${CB.locked.length} · ${CB.soon.length})`);
   need('src/data/career/career_balance.js', shipped('gk') === !CB.create.closed.includes('GK'), 'CB.create.closed 의 GK 는 SHIP.gk 를 켜는 판에서 함께 뺀다');
   // def.ext 는 만들어진 선수 모두에게 있다. 규칙이나 sim 이 그것을 더 읽으면 상대까지 달라져 잰 승률이 모두 무너진다 (GROW_SPEC 2.1 · 16장의 R5): 새 몸은 def.body 로만 읽는다
@@ -1107,7 +1108,7 @@ async function checkCareer() {
   for (const [t, rows] of Object.entries(FB.mixBy)) need(FF, up(rows.map((r) => r[0])) && rows[rows.length - 1][0] === clubs(+t).length && rows.every((r) => share(r[1])), `mixBy[${t}] 가 그 리그의 끝 순위까지 덮지 않거나 몫이 ${FB.step} 의 눈금이 아님`);
   need(FF, [FB.hardAdd, FB.doze.first, FB.doze.second, ...FB.cup.mix].every(share) && num(FB.softMul) && clubs(4).some((c) => c.id === FB.doze.club), 'hardAdd · softMul · doze · cup.mix');
   need(FF, keys(FB.shape, 'press counter short long body trick') && Object.values(FB.shape).every((a) => nums(a, 5) && sum(a) === 0), 'shape 는 색깔 여섯마다 자리 다섯의 합이 0');
-  need(FF, FB.cup.band.length === 3 && FB.cup.band.every((b) => nums(b, 2) && b[0] < b[1]) && FB.cup.mix.length === 3 && Object.values(FB.cup.own).every((o) => keys(o, 'band mix') && o.band.length === 3 && o.band.every((b) => nums(b, 2) && b[0] < b[1]) && o.mix.length === 3 && o.mix.every(share)) && num(FB.cup.goals) && Object.values(FB.stylePow).every(num) && ['tier', 'up', 'rest'].every((k) => num(FB.star[k])), 'cup.band · cup.mix · stylePow · star');
+  need(FF, FB.cup.band.length === 3 && FB.cup.band.every((b) => nums(b, 2) && b[0] < b[1]) && FB.cup.mix.length === 3 && Object.values(FB.cup.own).every(({ cut = 0, ...o }) => [0, 1, 2, 3].includes(cut) && keys(o, 'band mix') && o.band.length === 3 && o.band.every((b) => nums(b, 2) && b[0] < b[1]) && o.mix.length === 3 && o.mix.every(share)) && num(FB.cup.goals) && Object.values(FB.stylePow).every(num) && ['tier', 'up', 'rest'].every((k) => num(FB.star[k])), 'cup.band · cup.mix · stylePow · star');
 }
 
 // ── 규칙: 화면 글꼴에 있는 음절 ─────────────────────────────────────────────────

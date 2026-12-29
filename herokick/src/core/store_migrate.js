@@ -11,7 +11,7 @@ import { fmtOf, isObj, plain } from './store_code.js';
  */
 export const SCHEMA = {
   profile: { v: 1, steps: {} },
-  career: { v: 3, level: 4, steps: { 1: (d) => d, 2: (d) => d } },      // 2: 떡케이크 · 핫케이크 리그가 열린 저장. 3: 컵 · 결과만 보기 · 약속의 칸. 빠진 리그와 칸은 career/state.js 의 migrate 가 넣는다: 여기는 규칙을 모르고, 여기를 먼저 지난 문서는 v 가 이미 3 이다
+  career: { v: 3, level: 5, steps: { 1: (d) => d, 2: (d) => d } },      // 2: 떡케이크 · 핫케이크 리그가 열린 저장. 3: 컵 · 결과만 보기 · 약속의 칸. 빠진 리그와 칸은 career/state.js 의 migrate 가 넣는다: 여기는 규칙을 모르고, 여기를 먼저 지난 문서는 v 가 이미 3 이다
   league: { v: 1, steps: {} },
   cup: { v: 1, steps: {} },
   worldcup: { v: 1, steps: {} },
