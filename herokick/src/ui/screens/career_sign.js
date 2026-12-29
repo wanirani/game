@@ -1,10 +1,6 @@
 // src/ui/screens/career_sign.js — 서명 장면 (docs/CAREER_SPEC.md 6.7). 담당 ui.
 //# allFunctionsCalledOnLoad
-// 책상 위의 계약서: 서명은 내가 한다. [꾹 눌러 서명] 을 0.8초 누르고 있는 동안 종이 위에 이름이 쓰이고, 다 쓰면 도장이 떨어진다. 놓으면 처음으로 돌아간다. 그때까지는 뒤로 갈 수 있다.
-// 도장 뒤에는 새 유니폼이 날아 들어오고 기사로 간다(결정 = 바로). 저장은 도장이 찍힐 때 한 번: onStamp(). params = { me, sign, cards, wishes, prev, canBack, onStamp } → 'ok' | 'back'
-// 리그가 오르면 서명도 자란다 (TOP_SPEC 10.1 · 10.2). 떡케이크부터는 이번 시즌의 약속을 고른다. 컵케이크는 계약서 밑에 구단의 깃발이 깔리고 계약 카드를 고르며 박수가 이어진다.
-//   케이크는 기자 회견장이다: 후원 상표의 벽, 구단의 색으로 덮은 탁자, 카메라의 불빛, 그리고 질문 하나. 대답할 때까지 저절로 넘어가지 않는다. 불빛은 1초에 세 번 아래이고 움직임 줄이기에서는 없다.
-// 카드와 약속(TOP_SPEC 16.3)은 컵케이크와 케이크의 계약에만 있다: cards = ['pay', 'grow', 'fame'] | [], wishes = 약속의 id 셋 | [], prev = 지난번에 고른 카드 | null. 고르게 했으면 onStamp({ card, pick }) 으로 돌려준다. 케이크의 회견장까지 했으면 { v: 'ok', say: 0 | 1 | 2 }
+// 자세한 말: docs/career/WHY.md 82
 
 import { t } from '../text.js';
 import { el, num, clubName, crest, tint, pf, shirtOf, reel, gate, holdOn, strike, cue, anim, stillMode, calmMode } from './career_parts.js';
@@ -42,7 +38,7 @@ export function seal(text) {
 
 // ── 계약 카드와 약속 ──
 
-/** 약속 하나 → { id, lv 1 … 3, text, prize }. 다른 화면도 이 글을 쓴다. sign 에서 읽는 것은 club · tier · three(transfer.js 의 threeOf)뿐이다 */
+/** 약속 하나 → { id, lv 1 … 3, text, prize }. (WHY zueh) */
 export function wishText(id, { club, tier, three = [] }, role) {
   const w = WISHES.find((x) => x.id === id), T = CB.tiers[tier], riv = getClub((getClub(club) || {}).rival), n = w.by ? w.by[role][tier] : w.n[tier];
   const award = wpThing({ FW: 'top_scorer', MF: 'best_assist', DF: 'best_defender', GK: 'best_keeper' }[role]);
@@ -58,7 +54,7 @@ const ICON = {
 };
 function icon(id) { const g = svg('svg', { viewBox: '0 0 24 24', class: 'cr-art-card', 'aria-hidden': 'true' }); svg('path', { d: ICON[id], fill: 'none', stroke: 'currentColor', 'stroke-width': 1.9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g); return g; }
 
-/** 조건 아래의 두 묶음을 놓는다 → 지금 고른 것 { card, pick }. 처음부터 골라져 있어 바로 도장으로 갈 수 있다. 전화기에서는 이름표 둘로 한 쪽씩 본다 */
+/** 조건 아래의 두 묶음을 놓는다 → 지금 고른 것 { … (WHY extb) */
 function choices(kit, T, { cards, wishes, prev, sign, role }) {
   const sel = { card: null, pick: null }, box = el('div', 'cr-pick', T), pages = [];
   const mark = (b) => el('i', 'cr-pick-on', b, t('career.card.on'));
@@ -105,7 +101,7 @@ function pressRoom(s, kit, club) {
   for (const k of [0, 1, 2]) { const m = svg('svg', { viewBox: '0 0 40 120', class: 'cr-press-mic cr-press-mic' + k, 'aria-hidden': 'true' }, R); svg('path', { d: 'M8 116h24M20 116V84Q20 66 14 46', fill: 'none', stroke: '#0b0c10', 'stroke-width': 5, 'stroke-linecap': 'round' }, m); svg('rect', { x: 2, y: 4, width: 20, height: 42, rx: 10, fill: '#1b1e27', transform: 'rotate(-12 12 25)' }, m); svg('path', { d: 'M2 22L22 18M3 31L23 27', stroke: '#5b6273', 'stroke-width': 2 }, m); }
   return R;
 }
-/** 뒤에서 본 사진 기자들 한 장: 어깨와 머리, 머리 위로 든 카메라. 뒷면의 작은 화면이 푸르게 켜져 있다. [가로, 머리의 높이] 가 불빛의 자리이고, 탁자의 문장 앞은 비워 둔다 */
+/** 뒤에서 본 사진 기자들 한 장: 어깨와 머리 … (WHY fjrh) */
 const LENS = [[62, 62], [392, 70], [546, 56], [716, 68], [884, 60]];
 function photographers(s) {
   const g = svg('svg', { viewBox: '0 0 1000 150', preserveAspectRatio: 'xMidYMax slice', class: 'cr-press-crowd', 'aria-hidden': 'true' });
@@ -121,7 +117,7 @@ function photographers(s) {
   s.appendChild(g);
 }
 
-/** 번쩍임: 앞의 것과 0.34초 넘게 떨어져야 켜진다. 움직임 줄이기에서는 켜지지 않는다. top 가장 밝을 때 · ms 켜져 있는 때 */
+/** 번쩍임: 앞의 것과 0.34초 넘게 떨어져야 켜진다. (WHY xhsb) */
 function flasher(s, kit, top, ms) {
   const F = el('i', 'cr-flash', s);
   let last = -1e9, n = 0;
@@ -163,7 +159,7 @@ export default function careerSign(ui, { me, sign, cards = [], wishes = [], prev
       const stampBox = el('div', 'cr-seal cr-wait', paper);
       stampBox.appendChild(seal(club.name ? clubShort(club) : club.nick));
       if (!press5) kit.onLay(() => {
-        // 고르는 칸이 있으면 종이는 오른쪽 판의 왼쪽에 다 들어간다: 그림의 오른쪽 끝은 판의 그늘 속이다
+        // 고르는 칸이 있으면 종이는 오른쪽 판의 왼쪽에 다 … (WHY curw)
         const W = s.clientWidth || innerWidth, H = s.clientHeight || innerHeight, S = rich ? Math.min(H / 609, kit.U) : H / 609, w = 1500 * S, h = w * 9 / 16, x0 = rich ? W - 448 * kit.U - 0.669 * w : Math.max(-356 * S, W - w), y0 = Math.max(-108 * S, H - h);
         desk.style.backgroundSize = `${w.toFixed(1)}px ${h.toFixed(1)}px`;
         desk.style.backgroundPosition = `${x0.toFixed(1)}px ${y0.toFixed(1)}px`;

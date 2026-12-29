@@ -1,6 +1,6 @@
 // src/career/table.js — 순위표 (CAREER_SPEC 5.4). 담당 career.
 //# allFunctionsCalledOnLoad
-// 저장의 한 줄은 [승, 무, 패, 득점, 실점]. 순위: 승점 → 골득실 → 다득점 → 맞대결 → 시드 추첨.
+// WHY cjpy
 
 import { CB } from '../data/career/career_balance.js';
 import { hash } from './rng.js';
@@ -26,10 +26,7 @@ function headToHead(group, games) {
   return new Map(group.map((i) => { const x = rows.get(i); return [i, points(x) * 1000 + x[3] - x[4]]; }));
 }
 
-/**
- * 순위대로 선 줄: [{ i, club, rank, p, w, d, l, gf, ga, gd, pts }]
- * @param {string[]} clubs 구단 id (줄의 순서) @param {number[][]} rows @param {number[][]} games [홈 칸, 원정 칸, 홈 골, 원정 골] @param key 추첨 씨앗
- */
+/** 순위대로 선 줄: [{ i, club, rank, p, w, d, l, gf, ga, gd … (WHY hzau) */
 export function rankTable(clubs, rows, games, ...key) {
   const list = clubs.map((club, i) => {
     const [w, d, l, gf, ga] = rows[i];

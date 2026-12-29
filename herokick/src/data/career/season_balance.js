@@ -1,6 +1,6 @@
 // src/data/career/season_balance.js — 시즌의 규칙 숫자: 골이야컵 · 결과만 보기 · 계약 카드 · 이번 시즌의 약속 · 시즌 상 · 연습 메달 (docs/TOP_SPEC.md 3 · 4 · 5 · 13.5 · 18.5). 담당 가(시즌과 컵의 규칙). 순수 자료.
 //# allFunctionsCalledOnLoad
-// 재어서 맞추는 상대의 숫자는 foe_balance.js 에 있다. W = 그 리그의 수당 (career_balance.js 의 tiers[].W).
+// WHY wjnx
 
 const deepFreeze = (o) => { for (const v of Object.values(o)) if (v && typeof v === 'object') deepFreeze(v); return Object.freeze(o); };
 
@@ -26,7 +26,7 @@ export const SB = deepFreeze({
   medal: { bronze: 20, silver: 30, gold: 50 },             // 연습 메달의 코인. 위의 메달을 처음 따면 아래 것도 함께 받는다 (13.5)
 });
 
-/** SB 의 칸은 18.5 에서 굳은 모양이라(tools/check.mjs 가 센다) 만들면서 더 필요해진 숫자는 따로 둔다 */
+/** SB 의 칸은 18.5 에서 굳은 모양이라 … (WHY wxgm) */
 export const SX = deepFreeze({
   plan: { 12: { derby: 6, top: 10, same: 3 } },            // 구단 수 → 맞수전과 가장 강한 구단을 두는 라운드(0부터), 같은 쪽이 이어질 수 있는 수 (2.1). 없으면 본래의 일정
   venue: '골이야 주경기장',                                 // 결승의 구장: 누구의 홈도 아니다 (3.4)
@@ -38,11 +38,7 @@ export const SX = deepFreeze({
   top: { played: 8 },                                      // 무패 우승: 뛴 리그 경기가 이만큼은 있어야 한다 (5.5)
 });
 
-/**
- * 이번 시즌의 약속 (5.2). lv 0 쉬움 · 1 보통 · 2 도전. n 단계 → 이룰 수(순위면 그 순위 안, 이기는 약속이면 경기 수), by 포지션 → 단계 → 이룰 수.
- * V01 과 V05 는 재고 나서 자리를 바꿨다: 여덟 구단의 4위 안은 92%, 3위 안은 86% 로 이뤄져서 3위 안이 쉬움, 2위 안(72%)이 보통이다. 수는 tools/career/career_sim.mjs --book 으로 맞췄다 (문 K3)
- * when: 'cup' 컵에 나가는 시즌에만 · 'rival' 맞수가 같은 리그에 있을 때만 · 'last' 지난 시즌에도 이 리그에 있던 구단이 나를 빼고 셋 이상일 때만
- */
+/** 이번 시즌의 약속 (5.2). (WHY vugh) */
 export const WISHES = deepFreeze([
   { id: 'V01', lv: 1, n: { 2: 2, 3: 2, 4: 2, 5: 2 } },
   { id: 'V02', lv: 0, n: { 2: 2, 3: 2, 4: 3, 5: 3 } },
@@ -59,7 +55,7 @@ export const WISHES = deepFreeze([
   { id: 'V13', lv: 2, n: { 2: 1, 3: 1, 4: 1, 5: 1 } },
 ]);
 
-/** 시즌 상의 id: 표의 차례다 (5.3). 신문은 받은 상 가운데 가장 위의 하나로 쓰되 best_player 가 있으면 언제나 그것이다 */
+/** 시즌 상의 id: 표의 차례다 (5.3). (WHY fmjr) */
 export const AWARDS = deepFreeze(['top_scorer', 'best_assist', 'best_defender', 'best_keeper', 'best_player', 'young_player', 'best_goal']);
 
 /** 정상의 목표판의 줄 (5.5, 10.2 에서 연다) */

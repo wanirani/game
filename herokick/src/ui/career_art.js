@@ -1,9 +1,8 @@
 // src/ui/career_art.js — 도전 모드의 그려 낸 그림: 유니폼 등판 · 구단 문장 · 서명 (docs/CAREER_SPEC.md 8.1 · 10.3 · 14장). 담당 ui.
 //# allFunctionsCalledOnLoad
-// 사람은 여기서 그리지 않는다: 외형을 고르는 화면에는 경기의 그 몸이 선다 (src/gfx/lookroom.js).
-// 색은 모두 데이터(src/data/career/look_paint.js · leagues.js)에서 오고 여기서는 섞기만 한다. 그림은 모두 SVG 라 어느 크기에서도 또렷하다.
+// WHY vkkb
 
-import { SKIN_DRAWN as SKIN, HAIR, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } from '../data/career/look_paint.js';
+import { SKIN_DRAWN as SKIN, HAIR, TINT, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } from '../data/career/look_paint.js';
 import { getClub } from '../data/career/leagues.js';
 import { brandOf, gearOf, KIT_LOOK } from '../data/career/gear.js';
 import { fz } from '../core/textzoom.js';
@@ -23,7 +22,7 @@ export function s(tag, attrs, parent) {
 const path = (d, fill, parent, more) => s('path', { d, fill, ...more }, parent);
 const line = (d, stroke, w, parent, more) => s('path', { d, fill: 'none', stroke, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...more }, parent);
 
-// ── 색 ───────────────────────────────────────────────────────────────────────
+// ── 색 ──
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const hex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
 /** 두 색 섞기 (k = 뒤 색의 몫) */
@@ -33,7 +32,7 @@ export function luma(c) { const [r, g, b] = rgb(c); return (0.299 * r + 0.587 * 
 /** 이 바탕에서 읽히는 쪽 */
 export const inkOn = (bg, a = PAINT.white, b = PAINT.ink) => (Math.abs(luma(bg) - luma(a)) >= Math.abs(luma(bg) - luma(b)) ? a : b);
 
-// ── 옷감 무늬 (0 민무늬 · 1 세로 줄 · 2 가로 줄 · 3 어깨띠) ──────────────────────────────────────
+// ── 옷감 무늬 (0 민무늬 · 1 세로 줄 · 2 가로 줄 · 3 어깨띠) ──
 function cloth(g, clipD, kit, box, id) {
   const [c1, c2] = kit.colors;
   const clip = s('clipPath', { id }, g);
@@ -51,10 +50,10 @@ const NEUTRAL = Object.freeze({ colors: [PAINT.white, PAINT.ghost], pattern: 0 }
 /** gear = 산 유니폼의 id (없으면 구단의 옷 그대로) */
 export const kitOf = (club, gear = '') => (club ? { colors: club.colors, pattern: club.pattern, crest: club.crest, gear } : NEUTRAL);
 
-// ── 유니폼 등판 (그림): 회색 천(assets/ui/menu/shirt.webp)에 구단의 색과 무늬를 입힌다. 화면의 것은 screens/career_parts.js 의 shirtOf ────────
+// ── 유니폼 등판 (그림): 회색 천(assets/ui/menu/shirt.webp)에 구단의 색과 무늬를 입힌다. 화면의 것은 screens/career_parts.js 의 shirtOf ──
 const BODY = [[0.36, 0.015], [0.27, 0.075], [0.215, 0.2], [0.205, 0.42], [0.235, 0.6], [0.2, 0.8], [0.17, 1], [0.83, 1], [0.8, 0.8], [0.765, 0.6], [0.795, 0.42], [0.785, 0.2], [0.73, 0.075], [0.64, 0.015]];      // 어깨 솔기 안쪽의 몸판 (0 … 1)
 const poly = (g, W, H, list) => { list.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x * W, y * H)); g.closePath(); };
-/** 천의 밝기를 살려 색을 입힌다: 어두운 천이라 흰 옷이 잿빛이 되지 않게 색이 밝을수록 천을 먼저 밝힌다 */
+/** 천의 밝기를 살려 색을 입힌다 … (WHY ncdc) */
 function dye(m, color, W, H) {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
@@ -69,13 +68,13 @@ function dye(m, color, W, H) {
   g.fillRect(0, 0, W, H);
   return c;
 }
-/** 무늬의 길. 1 세로 줄 · 2 가로 줄 · 3 어깨띠. 줄은 몸을 따라 조금 휜다. 이름과 번호가 앉는 가운데는 비워 둔다(진짜 등판처럼 줄이 그 자리를 비켜 간다) */
+/** 무늬의 길. 1 세로 줄 · 2 가로 줄 · 3 어깨띠. (WHY pjzu) */
 function weave(g, pattern, W, H) {
   if (pattern === 1) for (const x of [0.2, 0.72]) { const w = 0.08, k = (x + w / 2 - 0.5) * 0.1; g.moveTo((x - k) * W, 0); g.lineTo((x + w - k) * W, 0); g.quadraticCurveTo((x + w - k * 0.2) * W, H * 0.55, (x + w + k * 0.6) * W, H); g.lineTo((x + k * 0.6) * W, H); g.quadraticCurveTo((x - k * 0.2) * W, H * 0.55, (x - k) * W, 0); }
   else if (pattern === 2) for (const i of [0, 3, 4]) { const y = (0.075 + i * 0.193) * H, h = 0.094 * H, d = 0.018 * H; g.moveTo(0.1 * W, y); g.quadraticCurveTo(W / 2, y + d, 0.9 * W, y); g.lineTo(0.9 * W, y + h); g.quadraticCurveTo(W / 2, y + h + d, 0.1 * W, y + h); }
   else if (pattern === 3) poly(g, W, H, [[0.2, 0.03], [0.385, 0], [0.86, 0.83], [0.86, 1.06]]);
 }
-/** 산 유니폼의 무늬를 등판에 (SHOP_SPEC 3.3. 몸에 칠하는 것은 gfx/chars/gear.js 의 shirtPanel): 몸판을 너비 112 의 눈금으로 보고 [둘째 색의 자리, 옮긴 색의 자리] 의 길을 만든다. 줄은 이름과 번호의 자리를 비켜 간다 */
+/** 산 유니폼의 무늬를 등판에 … (WHY dfgf) */
 function bought(id, W, H) {
   const u = (0.6 * W) / 112, h = H / u, A = new Path2D(), T = new Path2D();
   const put = (to, d, x, y, sx, sy = sx, turn = 0) => to.addPath(new Path2D(d), new DOMMatrix([u, 0, 0, u, 0.2 * W, 0]).translate(x, y).rotate(turn).scale(sx, sy).translate(-12, -12));
@@ -90,7 +89,7 @@ function bought(id, W, H) {
   return { A, T };
 }
 
-/** 구단의 등판을 칠한 캔버스. kit = kitOf(구단, 산 유니폼), m = 회색 천 그림. 큰 그림을 여러 번 겹쳐 칠하는 일이라 한 겹마다 자리를 내준다 */
+/** 구단의 등판을 칠한 캔버스. (WHY xzxd) */
 export async function dressShirt(kit, m) {
   const W = m.naturalWidth || m.width, H = m.naturalHeight || m.height;
   const [c1, c2] = kit.colors;
@@ -134,7 +133,7 @@ export async function dressShirt(kit, m) {
 export const shirtInk = (kit) => { const [c1, c2] = kit.colors; const ink = Math.abs(luma(c2) - luma(c1)) > 0.42 && kit.pattern !== 3 ? c2 : luma(c1) > 0.6 ? '#0b0c10' : '#ffffff'; return { ink, edge: c1 }; };
 
 
-// ── 구단 문장 ──────────────────────────────────────────────────────────────────
+// ── 구단 문장 ──
 function crestInto(g, club, id) {
   const [c1, c2] = club.colors;
   const d = CREST_SHAPES[(club.crest && club.crest.shape) || 0];
@@ -158,10 +157,7 @@ export function crest(club, cls = '') {
   if (club) crestInto(svg, club, ++serial);
   return svg;
 }
-/**
- * 골이야컵의 문장 (TOP_SPEC 8.7): 두 손잡이는 번쩍 든 두 팔, 몸통은 입을 벌려 외치는 축구공, 아래에 이름 리본. 금 · 짙은 남색 · 흰색 셋뿐이다.
- * 대진표 · 경기 전 · 기사 · 기록실이 함께 쓴다. small = 일정 띠와 점수판처럼 작은 자리: 읽히지 않는 리본의 글을 빼고 굵게
- */
+/** 골이야컵의 문장 (TOP_SPEC 8.7) … (WHY etfj) */
 export function cupMark(cls = '', small = false) {
   const gold = '#E8B93C', navy = '#14233F', white = '#FFFFFF', svg = s('svg', { viewBox: small ? '4 2 92 92' : '0 0 100 112', class: 'cr-art-cup ' + cls, 'aria-hidden': 'true' });
   const arms = 'M29 50Q12 44 15 20M71 50Q88 44 85 20', foot = 'M43 70H57L59 80H69V89H31V80H41Z';
@@ -187,7 +183,7 @@ export function cupMark(cls = '', small = false) {
   return svg;
 }
 
-// ── 서명: 한 획으로 긋는 낱자 (한글 자모 24 + 겹낱자). 칸 0 … 10 ─────────────────────────────────────
+// ── 서명: 한 획으로 긋는 낱자 (한글 자모 24 + 겹낱자). 칸 0 … 10 ──
 const C = {
   ㄱ: 'M1 2H9Q8 6 5 10', ㄴ: 'M2 1Q1 6 2 8Q5 9 9 7', ㄷ: 'M9 2H2Q1 5 2 8Q5 9 9 8', ㄹ: 'M1 1.500H8Q8 4 7 4.500H2Q1 7 2 8.500Q5 9 9 8', ㅁ: 'M2 2H8Q9 5 8 8.500H2Q1 5 2 2', ㅂ: 'M2 1V8.500H8V1M2 5H8',
   ㅅ: 'M5 1Q4 6 1 9M5 4Q6 7 9 9', ㅇ: 'M5 1.500C1 1.5 1 8.5 5 8.500C9 8.5 9 1.5 5 1.5', ㅈ: 'M1 2H9Q6 5 1 9M5 5Q7 7 9 9', ㅊ: 'M4 0H6M1 3H9Q6 5 1 9.500M5 6Q7 8 9 9.5', ㅋ: 'M1 2H9Q8 6 5 10M2 5.500H7.5', ㅌ: 'M9 1.500H2V8.500Q5 9 9 8.500M2 5H8', ㅍ: 'M1 2H9M3.5 2V8M6.5 2V8M1 8.500H9', ㅎ: 'M4 0H6M1 2.500H9M5 4.500C2 4.5 2 9.5 5 9.500C8 9.5 8 4.5 5 4.5',
@@ -232,10 +228,7 @@ function place(d, x, y, w, h) {
   return out;
 }
 
-/**
- * 이름을 펜으로 쓴 서명 → { svg, strokes: [길이 있는 <path>], text(영문이면 true) }. 획마다 pathLength 1 이라 CSS 로 차례차례 긋는다.
- * 한글 이름은 획 글자, 그 밖의 이름은 기운 글자를 왼쪽부터 드러낸다.
- */
+/** 이름을 펜으로 쓴 서명 → { svg, strokes … (WHY hjxq) */
 export function signature(name) {
   const chars = [...String(name || '')].slice(0, 12);
   const han = chars.length > 0 && chars.every((c) => c === ' ' || strokesOf(c));
@@ -261,14 +254,12 @@ export function signature(name) {
 }
 
 /** 색 견본에 쓰는 색 */
-export const swatch = { skin: (i) => SKIN[i], hairCol: (i) => HAIR[i], boots: (i) => BOOTS[i] };
+export const swatch = { skin: (i) => SKIN[i], hairCol: (i) => HAIR[i] || TINT[i - HAIR.length + 1], boots: (i) => BOOTS[i] };
 export { PAINT };
 
-/**
- * 경기 쪽(로딩 화면 · HUD)이 구단의 문장을 그리는 이음매. career.js 가 ui.clubArt 로 건다 (docs/career/HOOKUP.md U절). 얼굴은 언제나 경기의 그 몸이다 (ctx.portraits)
- */
+/** 경기 쪽(로딩 화면 · HUD)이 구단의 문장을 그리는 … (WHY ncng) */
 export const clubArt = Object.freeze({
-  /** 구단 id → 문장을 부모의 맨 앞에 단다. 구단이 아니면 거짓. cls = 크기를 정하는 클래스 (로딩의 작은 문장, VS 의 큰 문장 cr-vsbig-crest) */
+  /** 구단 id → 문장을 부모의 맨 앞에 단다. (WHY ptpc) */
   crest(id, parent, cls = 'cr-load-crest') {
     const c = getClub(id);
     if (c) parent.prepend(crest(c, cls));

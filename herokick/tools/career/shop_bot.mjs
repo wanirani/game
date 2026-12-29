@@ -4,6 +4,7 @@
 // ship_all.mjs 의 ship('on') 뒤에 읽는다.
 import { load, playBot } from './bot.mjs';
 
+const { SHIP, SP_KINDS, SP_PRICE } = await load('src/data/career/loop.js');
 const [G, A, L, ST, M, T, S, GR, R, DG, { STYLES }] = await Promise.all(['src/career/gear.js', 'src/career/ability.js', 'src/career/loop.js', 'src/career/style.js', 'src/career/match.js', 'src/career/transfer.js', 'src/career/season.js',
   'src/career/growth.js', 'src/career/rng.js', 'src/data/career/gear.js', 'src/data/career/styles.js'].map(load));
 
@@ -32,9 +33,11 @@ export function shelf(st) {
   for (const slot of DG.GEAR_SLOTS) for (const x of G.goodsList(st, slot)) if (x.state === 'can' || x.state === 'coin') out.push(['gear', x.id, G.couponFor(st, x.full).price]);
   for (const c of ['shot', 'drib', 'play']) for (const x of A.abilList(st, c)) if (x.state === 'can' || x.state === 'coin') out.push(['abil', x.id, x.price]);
   for (const x of STYLES) if (x.price > 0 && !ST.ownsStyle(st, x.id) && ST.isOpen(st, x.id)) out.push(['style', x.id, ST.priceOf(st, x.id).price]);
+  // 코인으로 배우는 필살기 (GROW_SPEC 3.3): SHIP.sp3 이 켜진 판에서만. 코인만 모자란 것도 목표로 삼는다
+  if (SHIP.sp3) for (const K of Object.values(SP_KINDS)) for (const id of [...K.learn, ...K.shop]) { const x = A.buySp(st, id); if (x.ok || x.code === 'coin' || x.code === 'poor') out.push(['sp', id, SP_PRICE]); }
   return out;
 }
-const buy = (st, [kind, id]) => (kind === 'gear' ? G.buyGear(st, id) : kind === 'abil' ? A.buyAbil(st, id) : ST.buyStyle(st, id));
+const buy = (st, [kind, id]) => (kind === 'sp' ? A.buySp(st, id) : kind === 'gear' ? G.buyGear(st, id) : kind === 'abil' ? A.buyAbil(st, id) : ST.buyStyle(st, id));
 
 export function live({ state, skill, matches, r, reach = 8, each = null }) {
   let s = state, want = null, bought = 0, early = 0;
@@ -78,6 +81,7 @@ export function live({ state, skill, matches, r, reach = 8, each = null }) {
     if (s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
     coins.push([tier, rep.coin.total, rep.spon ? rep.spon.coin : 0, rep.gear.set.reduce((a, x) => a + x.coin, 0)]);
     if (rep.teach && rep.teach.done) log.push([k, 'learn', rep.teach.done, 0]);
+    if (SHIP.sp3) for (const slot of ['second', 'third']) if (A.spPend(s).length) { const c = A.spChoices(s, slot), p = c.length ? A.pickSp(s, c[0].id, slot) : { ok: false }; if (p.ok) { s = p.state; log.push([k, 'learn', c[0].id, 0]); } }      // 수업을 끝낸 필살기를 그 자리에서 고른다
     for (const id of [...rep.gear.gift, ...rep.style.gift]) log.push([k, 'gift', id, 0]);
     if (each) each(s, rep);
     if (k <= 2) early = Math.max(early, shelf(s).filter((x) => x[2] <= s.wallet.coin).length);

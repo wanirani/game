@@ -1,7 +1,6 @@
 // src/data/career/text_career.js — 도전 모드 첫 조각(CA1)의 화면 글자. 담당 career.
 //# allFunctionsCalledOnLoad
-// 도전 모드를 열 때 addText 로 얹고 t('career.…') 로 읽는다 (src/ui/text.js 의 규칙 그대로).
-// 규칙 모듈이 돌려주는 코드(name.err · note · offer 의 kind …)의 글자도 모두 여기에 있다.
+// WHY dpga
 
 export const TEXT_CAREER = {
   'career.title': '도전 모드',
@@ -21,36 +20,7 @@ export const TEXT_CAREER = {
   'career.slot.delete.yes': '지우기',
   'career.slot.delete.no': '그대로 두기',
 
-  // 선수 만들기
-  'career.make.title': '새 선수',
-  'career.make.step': '{n} / {all}',
-  'career.make.s1': '나라', 'career.make.s2': '이름과 등 번호', 'career.make.s3': '포지션과 주발',
-  'career.make.s4': '키와 몸무게', 'career.make.s5': '외형', 'career.make.s6': '포인트 나누기', 'career.make.s7': '선수 카드',
-  'career.make.nation.note': '어느 나라를 골라도 능력치는 같습니다. 첫 무대는 한국의 동네 리그입니다.',
-  'career.make.name': '이름', 'career.make.back': '유니폼 이름', 'career.make.no': '등 번호', 'career.make.no.tip': '길게 누르면 10씩',
-  'career.make.name.note': '한글 1~8자, 영문 2~12자',
-  'career.make.random': '다른 이름', 'career.make.random.off': '이 나라의 이름 추천은 아직 없습니다',
-  'career.make.quick': '빠른 시작', 'career.make.quick.note': '다 만들어진 선수로 바로 시작합니다',
-  'career.make.free': '하나하나 직접 만들기',
-  'career.make.height': '키', 'career.make.weight': '몸무게', 'career.make.body': '체격',
-  'career.make.good': '이 몸의 장점', 'career.make.bad': '이 몸의 약점', 'career.make.even': '치우침 없는 몸입니다',
-  'career.make.left': '남은 포인트 {n}', 'career.make.auto': '추천대로 나누기', 'career.make.clear': '처음부터',
-  'career.make.left.note': '남긴 포인트는 나중에 쓸 수 있습니다',
-  'career.make.max': '능력치 하나에 15점까지, 처음에는 60이 최고',
-  'career.make.src.role': '포지션', 'career.make.src.height': '키', 'career.make.src.weight': '몸무게', 'career.make.src.foot': '주발',
-  'career.make.done': '이 선수로 시작', 'career.make.edit': '더 고치기',
-  'career.make.club': '첫 팀을 고르세요', 'career.make.club.note': '전국 여덟 동네 팀이 겨루는 조기축구 리그입니다', 'career.make.club.go': '이 팀으로 시작',
-  'career.make.quit': '만들던 선수를 버릴까요?',
-
-  'career.look.skin': '피부 톤', 'career.look.skin.n': '피부 톤 {n}', 'career.look.hair': '머리 모양', 'career.look.hairCol': '머리 색', 'career.look.boots': '축구화',
-  'career.look.hair.0': '짧은 머리', 'career.look.hair.1': '빡빡머리', 'career.look.hair.2': '스포츠 머리', 'career.look.hair.3': '가운데 솟은 머리',
-  'career.look.hair.4': '뾰족 세운 머리', 'career.look.hair.5': '바가지 머리',
-  'career.look.hair.6': '묶은 머리', 'career.look.hair.7': '올림 머리', 'career.look.hair.8': '긴 머리', 'career.look.hair.9': '곱슬 둥근 머리',
-  'career.look.hair.10': '땋은 머리', 'career.look.hair.11': '옆을 민 긴 머리',
-  'career.look.col.0': '검정', 'career.look.col.1': '짙은 갈색', 'career.look.col.2': '갈색', 'career.look.col.3': '밝은 갈색',
-  'career.look.col.4': '금발', 'career.look.col.5': '붉은 갈색', 'career.look.col.6': '회색', 'career.look.col.7': '흰색',
-  'career.look.boots.0': '검정', 'career.look.boots.1': '하양', 'career.look.boots.2': '빨강', 'career.look.boots.3': '파랑', 'career.look.boots.4': '노랑', 'career.look.boots.5': '초록',
-
+  // 선수 만들기 (나머지는 ui/text_body.js)
   'career.preset.striker': '스트라이커', 'career.preset.striker.d': '골문 앞에서 한 방을 노립니다',
   'career.preset.winger': '날쌘돌이 윙어', 'career.preset.winger.d': '빠른 발로 옆줄을 파고듭니다',
   'career.preset.passer': '패스 마스터', 'career.preset.passer.d': '동료의 발밑에 공을 배달합니다',
@@ -78,7 +48,7 @@ export const TEXT_CAREER = {
   'career.attr.footR': '오른발', 'career.attr.footL': '왼발', 'career.attr.dribble': '드리블', 'career.attr.shotPower': '슛 강도', 'career.attr.shotAcc': '슛 정확도',
   'career.attr.heading': '헤딩', 'career.attr.pass': '패스', 'career.attr.speed': '속도', 'career.attr.stamina': '지구력', 'career.attr.tackle': '태클', 'career.attr.strength': '힘',
   'career.attr.keeper': '골키퍼', 'career.attr.touch': '볼 터치',
-  'career.attr.soon': '체격대로', 'career.attr.soon.note': '포지션과 체격으로 정해지는 능력치입니다', 'career.attr.part.note': '지금은 경기에 조금만 반영됩니다',
+  'career.attr.soon': '곧 열림', 'career.attr.soon.note': '지금은 포지션과 체격으로 정해집니다. 다음 업데이트에서 올릴 수 있습니다.', 'career.attr.part.note': '지금은 경기에 조금만 반영됩니다',
   'career.attr.cap': '지금은 {n}까지',
   'career.ovr': '종합',
 
@@ -130,23 +100,14 @@ export const TEXT_CAREER = {
   'career.league.cols': '경기 승 무 패 득실 승점',
   'career.scout.lead': '한 단계 위 팀들이 보는 것', 'career.scout.rep': '평판', 'career.scout.pop': '인기도', 'career.scout.need': '{n} 필요', 'career.scout.ok': '충분합니다',
   'career.scout.early': '세 경기를 뛰면 평판이 보입니다', 'career.scout.skip': '두 단계를 한 번에 오르려면 평판 {n}과 리그 1위 또는 시즌 최우수 선수가 필요합니다',
-  'career.scout.title': '우리 팀이 우승하면 팀과 함께 올라갑니다', 'career.scout.end': '지금은 핫케이크 리그가 가장 높은 무대입니다. 그 위의 리그는 준비하고 있습니다', 'career.scout.goal': '평판을 {n}까지 올리면 위 리그에서 제안이 옵니다', 'career.scout.fans': '인기도를 {n}까지 올리면 위 리그에서 제안이 옵니다', 'career.scout.soon': '이대로 마치면 위 리그에서 제안이 옵니다',
+  'career.scout.title': '우리 팀이 우승하면 팀과 함께 올라갑니다', 'career.scout.end': '지금은 {league}가 가장 높은 무대입니다. 그 위의 리그는 준비하고 있습니다', 'career.scout.goal': '평판을 {n}까지 올리면 위 리그에서 제안이 옵니다', 'career.scout.fans': '인기도를 {n}까지 올리면 위 리그에서 제안이 옵니다', 'career.scout.soon': '이대로 마치면 위 리그에서 제안이 옵니다',
   'career.goal.head': '이번 시즌 목표', 'career.goal.wait': '다음 시즌의 제안이 기다리고 있습니다', 'career.goal.next': '다음 시즌 목표', 'career.goal.title': '{league} 우승', 'career.goal.again': '{n}년 연속 우승', 'career.goal.scorer': '득점왕', 'career.goal.mvp': '시즌 최우수 선수',
 
-  // 윗리그의 초대장 (SHOP_SPEC 7.1): 새 리그가 열리기 전에 이미 자격을 보인 저장이 받는다. {place} 그 무대 · {from} 지금의 리그
-  'career.open.new': '새 리그가 열렸습니다: 떡케이크 리그, 핫케이크 리그',
+  // 윗리그의 초대장 (SHOP_SPEC 7.1): 새 리그가 열리기 전에 이미 자격을 보인 저장이 받는다. {league} 그 리그 · {place} 그 무대 · {from} 지금의 리그
+  'career.open.new': '새 리그가 열렸습니다: {league}',
   'career.call.line': '{league}에서 초대장이 왔습니다', 'career.call.go': '초대장 보기', 'career.call.title': '{league}의 초대장',
-  'career.call.body': '{from}에서 보여 준 활약을 보고 {place}의 구단이 자리를 비워 두었습니다. 남은 {n}경기는 어떻게 할까요?',
-  'career.call.stay': '남은 경기를 다 뛰기', 'career.call.keep': '초대장은 그대로 남습니다. 시즌이 끝나면 {league}의 제안이 옵니다',
-  'career.call.now': '지금 시즌을 마치고 가기', 'career.call.now.body': '남은 경기는 동료들이 대신 뛰고 수당은 그대로 받습니다. 내 선수의 기록은 늘지 않고, 팀 순위는 달라질 수 있습니다',
-  'career.call.clubs': '{league}의 구단', 'career.call.ok': '이렇게 하기',
-  'career.call.done': '동료들이 남은 {n}경기를 {w}승 {d}무 {l}패로 마쳤습니다. 수당 {c} 코인을 받았습니다',
 
-  // 시즌 끝
-  'career.end.title': '{n}시즌을 마쳤습니다', 'career.end.champ': '우승!', 'career.end.mvp': '시즌 최우수 선수',
-  'career.end.rate': '평균 평점', 'career.end.rep': '평판', 'career.end.up': '승격', 'career.end.down': '강등',
-  'career.end.offers': '들어온 제안', 'career.end.none': '이번에는 위에서 온 제안이 없습니다',
-  'career.end.need.rep': '평판 {n}부터 위에서 제안이 옵니다. 지금은 {v}입니다', 'career.end.need.pop': '인기도 {n}부터 위에서 제안이 옵니다. 지금은 {v}입니다',
+  // 시즌 끝의 제안
   'career.offer.up': '한 단계 위', 'career.offer.skip': '두 단계 위', 'career.offer.same': '같은 리그 팀', 'career.offer.stay': '팀에 남기', 'career.offer.promo': '승격, 재계약', 'career.offer.safe': '같은 리그에서 온 손길',
   'career.offer.wage': '연봉 {n} 코인', 'career.offer.sign': '계약금 {n} 코인', 'career.offer.rank': '지난 시즌 {n}위', 'career.offer.lv': '여기서는 레벨 {n}까지 성장', 'career.offer.pick': '추천', 'career.offer.go': '서명하러 가기',
 

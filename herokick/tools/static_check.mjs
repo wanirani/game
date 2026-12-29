@@ -185,10 +185,17 @@ async function main() {
   let failed = null;
   await page.addInitScript(() => {
     performance.setResourceTimingBufferSize(5000);
-    const mo = new MutationObserver(() => { if (document.querySelector('.ui-screen[data-screen="title"]')) { window.__titleAt = performance.now(); mo.disconnect(); } });
+    // 바쁜 기계에서는 타이틀이 붙은 바로 그 작업이 50 ms 를 넘는다: 같은 묶음에서 타이틀 '뒤에' 걸린 스타일시트를 적어 두고, 그 첫 요청부터는 타이틀 뒤로 센다
+    const T = '.ui-screen[data-screen="title"]', isT = (n) => n.nodeType === 1 && (n.matches(T) || !!n.querySelector(T));
+    const mo = new MutationObserver((recs) => {
+      if (!document.querySelector(T)) return;
+      window.__titleAt = performance.now(); mo.disconnect();
+      const i = recs.findIndex((r) => (r.type === 'attributes' ? r.target.matches(T) : [...r.addedNodes].some(isT)));
+      window.__after = i < 0 ? [] : recs.slice(i + 1).flatMap((r) => [...r.addedNodes]).filter((n) => n.nodeName === 'LINK').map((n) => new URL(n.href).pathname.slice(1));
+    });
     mo.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-screen'] });
   });
-  const got = () => page.evaluate(() => ({ at: window.__titleAt, list: performance.getEntriesByType('resource').map((e) => [new URL(e.name).pathname.slice(1), e.startTime]) }));
+  const got = () => page.evaluate(() => ({ at: window.__titleAt, after: window.__after || [], list: performance.getEntriesByType('resource').map((e) => [new URL(e.name).pathname.slice(1), e.startTime]) }));
   try {
     await page.goto(base);
     await waitTop('title', 90000);
@@ -196,7 +203,8 @@ async function main() {
       // 누름을 받는 순간의 같은 작업에서 메뉴 · 경기의 것을 미리 받기 시작한다(ui/flow.js 의 warmScreens) → 그 직전까지만 센다
       const g = await got();
       const budget = await titleBudget();
-      const have = new Set(g.list.filter((x) => x[1] < g.at - 50 && /^(src|css)\//.test(x[0]) && !budget.isData(x[0])).map((x) => x[0]));
+      const to = Math.min(g.at - 50, ...g.list.filter((x) => g.after.includes(x[0])).map((x) => x[1]));
+      const have = new Set(g.list.filter((x) => x[1] < to && /^(src|css)\//.test(x[0]) && !budget.isData(x[0])).map((x) => x[0]));
       const bytes = [...have].reduce((n, f) => n + fs.statSync(path.join(ROOT, f)).size, 0);
       const kb = (n) => (n / 1024).toFixed(1) + ' KB';
       console.log(`타이틀까지 받은 src+css ${have.size}개 · ${bytes.toLocaleString('en')} 바이트 (예산 1.2 MB, 여유 ${kb(budget.limit - bytes)}) · check.mjs 의 셈 ${budget.bytes.toLocaleString('en')} 바이트`);

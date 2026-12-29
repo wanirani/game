@@ -1,8 +1,6 @@
 // src/ui/screens/career_league.js — '리그' 탭: 순위표 · 일정 · 득점과 도움 · 스카우트 보고서 · 지난 기사 (docs/CAREER_SPEC.md 6.3 · 14장). 담당 ui.
 //# allFunctionsCalledOnLoad
-// 첫 쪽에 순위표 전체와 득점 · 도움 셋, 이번 라운드가 함께 있다. 쪽 이름은 결정 판 옆 아래에 있고, 고르면 바로 바뀐다.
-// 열두 구단의 리그에서는 표의 줄이 낮아지고, 긴 일정은 이 탭 안에서만 굴러간다. 일정 쪽에 대진표로 가는 단추가 있다 (TOP_SPEC 11.3).
-// params = { state, page } → 'back' | 'tab.*' | 'play' | 'end' | { act: 'news', index }
+// 자세한 말: docs/career/WHY.md 74
 
 import { t, clean } from '../text.js';
 import { el, careerBar, leagueTable, game, tint, groundOf, crest, cupMark, cupRound, jump, openBoard } from './career_parts.js';
@@ -52,7 +50,7 @@ export function wishRow(ctx, box, st) {
 
 function tablePage(kit, box, st) {
   const rows = standings(st), W = el('div', 'cr-lg-l', box), tr = leagueTable(kit, W, st, rows, true).body.children, lg = myLeague(st), n = rows.length;
-  // 1위의 금색, 올라가는 자리 아래의 초록 선, 내려가는 자리 위의 붉은 선. 위나 아래의 리그가 없으면 그 선도 없다
+  // 1위의 금색, 올라가는 자리 아래의 초록 선 … (WHY drub)
   tr[0].classList.add('cr-tr-top');
   if (lg.up) tr[(SB.moves[lg.tier] || 1) - 1].classList.add('cr-tr-up');
   if (lg.down) tr[n - (SB.moves[lg.tier - 1] || 1)].classList.add('cr-tr-down');
@@ -67,7 +65,7 @@ function tablePage(kit, box, st) {
   for (const f of all[k]) if (!f.mine) game(R, f);
 }
 
-/** 일정: 라운드마다 한 칸, 마지막 칸은 골이야컵(내 경기와 대진표로 가는 단추) → 누르는 칸들 */
+/** 일정: 라운드마다 한 칸, 마지막 칸은 골이야컵 … (WHY ydpm) */
 function fixturesPage(kit, box, st) {
   const all = calendar(st);
   all.forEach((round, k) => {
@@ -111,8 +109,8 @@ function scoutPage(kit, box, st) {
   el('p', 'cr-sc-tip', L, t('career.scout.title'));
   if (s.skipOpen) el('p', 'cr-sc-tip', L, t('career.scout.skip', { n: s.skipRep }));
   head(R, t('career.scout.lead'));
-  const g = el('div', 'cr-sc-clubs', R);
-  for (const id of st.leagues[leagueOfTier(st.club.tier + 1)[0].id].clubs) { const c = getClub(id), x = el('div', null, g); x.appendChild(crest(c, 'cr-sc-crest')); el('span', null, x, clubShort(c)); }
+  const up = st.leagues[leagueOfTier(st.club.tier + 1)[0].id].clubs, g = el('div', up.length > 8 ? 'cr-sc-clubs cr-sc-12' : 'cr-sc-clubs', R);
+  for (const id of up) { const c = getClub(id), x = el('div', null, g); x.appendChild(crest(c, 'cr-sc-crest')); el('span', null, x, clubShort(c)); }
 }
 
 export default async function careerLeague(ui, { state, page = 'table' }) {

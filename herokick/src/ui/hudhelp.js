@@ -24,7 +24,7 @@
 // 옮길 수 있는 글자는 공 · 골문 · HUD 판 · 터치 단추를 비켜 놓는다. 읽기만 한다 (match · 입력 기록 core.hx). DOM 은 값이 바뀔 때만 고친다.
 
 import { BALANCE } from '../data/index.js';
-import { t, tk, keyDevice, addText } from './text.js';
+import { t, tk, keyDevice, addText, KEY_NAMES } from './text.js';
 import { keyCapName, PAD_GLYPHS } from './keycaps.js';
 import { HUD_TEXT } from '../data/text_hud.js';
 import { hintAb } from './text_hud.js';
@@ -610,7 +610,8 @@ export class HudHelp {
     }
     const plain = plainTeam(m, m.teams.indexOf(team));       // 필살기를 배운 선수가 없으면 두 칸을 비운다
     const bare = h.s === 'gkSave' && !!m.prompt && m.prompt.kind === 'bare';      // 기력이 없는 골키퍼의 고리: 필살 세이브가 아니라 맨손이다
-    slot('s', K.s, plain && h.s !== 'gkSave' ? '' : bare ? t('hint.gkBare') : lab(h.s) || t('hint.special'), pad, all || bare || this.sp.ready || h.s === 'mash', h.s === 'none' && !wait, this.sp.ready, h.s === 'mash');
+    const turn = this.hud.spTurn(m, p, h.s);                // 모으는 동안 감아차기 단추를 누르면 필살 돌파 (처음 몇 번만)
+    slot('s', K.s, plain && h.s !== 'gkSave' ? '' : bare ? t('hint.gkBare') : turn ? tk('hint.spTurn.k', device, { CURL: KEY_NAMES[device].C }) : lab(h.s) || t('hint.special'), pad, all || bare || this.sp.ready || h.s === 'mash', h.s === 'none' && !wait, this.sp.ready, h.s === 'mash');
     toggle(this.slots.s.box, 'hud-pop', this.sp.ready && m.tick - this.sp.t0 < C.special.popTicks);
     slot('ult', K.ult, plain ? '' : t('hint.ultReady'), pad, !!h.ult, false, true, false);
     if (isOn(this.hintsEl, 'hud-hidden') === any) this.moved();

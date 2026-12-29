@@ -183,10 +183,12 @@ function carrierHandoff(match, team, cur, cmd) {
 }
 
 const HOME_TICKS = 18;
+/** 전환 단추로 골키퍼를 고를 수 있는가: 골키퍼를 넘겨받는 경기에서만 (GROW_SPEC 5.2, human_gk.js) */
+const canKeep = (match, q) => match.core.mineGK === true && q.isGK && q.state !== 'out' && !q.scripted;
 /** 두 번 누르면 내 선수로 (도전 모드, CAREER_SPEC S-11 · SHOP_SPEC 4.1). 이미 내 선수이거나 넘겨받을 수 없으면 거짓이고 보통의 전환이 돈다 */
 function toMine(match, team, T) {
-  const id = team * 5 + match.cfg.options.mySlot;
-  if (T.ctrl === id || !switchable(match.players[id], team)) return false;
+  const id = team * 5 + (match.cfg.options.mySlot || 0);
+  if (T.ctrl === id || !(switchable(match.players[id], team) || canKeep(match, match.players[id]))) return false;
   if (T.lockCarrier === id) T.lockCarrier = -1;
   if (!doSwitch(match, team, id, false, 'button')) return false;
   T.swCd = Math.max(T.swCd, modeOf(match) === 'auto' ? SW.defCooldown.auto : SW.defCooldown.semi);
@@ -201,7 +203,8 @@ export function pressSwitch(match, team, cmd) {
   const now = match.simTick;
   if (T.swTap !== undefined) { const twice = now - T.swTap <= HOME_TICKS; T.swTap = now; if (twice && toMine(match, team, T)) return true; }
   let pick = -1;
-  if (cur && cur.hasBall) {
+  if (match.core.mineGK === true && modeOf(match) === 'manual' && cur && !cur.isGK && !cur.hasBall && match.core.gkh && match.core.gkh.risk) pick = team * 5;      // 자동 전환을 끈 사람: 골문이 위험할 때의 첫 누름은 골키퍼
+  else if (cur && cur.hasBall && !cur.isGK) {
     const q = carrierHandoff(match, team, cur, cmd);
     if (!q) return false;
     T.lockCarrier = cur.id;
@@ -310,6 +313,7 @@ export function autoSwitch(match) {
       continue;
     }
     if (mode === 'legacy' || ours || T.ctrl < 0) continue;
+    if (match.core.mineGK === true && match.players[T.ctrl].isGK) continue;          // 골키퍼를 쥔 동안에는 human_gk.keeperTurn 이 정한다
     // 우리 필살 슛이 날아가는 동안에는 찬 선수를 그대로 쥔다: 공이 지나친 동료에게 넘겼더니 결과가 난 뒤 내 선수가 화면 밖 멀리에 있었다.
     // 결과를 보여 주는 느린 동안(spx.show) 아래의 규칙이 공에 가까운 동료를 고른다
     if (b.mode === 'special' && b.sp && b.sp.by >= 0 && match.players[b.sp.by].team === team) continue;

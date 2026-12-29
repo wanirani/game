@@ -49,7 +49,7 @@ async function missionBox(ui, root) {
   }
 }
 
-export default async function pause(ui) {
+export default async function pause(ui, { drill = null } = {}) {
   const ctx = ui.ctx, cfg = (ctx.match && ctx.match.cfg) || null;
   const cup = cupMatch(ctx), career = cup && cfg.mode === 'career';
   let at = 'resume';      // 조작법이나 물음에서 돌아오면 그 줄에
@@ -80,7 +80,7 @@ export default async function pause(ui) {
         });
         go('pause.help', 'help');
         go('set.title', 'settings');
-        go(career ? 'career.forfeit' : cup ? 'pause.forfeit' : 'pause.quit', 'quit');
+        if (drill && drill.menu) kit.row(list, { label: t('drill.quit'), note: t('drill.quit.say'), key: 'quit', value: 'quit' }); else go(career ? 'career.forfeit' : cup ? 'pause.forfeit' : 'pause.quit', 'quit');
         if (career) missionBox(ui, root);
       },
     });

@@ -1,7 +1,6 @@
 // src/ui/career_keys.js — 화면 글자판 (docs/CAREER_SPEC.md 14장의 ui-keys). 담당 ui.
 //# allFunctionsCalledOnLoad
-// 패드와 손가락으로 이름을 적는다. 한글 두벌식(낱자를 모아 음절로)과 영문. 키보드가 있으면 쓰지 않는다: 이름 칸에 바로 적는다.
-// compose 는 순수 함수라 노드에서 그대로 시험한다 (tools/career/flow_proof.mjs keys).
+// WHY qafe
 
 import { t } from './text.js';
 import { el, cue, tint, shirtOf } from './screens/career_parts.js';
@@ -18,7 +17,7 @@ const syl = (l, v, tl) => String.fromCharCode(0xac00 + LEAD.indexOf(l) * 588 + V
 const isV = (c) => VOW.includes(c);
 const isC = (c) => LEAD.includes(c);
 
-/** 낱자 목록 → 글자. 낱자가 아닌 것(빈칸 · 영문)은 그대로. fits(글자) = 쓸 수 있는 음절인가: 겹받침이 쓸 수 없는 글자(갌 …)를 만들면 붙이지 않고 다음 글자로 넘긴다 */
+/** 낱자 목록 → 글자. (WHY hhse) */
 export function compose(list, fits = null) {
   let out = '';
   let l = '', v = '', tl = '';
@@ -53,9 +52,7 @@ const KO = ['ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ', 'ㅁㄴㅇㄹㅎㅗㅓㅏㅣ', '�
 const KO2 = { ㅂ: 'ㅃ', ㅈ: 'ㅉ', ㄷ: 'ㄸ', ㄱ: 'ㄲ', ㅅ: 'ㅆ', ㅐ: 'ㅒ', ㅔ: 'ㅖ' };
 const EN = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
-/**
- * 글자판 화면 → Promise<적은 글 | null(취소)>. o = { value, title, note, max, latin(처음부터 영문), only: 'en'(대문자만), club(그 팀의 옷에 적힌다), no }
- */
+/** 글자판 화면 → Promise<적은 글 | null(취소)>. (WHY zxzh) */
 export function keysScreen(ui, { value = '', title, note = '', max = 8, latin = false, only = null, club = null, no = '' }) {
   let base = value;                                // 이미 있던 글. 지우기는 여기서부터 한 글자씩
   let jamo = [], en = latin || only === 'en', shift = false, erase = () => {};
@@ -92,7 +89,7 @@ export function keysScreen(ui, { value = '', title, note = '', max = 8, latin = 
         paint();
       };
       erase = () => { if (jamo.length) jamo.pop(); else base = [...base].slice(0, -1).join(''); cue(kit, 'move'); paint(); };
-      /** 글쇠 하나. 손가락은 닿는 순간 적힌다(두 엄지로 빠르게 쳐도 빠지지 않게), 패드 · 자판은 결정으로 */
+      /** 글쇠 하나. 손가락은 닿는 순간 적힌다 … (WHY zrty) */
       const key = (row, lab, cls, act, k) => {
         const b = el('button', 'cr-key ' + cls, row, lab);
         const it = kit.item(b, { group: g, key: k, press: () => { act(); }, sfx: '', manual: true });

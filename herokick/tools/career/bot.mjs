@@ -126,7 +126,7 @@ export function playBot(intent, pre, skill, r, { s14 = false, goal = 0 } = {}) {
   return out;
 }
 
-/** 한 시즌(또는 남은 라운드)을 봇이 뛴다. each(report, state) 는 경기마다. 컵은 쉰다: 리그의 경기만 뛴다 (컵을 뛰는 봇은 docs/TOP_SPEC.md 17.2 의 몫) */
+/** 한 시즌(또는 남은 라운드)을 봇이 뛴다. each(report, state) 는 경기마다. spend = false 쓰지 않는다 | true 추천대로 | 함수(state → state). 컵은 쉰다: 리그의 경기만 뛴다 (컵을 뛰는 봇은 docs/TOP_SPEC.md 17.2 의 몫) */
 export async function playSeason(state, skill, r, { each = null, spend = true, stop = 99, s14 = false, goal = 0 } = {}) {
   const M = await load('src/career/match.js');
   const GR = await load('src/career/growth.js');
@@ -141,7 +141,7 @@ export async function playSeason(state, skill, r, { each = null, spend = true, s
     const res = M.applySummary(k.state, sum, k.intent.context.career);
     if (!res.ok) throw new Error('summary refused');
     s = res.state;
-    if (spend && s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
+    if (spend && s.me.ap > 0) s = typeof spend === 'function' ? spend(s) : GR.spendAp(s, GR.recommendAp(s)).state;
     if (each) each(res.report, s);
   }
   return s;
@@ -166,7 +166,7 @@ async function cupField(s) {
 /** 그 단계의 컵 경기의 의도. 게임의 kickoff 가 컵의 날에 하는 일을 같은 함수들로 한다: 상대의 세기를 띠에 맞추고(3.3), 골든골을 켜고, 섞는 몫을 더하고, 색깔의 세기는 넣지 않는다 */
 async function cupIntent(s, stage, opp, opts) {
   const [M, G, L, GE, AB, { FB }, { CB }] = await Promise.all(['src/career/match.js', 'src/career/gen.js', 'src/data/career/leagues.js', 'src/career/gear.js', 'src/career/ability.js', 'src/data/career/foe_balance.js', 'src/data/career/career_balance.js'].map(load));
-  const ours = G.clubOvr(s, s.club.id), was = G.clubOvr(s, opp), [lo, hi] = FB.cup.band[stage], boost = Math.min(Math.max(was, ours + lo), ours + hi) - was;
+  const ours = G.clubOvr(s, s.club.id), was = G.clubOvr(s, opp), [lo, hi] = G.cupForce(s.club.tier, stage).band, boost = Math.min(Math.max(was, ours + lo), ours + hi) - was;
   const st = structuredClone(s), lg = st.leagues[G.leagueOf(st, opp)];
   lg.drift[lg.clubs.indexOf(opp)] += boost;                                    // squadOf 의 boost 와 같은 덧셈이다
   const T = CB.tiers[s.club.tier], cut = T.opp;

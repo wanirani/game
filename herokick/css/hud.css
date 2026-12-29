@@ -147,6 +147,11 @@
 .hud-prompt-ring { border: calc(3 * var(--u)) solid #fff; }
 .hud-prompt.hud-now .hud-prompt-target { border-color: var(--good); }
 .hud-prompt-key { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-family: var(--cut); font-size: calc(22 * var(--u)); color: #fff; white-space: nowrap; text-shadow: 0 1px 3px #0b0c10; }
+/* 골문의 순간 (골키퍼로 뛰는 경기): 슛을 모으는 상대의 머리 위, 닿을 자리의 고리 */
+.hud-gk-warn { position: absolute; left: 0; top: 0; font-family: var(--cut); font-size: max(30px, calc(46 * var(--u))); line-height: 1; color: #ff3b30; -webkit-text-stroke: calc(6 * var(--u)) #0b0c10; paint-order: stroke fill; transform-origin: 50% 100%; pointer-events: none; }
+.hud-gk-ring { pointer-events: none; }
+.hud-gk-ring .hud-prompt-target { background: rgba(11, 12, 16, .3); }
+.hud-gk-small .hud-prompt-target, .hud-gk-small .hud-prompt-ring { width: calc(34 * var(--u)); height: calc(34 * var(--u)); }
 
 /* ── 격돌 막대 ── */
 .hud-clash { position: absolute; left: 50%; bottom: 24%; width: calc(356 * var(--u)); height: calc(16 * var(--u)); margin-left: calc(-178 * var(--u)); box-shadow: 0 0 0 calc(2 * var(--u)) #fff; }
@@ -167,6 +172,7 @@
 /* 하프타임: ui 의 하프타임 판이 점수를 보이는 동안 HUD 의 판 · 알림 띠 · 위 점수판은 숨긴다 (점수는 하프타임 판에서만) */
 .hud-in-half .hud-board, .hud-in-half .hud-banner, .hud-in-half .hud-score { display: none; }
 /* 골 세리머니 · 다시보기: 선수 판과 작은 지도를 치운다 */
+.hud-breath:not(.hud-tired) .hud-sta-fill::after { content: ''; position: absolute; inset: 0 0 0 auto; width: calc(var(--g) * 9%); background: linear-gradient(90deg, transparent, #9fe6ff); }      /* 지구력의 마디: 마디가 있는 몸에만 (hud.js build) */
 .hud-in-goal .hud-card, .hud-in-goal .hud-radar { display: none; }
 /* 수련: 경기 점수판(시간 · 전후반)은 과제와 상관없다 — 과제 판(k2-drill-box)이 남은 시간을 보인다 */
 .hud-practice .hud-score { display: none; }

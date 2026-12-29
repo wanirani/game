@@ -434,7 +434,7 @@ export class Markers {
       }
       if (m.me) {
         const px = Math.max(1, S.H / REF_H), s = (ME.tagPx * px) / S.ppm, on = !out && match.phase !== 'goal' && match.phase !== 'halftime' && !match.goalScene && !match.cine;
-        m.tag.visible = on;
+        m.tag.visible = on && !(this.ctx.ui && this.ctx.ui.drill && this.ctx.ui.drill.yard);      // 훈련장: 내 이름은 과녁을 가리지 않는다
         m.meRing.visible = on && visible;
         if (on) {
           m.tag.scale.set(s * 4, s, 1);

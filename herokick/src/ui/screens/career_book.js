@@ -1,6 +1,6 @@
 // src/ui/screens/career_book.js — 기록장: 시즌마다 한 줄, 받은 상, 한 경기 최고 다섯, 기억에 남는 장면(있을 때만), 가장 많이 이긴 상대와 진 상대 (POLISH_SPEC 6.2). 담당 ui.
 //# allFunctionsCalledOnLoad
-// '선수' 탭의 '기록장' 에서 온다. 읽기만 한다: 적는 일은 career/book.js 가 경기와 시즌이 끝날 때 한다. params = { state } → 닫히면 끝
+// WHY ktsy
 
 import { t } from '../text.js';
 import { el, tint, crest, cupMark, fig } from './career_parts.js';

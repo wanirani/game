@@ -412,6 +412,7 @@ export async function afterMatch(ui, summary, intent) {
   const mode = (intent && intent.context && intent.context.mode) || (intent && intent.config && intent.config.mode) || 'quick';
   if (summary) recordResult(ui.ctx.save, summary, intent);
   if (mode === 'cup' && intent.context && intent.context.cup) return withReplay(ui, await (await modeModule('cup', ui)).afterCup(ui, summary, intent));
+  if (mode === 'practice' && intent.context && intent.context.drill) return withReplay(ui, await (await modeModule('career', ui)).afterYard(ui, intent));      // 훈련장: 도전 모드의 그 자리로 (GROW_SPEC 4.10)
   if (mode === 'practice') return withReplay(ui, await (await modeModule('practice', ui)).afterPractice(ui, summary, intent));
   if (mode === 'career') return withReplay(ui, await (await modeModule('career', ui)).afterCareer(ui, summary, intent));
   if (!summary) return runFlow(ui, 'menu');

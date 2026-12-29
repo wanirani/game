@@ -101,6 +101,9 @@
 .tp-btn-up { position: absolute; left: 50%; bottom: calc(100% - 5px * var(--tp-k)); transform: translateX(-50%); display: flex; align-items: center; gap: calc(4px * var(--tp-k)); padding: calc(1px * var(--tp-k)) calc(7px * var(--tp-k)) calc(2px * var(--tp-k)); background: rgba(11, 12, 16, .76); white-space: nowrap; pointer-events: none; font-size: max(13px, calc(13.5px * var(--tp-k))); line-height: 1.2; color: #fff; }
 .tp-btn-up[hidden] { display: none; }
 .tp-btn-up::before { content: ""; border: solid transparent; border-width: 0 calc(5px * var(--tp-k)) calc(8px * var(--tp-k)); border-bottom-color: #fff; }
+/* 필살기 단추: 옆으로 밀면 돌파. 양옆의 화살표 */
+.tp-btn-side::before { border-width: calc(5px * var(--tp-k)) calc(8px * var(--tp-k)) calc(5px * var(--tp-k)) 0; border-bottom-color: transparent; border-right-color: #fff; }
+.tp-btn-side::after { content: ""; border: solid transparent; border-width: calc(5px * var(--tp-k)) 0 calc(5px * var(--tp-k)) calc(8px * var(--tp-k)); border-left-color: #fff; }
 /* 누르는 동안 차오르는 고리: 다 차면 로빙이 나간다 */
 .tp-btn-fill {
   display: none;

@@ -1,28 +1,6 @@
 // src/career/gear.js — 꾸밈의 규칙: 사기 · 입기 · 선물 · 세트 · 내 차림과 상대의 차림 (docs/SHOP_SPEC.md 3 · 5 · 7.3 · 8장). 담당 career.
 //# allFunctionsCalledOnLoad
-// 물건과 값은 data/career/gear.js, 무엇이 이번 판에 나오는지는 data/career/loop.js 의 SHIP. 꾸밈은 모습만 바꾼다: sim 은 def.gear 를 읽지 않고, 여기 어느 함수도 난수 흐름(state.rng)을 쓰지 않는다.
-//
-//   state.gear = { own, wear, seen, fresh, open, want, sets, gift, first, n, last }
-//     own    가진 물건의 id (산 차례). 이 판이 모르는 id 도 지우지 않는다: 보이지만 않는다      wear  자리 → id, '' 이면 비어 있음
-//     seen   상대가 걸친 것을 경기에서 본 것      open  열렸다고 이미 알린 것
-//     fresh  새로 열렸거나 받았고 아직 보지 않은 것: 물건과 기술의 id, 새로 열린 기술 칸은 'slot.drib' 처럼 적는다 (상점의 '새로' 표시는 이 목록 하나로 센다. 스타일만 state.style.fresh)
-//     want   상점 전체의 목표 하나(물건이나 기술의 id). 스타일이 목표면 비어 있고 state.style.want 에 있다: 읽을 때는 wantAll
-//     unasked 옛 판이 저절로 적어 둔 스타일 목표. style.want 가 이것과 같으면 목표가 없는 것으로 본다. 목표를 고르면 비운다
-//     sets   상을 이미 받은 세트      gift  결과 화면에서 하나씩 알릴 선물      first  첫 모자를 골랐는가
-//     n      커리어를 통틀어 센 수 (7.4: 칭호와 선물이 함께 쓴다)      last  지난 다섯 경기의 [코인, { 센 칸: 수 }] (가장 가까운 목표가 남은 경기 수를 어림한다)
-//
-//   고치는 함수는 모두 새 state 를 돌려준다: { ok, code, state }.  code 'off' 이 판에 없다 | 'unknown' | 'have' | 'need' 조건이 모자람 | 'coin' | 'gift' 파는 것이 아니다 | 'none' 가지지 않았다 | 'using' | 'place' 붙일 수 없는 자리
-//   goodsList(st, slot)      → [{ id, name, desc, brand, price 낼 값, full 정가, state: 'worn'|'own'|'can'|'need'|'coin'|'gift', need: { kind, n, v, ok } | null, gift: [{ key, n, v }] | null, fresh, seen, at 걸친 자리들 }]
-//   buyGear(st, id, cut, at)  산 것은 바로 걸친다. cut = 쓸 이용권의 자리(style.js priceOf 의 at). 없으면 가장 많이 깎이는 것, -1 이나 false 면 쓰지 않는다 → { …, cost, set: 이번에 모은 세트 }
-//   wearGear(st, id, at) · offGear(st, at)      문신은 at 'tR' 'tL' 'tG' 'tN' 가운데 물건이 허락하는 자리. 한 번 산 문신은 여러 자리에 함께 붙일 수 있다
-//   wantAny · sawAny(st, id)  물건 · 기술 · 스타일의 id 를 모두 받는다      pickFirst(st, id)  첫 손님의 모자
-//   setsOf(st)               → [{ id, brand, kind: 's'|'l', items, have, need, coin, paid }]
-//   gearDef(st)              → 선수 정의의 gear 칸(비어 있지 않은 자리만) | null
-//   foeGear(st, clubId, ace) → 상대 다섯의 gear 칸, 없으면 null. hash('gear', 씨앗, 시즌, 구단) 만으로 고른다. ace = 에이스의 칸(없으면 여기서 찾는다)
-//   owned(st, id)            → 물건 · 기술 · 신발 색(번호)을 가졌는가 (상을 줄 때도 이 하나로 본다)
-//   countOwn(st)             → [가진 수, 모두]          wantAll(st) → 상점 전체의 목표 id 하나 | ''
-//   repairGear(doc)          → 고쳤는가. 읽은 저장에 빠진 칸을 채운다 (제자리에서)
-//   _giveGear · _gifts · _sets · _wares · _tally · _champ (제자리에서) 는 match.js · quest.js · loop.js · style.js 만 부른다
+// 자세한 말: docs/career/WHY.md 6
 
 import { GEAR, SETS, FIRST_GIFT, FOE_GEAR, FOE_NEVER, WEAR_KEYS, TATTOO_KEYS, gearOf, gearIn } from '../data/career/gear.js';
 import { SHIP, shipsSlot } from '../data/career/loop.js';
@@ -55,7 +33,7 @@ export function freshGear() {
   };
 }
 
-// ── 읽기 ──────────────────────────────────────────────────────────────────────
+// ── 읽기 ──
 
 const liveRaw = (st) => (isObj(st.season) && !st.season.end && isObj(st.season.my) && isObj(st.season.my.raw) ? st.season.my.raw : null);
 const past = (st, k) => (Array.isArray(st.history) ? st.history : []).reduce((a, h) => a + ((h && h[k]) | 0), 0);
@@ -75,7 +53,7 @@ const cutOf = (c, price) => Math.round((Math.min(c.max, price) * c.off) / 100);
 const NONE = Object.freeze({ price: 0, at: -1 });
 /** 그 자리의 이용권 하나를 쓴 값. 없는 자리면 정가 */
 const withCoupon = (st, full, i) => { const c = isObj(st.quest) && Array.isArray(st.quest.coupons) && full > 0 ? st.quest.coupons[i] : null; return c ? { price: full - cutOf(c, full), at: i } : { ...NONE, price: full }; };
-/** 가진 이용권 가운데 가장 많이 깎이는 것(같으면 작은 것부터)까지 넣은 값 → { full, cut 깎인 코인, price 낼 코인, at 쓸 이용권의 자리 | -1 }. 물건과 스타일이 함께 쓴다 */
+/** 가진 이용권 가운데 가장 많이 깎이는 것 … (WHY vhhs) */
 export function couponFor(st, full) {
   const list = full > 0 && isObj(st.quest) && Array.isArray(st.quest.coupons) ? st.quest.coupons : [];
   let at = -1;
@@ -132,15 +110,15 @@ export function wantAll(st) {
 }
 const hasStyle = (st, id) => id === FREE.shot || id === FREE.drib || FREE.cele.includes(id) || st.style.own.includes(id);
 
-// ── 하기 ──────────────────────────────────────────────────────────────────────
+// ── 하기 ──
 
-/** 문신을 어디에 붙일까: 비어 있는 첫 자리, 없으면 첫 자리. 골키퍼는 긴 소매를 입으므로 다리와 목이 먼저다 */
+/** 문신을 어디에 붙일까: 비어 있는 첫 자리 … (WHY pfkh) */
 function placeFor(st, x) {
   const all = placesOf(x), list = x.slot === 'tt' && st.me.role === 'GK' ? [...all.filter((k) => k === 'tG' || k === 'tN'), ...all.filter((k) => k === 'tR' || k === 'tL')] : all;
   return list.find((k) => !st.gear.wear[k]) || list[0];
 }
 
-/** 넣는다 (제자리에서). wear: true 면 바로 걸친다, 'empty' 면 그 자리가 비었을 때만. tell: true 면 다음 결과 화면이 알린다 → 새로 가졌는가 */
+/** 넣는다 (제자리에서). (WHY ckmx) */
 export function _giveGear(s, id, { wear: put = false, at = '', tell = false } = {}) {
   const x = gearOf(id), g = s.gear, wear = put === 'empty' ? x && placesOf(x).every((k) => !g.wear[k]) : put;
   if (!x || g.own.includes(id)) return false;
@@ -153,7 +131,7 @@ export function _giveGear(s, id, { wear: put = false, at = '', tell = false } = 
   return true;
 }
 
-/** 산다: 코인을 빼는 일과 넣는 일이 한 번에 되고, 산 것은 바로 걸친다. 안 되면 state 를 그대로 돌려준다 */
+/** 산다: 코인을 빼는 일과 넣는 일이 한 번에 되고 … (WHY pjqt) */
 export function buyGear(state, id, cut = true, at = '') {
   const x = gearOf(id);
   if (!has(state) || !x) return no(state, 'unknown');
@@ -215,7 +193,7 @@ export function sawAny(state, id) {
   return yes(s);
 }
 
-/** 상점에 처음 들어온 손님: 모자 셋 가운데 하나와 번개 문신. 받자마자 걸친다. 이미 산 모자는 고를 수 없고, 셋을 다 가졌으면 문신만 받는다 */
+/** 상점에 처음 들어온 손님: 모자 셋 가운데 하나와 … (WHY vthd) */
 export function pickFirst(state, id) {
   if (!has(state) || !FIRST_GIFT.pick.includes(id)) return no(state, 'unknown');
   if (!SHIP.hats) return no(state, 'off');
@@ -229,7 +207,7 @@ export function pickFirst(state, id) {
   return yes(s, { got, set: _sets(s) });
 }
 
-// ── 경기와 시즌 뒤 (제자리에서) ────────────────────────────────────────────────
+// ── 경기와 시즌 뒤 (제자리에서) ──
 
 /** 이 경기에서 센 것을 누적에 더한다. raw = 시즌 기록에 더한 그 수 */
 export function _tally(s, raw, { mvp = false, mis = false } = {}) {
@@ -250,7 +228,7 @@ export function _remember(s, coin, mis, keys) {
   s.gear.last = [...s.gear.last, [coin, c]].slice(-LAST);
 }
 
-/** 조건을 채운 선물을 모두 넣는다 → 이번에 받은 id 들. 알리는 일은 결과 화면이 한 번에 하나씩 한다 (state.gear.gift) */
+/** 조건을 채운 선물을 모두 넣는다 → 이번에 받은 id 들. (WHY gfmh) */
 export function _gifts(s) {
   const got = GEAR.filter((x) => x.gift && ships(x) && !owned(s, x.id) && x.gift.some(([k, n]) => COUNTS.includes(k) && s.gear.n[k] >= n)).map((x) => x.id);
   for (const id of got) _giveGear(s, id, { tell: true });
@@ -284,7 +262,7 @@ export function _wares(s, summary) {
   return { open: news, seen };
 }
 
-// ── 경기에 넣는 것 ────────────────────────────────────────────────────────────
+// ── 경기에 넣는 것 ──
 
 export function gearDef(st) {
   if (!has(st)) return null;
@@ -293,8 +271,7 @@ export function gearDef(st) {
   return Object.keys(out).length ? out : null;
 }
 
-/** 상대 에이스의 칸: 필드 선수 가운데 종합 능력이 가장 높은 선수 (같으면 앞 칸). 경기 앞 화면(match.js 의 preview)과 같은 선수단에서 고른다.
- *  '조금 쉽게' 는 보통의 선수단에서 고른다: 세기만 낮췄는데 반올림 때문에 에이스가 다른 사람으로 바뀌지 않게 (100번에 3번쯤, 종합 능력 1 – 2 의 차이) */
+/** 상대 에이스의 칸: 필드 선수 가운데 종합 능력이 … (WHY pujy) */
 export const starOf = (squad) => squad.reduce((best, d, i) => (i && (!best || d.ovr > squad[best].ovr) ? i : best), 0);
 export const starSlot = (st, clubId) => starOf(squadOf(st, clubId, isSoft(st) ? 0 : boostOf(st)));
 
@@ -322,13 +299,13 @@ export function foeGear(st, clubId, ace = 0) {
   return out;
 }
 
-// ── 저장 고치기 ────────────────────────────────────────────────────────────────
+// ── 저장 고치기 ──
 
 const ids = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && ID.test(x)))].slice(0, LIST_MAX) : []);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const count = (v) => (Number.isInteger(v) && v >= 0 ? Math.min(v, COUNT_MAX) : 0);
 
-/** 읽은 문서의 gear 칸을 쓸 수 있게 만든다 (제자리에서) → 상한 것을 고쳤으면 true. 칸이 아예 없는 것(시험판 7 까지)은 상한 것이 아니다 */
+/** 읽은 문서의 gear 칸을 쓸 수 있게 만든다 … (WHY rdjn) */
 export function repairGear(d) {
   if (!isObj(d) || !isObj(d.me) || !Array.isArray(d.history)) return false;
   if (d.gear === undefined) { d.gear = upgrade(d); if (isObj(d.style) && d.style.want === OLD_WANT) d.gear.unasked = OLD_WANT; return false; }
@@ -348,10 +325,7 @@ export function repairGear(d) {
   return bad;
 }
 
-/**
- * 이 칸이 없던 저장: 남아 있는 기록에서 센다 (7.4). 이미 열려 있는 물건은 알린 것으로 적어 상점이 '새로' 로 가득하지 않게 하고,
- * 이미 조건을 넘은 선물은 바로 넣되 경기 뒤의 화면에서 하나씩 알린다. 코인은 그대로다
- */
+/** 이 칸이 없던 저장: 남아 있는 기록에서 센다 (7.4). (WHY rvzz) */
 function upgrade(d) {
   const g = freshGear(), n = g.n, r = liveRaw(d), y = isObj(d.style) && isObj(d.style.n) ? d.style.n : {};
   n.g = past(d, 'g') + (r ? r.g | 0 : 0);

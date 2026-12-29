@@ -37,6 +37,7 @@ import { slowScaleOf } from './time.js';
 import { pressSwitch } from './switching.js';
 import { goalSkipFrom } from './rules.js';
 import { aerialNear, aerialMeet, crossArmable } from './shoot.js';
+import { eatHeld, keeperHand, HAND } from './human_gk.js';
 
 const IN = BALANCE.input;
 const PB = IN.passButtons;
@@ -151,7 +152,7 @@ export function latch(match, p, cmd, dt = 1, grow = true) {
   if (m >= IN.aimNeutral) { p.aimX = cmd.mx / m; p.aimZ = cmd.mz / m; pl.aimT = match.simTick; }
 }
 
-function clearPlayerInput(match, p) {
+export function clearPlayerInput(match, p) {
   copyCmd(p.cmd, NEUTRAL);
   p.prev = 0;
   p.hold.a = 0; p.hold.b = 0; p.hold.c = 0; p.hold.s = 0;
@@ -180,7 +181,7 @@ export function switchControl(match, team, id, auto, why) {
   const T = match.teams[team];
   if (T.human < 0 || T.ctrl === id) return false;
   const q = match.players[id];
-  if (!q || q.team !== team || q.isGK || q.state === 'out') return false;
+  if (!q || q.team !== team || (q.isGK && match.core.mineGK !== true) || q.state === 'out') return false;          // 골키퍼는 골키퍼를 넘겨받는 경기에서만 (human_gk.js)
   const from = T.ctrl;
   if (from >= 0) { const old = match.players[from]; old.ctrl = -1; clearPlayerInput(match, old); if (match.core.ab === true) match.core.pl[from].abHT = -999; }          // 놓아 준 선수의 단추 이름표도 지운다
   T.ctrl = id;
@@ -389,9 +390,10 @@ export function routeInputs(match, inputs) {
     const team = humans[i].team;
     const T = match.teams[team];
     const cmd = sanitize(inputs ? inputs[i] : null);
-    const bits = bitsOf(cmd);
+    let bits = bitsOf(cmd);
     let pressed = bits & ~core.hprev[i];
     core.hprev[i] = bits;
+    if (core.mineGK === true) bits = eatHeld(match, cmd, bits);          // 골키퍼를 넘겨받거나 놓은 틱에 누르고 있던 단추
     if (!play) resetRec(core, i);
     // 1. 건너뛸 수 있는 연출 단계
     const skipAfter = match.phase === 'goal' ? goalSkipFrom(match.phaseTick) : SKIPPABLE[match.phase];
@@ -431,12 +433,20 @@ export function routeInputs(match, inputs) {
     const gk = match.players[team * 5];
     let used = 0;
     const calm = gk.state === 'gkHold' && gk.act.calm > 0 && (gk.stateTick < gk.act.calm || !!(match.spx && match.spx.show));
-    if (calm) {
+    if (calm || (core.mineGK === true && gk.state === 'gkHold' && gk.stateTick < HAND.swallow)) {          // 몸을 던지던 손가락이 막 잡은 공을 내던지지 않게
       if (pressed & BITS.a) { cmd.a = false; used = BITS.a; } else if (pressed & BITS.b) { cmd.b = false; used = BITS.b; }
     } else if (gk.state === 'gkHold' && !view) {
       if (pressed & BITS.a) { core.gkReq[team] = 'throw'; cmd.a = false; used = BITS.a; }
       else if (pressed & BITS.b) { core.gkReq[team] = 'punt'; cmd.b = false; used = BITS.b; }
       else if (pressed & BITS.lob) { core.gkReq[team] = 'punt'; used = BITS.lob; }
+    }
+    // 골키퍼를 쥐고 있다 (GROW_SPEC 5.3): 스틱과 단추는 human_gk.js 가 적어 두고 thinkAI 때 쓴다. 전환 단추만 여기서. 격돌의 연타는 아래의 길로 간다
+    if (core.mineGK === true && p && p.isGK && !clashCine(match)) {
+      keeperHand(match, cmd, bits, pressed & ~used);
+      if (pressed & (football ? BITS.switch | BITS.mod2 : BITS.switch)) T.swReq = IN.switchBufferTicks;
+      if (T.swReq > 0) { if (T.switchCd <= 0 && !c) { T.swReq = 0; pressSwitch(match, team, cmd); } else T.swReq--; }
+      resetRec(core, i); core.chord[i] = null;
+      continue;
     }
     // 5. 단추의 뜻 (머리말). 사람의 단추 기록은 조종 선수가 바뀌면 버린다
     const x = humanRec(core, i);
@@ -485,7 +495,7 @@ export function routeInputs(match, inputs) {
     if (c && c.kind === 'cutin' && c.team === team) { q.buf.s = 0; q.buf.ult = 0; }
     const plq = core.pl[q.id];
     holdRequest(match, q, plq, q.prev & ~before, growQ);
-    const charging = q.state === 'charge' && q.sub === 'shot';
+    const charging = q.state === 'charge' && (q.sub === 'shot' || (core.own === true && q.sub === 'special'));      // 필살 슛을 모으는 동안의 감아차기 손짓은 필살 돌파다 (shoot.tickCharge, GROW_SPEC 3.2)
     if (q.cmd.shotMod && !charging) q.cmd.shotMod = null;
     // 보조 단추 (mod2 = 칩, mod1 = 감아차기): 누르고 있는 동안 — 칸은 처음 쓸 때 만든다
     const mod = cmd.mod2 ? 'chip' : cmd.mod1 ? 'curl' : '';
@@ -503,7 +513,7 @@ export function routeInputs(match, inputs) {
 /** 7장 5단계 뒤: ctrl === −1 인 선수의 cmd 를 같은 규칙으로 잠근다. */
 export function latchAI(match) {
   for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
-    if (p.ctrl >= 0) continue;
+    if (p.ctrl >= 0 && !(p.isGK && match.core.mineGK === true)) continue;
     // 이 자리는 시간 단계 뒤라 p.ts 가 이번 틱의 값이다 (F-37 4번: AI 도 같은 규칙)
     latch(match, p, p.cmd, p.ts, p.ts > 0 || clashCine(match));
   }

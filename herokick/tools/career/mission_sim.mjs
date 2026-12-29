@@ -118,7 +118,7 @@ const readHuman = (d, act) => {
     const p = f.split('.');
     const [y, role, tier, model, own] = act ? p : ['', ...p], to = !act && own && own !== 'json' ? onlyHu : hu;
     const extra = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')).sections.MATCH.extra;
-    extra.forEach((e, i) => { if (e.counts) (to[`${y ? y + ':' : ''}${role}${tier}${model}${e.half > 75 ? 'L' : ''}`] ||= []).push({ mis: e.counts, car: f, at: i, half: e.half || 60, foe: e.style, star: Number(tier) > 4 && fieldStar(e.opp) }); });
+    extra.forEach((e, i) => { if (e.counts) (to[`${y ? y + ':' : ''}${role}${tier}${model}${e.half > 75 ? 'L' : ''}`] ||= []).push({ mis: e.counts, car: f, at: i, half: e.half || 60, foe: e.style || e.foe, star: Number(tier) > 4 && fieldStar(e.opp) }); });
   }
 };
 for (const d of dirs('human')) readHuman(d, false);

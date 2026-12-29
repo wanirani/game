@@ -1,10 +1,6 @@
 // src/career/season.js — 시즌: 시작, 라운드 진행, 순위, 득점 · 도움 순위, 승격과 강등 (CAREER_SPEC 5.1 – 5.4). 담당 career.
 //# allFunctionsCalledOnLoad
-// 이름이 _ 로 시작하는 함수는 주어진 state 를 고친다(career 안에서만 쓴다). 나머지는 읽기만 한다.
-//
-//   season.round   마친 라운드 수 (0 … n)          season.tables[리그] = [[승, 무, 패, 득, 실] …]  leagues[리그].clubs 의 차례
-//   season.scores[리그] = [홈 골, 원정 골, …]      일정(fixtures.js)의 차례로 이어 붙인 결과. 맞대결과 결과 목록에 쓴다
-//   state.call = { tier, from } | null          윗리그의 초대장 (callOf). from = 받은 시즌. 새 리그가 열리기 전에 이미 조건을 채운 저장이 받는다 (transfer.js 의 _inviteNow)
+// 자세한 말: docs/career/WHY.md 15
 
 import { CB } from '../data/career/career_balance.js';
 import { LEAGUES, getLeague, getClub, clubsOf } from '../data/career/leagues.js';
@@ -14,14 +10,16 @@ import { rankTable, addResult, emptyRow } from './table.js';
 import { quickResult } from './quicksim.js';
 import { clubOvr, squadOf, mySquad, MY_SLOT } from './gen.js';
 import { SB, SX, AWARDS } from '../data/career/season_balance.js';
+import { SHIP } from '../data/career/loop.js';
+import { PEOPLE } from '../data/career/people.js';
 import { isObj } from './attrs.js';
 
-/** 이 단계부터의 리그는 결과를 저장의 난수 흐름이 아니라 씨앗의 hash 로 셈한다: 리그를 열고 더해도 아래 리그의 결과가 달라지지 않는다 */
+/** 이 단계부터의 리그는 결과를 저장의 난수 흐름이 … (WHY shte) */
 const HASHED = 2;
 
 const emptyMy = () => ({ m: 0, g: 0, a: 0, p: 0, st: 0, kd: 0, sv: 0, cl: 0, conc: 0, mvp: 0, rateSum: 0, done: 0, raw: { m: 0, g: 0, a: 0, p: 0, st: 0, kd: 0, sv: 0 } });
 
-/** 새 커리어의 리그 묶음. 첫 시즌의 '지난 순위' 는 기본 세기의 차례다 */
+/** 새 커리어의 리그 묶음. (WHY tjvh) */
 export function initLeagues(seed) {
   const out = {};
   for (const l of LEAGUES) out[l.id] = freshLeague(seed, l.id, 1);
@@ -34,11 +32,7 @@ function freshLeague(seed, lid, season) {
   return { clubs, drift: driftOf(seed, clubs, season), last };
 }
 
-/**
- * 이 판에서 새로 열린 리그가 없는 저장에 그 리그를 넣는다 (제자리에서, state.js 의 repair 가 맨 먼저 부른다) → 넣은 리그 id 들.
- * 구단 · 흔들림 · 지난 순위는 initLeagues 와 같은 셈이고, 시즌 도중이면 내 리그를 따라 치른 라운드까지 순위표를 채운다.
- * 단계 2 부터의 결과는 저장의 난수(state.rng)를 쓰지 않으므로(_playLeagueRound) 동네 · 권역 리그의 앞으로의 결과는 달라지지 않는다. 두 번 불러도 같다.
- */
+/** 이 판에서 새로 열린 리그가 없는 저장에 그 … (WHY nrem) */
 export function repairLeagues(d) {
   if (!isObj(d) || !isObj(d.leagues) || !Number.isInteger(d.seed)) return [];
   const s = isObj(d.season) && isObj(d.club) && isObj(d.season.tables) && isObj(d.season.scores) && Number.isInteger(d.season.n) && Number.isInteger(d.season.round) ? d.season : null;
@@ -63,7 +57,7 @@ function driftOf(seed, clubs, season) {
   return clubs.map((c) => Math.round((rand(hashRng('drift', seed, c, season)) * 2 - 1) * d * 10) / 10);
 }
 
-/** 시즌을 새로 연다 (n 번째). 첫 라운드의 미션은 구단이 정해진 뒤 quest.js 의 _openRound 가 넣는다 */
+/** 시즌을 새로 연다 (n 번째). (WHY hzts) */
 export function _startSeason(state, n) {
   const tables = {};
   const scores = {};
@@ -79,10 +73,7 @@ export function _startSeason(state, n) {
   };
 }
 
-/**
- * 열두 구단 리그의 라운드 차례를 정해 season.plan 에 적는다 (제자리에서, TOP_SPEC 2.1). 두 번 불러도 같다. 부르는 자리는 _openRound(s) 의 바로 앞: 내 구단이 정해진 뒤다. null = 본래의 차례
- * 맞수전을 7라운드에, 가장 강한 구단을 마지막 라운드에 둔다. 라운드를 통째로 바꾸므로 모두가 라운드마다 한 경기씩 한다. 같은 쪽이 네 번 이어지는 라운드는 홈과 원정을 뒤집는다(~번호)
- */
+/** 열두 구단 리그의 라운드 차례를 정해 season.plan 에 … (WHY fcmr) */
 export function _planSeason(s) {
   s.season.plan = null;
   const lid = myLeague(s).id, clubs = s.leagues[lid].clubs, P = SX.plan[clubs.length];
@@ -193,10 +184,7 @@ function _playLeagueRound(state, lid, k, mine) {
   return out;
 }
 
-/**
- * 한 라운드를 마친다: 내 경기의 점수 [내 골, 상대 골]을 넣고 같은 라운드의 다른 경기를 계산한다.
- * 다른 리그는 floor(r × m / n) 라운드까지 따라간다 (5.2). → 내 리그의 다른 경기들
- */
+/** 한 라운드를 마친다: 내 경기의 점수 [내 골 … (WHY ewht) */
 export function _playRound(state, mine) {
   const lid = myLeague(state).id;
   const n = roundCount(state);
@@ -214,7 +202,7 @@ export function _playRound(state, mine) {
   return others;
 }
 
-/** 시즌이 끝난 리그들의 자리바꿈 → [{ up, down, from, to }] (state 는 그대로). 아랫리그 1위 ↔ 윗리그 꼴찌, 두 구단을 바꾸는 사이(SB.moves)는 1위 ↔ 끝에서 둘째, 2위 ↔ 꼴찌 */
+/** 시즌이 끝난 리그들의 자리바꿈 → [{ up, down, from … (WHY qvzr) */
 export function swaps(state) {
   const out = [];
   for (const l of LEAGUES) {
@@ -238,20 +226,21 @@ export function _rollOver(state) {
     hi[hi.indexOf(down)] = up;
   }
   const n = state.season.n + 1;
+  if (SHIP.names) state.names = PEOPLE.v;                   // 새 시즌의 사람은 이 앱의 표로 만든다 (GROW_SPEC 6.3). 뛰고 있는 시즌에는 적지 않는다
   state.me.age += 1;
   _startSeason(state, n);
 }
 
-// ── 윗리그의 초대장 ───────────────────────────────────────────────────────────
+// ── 윗리그의 초대장 ──
 
-/** 지금 받아 둔 초대장 → { tier, from } | null. 받은 시즌에만, 그 리그가 아직 내 위에 있을 때만 있다 (서명을 하면 transfer.js 가 지운다) */
+/** 지금 받아 둔 초대장 → { tier, from } | null … (WHY uksk) */
 export function callOf(state) {
   const c = state.call;
   if (!c || !state.club || !state.season || c.from !== state.season.n || c.tier <= state.club.tier) return null;
   return LEAGUES.some((l) => l.tier === c.tier && state.leagues[l.id]) ? { tier: c.tier, from: c.from } : null;
 }
 
-/** 내가 뛰지 않고 넘기는 라운드 k 의 어림 결과 [내 골, 상대 골] 과 우리 골을 나눈 칸들 (match.js 의 finishEarly · skipRound). cut = 우리 구단의 세기를 낮추는 값. 난수 흐름은 쓰지 않는다 */
+/** 내가 뛰지 않고 넘기는 라운드 k 의 어림 결과 [내 … (WHY pfjg) */
 export function earlyResult(state, k, cut = 0) {
   const f = fixtureAt(state, k), lid = myLeague(state).id, T = CB.tiers[state.club.tier], W = CB.leaders;
   const r = hashRng('early', state.seed, state.season.n, k), me = MY_SLOT[state.me.role];
@@ -267,9 +256,9 @@ export function earlyResult(state, k, cut = 0) {
   return { score: mine, mates };
 }
 
-// ── 개인 순위 (5.4) ───────────────────────────────────────────────────────────
+// ── 개인 순위 (5.4) ──
 
-/** 다른 구단의 골과 도움을 칸마다 나눈다. 득점이 늘어도 앞의 골 임자는 바뀌지 않는다 */
+/** 다른 구단의 골과 도움을 칸마다 나눈다. (WHY aupe) */
 function shareGoals(state, clubId, goals) {
   const W = CB.leaders;
   const list = [0, 1, 2, 3, 4].map(() => [0, 0]);
@@ -327,7 +316,7 @@ export function isSeasonMvp(state) {
 
 export const avgRate = (state) => (state.season.my.m ? state.season.my.rateSum / state.season.my.m : 0);
 
-/** 예상 구경꾼 (라운드 k 의 내 경기): 두 팀의 순위가 높을수록, 맞수전일수록, 마지막 라운드일수록 많다 */
+/** 예상 구경꾼 (라운드 k 의 내 경기) … (WHY trfv) */
 export function crowdAt(state, k) {
   const f = fixtureAt(state, k);
   if (!f) return 0;
@@ -341,11 +330,7 @@ export function crowdAt(state, k) {
   return Math.round(lo + (hi - lo) * Math.min(1, Math.max(0, mix)));
 }
 
-/**
- * 시즌 상 일곱을 저마다 누가 받는가, AWARDS(season_balance.js)의 차례로 → [{ id, me 내가 받는가, name 받는 선수, club 구단 id, n 견준 수(골 · 도움 · 실점) | null }] | [] 상이 없는 리그 (S-24, TOP_SPEC 5.3)
- * 시즌을 닫을 때 me 인 것의 id 가 season.end.awards 에 적힌다. 시상식은 받지 못한 상의 주인을 여기서 읽는다. 저장하지 않는다. 시즌 도중에는 지금까지의 순위이고, 첫 라운드 앞에는 []
- * 뛴 라운드가 지나온 라운드의 3분의 2(SB.award.play)에 못 미치면 받지 못한다. 발놀림도르(best_player)만은 지금의 isSeasonMvp 그대로다
- */
+/** 시즌 상 일곱을 저마다 누가 받는가, AWARDS(season_balance.js)의 차례로 → [{ id, me 내가 받는가, name 받는 선수, club 구단 id, n 견준 수 … (WHY 16) */
 export function awardsOf(state) {
   const S = state.season, A = SB.award;
   if (!state.club || !S || !S.round || state.club.tier < A.from) return [];

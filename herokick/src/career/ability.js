@@ -1,25 +1,9 @@
 // src/career/ability.js — 기술의 규칙: 사기 · 고르기 · 단계 · 수업의 셈 · 첫 필살기 · 상대가 쓰는 기술 (docs/SHOP_SPEC.md 4.8–4.12 · 8장). 담당 career.
 //# allFunctionsCalledOnLoad
-// 기술의 수와 값은 data/abilities.js, 수업과 첫 필살기의 표는 data/career/loop.js. 여기 어느 함수도 난수 흐름(state.rng)을 쓰지 않는다: 고르는 일은 모두 hash 다.
-//
-//   state.me.abil = { own: { id: [단계 1 … 3, 성공한 횟수] }, wear: { shot, drib, play } 고른 기술의 id 또는 '', told: [열렸다고 알린 칸] }
-//   state.me.sp   = { slots: { first: 필살기 id, at: 처음 고른 시즌, turn: 그 뒤에 바꾼 시즌 }, known: { 'c_shot_curve': 쓴 횟수 } }
-//   state.teach   = { on 듣는 수업, n: { 수업: 센 수 }, done: [끝낸 수업], first: 아직 첫 수업인가 }      하는 일은 loop.js 에 있고, 값을 셈하는 데 쓰이는 것만 여기에 있다
-//
-//   고치는 함수는 모두 새 state 를 돌려준다: { ok, code, state }.  code 'off' 이 판에 없다 | 'unknown' | 'have' | 'need' 레벨이나 경기 수가 모자람 | 'coin' | 'none' 가지지 않았다 | 'using' | 'done' 이번 시즌에는 이미 바꾸었다
-//   abilList(st, slot)       → [{ id, name, price, full, level, uses, state: 'worn'|'own'|'can'|'need'|'coin', need: { kind, n, v, ok }, lesson 수업 id | '' }]      price 는 수업으로 줄어든 값, full 은 정가
-//   slotOpen(st, slot)       → 칸이 열렸는가 ('shot' 'drib' 'play' 'sp')
-//   buyAbil(st, id)          산 것은 그 칸에 바로 고른다 → { …, cost }      wearAbil(st, slot, id)  id 가 '' 이면 빼 둔다
-//   abilDef(st)              → { abil: [[id, 단계] …] | null, hand: 같은 모양 | null }      내 선수의 def.abil, 내 팀 필드 동료의 def.abilHand
-//   foeAbil(st, clubId, ace) → 상대 다섯의 def.abil, 없으면 null. 내가 기술을 하나도 고르지 않았으면 모두 null: 그 경기는 기술이 없던 때와 한 틱도 다르지 않다
-//   foeSp(st, clubId, ace)   → 떡케이크 리그부터 상대 에이스의 { specials, spPow } | null. 이름이 정해진 선수가 있으면 그의 것이고 칸은 spSeat (TOP_SPEC 6.5)
-//   spChoices(st)            → [{ id, name, desc }] 셋        pickSp(st, id)        spDef(st) → { specials, spPow } | null (고르지 않았으면 맨 앞의 것을 빌려 준다)
-//   lessonOf · lessonNeed · lessonHave · lessonsFor · lessonKey   수업의 셈
-//   repairAbil(doc)          → 고쳤는가. 읽은 저장에 빠진 칸을 채운다 (제자리에서)
-//   _learn · _grow · _slots · _styleGift · _startLesson (제자리에서) 는 match.js · loop.js · style.js 만 부른다
+// 자세한 말: docs/career/WHY.md 1
 
 import { ABILITIES, AB_CATS, AB_HAND, AB_SLOT, AB_GROW, abilityOf, abilitiesOf } from '../data/abilities.js';
-import { SHIP, LESSONS, LESSON_RULE, STYLE_GIFT, FIRST_SP, FOE_ABIL } from '../data/career/loop.js';
+import { SHIP, LESSONS, SP_LESSONS, LESSON_RULE, STYLE_GIFT, FIRST_SP, FOE_ABIL, SP_OPEN, SP_MASTER, SP_POW23, SP_PRICE, SP_KINDS, SP_CRY, SP_CRIES } from '../data/career/loop.js';
 import { ELEMENTS } from '../data/enums.js';
 import { commonSpecial, parseCommonId } from '../data/playerdef.js';
 import { hashRng, rand, shuffled } from './rng.js';
@@ -31,37 +15,41 @@ import { isObj, no, yes } from './attrs.js';
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const has = (st) => isObj(st) && isObj(st.me) && isObj(st.me.abil) && isObj(st.gear);
 const ships = (id) => SHIP.abil.includes(id);
-const SLOTS = Object.freeze([...AB_CATS, 'sp']);
+const SP3 = SHIP.special && SHIP.sp3;
+const SLOTS = Object.freeze([...AB_CATS, 'sp', 'sp2', 'sp3']);      // 끝의 둘은 told · fresh 에만
 const LEVELS = 3, USES_MAX = 99999;
 
 export const freshAbil = () => ({ own: {}, wear: { shot: '', drib: '', play: '' }, told: [] });
 
-// ── 칸과 목록 ─────────────────────────────────────────────────────────────────
+// ── 칸과 목록 ──
 
 /** 그 칸이 이번 판에 있는가 */
-export const shipsCat = (slot) => (slot === 'sp' ? SHIP.special : ABILITIES.some((x) => x.cat === slot && ships(x.id)));
-export const slotOpen = (st, slot) => Boolean(isObj(st) && isObj(st.me) && shipsCat(slot) && st.me.lv >= AB_SLOT[slot]);
+export const shipsCat = (slot) => (slot === 'sp' ? SHIP.special : slot === 'sp2' || slot === 'sp3' ? SP3 : ABILITIES.some((x) => x.cat === slot && ships(x.id)));
+const slotLv = (slot) => (slot === 'sp2' ? SP_OPEN[1] : slot === 'sp3' ? SP_OPEN[2] : AB_SLOT[slot]);
+export const slotOpen = (st, slot) => Boolean(isObj(st) && isObj(st.me) && shipsCat(slot) && st.me.lv >= slotLv(slot) && (st.me.role !== 'GK' || SHIP.gk || !/^sp\d$/.test(slot)));
 
 const levelAt = (uses, at) => at.filter((n) => uses >= n).length;      // 0번부터 셈하므로 1 이상
 const mine = (st, id) => own(st.me.abil.own, id);
 
 // 수업: 값(배운 만큼 깎인다)과 loop.js 의 규칙이 함께 쓴다
 const byAbil = new Map(LESSONS.map((x) => [x.abil, x]));
-const byId = new Map(LESSONS.map((x) => [x.id, x]));
+const byId = new Map([...LESSONS, ...SP_LESSONS].map((x) => [x.id, x]));
 export const lessonOf = (id) => byId.get(id) || null;
 export const lessonKey = (L, role) => (L.keyOf && L.keyOf[role]) || L.key;
-/** 필요한 수. 첫 수업은 절반(올림). 그 포지션에게 없는 수업이면 0 */
-export const lessonNeed = (st, L) => { const n = L.n[st.me.role] || 0; return isObj(st.teach) && st.teach.first ? Math.ceil(n * LESSON_RULE.first) : n; };
+/** 필요한 수: 첫 수업은 절반(올림) … (WHY tnhm) */
+export const lessonNeed = (st, L) => { const n = L.n[st.me.role] || 0; return !L.sp && isObj(st.teach) && st.teach.first ? Math.ceil(n * LESSON_RULE.first) : n; };
 export const lessonHave = (st, L) => (isObj(st.teach) ? Math.min(st.teach.n[L.id] || 0, lessonNeed(st, L)) : 0);
-/** 그 기술을 다룰 때가 되었는가: 칸이 열려 있고 레벨이나 경기 수의 조건을 채웠다. 사는 일과 듣는 일이 같은 조건을 본다 (5.4) */
+/** 그 기술을 다룰 때가 되었는가 … (WHY yvkk) */
 export const ripe = (st, x) => { const n = needOf(st, x); return slotOpen(st, x.cat) && (!n || n.ok); };
-/** 지난 경기들(두 경기부터)에서 한 번도 하지 않은 일이면 1: 그런 수업은 뒤로 미룬다. 좀처럼 하지 않는 일에 걸려 새 기술이 끊기지 않게 한다 (고르면 언제든 들을 수 있다) */
+/** 지난 경기들(두 경기부터)에서 한 번도 하지 않은 … (WHY eftd) */
 const rare = (st, L) => (isObj(st.gear) && st.gear.last.length > 1 && !st.gear.last.some(([, c]) => c[lessonKey(L, st.me.role)] > 0) ? 1 : 0);
-/** 지금 들을 수 있는 수업을 권하는 차례로: 조건이 되고 내 포지션의 것이며 아직 그 기술이 없다 */
+/** 열린 필살기 수업 (GROW_SPEC 3.3): 배운 종류가 연 칸보다 적을 때만 */
+const spLessons = (st) => { const had = SP3 ? kindsOf(st) : []; return SP3 && had.length < spOpen(st) - 1 ? SP_LESSONS.filter((L) => L.n[st.me.role] && !had.includes(L.sp) && !st.teach.done.includes(L.id)).sort((a, b) => rare(st, a) - rare(st, b)) : []; };
+/** 지금 들을 수 있는 수업을 권하는 차례로. 필살기 수업이 먼저 */
 export function lessonsFor(st) {
   if (!SHIP.lessons || !has(st) || !isObj(st.teach)) return [];
   const best = LESSON_RULE.best[st.me.role] || [], rank = (L) => { const i = best.indexOf(L.id); return i < 0 ? best.length + LESSONS.indexOf(L) : i; };
-  return LESSONS.filter((L) => L.n[st.me.role] && ships(L.abil) && !mine(st, L.abil) && !st.teach.done.includes(L.id) && ripe(st, abilityOf(L.abil))).sort((a, b) => rare(st, a) - rare(st, b) || rank(a) - rank(b));
+  return spLessons(st).concat(LESSONS.filter((L) => L.n[st.me.role] && ships(L.abil) && !mine(st, L.abil) && !st.teach.done.includes(L.id) && ripe(st, abilityOf(L.abil))).sort((a, b) => rare(st, a) - rare(st, b) || rank(a) - rank(b)));
 }
 
 /** 살 때의 값: 정가 × (1 - 절반 × 배운 몫), 10 단위 (4.11) */
@@ -88,9 +76,9 @@ export function abilList(st, slot) {
 /** 배운 기술의 수 → [가진 수, 모두] */
 export const countAbil = (st) => { const all = ABILITIES.filter((x) => ships(x.id)); return [has(st) ? all.filter((x) => mine(st, x.id)).length : 0, all.length]; };
 
-// ── 하기 ──────────────────────────────────────────────────────────────────────
+// ── 하기 ──
 
-/** 기술을 넣는다 (제자리에서). pick: 'now' 바로 고른다 | 'empty' 칸이 비었을 때만 고른다. 그 기술의 수업을 듣고 있었으면 거둔다 → 새로 가졌는가 */
+/** 기술을 넣는다 (제자리에서). (WHY dpjm) */
 export function _learn(s, id, pick = 'empty') {
   const x = abilityOf(id), a = s.me.abil;
   if (!x || own(a.own, id)) return false;
@@ -103,12 +91,14 @@ export function _learn(s, id, pick = 'empty') {
   return true;
 }
 
-/** 듣는 수업이 없으면 권하는 것을 시작한다 → 시작한 수업의 id | '' */
+/** 듣는 수업이 없으면 권하는 것을 시작한다 … (WHY dapu) */
 export function _startLesson(s) {
-  if (!isObj(s.teach) || s.teach.on) return '';
+  if (!isObj(s.teach)) return '';
+  const on = lessonOf(s.teach.on);
+  if (s.teach.on && !(on && on.sp && !spLessons(s).includes(on))) return '';
   const L = lessonsFor(s)[0];
-  if (L) s.teach.on = L.id;
-  return L ? L.id : '';
+  s.teach.on = L ? L.id : '';
+  return s.teach.on;
 }
 
 export function buyAbil(state, id) {
@@ -137,7 +127,7 @@ export function wearAbil(state, slot, id) {
   return yes(s);
 }
 
-// ── 경기에 넣는 것 ────────────────────────────────────────────────────────────
+// ── 경기에 넣는 것 ──
 
 export function abilDef(st) {
   if (!has(st)) return { abil: null, hand: null };
@@ -163,42 +153,132 @@ export function foeAbil(st, clubId, ace = 0) {
   return out;
 }
 
-// ── 첫 필살기 (4.10) ──────────────────────────────────────────────────────────
+// ── 필살기: 첫 필살기 (4.10) 와 세 칸 (GROW_SPEC 3장) ──
 
-const baseOf = (id) => String(id).split('@')[0];
-/** 필살기 id 하나와 힘 → 선수 정의에 얹을 { specials, spPow } */
-const asDef = (id, pow) => { const { kind } = parseCommonId(id); return { specials: { [kind]: id }, spPow: { [kind]: pow } }; };
-/** 이 커리어의 셋: 속성은 커리어의 씨앗이 정하고 셋이 서로 다르다 */
-const spIds = (st) => { const el = shuffled(hashRng('sp1', st.seed), ELEMENTS); return FIRST_SP.of[st.me.role].map((base, i) => `${base}@${el[i]}`); };
-
-export function spChoices(st) {
-  if (!SHIP.special || !has(st) || !FIRST_SP.of[st.me.role]) return [];
-  return spIds(st).map((id) => { const x = commonSpecial(id); return { id, name: x.name, desc: x.desc }; });
+const FIELD = ['shot', 'dribble', 'defense'], AT = { first: 'sp', second: 'sp2', third: 'sp3' };
+const baseOf = (id) => String(id).split('@')[0], kindOf = (id) => (parseCommonId(id) || { kind: '' }).kind;
+const three = (st) => FIRST_SP.of[st.me.role], firstKind = (st) => three(st)[0].split('_')[1], isThree = (st, id) => three(st).includes(baseOf(id));
+const asDef = (id, pow) => ({ specials: { [kindOf(id)]: id }, spPow: { [kindOf(id)]: pow } });
+/** 그 종류의 다섯 (수업의 셋, 코인의 둘). (WHY rmxf) */
+function poolOf(st, kind) {
+  const el = shuffled(hashRng('sp1', st.seed), ELEMENTS), n = FIELD.filter((k) => k !== firstKind(st)).indexOf(kind);
+  return [...SP_KINDS[kind].learn, ...SP_KINDS[kind].shop].map((base, i) => `${base}@${el[n < 0 || kind === 'save' ? i : n ? 8 + (i % 2) : 5 + (i % 3)]}`);
 }
+const spIds = (st) => poolOf(st, firstKind(st)).slice(0, 3);
+const spOpen = (st) => SP_OPEN.filter((lv) => st.me.lv >= lv).length;
+const knows = (st, id) => own(st.me.sp.known, baseOf(id)) || Object.keys(AT).some((k) => baseOf(st.me.sp.slots[k] || '') === baseOf(id));
+/** 둘째와 셋째의 종류들 */
+function kindsOf(st) {
+  const q = st.me.sp.slots, done = isObj(st.teach) ? st.teach.done.map((id) => lessonOf(id) || {}).filter((L) => L.sp && L.n[st.me.role]).map((L) => L.sp) : [];
+  return st.me.role === 'GK' ? [] : [...new Set([...done, kindOf(q.second), kindOf(q.third)])].filter((k) => FIELD.includes(k) && k !== firstKind(st)).slice(0, Math.max(0, spOpen(st) - 1));
+}
+const otherOf = (st, slot) => kindOf(st.me.sp.slots[slot === 'third' ? 'second' : 'third']);
+/** 그 칸의 종류 | '': 낀 것. 비었거나 겹치면 남은 종류 */
+function slotKind(st, slot) {
+  const mine = kindOf(st.me.sp.slots[slot]), other = otherOf(st, slot), all = kindsOf(st);
+  return all.includes(mine) && mine !== other ? mine : all.filter((k) => k !== other)[slot === 'third' && !all.includes(other) ? 1 : 0] || '';
+}
+
 const spPicked = (st) => { const id = st.me.sp.slots.first; return id && parseCommonId(id) ? id : ''; };
+/** 처음 셋 가운데 고른 것 | ''. 산 것을 낀 동안에는 slots.base */
+const homeOf = (st) => { const id = spPicked(st); return id && !isThree(st, id) ? st.me.sp.slots.base || '' : id; };
 /** 필살기의 단계 1 … 3 (쓴 횟수 0 · 5 · 15) */
 export const spLevel = (st, id) => levelAt(st.me.sp.known[baseOf(id)] || 0, FIRST_SP.at);
-/** 지금 바꿀 수 있는가: 고른 시즌에는 몇 번이든, 그다음부터는 한 시즌에 한 번 */
+/** 숙련 1 … 5. 힘은 spLevel 이 정한다 */
+export const spMaster = (st, id) => levelAt(st.me.sp.known[baseOf(id)] || 0, SP_MASTER);
+/** 아직 쓰지 않았는가 */
+export const spNew = (st, id) => { const n = st.me.sp.known[baseOf(id)] || 0; return n === 0 || (n === 1 && !isThree(st, id)); };
+/** 처음 셋 사이의 바꾸기: 고른 시즌에는 몇 번이든, 그다음은 시즌에 한 번 */
 export const spFree = (st) => { const s = st.me.sp.slots; return !spPicked(st) || !st.season || s.at === st.season.n || s.turn !== st.season.n; };
 
-export function pickSp(state, id) {
+/** 배울 차례인데 고르지 않은 종류들. 골키퍼는 칸 대신 세이브가 는다 */
+export function spPend(st) {
+  if (!SP3 || !has(st) || !isObj(st.me.sp) || !three(st)) return [];
+  const had = (kind) => poolOf(st, kind).filter((id) => knows(st, id)).length;
+  return st.me.role === 'GK' ? (slotOpen(st, 'sp2') && had('save') < spOpen(st) ? ['save'] : []) : kindsOf(st).filter((k) => !had(k));
+}
+
+/** 그 칸에 낄 수 있는 것 [{ id, name, desc }]. (WHY aakm) */
+export function spChoices(st, slot = 'first') {
+  if (!SHIP.special || !has(st) || !three(st) || !AT[slot]) return [];
+  const row = (id) => { const x = commonSpecial(id); return { id, name: x.name, desc: x.desc }; }, first = slot === 'first', kind = first ? firstKind(st) : SP3 ? slotKind(st, slot) : '';
+  if (!kind) return [];
+  if (first && !slotOpen(st, 'sp2')) return spIds(st).map(row);
+  const pend = spPend(st).includes(kind), how = (id, i) => ((!first || i > 2 || kind === 'save') && knows(st, id) ? 'have' : pend ? 'pick' : first && i < 3 ? 'free' : 'coin');
+  const list = poolOf(st, kind).map((id, i) => ({ ...row(id), how: how(id, i), price: how(id, i) === 'coin' ? SP_PRICE : 0, best: SP_KINDS[kind].best[st.me.role] === baseOf(id) }));
+  const rank = (x) => (x.how === 'coin' ? 3 : x.how !== 'pick' ? 0 : x.best ? 1 : 2);
+  return (pend && !first ? list.slice(0, 3) : list).sort((a, b) => rank(a) - rank(b));
+}
+
+/** turn = 처음 셋 사이의 바꾸기로 센다 */
+function _wearSp(s, slot, id, turn = false) {
+  const q = s.me.sp.slots, n = s.season ? s.season.n : 1, home = homeOf(s);
+  s.gear.fresh = s.gear.fresh.filter((k) => k !== 'slot.' + AT[slot]);
+  if (slot === 'first') {
+    if (!home) q.at = n; else if (turn && q.at !== n) q.turn = n;
+    if (isThree(s, id)) delete q.base; else if (home) q.base = home;
+  } else q[slot === 'second' ? 'at2' : 'at3'] = n;
+  q[slot] = id;
+}
+
+/** 고른다. 배울 차례(spPend)면 여기서 배우고 … (WHY fjfx) */
+export function pickSp(state, id, slot = 'first') {
   if (!has(state) || !isObj(state.me.sp)) return no(state, 'unknown');
-  if (!SHIP.special) return no(state, 'off');
-  if (!FIRST_SP.of[state.me.role] || !spIds(state).includes(id)) return no(state, 'unknown');
-  if (!slotOpen(state, 'sp')) return no(state, 'need');
-  if (spPicked(state) === id) return no(state, 'using');
-  if (!spFree(state)) return no(state, 'done');
-  const s = clone(state), q = s.me.sp.slots, n = s.season ? s.season.n : 1, first = !spPicked(state);
-  q.first = id;
-  if (first) q.at = n; else if (q.at !== n) q.turn = n;
-  s.gear.fresh = s.gear.fresh.filter((k) => k !== 'slot.sp');
+  const first = slot === 'first', kind = kindOf(id), gk = state.me.role === 'GK';
+  if (!SHIP.special || !AT[slot] || (!first && (!SP3 || gk))) return no(state, 'off');
+  const i = three(state) && SP_KINDS[kind] ? poolOf(state, kind).indexOf(id) : -1;
+  if (first ? i < 0 || kind !== firstKind(state) || (i > 2 && !SP3) : id !== '' && i < 0) return no(state, 'unknown');
+  if (!slotOpen(state, AT[slot])) return no(state, 'need');
+  if ((first ? spPicked(state) : state.me.sp.slots[slot] || '') === id) return no(state, 'using');
+  const s = clone(state), had = knows(state, id), learn = i < 3 && !had && spPend(state).includes(kind);
+  if (!id) { delete s.me.sp.slots[slot]; delete s.me.sp.slots[slot === 'second' ? 'at2' : 'at3']; return yes(s); }
+  if (!first && slotKind(state, slot) !== kind) return no(state, [firstKind(state), otherOf(state, slot)].includes(kind) ? 'same' : 'locked');
+  const old = first && i < 3 && !learn && !(had && gk && slotOpen(state, 'sp2')), turn = old && homeOf(state) !== '' && homeOf(state) !== id;
+  if (turn && !spFree(state)) return no(state, 'done');
+  if (!old && !had && !learn) return no(state, 'none');
+  if (learn) s.me.sp.known[baseOf(id)] = 1;
+  _wearSp(s, slot, id, turn);
   return yes(s);
 }
 
+/** 코인으로 배워 바로 낀다 → + cost. code … (WHY dbwt) */
+export function buySp(state, id) {
+  if (!SP3) return no(state, 'off');
+  const kind = String(id).split('_')[1], list = has(state) && isObj(state.me.sp) && three(state) && SP_KINDS[kind] && (kind === 'save') === (state.me.role === 'GK') ? poolOf(state, kind) : [], x = list.find((y) => y === id || baseOf(y) === id);
+  if (!x) return no(state, 'unknown');
+  if (isThree(state, x) || knows(state, x)) return no(state, 'have');
+  const slot = Object.keys(AT).find((k) => (k === 'first' ? firstKind(state) : slotKind(state, k)) === kind);
+  if (!slotOpen(state, 'sp2') || !slot || spPend(state).includes(kind)) return no(state, 'locked');
+  if (state.wallet.coin < SP_PRICE) return no(state, 'coin');
+  const s = clone(state);
+  s.wallet.coin -= SP_PRICE;
+  s.me.sp.known[baseOf(x)] = 1;
+  _wearSp(s, slot, x);
+  return yes(s, { cost: SP_PRICE });
+}
+
+/** 구호: 0 정해진 대사 … 12. 숙련 4 인 필살기가 있어야 한다. code: 'off' | 'unknown' | 'need' | 'using' */
+export function pickCry(state, n) {
+  if (!SP3) return no(state, 'off');
+  if (!has(state) || !isObj(state.me.sp) || !Number.isInteger(n) || n < 0 || n > SP_CRY) return no(state, 'unknown');
+  if (n && !Object.keys(state.me.sp.known).some((k) => spMaster(state, k) > 3)) return no(state, 'need');
+  if ((state.me.sp.cry || 0) === n) return no(state, 'using');
+  const s = clone(state);
+  s.me.sp.cry = n;
+  return yes(s);
+}
+
+/** 낀 필살기 → { specials, spPow, cry? } | null … (WHY hfkb) */
 export function spDef(st) {
-  if (!has(st) || !isObj(st.me.sp) || !slotOpen(st, 'sp') || !FIRST_SP.of[st.me.role]) return null;
-  const id = spPicked(st) || spIds(st)[0];
-  return asDef(id, FIRST_SP.pow[spLevel(st, id) - 1]);
+  if (!has(st) || !isObj(st.me.sp) || !slotOpen(st, 'sp') || !three(st)) return null;
+  const q = st.me.sp.slots, id = spPicked(st) || spIds(st)[0], out = asDef(id, FIRST_SP.pow[spLevel(st, id) - 1]), cry = {};
+  if (!SP3) return out;
+  for (const k of st.me.role === 'GK' ? [] : ['second', 'third']) {
+    const kind = kindOf(q[k]);
+    if (FIELD.includes(kind) && !out.specials[kind] && slotOpen(st, AT[k])) { out.specials[kind] = q[k]; out.spPow[kind] = SP_POW23[spLevel(st, q[k]) - 1]; }
+  }
+  for (const [kind, x] of Object.entries(out.specials)) if (st.me.sp.cry && spMaster(st, x) > 3) cry[kind] = SP_CRIES[st.me.sp.cry - 1];
+  return Object.keys(cry).length ? { ...out, cry } : out;
 }
 
 export const spSeat = (st, clubId, ace = 0) => (headOf(st, clubId) || { slot: ace }).slot;
@@ -212,10 +292,10 @@ export function foeSp(st, clubId, ace = 0) {
   return asDef(`${base}@${el}`, FIRST_SP.pow[foeRow(st).level - 2]);      // 상대의 단계 2 는 내 1단계의 힘으로 본다: 처음 만나는 필살기다
 }
 
-// ── 경기 뒤 (제자리에서) ──────────────────────────────────────────────────────
+// ── 경기 뒤 (제자리에서) ──
 
-/** 성공한 횟수를 더하고 단계를 올린다. used = 킥오프 때 고른 기술 (경기 맥락), ab = 요약의 { id: 성공 }, sp = 킥오프 때의 필살기 id, spUsed = 쓴 횟수 → [[id, 새 단계] …] */
-export function _grow(s, used, ab, sp = '', spUsed = 0) {
+/** 성공한 횟수를 더하고 단계를 올린다. (WHY ejzq) */
+export function _grow(s, used, ab, sp = '', spUsed = 0, spBy = null) {
   const up = [];
   for (const id of Array.isArray(used) ? used : []) {
     const o = s.me.abil.own[id], n = isObj(ab) && Number.isFinite(ab[id]) ? Math.min(AB_GROW.perMatch, Math.max(0, Math.floor(ab[id]))) : 0;
@@ -224,20 +304,23 @@ export function _grow(s, used, ab, sp = '', spUsed = 0) {
     const lv = Math.max(o[0], levelAt(o[1], AB_GROW.at));
     if (lv > o[0]) { o[0] = lv; up.push([id, lv]); }
   }
-  if (sp && spUsed > 0 && parseCommonId(sp)) { const k = baseOf(sp); s.me.sp.known[k] = Math.min(USES_MAX, (s.me.sp.known[k] || 0) + spUsed); }
+  for (const id of Array.isArray(sp) ? sp : [sp]) {
+    const c = id && parseCommonId(id), n = c && isObj(spBy) ? count(spBy[c.kind]) : c && !Array.isArray(sp) ? spUsed : 0;
+    if (n > 0) { const k = baseOf(id); s.me.sp.known[k] = Math.min(USES_MAX, (s.me.sp.known[k] || 0) + n); }
+  }
   return up;
 }
 
-/** 이번에 열린 칸 → ['drib' …]. 이 경기의 레벨 오름으로 열린 것만 말하고(from = 경기 전의 레벨), 전부터 열려 있던 것은 조용히 적어 둔다 */
+/** 이번에 열린 칸 → ['drib' …]. (WHY tpsy) */
 export function _slots(s, from) {
   const a = s.me.abil, news = SLOTS.filter((c) => slotOpen(s, c) && !a.told.includes(c));
   a.told.push(...news);
-  const open = news.filter((c) => from < AB_SLOT[c]);
+  const open = news.filter((c) => from < slotLv(c));
   for (const c of open) if (!s.gear.fresh.includes('slot.' + c)) s.gear.fresh.push('slot.' + c);
   return open;
 }
 
-/** 스타일 '헛다리 짚기' 를 가진 저장에 번개 헛다리를 준다. 레벨이 모자라면 그 레벨이 되는 때에 (4.11) → 받은 기술 | '' */
+/** 스타일 '헛다리 짚기' 를 가진 저장에 번개 … (WHY byda) */
 export function _styleGift(s) {
   const x = abilityOf(STYLE_GIFT.abil);
   if (!has(s) || !ships(x.id) || mine(s, x.id) || !isObj(s.style) || !Array.isArray(s.style.own) || !s.style.own.includes(STYLE_GIFT.style) || !needOf(s, x).ok) return '';
@@ -246,13 +329,13 @@ export function _styleGift(s) {
   return x.id;
 }
 
-// ── 저장 고치기 ────────────────────────────────────────────────────────────────
+// ── 저장 고치기 ──
 
 const AB_ID = /^ab_[a-z0-9]{2,16}$/, BASE_ID = /^c_[a-z]+_[a-z]+$/;
 const count = (v) => (Number.isInteger(v) && v >= 0 ? Math.min(v, USES_MAX) : 0);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-/** 읽은 문서의 me.abil 과 me.sp 를 쓸 수 있게 만든다 (제자리에서) → 상한 것을 고쳤으면 true. 이 판이 모르는 기술은 지우지 않는다: 보이지 않고 경기에도 넣지 않는다 */
+/** 읽은 문서의 me.abil 과 me.sp 를 쓸 수 있게 만든다 … (WHY kknm) */
 export function repairAbil(d) {
   if (!isObj(d) || !isObj(d.me)) return false;
   let bad = false;
@@ -267,9 +350,9 @@ export function repairAbil(d) {
   }
   const p = isObj(d.me.sp) ? d.me.sp : {}, q = isObj(p.slots) ? p.slots : {}, known = {};
   for (const [id, v] of Object.entries(isObj(p.known) ? p.known : {})) if (BASE_ID.test(id) && count(v)) known[id] = count(v);
-  const slots = { ...q }, okId = typeof q.first === 'string' && parseCommonId(q.first) && (d.me.role === 'GK') === (parseCommonId(q.first).kind === 'save');
-  if (!okId) { bad = bad || q.first !== undefined; delete slots.first; delete slots.at; delete slots.turn; }
-  else { if (!Number.isInteger(slots.at)) slots.at = 1; if (slots.turn !== undefined && !Number.isInteger(slots.turn)) delete slots.turn; }
+  const slots = { ...q }, okId = (id) => Boolean(three(d)) && kindOf(id) === firstKind(d);
+  if (!okId(q.first)) { bad = bad || q.first !== undefined; delete slots.first; delete slots.at; delete slots.turn; delete slots.base; }
+  else { if (!Number.isInteger(slots.at)) slots.at = 1; if (slots.turn !== undefined && !Number.isInteger(slots.turn)) delete slots.turn; if (slots.base !== undefined && !okId(slots.base)) delete slots.base; }
   d.me.sp = { ...p, slots, known };
   if (isObj(d.gear)) _styleGift(d);
   return bad;

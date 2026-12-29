@@ -6,6 +6,9 @@
 //     --nohuman        사람을 뺀다 (가짜 사람은 틱마다 단추를 누르므로 멈춤이 낀 경기를 견줄 수 없다)
 //     --by sim         틱이 아니라 simTick 마다 한 번 본다. 모두의 멈춤은 틱의 수만 늘리고 세계는 그대로 두므로, 멈춤을 더한 나무도 같게 나온다
 //     --base <나무>    그 나무와 바로 견준다: 처음 달라진 자리를 적고, 하나라도 다르면 종료 코드 1
+//     --part own       중립의 몸 (docs/GROW_SPEC.md 10.7): 지금 값을 그대로 셈한 def.body(career/body.js 의 neutralBody)를 열 명에게 붙인 경기와 붙이지 않은 경기(이름 끝이 .bare)가 틱마다 같은가. 다르면 종료 코드 1.
+//                      sim 의 읽는 줄을 빠뜨리거나 두 번 곱한 잘못이 여기서 잡힌다. --base 의 나무가 몸을 모르면 붙이지 않고 돌려 견준다
+//     --part day0      하던 커리어의 첫날: tools/career/saves 의 표본(t*.json)을 모두 열어 바로 다음 경기를 한 판씩. 앞날의 칸을 채운 next.json 은 뺀다(옛 나무가 모르는 외형 칸이 있어 경기를 열지 못한다). 표본은 언제나 이 나무의 것이고, --base <보낸 판의 나무> 와 견주어야 뜻이 있다. --save t9 처럼 하나만 고를 수 있다
 //   켠 규칙이 멈춤뿐인지 보는 줄: node tools/career/ability_same.mjs --part career --drama thud,bare --nohuman --by sim --base <시험판 8 의 나무>      (시험판 9.1 부터 도전 모드의 처음 값은 모든 토막이다)
 //
 // 영웅 경기 12 (절반은 아무 단추나 누르는 가짜 사람: 두 조작 방식), 연습 10, 컵 2, 드림팀 2, 기술 없는 도전 모드 12 (동네 6 · 권역 6).
@@ -87,7 +90,36 @@ export async function sameSet(root, parts, each, dress = (c) => c, opt = {}) {
     const mix = (k) => { const ids = ['GK', 'DF', 'MF', 'WG', 'FW'].map((slot, j) => D.getTeam(TEAMS[(k + j) % TEAMS.length]).lineup.find((l) => l.slot === slot) || D.getTeam(TEAMS[(k + j) % TEAMS.length]).lineup[j]); return { id: `dream${k}`, name: `드림${k}`, short: `D${k}`, colors: D.getTeam(TEAMS[k]).colors, lineup: ids.map((l) => l.heroId || l.id || l), captain: null }; };
     for (let i = 0; i < 2; i++) run(`dream${i + 1}`, { home: mix(i), away: TEAMS[(i + 4) % TEAMS.length], seed: 6400 + i, halfSeconds: 40, difficulty: DIFF[2 - i], headless: true, humans: [{ team: 0, device: 'kb' }], controlScheme: 'football' }, i + 71);
   }
+  if (parts.includes('own')) for (let i = 0; i < 12; i++) {
+    const plain = custom(await careerConfig(root, i < 6 ? 0 : 1, i % 6), i), knows = fs.existsSync(path.join(root, 'src/career/body.js'));
+    if (knows) {
+      const { neutralBody } = await load('src/career/body.js'), cfg = JSON.parse(JSON.stringify(plain));
+      for (const side of i % 3 === 2 ? ['home'] : ['home', 'away']) for (const p of cfg[side].lineup) p.body = neutralBody(p);
+      run(`own${i + 1}`, cfg, i + 121);
+      if (opt.bare) run(`own${i + 1}.bare`, plain, i + 121);
+    } else run(`own${i + 1}`, plain, i + 121);
+  }
+  if (parts.includes('day0')) {
+    const [S, M] = [await load('src/career/state.js'), await load('src/career/match.js')], dir = path.join(HERE, 'tools/career/saves');
+    let n = 0;
+    for (const f of fs.readdirSync(dir).filter((x) => /^t\d+\.json$/.test(x) && (!opt.save || x === opt.save + '.json')).sort()) for (const [key, doc] of Object.entries(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')))) {
+      const r = S.migrate(JSON.parse(JSON.stringify(doc))), name = `day0.${f.slice(0, -5)}.${key}`;
+      n += 1;
+      if (!r.ok) { each({ name, hash: 'closed.' + r.code, score: '-', ticks: 0, m: null, line: [] }); continue; }
+      let cfg = null;
+      try { if (r.doc.club && r.doc.season) cfg = M.kickoff(r.doc, { device: 'kb', autoSwitch: 'assist', intro: false }).intent.config; } catch (e) { if (!/season is over/.test(e.message)) throw e; }
+      if (!cfg) { each({ name, hash: 'nomatch', score: '-', ticks: 0, m: null, line: [] }); continue; }
+      run(name, { ...JSON.parse(JSON.stringify(cfg)), halfSeconds: 40, headless: true, controlScheme: n % 2 ? 'classic' : 'football' }, n + 151);
+    }
+  }
   if (parts.includes('career')) for (let i = 0; i < 12; i++) run(`${i < 6 ? 'town' : 'area'}${(i % 6) + 1}`, dress(await careerConfig(root, i < 6 ? 0 : 1, i % 6)), i + 91);
+}
+
+/** 갈래 own 의 설정: 열 명을 모두 '만든 선수' 로 적고(몸은 그 종류에만 붙는다) 셋에 하나는 우리 편 공격수에게 필살 슛을 준다. 돌파는 주지 않는다: 둘을 함께 가지면 새 손짓이 일부러 다르게 논다 */
+function custom(cfg, i) {
+  for (const side of ['home', 'away']) for (const p of cfg[side].lineup) p.kind = 'custom';
+  if (i % 3 === 0) for (const p of cfg.home.lineup) if (p.role === 'FW') { p.specials = { ...p.specials, shot: 'c_shot_blast@fire' }; p.spPow = { ...p.spPow, shot: 66 }; }
+  return cfg;
 }
 
 /** 기술이 없는 도전 모드의 한 경기 (단계 tier, 몇째 표본 k): 구단을 그 단계의 것으로 바꿔 넣은 새 커리어 */
@@ -128,10 +160,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const t0 = process.hrtime.bigint();
   const drama = arg('drama', undefined), by = arg('by', 'tick'), base = arg('base', '');
   if (drama === '' || !['tick', 'sim'].includes(by)) { console.error('--drama 는 0 이나 1 이나 토막의 이름들, --by 는 tick 이나 sim 이다'); process.exit(2); }
-  const opt = { drama: drama === undefined ? undefined : /^[01]$/.test(drama) ? Number(drama) : drama.split(','), nohuman: process.argv.includes('--nohuman'), by };
+  const opt = { drama: drama === undefined ? undefined : /^[01]$/.test(drama) ? Number(drama) : drama.split(','), nohuman: process.argv.includes('--nohuman'), by, bare: !base, save: arg('save', '') };
   const root = path.resolve(arg('root', HERE)), parts = arg('part', 'hero,drill,cup,career').split(',');
-  if (!base) await sameSet(root, parts, (r) => console.log(`${r.name} ${r.hash} ${r.score} ${r.ticks}`), undefined, opt);
-  else {
+  if (!base) {
+    const seen = {};
+    await sameSet(root, parts, (r) => { console.log(`${r.name} ${r.hash} ${r.score} ${r.ticks}`); seen[r.name] = r.hash; }, undefined, opt);
+    const pairs = Object.keys(seen).filter((k) => seen[k + '.bare']), off = pairs.filter((k) => seen[k] !== seen[k + '.bare']);
+    if (pairs.length) { console.log(`own: ${pairs.length - off.length} of ${pairs.length} 같음 (중립의 몸을 붙인 경기와 붙이지 않은 경기, 틱마다)${off.length ? ' FAIL ' + off.join(' ') : ''}`); if (off.length) process.exitCode = 1; }
+  } else {
     const old = {};
     let bad = 0, n = 0;
     await sameSet(path.resolve(base), parts, (r) => { old[r.name] = { hash: r.hash, line: r.line, ticks: r.ticks }; }, undefined, { ...opt, drama: opt.drama === 1 ? undefined : opt.drama });

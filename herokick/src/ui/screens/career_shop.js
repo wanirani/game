@@ -1,17 +1,17 @@
-// src/ui/screens/career_shop.js — 상점의 세 탭(꾸미기 · 기술 · 스타일)과 후원 화면이 함께 쓰는 것: 위 띠와 이름표, 내 선수가 서는 방, 상표와 문신의 그림, 값과 조건의 글 (docs/SHOP_SPEC.md 5장). 담당 ui.
+// src/ui/screens/career_shop.js — 상점의 세 탭과 후원 화면이 함께 쓰는 것: 위 띠, 내 선수의 방, 상표와 문신의 그림, 값과 조건의 글 (SHOP_SPEC 5장). 담당 ui.
 //# allFunctionsCalledOnLoad
-// 이름표는 어느 탭에서나 같은 자리다. 다른 탭을 고르면 'shop.<탭>' 으로 닫고 ui/career.js 의 shop() 이 다음 화면을 연다. 이번 판에 없는 것(SHIP)은 이름표에도 없다.
+// WHY jfhg
 
 import { t } from '../text.js';
 import { el, num, shirtOf, shirtPic, calmMode, anim, spinRoom } from './career_parts.js';
 import { fetchBits, menuPath } from '../menupics.js';
 import { s as svg } from '../career_art.js';
-import { SHIP, shipsSlot } from '../../data/career/loop.js';
+import { SHIP, SP_KINDS, shipsSlot } from '../../data/career/loop.js';
 import { GEAR_SLOTS, TATTOOS, brandOf, gearOf, gearName } from '../../data/career/gear.js';
 import { abilityOf, AB_CATS } from '../../data/abilities.js';
 import { gamesFor, wantOf, priceOf } from '../../career/style.js';
 import { gearDef, goodsList, wantAll } from '../../career/gear.js';
-import { abilList, spDef } from '../../career/ability.js';
+import { abilList, spDef, spPend } from '../../career/ability.js';
 import { lessonNow, lessonList } from '../../career/loop.js';
 import { styleOf } from '../../data/career/styles.js';
 import { buildOf } from '../../career/attrs.js';
@@ -24,15 +24,20 @@ const NAME = { gear: 'career.gear.tab', abil: 'career.abil.tab', style: 'career.
 export const SEEN_MS = 800;                     // 새로 열린 줄을 이만큼 보면 표시가 사라진다
 const FAR = 40;                                 // 이보다 많은 경기가 남았으면 경기 수를 적지 않는다
 
+const NOTE = /^(body|up)\./;                    // 기다리는 꼬리표와 업데이트 소식도 gear.fresh 에 있다: 상점의 새것이 아니다 (GROW_SPEC 2.4 · 8.7)
 /** 새로 들어온 것이 있는 탭인가: 꾸미기 · 기술은 gear.fresh 를 함께 쓴다 */
 export function freshIn(st, tab) {
   if (tab === 'style') return st.style.fresh.length;
-  const list = st.gear ? st.gear.fresh : [], isAb = (k) => !!abilityOf(k) || k.startsWith('slot.');
+  const list = st.gear ? st.gear.fresh.filter((k) => !NOTE.test(k)) : [], isAb = (k) => !!abilityOf(k) || k.startsWith('slot.');
   return TABS.includes(tab) ? list.filter((k) => isAb(k) === (tab === 'abil')).length : 0;
 }
 
-/** 값 없이 고를 것이 기다리는가: 빌려 쓰는 필살기, 고르지 않은 수업. 이름표의 노란 점에만 쓴다 */
-const waits = (st, tab) => tab === 'abil' && !!st.gear && ((!!spDef(st) && !(st.me.sp.slots && st.me.sp.slots.first)) || (!lessonNow(st) && lessonList(st).some((x) => !x.done)));
+/** 수업에서 할 일 한 줄. (WHY fcjz) */
+export const teachText = (st, l) => t(`career.teach.${l.id}.g${st.me.role === 'DF' && (l.id === 'T08' || l.id === 'T22') ? '.DF' : ''}`, { n: l.b });
+/** 그 종류의 필살기 수업을 나타내는 그림: 내 포지션에 처음 권하는 것 */
+export const bestOf = (st, kind) => SP_KINDS[kind].best[st.me.role] || SP_KINDS[kind].learn[0];
+/** 값 없이 고를 것 … (WHY vymn) */
+const waits = (st, tab) => tab === 'abil' && !!st.gear && ((!!spDef(st) && !(st.me.sp.slots && st.me.sp.slots.first)) || spPend(st).length > 0 || (!lessonNow(st) && lessonList(st).some((x) => !x.done)));
 /** 위 띠: 상점 · 이름표 셋 · 이용권 · 코인 → { bar, tabs, coin, paint(st) } */
 export function shopBar(kit, st, tab) {
   const bar = kit.bar(t(TABS.length > 1 ? 'career.shop.title' : 'career.style.title'));
@@ -56,7 +61,7 @@ export function shopBar(kit, st, tab) {
   return { bar, tabs, coin, paint };
 }
 
-/** 상점 전체에 하나뿐인 목표의 형편 → { id, name, price, left 모자란 코인, ready 지금 살 수 있는가 } | null */
+/** 상점 전체에 하나뿐인 목표의 형편 → { id, name … (WHY dthb) */
 export function wantInfo(st) {
   const id = wantAll(st), g = gearOf(id), a = abilityOf(id);
   if (!id) return null;
@@ -68,13 +73,13 @@ export function wantInfo(st) {
 /** 세 탭을 통틀어 새로 들어온 것의 수 */
 export const freshAll = (st) => TABS.reduce((n, x) => n + freshIn(st, x), 0);
 
-/** 후원의 글: 규칙이 준 이름('g')이나 열쇠('career.spon.pay.g') → 화면의 글. kind = 'pay'(고를 때) | 'pre'(경기 앞) */
+/** 후원의 글: 규칙이 준 이름('g')이나 … (WHY hvfz) */
 export const sponText = (x, kind = 'pay') => t(`career.spon.${kind}.${String(x.txt).split('.').pop()}`, { n: num(x.coin), m: num(x.half) });
 
 /** 모자란 코인을 몇 경기면 모으는지와 함께 */
 export function shortLine(st, miss) { const m = gamesFor(st, miss); return t(m > FAR ? 'career.style.short.far' : 'career.style.short', { n: num(miss), m }); }
 
-// ── 그림 ──────────────────────────────────────────────────────────────────────
+// ── 그림 ──
 
 /** 상표의 그림 한 장: 바탕색 네모 위에 로고 (데이터는 data/career/gear.js BRANDS) */
 export function brandMark(id, parent, cls = '') {
@@ -89,12 +94,12 @@ export function brandMark(id, parent, cls = '') {
   parent.appendChild(g);
   return g;
 }
-/** assets/ui/menu/goods.webp 의 칸 (128 씩 8칸 네 줄, 왼쪽 위부터). 물건이 늘면 tools/career/gear_shots.mjs --only thumbs 로 다시 그리고 이 차례를 고친다 */
+/** assets/ui/menu/goods.webp 의 칸 (128 씩 8칸 네 줄). (WHY rhyf) */
 export const GOODS_AT = Object.freeze(('hd_rear hd_visor hd_pot hd_straw hd_pop hd_nice hd_lab hd_back hd_gat hd_lux ar_towel ar_flower ar_black ar_guard ar_lab ar_scale ar_lux sk_half sk_odd sk_dot sk_fire '
   + 'bt_rear bt_gomu bt_bus bt_rain bt_pop bt_nice bt_lab bt_horse bt_gold bt_lux').split(' '));
 let goods = null;
 const loadGoods = (ctx) => (goods ||= fetchBits(ctx, menuPath('goods.webp')).then((m) => { if (!m) goods = null; return m; }));
-/** 물건 그대로의 작은 그림. 구석에 상표. 유니폼은 그 구단의 색으로, 문신은 판박이로. 그림을 받지 못하면 상표를 크게 */
+/** 물건의 작은 그림과 상표. (WHY nqnq) */
 export function goodsPic(kit, x, parent, club) {
   if (x.slot === 'tt') return tattooMark(x.art, parent);
   const box = el('span', 'cr-gp', parent);
@@ -134,12 +139,18 @@ const AB_ART = Object.freeze({
   c_shot_blast: { f: 'M12 1l2.6 6.7L21.5 5l-3 6.6L23 17l-7-.6L12 23l-3-6.9L1.5 17 6 11.6 3 5l6.5 2.7z' },
   c_shot_curve: { f: 'M16.5 2.5a10 10 0 1 0 5 14.5A9.5 9.5 0 0 1 16.5 2.5z' },
   c_shot_zigzag: { s: 'M3 4.5h14L7 12h12L8 20.5' },
+  c_shot_ground: { s: 'M1 21.5h5l2.5-5 3 5H23M2.5 11H8', f: 'M17 6a5 5 0 1 1 0 10 5 5 0 0 1 0-10z' },
+  c_shot_split: { s: 'M1.5 12L14 5.5M1.5 12H15M1.5 12L14 18.5', f: 'M18.5 1.5a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4zM19.8 8.8a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4zM18.5 16.1a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4z' },
   c_dribble_whirl: { s: 'M12 12.5a2 2 0 1 1 2-2.5c0 4-5.5 5.5-7.5 2S8 3.5 13 3.5s8.5 4 8.5 8.5-4 9-9.5 9-9-3-9-3' },
   c_dribble_ride: { s: 'M1.5 9c3-5 6 5 10.5 0s7 3 10.5 0M1.5 17c3-5 6 5 10.5 0s7 3 10.5 0' },
   c_dribble_dash: { s: 'M3 4.5L10.5 12 3 19.5M12 4.5l7.5 7.5-7.5 7.5' },
+  c_dribble_blink: { s: 'M8.5 7A5.2 5.2 0 0 0 3 8.6M1.6 12.5A5.2 5.2 0 0 0 4 16.6M7.5 17.2l1.5-.4', f: 'M17 6.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z' },
+  c_dribble_clone: { s: 'M2.5 21v-6M4 9.5a2 2 0 0 1 0-4M21.5 21v-6M20 9.5a2 2 0 0 0 0-4', f: 'M12 2.5a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4zM7.3 22v-7a4.7 4.7 0 0 1 9.4 0v7z' },
   c_defense_wall: { f: 'M2 4h9v5H2zM13 4h9v5h-9zM2 16h9v5H2zM13 16h9v5h-9zM2 10.3h4.5v4.4H2zM8.3 10.3h7.4v4.4H8.3zM17.5 10.3H22v4.4h-4.5z' },
   c_defense_freeze: { s: 'M12 1.5v21M3 6.8l18 10.4M21 6.8L3 17.2M8.5 3.5L12 7l3.5-3.5M8.5 20.5L12 17l3.5 3.5' },
   c_defense_rush: { f: 'M12 1.5l9 3.5v7c0 5.5-4 9-9 10.5C7 21 3 17.5 3 12V5z', d: 'M11 7h5l-3 4h3.5L10 18l1.5-5H8z' },
+  c_defense_pull: { s: 'M22.5 12H13M17.5 6.5L12 12l5.5 5.5', f: 'M5.5 7.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z' },
+  c_defense_shock: { s: 'M3 21.5a9 9 0 0 1 18 0M8.5 21.5a3.5 3.5 0 0 1 7 0', f: 'M10.6 1h2.8v4h3.4L12 9.8 7.2 5h3.4z' },
   c_save_punch: { f: 'M5 8.5h3V5h3.5v3.5h1V5H16v3.5h1V6h3.5v8L18 21H8.5L5 16z' },
   c_save_wall: { f: 'M12 1.5l9 3.5v7c0 5.5-4 9-9 10.5C7 21 3 17.5 3 12V5z', d: 'M10.5 7h3v3.5H17v3h-3.5V17h-3v-3.5H7v-3h3.5z' },
   c_save_catch: { s: 'M3 9c0 8 4 12 9 12s9-4 9-12', f: 'M12 4a5 5 0 1 1 0 10 5 5 0 0 1 0-10z' },
@@ -158,9 +169,9 @@ export function abilMark(id, parent, cls = '') {
   return g;
 }
 
-// ── 내 선수가 서는 방 ────────────────────────────────────────────────────────────
+// ── 내 선수가 서는 방 ──
 
-/** 방에 세우는 선수의 정의. gear 는 그 자리에서 입어 본 차림(없으면 지금의 차림) */
+/** 방에 세우는 선수의 정의. (WHY zzsg) */
 export function meDef(st, gear = gearDef(st)) {
   const p = cardOf(st, false), club = myClub(st);
   const d = { id: 'me', kind: 'custom', ext: {}, look: p.look, build: buildOf(p.h, p.w), height: p.h / 100, role: p.role, no: p.no, name: p.name, nameEn: p.nameEn, club: club ? club.id : '' };
@@ -169,10 +180,7 @@ export function meDef(st, gear = gearDef(st)) {
 }
 
 let everTurned = false;
-/**
- * 오른쪽에 선 내 선수 (gfx/lookroom.js — 경기의 그 몸). 방에 play 가 있으면 동작을 보이고, 방이 없으면(3D 가 꺼진 기기) 유니폼을 건다.
- * → { show(def, view, side), play(o | null), again(), match(o | null), get canMatch }. 옆으로 밀면 돈다.
- */
+/** 오른쪽에 선 내 선수 (gfx/lookroom.js — 경기의 그 몸). (WHY brdd) */
 export function roomOf(ui, kit, parent, st) {
   const box = kit.enter(el('div', 'cr-st-view k2-noswipe', parent), 'fade');
   const kick = el('span', 'cr-st-kick', box), P = ui.ctx.portraits;
@@ -223,10 +231,7 @@ export function roomOf(ui, kit, parent, st) {
 }
 export { AB_CATS };
 
-/**
- * 목록에서 옆으로: 왼쪽은 자리(없으면 그대로), 오른쪽은 결정하는 단추 쪽. 이것이 없으면 맨 윗줄에서 옆을 눌렀을 때 위의 이름표가 더 가까워 탭이 바뀐다.
- * of = { list, left(), right(), more(dir) }. 화면의 onNav 가 부른다 → 했으면 true
- */
+/** 목록에서 옆으로: 왼쪽은 자리 … (WHY uyfs) */
 export function sideways(kit, dir, of) {
   if (of && of.more && of.more(dir)) return true;
   if ((dir !== 'left' && dir !== 'right') || !of || !kit.at || kit.at.g !== of.list) return false;

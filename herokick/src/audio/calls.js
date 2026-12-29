@@ -161,7 +161,7 @@ export class Calls {
     if (!m || m.phase !== 'play' || !m.ball || m.cine || now < this.lookAt) return;
     this.lookAt = now + 0.07;
     const b = m.ball, own = b.owner >= 0 ? m.players[b.owner] : null, T = m.teams[0], me = T.ctrl >= 0 ? m.players[T.ctrl] : null;
-    if (me && Math.hypot(me.vx || 0, me.vz || 0) > 6) { if (!this.runAt) this.runAt = now; if (now - this.runAt > 2.6) this.say(me, 'breath', -34, 'breath', 6); } else this.runAt = 0;
+    if (me && Math.hypot(me.vx || 0, me.vz || 0) > 6) { if (!this.runAt) this.runAt = now; if (now - this.runAt > (this.wind || 2.6)) this.say(me, 'breath', -34, 'breath', 6); } else this.runAt = 0;
     const goalX = -T.dir * BALANCE.field.halfLength;
     if (own && own.team === 0) {
       for (const o of m.players) {

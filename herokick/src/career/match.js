@@ -1,19 +1,6 @@
 // src/career/match.js — 커리어 → 경기 의도, 경기 요약 → 커리어 (CAREER_SPEC 6 · 13.4 · 15.1). 담당 career.
 //# allFunctionsCalledOnLoad
-//
-//   preview(state)                 경기 전 화면에 쓸 것 (상대 · 다섯 칸 · 막대 · 미션 셋 · 스페셜 · 구장 이름 · 구경꾼). 컵의 날에는 cup 칸, 컵케이크부터는 stage 칸(하늘 · 날씨 · 북)이 더 있다 (TOP_SPEC 16.2 S-2)
-//   setMission(state, i)           미션 고르기 (바꾸기는 quest.js 의 swapMission)
-//   kickoff(state, opts)           → { state, intent }   season.tries 를 1 올린다. 새 state 를 저장한 뒤 intent 를 연다 (13.4 의 8)
-//   applySummary(state, summary, ctx) → { ok, state, report }   ctx = intent.context.career
-//   applyForfeit(state, ctx)       → 같은 모양 (0 대 3)
-//   skipOf(state) · skipRound(state)   결과만 보기 (TOP_SPEC 4장): { left, why } · { ok, why, state, report }
-//   finishEarly(state)             → { ok, state, report }   초대장(season.js 의 callOf)을 받고 바로 간다: 남은 라운드를 어림 결과로 마치고 시즌을 닫는다
-//
-// 내 팀은 언제나 sim 의 0번 팀(왼쪽)이다. 일정의 홈 · 원정은 context.career.home 에만 있다.
-// 요약은 지금의 summarize(match)(8.7절)를 그대로 받는다. S-14 의 goals[] 와 rec.spWins 는 있으면 쓰고 없으면 0 으로 센다.
-// 내 차림과 기술, 상대의 것은 preview 의 선수단에 이미 실려 있다 (equip). 하나도 없으면 정의에 칸이 생기지 않고, 그 경기는 그것들이 없던 판과 한 틱도 다르지 않다.
-// 후원 · 수업 · 기술은 저장이 아니라 킥오프 때 적은 맥락(ctx)으로 셈한다. 경기 뒤의 차례는 docs/SHOP_SPEC.md 8.5. 기술의 성공은 summary.ab = { id: 수 } 로 온다 (counter.js).
-// 미션을 세는 수는 summary.mis (counter.js 의 countsAt): 경기 화면이 붙여 준다. 없으면 기록과 골 목록에서 아는 만큼만 센다 (countsFrom).
+// 자세한 말: docs/career/WHY.md 8
 
 import { CB } from '../data/career/career_balance.js';
 import { FB } from '../data/career/foe_balance.js';
@@ -24,7 +11,9 @@ import '../data/playerdef.js';                    // 공용 필살기 표와 골
 import { DIFFICULTIES } from '../data/enums.js';
 import { hash } from './rng.js';
 import { clamp, teamBars, playerBars } from './attrs.js';
-import { clone, _addXp, _grant, levelCap } from './growth.js';
+import { SHIP } from '../data/career/loop.js';
+import { clone, _addXp, _grant, levelCap, feelList, _feelTurn } from './growth.js';
+import { growOf } from './body.js';
 import { countsOf, ratingOf, contribOf } from './rating.js';
 import { SLOT_ROLES, MY_SLOT, mySquad, squadOf, boostOf, isSoft, softOf, DIFFS, teamOvr, mixOf, starOf, leagueOf } from './gen.js';
 import { currentFixture, rankOf, crowdAt, lastRank, _playRound, seasonOver, callOf, earlyResult, roundCount } from './season.js';
@@ -40,7 +29,7 @@ import { bookMatch, bookCup, storyOf } from './book.js';
 import { dressSquads, noteMatch, giveGifts } from './style.js';
 import { gearOf } from '../data/career/gear.js';
 import { gearDef, foeGear, _tally, _remember, _gifts, _tellGift, _sets, _wares } from './gear.js';
-import { abilDef, foeAbil, foeSp, spSeat, spDef, _grow, _slots, _styleGift, _startLesson } from './ability.js';
+import { abilDef, foeAbil, foeSp, spSeat, spDef, spMaster, spNew, _grow, _slots, _styleGift, _startLesson } from './ability.js';
 import { REMEMBER, sponPay, sponRate, lessonCtx, titleOf, _teach } from './loop.js';
 
 export const MODE = 'career';
@@ -52,20 +41,16 @@ export function halfOf(state) {
   return Math.max(O.minHalf, Math.round(raw / O.lengthStep) * O.lengthStep);
 }
 
-/** 상대 AI (난이도 선택지만큼 한 칸 옮긴다). mix = 섞은 세기가 있는 경기의 mixOf 값: 그때의 '어려움' 은 줄을 건너뛰지 않고 몫이 올린다 (6.1). sim 은 'normal' 인 팀만 섞는다 */
+/** 상대 AI (난이도 선택지만큼 한 칸 옮긴다). (WHY sqxx) */
 export function aiOf(state, mix = null) {
   const i = DIFFICULTIES.indexOf(CB.tiers[state.club.tier].ai) + state.opts.difficulty, ai = DIFFICULTIES[clamp(i, 0, DIFFICULTIES.length - 1)];
   return mix && state.opts.difficulty > 0 ? CB.tiers[state.club.tier].ai : ai;
 }
 
-/** 상대 에이스: 필드의 별이 있으면 그 칸, 없으면 필드 선수 가운데 종합 능력이 가장 높은 선수의 칸 (같으면 앞 칸). '에이스의 공 뺏기' 미션이 본다 */
+/** 상대 에이스: 필드의 별이 있으면 그 칸 … (WHY wbdg) */
 const aceOf = (squad, star) => (star && star.slot) || squad.reduce((best, d, i) => (i && (!best || d.ovr > squad[best].ovr) ? i : best), 0);
 
-/**
- * 상대 선수단. 단계의 tiers[].opp 와 난이도의 몫('쉬움' 은 opts.easyOpp, '조금 쉽게' 는 opts.soft)만큼 sim 능력치를 옮긴다 — 종합 능력 숫자가 아니라 경기에 들어가는 값이라
- * 경기 전 화면의 막대에도 그대로 보인다. 순위표를 굴리는 어림 계산(quicksim)은 종합 능력만 본다. band = 컵의 띠가 더하는 세기 (cup.js 의 cupFixture), null 이면 리그의 경기.
- * 컵의 날에는 리그의 깎는 값을 걸지 않는다: 막대에 보이는 세기가 그대로 뛰는 세기이고, 띠의 숫자(FB.cup.band)도 그렇게 재서 맞췄다
- */
+/** 상대 선수단. 단계의 tiers[].opp 와 난이도의 … (WHY kxkm) */
 export function oppSquad(state, clubId, band = null) {
   const list = squadOf(state, clubId, boostOf(state) + (band || 0));
   const cut = [band === null ? CB.tiers[state.club.tier].opp : null, state.opts.difficulty < 0 ? CB.opts.easyOpp : isSoft(state) ? softOf(state).opp : null].filter(Boolean);
@@ -77,10 +62,7 @@ export function oppSquad(state, clubId, band = null) {
   });
 }
 
-/**
- * 난이도 · 길이 · 편의 선택지를 바꾼다. 모르는 값은 버린다. 난이도는 'level' 로 바꾼다: -1 | 'soft' | 0 | 1 (gen.js 의 diffOf 가 돌려주는 값 그대로, 되돌릴 때도 이 함수).
- * 'difficulty' 는 옛 이름이다: 세 칸만 알고, 고르면 '조금 쉽게' 는 풀린다.
- */
+/** 난이도 · 길이 · 편의 선택지를 바꾼다. (WHY gytc) */
 export function setOption(state, key, value) {
   if (key === 'level' || key === 'difficulty') {
     if (!DIFFS.includes(value) || (value === 'soft' && key !== 'level')) return state;
@@ -103,8 +85,8 @@ function sideOf(clubId, lineup) {
 }
 
 const plus = (d, more) => { const keys = Object.keys(more).filter((k) => more[k]); return keys.length ? { ...d, ...Object.fromEntries(keys.map((k) => [k, more[k]])) } : d; };
-const withSp = (d, sp) => (sp ? { ...d, specials: { ...d.specials, ...sp.specials }, spPow: { ...d.spPow, ...sp.spPow } } : d);
-/** 꾸밈 · 기술 · 필살기를 두 선수단에 싣는다 → [우리, 상대]. 동료는 유니폼만 함께 입고, 필드의 동료는 내가 조종할 때만 쓰는 기술(abilHand)을 받는다 */
+const withSp = (d, sp) => (sp ? { ...d, specials: { ...d.specials, ...sp.specials }, spPow: { ...d.spPow, ...sp.spPow }, ...(sp.cry ? { cry: { ...d.cry, ...sp.cry } } : null) } : d);
+/** 꾸밈 · 기술 · 필살기를 두 선수단에 싣는다 … (WHY kaaj) */
 function equip(state, mine, opp, oppId, ace) {
   const me = MY_SLOT[state.me.role], wear = gearDef(state), kit = wear && wear.kt ? { kt: wear.kt } : null, A = abilDef(state);
   const cupStar = state.book.seasons.some((x) => x.s === state.season.n - 1 && x.cup === 4);      // 지난 시즌에 컵을 든 선수의 구단: 가슴의 금색 별 (3.6). 그림만 읽는다
@@ -115,7 +97,7 @@ function equip(state, mine, opp, oppId, ace) {
   ];
 }
 
-/** 경기 전 화면의 값. 시즌이 끝났으면 null. plain = 써 보기와 훈련: 컵의 날이어도 리그의 경기로 본다 */
+/** 경기 전 화면의 값. (WHY awmk) */
 export function preview(state, { plain: bare = false } = {}) {
   const f = currentFixture(state);
   if (!f) return null;
@@ -149,12 +131,7 @@ export function setMission(state, i) {
   return s;
 }
 
-/**
- * 킥오프: tries 를 올린 새 state 와 경기 의도. opts = { device, cutin, autoSwitch, ball, intro, controlScheme } (설정에서 온 값, 없으면 뺀다)
- * opts.plain = 써 보기와 훈련이 빌려 쓰는 길 (TOP_SPEC 16.1): 컵의 날이어도 리그의 연습 설정을 내고 aiMix · stylePow · golden 을 넣지 않는다.
- * options 와 context 에는 값이 있을 때만 칸을 적는다: T0 ~ T3 의 리그 경기의 설정은 시험판 9 와 글자까지 같다.
- * config.lineup 에는 선수 정의 객체가 들어 있다 (S-1). options.mySlot = 내 선수의 칸: 킥오프를 내 선수로 시작한다. 조종을 붙들어 두는 lockSlot(S-11)은 CA2 의 일이다.
- */
+/** 킥오프: tries 를 올린 새 state 와 경기 의도. (WHY 9) */
 export function kickoff(state, opts = {}) {
   const f = currentFixture(state);
   if (!f) throw new Error('career: the season is over');
@@ -171,6 +148,7 @@ export function kickoff(state, opts = {}) {
     if (mix) options.aiMix = mix;
     if (pow) options.stylePow = pow;
   }
+  if (SHIP.gk && s.me.role === 'GK') options.keeper = true;      // 골키퍼의 손 (GROW_SPEC 5장). 다른 경기에는 열쇠가 없다
   if (opts.cutin) options.cutin = opts.cutin;
   if (opts.autoSwitch) options.autoSwitch = opts.autoSwitch;
   const [mine, opp] = dressSquads(s, p.squads[0], p.squads[1], foe);      // 스타일은 보이는 동작의 이름표일 뿐이다. 씨앗 · 능력치는 그대로
@@ -190,10 +168,7 @@ export function kickoff(state, opts = {}) {
   return { state: s, intent: { type: 'match', config, context: { mode: MODE, cup: null, lesson: null, career, venue: { tier: cup ? cupFixture(s).tier : s.club.tier, crowd: p.crowd, club: p.home === false ? foe : s.club.id, name: p.venue, ...(p.stage || {}), ...(cup ? { cup: day.stage } : {}), ...(cup && day.home === null ? { neutral: true } : {}) } } } };
 }
 
-/**
- * 경기 맥락에 더하는 것. 있는 것만 적는다: { wear: { brand: 걸친 상표들 }, spon 상표, W 그 리그의 수당 (후원금을 셈한다: loop.js 의 sponRate),
- *   teach: { id, abil, key 세는 칸, need, have }, abil: [고른 기술], sp 필살기 id }
- */
+/** 경기 맥락에 더하는 것. (WHY wfmg) */
 function shopCtx(s, p) {
   const out = {}, me = p.squads[0][p.mySlot], brand = [...new Set(Object.values(me.gear || {}).map((id) => gearOf(id).brand).filter(Boolean))];
   if (brand.length) out.wear = { brand };
@@ -201,21 +176,27 @@ function shopCtx(s, p) {
   const teach = lessonCtx(s);
   if (teach) out.teach = teach;
   if (me.abil) { out.abil = me.abil.map((x) => x[0]); out.abilUse = Object.fromEntries(out.abil.map((id) => [id, s.me.abil.own[id][1]])); }      // 킥오프 때까지 성공한 횟수: 경기 중에 단계가 오르는 순간을 화면이 안다
-  const sp = Object.values(me.specials).find(Boolean);
-  if (sp) out.sp = sp;
+  const sp = Object.values(me.specials).filter(Boolean);
+  if (sp.length) out.sp = sp.length > 1 ? sp : sp[0];
+  if (sp.length) {
+    const L = Object.entries(me.specials).filter((x) => x[1]), fresh = L.filter((x) => spNew(s, x[1])).map((x) => x[0]);
+    if (SHIP.sp3) out.master = Object.fromEntries(L.map(([kind, id]) => [kind, spMaster(s, id)]));
+    if (fresh.length) out.spNew = fresh;      // 첫 필살기도 (11.0): 내 컷인의 '처음 쓰는 필살기'
+  }
+  if (SHIP.body) { out.grow = growOf(s.me); const feel = feelList(s); if (feel.length) out.feel = feel; }
   return out;
 }
 
-// ── 결과 적용 ─────────────────────────────────────────────────────────────────
+// ── 결과 적용 ──
 
 const stale = (state, ctx) => !state.club || !state.season || seasonOver(state) || !ctx || ctx.seed !== state.seed || ctx.season !== state.season.n || ctx.round !== state.season.round || strayCup(state, ctx);
-/** 컵의 날에 온 리그의 결과, 리그의 날에 온 컵의 결과, 지난 단계나 앞의 킥오프의 결과는 물리친다 (3.9) */
+/** 컵의 날에 온 리그의 결과, 리그의 날에 온 컵의 … (WHY zjsr) */
 function strayCup(state, ctx) {
   const day = dayOf(state);
   return day.kind === 'cup' ? !ctx.cup || ctx.cup.stage !== day.stage || ctx.tries !== state.season.cup.tries : Boolean(ctx.cup);
 }
 
-/** 열 명의 평점 [{ id, team, slot, rate }] 과 경기 최우수 선수의 id (평점이 같으면 이긴 팀, 그다음 앞 번호). won = 이긴 팀 0 | 1 (컵: 판정승은 점수가 같다). 없으면 점수로 본다. myId = 내 선수: 셈(summary.mis)에 적힌 큰 장면까지 넣는다 */
+/** 열 명의 평점 [{ id, team, slot … (WHY nyvm) */
 export function rateAll(summary, half, tier, won = -1, myId = -1) {
   const s = summary.score;
   const list = summary.players.map((p) => {
@@ -266,16 +247,16 @@ const COUNT = ['g', 'a', 'p', 'st', 'kd', 'sv', 'cl', 'conc'];
 const NO_MISSION = { id: null, done: false, have: 0, need: 0 };
 const round2 = (v) => Math.round(v * 100) / 100;
 
-/** 컵의 경기를 어떻게 이기고 졌는가 → null 정규 시간 | 'golden' 골든골 | 'on' · 'shots' · 'poss' 판정: 유효 슈팅, 슈팅, 점유율의 차례 (sim 의 judgeWinner 와 같다) */
+/** 컵의 경기를 어떻게 이기고 졌는가 … (WHY hnjq) */
 function howOf(summary) {
   if (!summary.judged) return summary.golden ? 'golden' : null;
   const [a, b] = summary.teams || [{}, {}];
   return a.onTarget !== b.onTarget ? 'on' : a.shots !== b.shots ? 'shots' : 'poss';
 }
-/** 푸하하스상의 네 표시 (5.3): 감아 차기 1 · 먼 거리 2 · 공중 4 · 필살기 8. 리그와 컵의 골을 모두 센다 */
+/** 푸하하스상의 네 표시 (5.3): 감아 차기 1 … (WHY hpzg) */
 const fineOf = (mis, goals) => (mis['g.curl'] > 0 ? 1 : 0) | (mis['g.far'] > 0 ? 2 : 0) | (mis['g.air'] > 0 ? 4 : 0) | ((goals || []).some((g) => !g.assist && g.kind === 'special') ? 8 : 0);
 
-/** 컵의 날을 넣는다 (제자리에서): 대진 · 상금 · 우승과 준우승의 인기도 · 책 → { cup: report.cup, coin 상금 }. raw = 내 기록. next = 다음 단계 1 | 2 | null */
+/** 컵의 날을 넣는다 (제자리에서): 대진 · 상금 … (WHY ujhv) */
 function _cupDay(s, { gf, ga, win, how }, raw) {
   const f = cupFixture(s), c = s.season.cup, coin = _cupTurn(s, { gf, ga, win, how }), P = SB.cup.pop;
   const plus = c.end === 'win' ? P.win : c.end && f.stage === 2 ? P.second : 0;
@@ -284,7 +265,7 @@ function _cupDay(s, { gf, ga, win, how }, raw) {
   return { cup: { stage: f.stage, won: win, how, end: c.end, coin, next: c.end ? null : c.at, up: f.up }, coin };
 }
 
-/** 경기 요약을 넣는다. 이미 넣은 경기거나 다른 저장의 경기면 { ok: false, state } — 두 번 불러도 안전하다 */
+/** 경기 요약을 넣는다. (WHY trhq) */
 export function applySummary(state, summary, ctx) {
   if (stale(state, ctx) || !summary || !Array.isArray(summary.score) || !Array.isArray(summary.players)) return { ok: false, state, report: null };
   const s = clone(state);
@@ -314,6 +295,7 @@ export function applySummary(state, summary, ctx) {
   const X = CB.xp;
   const xpBase = X.base + X.rate * clamp(rate - X.rateFrom, 0, X.rateMax) + X.contrib * contrib + (res === 'W' ? X.win : res === 'D' ? X.draw : 0) + (mission.done ? X.mission : 0);
   const hadCap = s.me.lv >= levelCap(s);
+  if (SHIP.body) _feelTurn(s, Array.isArray(summary.felt) ? summary.felt : []);      // felt = 경기 화면이 꼬리표를 띄운 능력치들 (ui/misline.js). 자동 배분이 새 꼬리표를 적기 앞에
   const xp = _addXp(s, card === 'grow' ? T.xf * xpBase * SB.card.grow : T.xf * xpBase);
   const popFrom = s.me.pop;                                                       // 스페셜의 인기도 상까지 '인기도' 한 줄에 들어간다
   const special = day ? _judgeCupDay(s, day.sp, mis, half, res) : _judgeSpecial(s, mis, clockOf(s), half);      // 스페셜 미션 (6.5): 인기도 · 이용권 · 축구화는 여기서, 코인과 훈련은 아래에서 함께
@@ -335,6 +317,7 @@ export function applySummary(state, summary, ctx) {
 
   s.me.freeReset = false;
   s.train.paid = false;
+  if (s.train.hand) s.train.hand = 0;                       // 훈련장의 상은 경기와 경기 사이에 한 번치 (GROW_SPEC 4.3)
   s.playMin = Math.round((s.playMin + (half * 2 * CB.clock.play + CB.clock.extra) / 60) * 10) / 10;
   if (s.club.tier >= SB.award.from) s.season.fine = (s.season.fine | 0) | fineOf(mis, goals);
   const report = {
@@ -351,7 +334,7 @@ export function applySummary(state, summary, ctx) {
   return finish(s, report, { was: state, firstWin, hadCap, summary, ctx, mis, title: titleOf(state), spUsed: Number.isInteger(summary.sp) ? summary.sp : rec.specials | 0 });      // sim 의 기록에는 필살기를 쓴 횟수가 없다: 경기 화면이 센 것(counter.js spAt)을 본다
 }
 
-/** 리그의 경기 하나를 시즌 기록에 더한다 (제자리에서). 컵의 경기는 지나지 않는다: book.cup.raw 에 모인다 (3.6) */
+/** 리그의 경기 하나를 시즌 기록에 더한다 (제자리에서). (WHY estt) */
 function _countSeason(s, summary, { f, res, c, raw, rate, mvp, mission, back }) {
   const my = s.season.my, [gf, ga] = summary.score, myId = MY_SLOT[s.me.role];
   my.m += 1;
@@ -366,7 +349,7 @@ function _countSeason(s, summary, { f, res, c, raw, rate, mvp, mission, back }) 
   s.season.log.push({ r: f.round, opp: f.opp, g: raw.g, a: raw.a, rate, mvp, mis: mission, ...(back ? { back: 1 } : null), ...(raw.sv ? { sv: raw.sv } : null) });      // back 뒤지다가 이긴 경기 · sv 선방: 구단 화면의 오늘의 한 줄이 읽는다 (news.js lineOf). 있을 때만 적는다
 }
 
-/** 경기 포기: 0 대 3. 경험치 · 수당 · 인기도 · 훈련 기회가 없고 평점은 바닥이다 (13.4 의 9). 컵이면 탈락이다: 거기까지 올라온 상금은 받는다 */
+/** 경기 포기: 0 대 3. 경험치 · 수당 · 인기도 … (WHY dvcm) */
 export function applyForfeit(state, ctx) {
   if (stale(state, ctx)) return { ok: false, state, report: null };
   const s = clone(state), day = ctx.cup ? cupFixture(s) : null;
@@ -377,6 +360,7 @@ export function applyForfeit(state, ctx) {
   const cup = day ? _cupDay(s, { gf: 0, ga: F.goals, win: false, how: null }, rec) : null;
   if (cup) s.wallet.coin += cup.coin;
   s.train.paid = false;
+  if (s.train.hand) s.train.hand = 0;
   let others = [];
   if (!day) {
     const my = s.season.my;
@@ -398,11 +382,11 @@ export function applyForfeit(state, ctx) {
   return finish(s, report, { title: titleOf(state) });
 }
 
-// ── 결과만 보기 (TOP_SPEC 4장) ────────────────────────────────────────────────
+// ── 결과만 보기 (TOP_SPEC 4장) ──
 
 const resOf = (gf, ga) => (gf > ga ? 'W' : gf < ga ? 'L' : 'D');
 
-/** 이번 시즌에 몇 번 남았고 오늘 쓸 수 있는가 → { left, why: null 쓸 수 있다 | 'tier' | 'none' 다 썼다 | 'cup' | 'rival' | 'last' | 'tries' }. why 가 있으면 화면은 단추를 그리지 않는다 (S-7) */
+/** 이번 시즌에 몇 번 남았고 오늘 쓸 수 있는가 … (WHY uusz) */
 export function skipOf(state) {
   const K = SB.skip, S = state.season;
   if (!state.club || !S || state.club.tier < K.from) return { left: 0, why: 'tier' };
@@ -410,7 +394,7 @@ export function skipOf(state) {
   return { left, why: !day ? 'last' : !left ? 'none' : day.kind === 'cup' ? 'cup' : S.round >= n - K.lastKeep ? 'last' : currentFixture(state).rival ? 'rival' : S.tries > 0 ? 'tries' : null };
 }
 
-/** 라운드 하나를 동료들에게 맡긴다 (제자리에서): 결과 한 줄 · 동료의 골 · 기본 수당 · 순위표. 내 기록과 책에는 적지 않는다 (4.4). weak = 우리 구단의 세기를 낮추는 값 */
+/** 라운드 하나를 동료들에게 맡긴다 (제자리에서) … (WHY jzsw) */
 function _passRound(s, weak = 0) {
   const f = currentFixture(s), { score, mates } = earlyResult(s, f.round, weak), [gf, ga] = score;
   mates.forEach(([g, a], i) => { s.season.mates[i][0] += g; s.season.mates[i][1] += a; });
@@ -419,7 +403,7 @@ function _passRound(s, weak = 0) {
   return { f, score, others: _playRound(s, score) };
 }
 
-/** 이 라운드를 동료들에게 맡긴다 → { ok, why, state, report: { skip: true, season, round, home, opp, res, score, coin, xp, rank: { from, to }, others, ended } | null }. 화면보다 먼저 저장한다 (S-7) */
+/** 이 라운드를 동료들에게 맡긴다 → { ok, why, state … (WHY bxed) */
 export function skipRound(state) {
   const { why } = skipOf(state);
   if (why) return { ok: false, why, state, report: null };
@@ -427,16 +411,14 @@ export function skipRound(state) {
   const { f, score, others } = _passRound(s, SB.skip.weak);
   const xp = _addXp(s, CB.tiers[s.club.tier].xf * CB.xp.base);
   _slots(s, lv);
+  if (s.train.hand) s.train.hand = 0;
   s.season.skips.push(f.round);                                // 시계(clockOf)가 읽는다: 스페셜을 거두고 다음 라운드를 열기 앞에 적는다
   _dropDaySpecial(s);
   _turnRound(s, null);                                      // 넘긴 라운드의 셋도 지난 것으로 적는다: 적지 않으면 다음 라운드에 같은 셋이 또 나온다
   return { ok: true, why: null, state: s, report: { skip: true, season: s.season.n, round: f.round, home: f.home, opp: f.opp, res: resOf(...score), score, coin: s.club.wage, xp: xp.gain, rank: { from, to: rankOf(s, s.club.id) }, others, ended: false } };
 }
 
-/**
- * 초대장의 '지금 가기': 남은 라운드를 동료들이 대신 뛴다. 내 선수의 기록 · 평점 · 경험치는 그대로이고, 한 경기에 기본 수당만큼 받는다.
- * 시즌이 닫히면 보통의 시즌 끝과 같다(상금 · 기사 · 제안). 초대한 리그의 제안이 반드시 하나 있다 (transfer.js 의 calledOffer). 두 번 부르면 { ok: false }
- */
+/** 초대장의 '지금 가기': 남은 라운드를 동료들이 … (WHY cvrj) */
 export function finishEarly(state) {
   if (!callOf(state) || seasonOver(state)) return { ok: false, state, report: null };
   const s = clone(state);
@@ -453,10 +435,7 @@ export function finishEarly(state) {
   return { ok: true, state: s, report: { early: true, season: s.season.n, games, coin: games.length * s.club.wage, ended: true, style, gear, title: titleOf(s) !== title ? titleOf(s) : null } };
 }
 
-/**
- * 경기 앞에서 '다음 경기는 조금 쉽게' 단추를 권할 때의 말 → 글의 열쇠 | ''. 감독님의 말씀(season.tip)이 먼저고, 없으면 새 무대의 첫 경기 앞(그 단계를 뛴 시즌이 없고, 지난 시즌보다 위로 올라왔을 때).
- * 이미 '조금 쉽게' 나 '쉬움' 이면 권하지 않는다: 더 쉬운 칸은 스스로 고르게 둔다. 너무 쉽다는 말씀이면 그 말이고, 단추는 한 칸 위를 권한다
- */
+/** 경기 앞에서 '다음 경기는 조금 쉽게' 단추를 권할 … (WHY pqsz) */
 export function softWord(state) {
   const S = state.season, H = state.history;
   if (S && S.tip === 'harder' && state.opts.difficulty < 1) return 'career.note.harder';
@@ -466,10 +445,7 @@ export function softWord(state) {
   return S.round === 0 && H.length && tier > H[H.length - 1].tier && !H.some((h) => h.tier === tier) ? 'career.tip.stage' : '';
 }
 
-/**
- * '조금 쉽게 해도 괜찮다' 를 말할 때인가. 두 번 잇달아 졌거나(기권도 센다), 뛴 경기 하나를 크게 졌을 때. 말한 뒤에는 그 뒤로 두 번 더 잇달아 져야 다시 말한다: 같은 말이 두 경기 이어서 나오지 않는다.
- * 말한 라운드는 season.advisedAt 에 적는다(없으면 아직). season.advised 는 옛 판이 읽는 칸이라 함께 남긴다. 더 쉬운 칸(조금 쉽게 · 쉬움)에서는 말하지 않는다.
- */
+/** '조금 쉽게 해도 괜찮다' 를 말할 때인가. (WHY tvca) */
 function easierNow(s, report, mine) {
   const O = CB.opts, S = s.season, at = Number.isInteger(S.advisedAt) ? S.advisedAt : -1;
   if (s.opts.difficulty < 0 || isSoft(s) || report.res !== 'L') return false;
@@ -478,7 +454,7 @@ function easierNow(s, report, mine) {
   return run.length === O.lossAdvice && run.every((x) => x[0] === 'L');
 }
 
-/** 케이크에서 별이 있는 구단을 이겼다 (6.5): 책의 stars 에 적고 → { club, name 그 별, held 골을 넣지 못하게 막았는가, first 처음 이겼는가 } | null */
+/** 케이크에서 별이 있는 구단을 이겼다 (6.5) … (WHY yyks) */
 function _starDay(s, report, mis) {
   const x = report.res === 'W' && starOf(s, report.opp), list = s.book.stars;
   if (!x) return null;
@@ -486,14 +462,13 @@ function _starDay(s, report, mis) {
   if (first) list.push(report.opp);
   return { club: report.opp, name: x.name, held: !(mis && mis['o.star.g'] > 0), first };
 }
-/** 이 경기가 남기는 기사: 한 날에 하나, 앞의 것부터 (10.4). 틀이 아직 없는 갈래는 지나친다 */
+/** 이 경기가 남기는 기사: 한 날에 하나 … (WHY adre) */
 function _tell(s, report, kinds) {
   const foe = { foe: report.opp, foeL: getLeague(leagueOf(s, report.opp)).tier };
   for (const kind of kinds) if (!report.news && kind && _makeArticle(s, kind, foe)) report.news = kind;
 }
 
-/** 알림 띠에 쓸 쪽지(코드)를 모으고, 마지막 라운드였으면 시즌을 닫는다. 컵의 날(report.cup)에는 조언 · 라운드 넘기기 · 시즌 닫기를 지나지 않는다 (3.9) */
-/** 다음 경기에 스페셜을 앞당길까 (문 K5): 오늘 스페셜 · 레벨 · 별 · 약속의 진행이 모두 없었고, 다음 경기에 걸린 것도 오늘과 같은 말이거나 없다. 컵케이크 리그부터 */
+/** 알림 띠에 쓸 쪽지(코드)를 모으고 … (WHY wsau) */
 function thin(was, s, report) {
   if (!was || s.club.tier < SX.fresh.from || report.special || report.star || report.xp.levels.length || seasonOver(s)) return false;
   const say = (x) => { const k = stakeOf(x); return k ? JSON.stringify(k) : ''; }, kept = (x) => { const w = wishOf(x); return w ? w.now + w.state : ''; }, next = say(s);
@@ -532,20 +507,16 @@ function finish(s, report, { was = null, firstWin = false, hadCap = false, summa
   return { ok: true, state: s, report };
 }
 
-/**
- * 꾸밈과 기술의 뒷일 (8.5): 누적 → 단계 → 새로 열린 칸 → 선물 → 세트 → 새로 열린 물건과 오늘 본 물건. 기권한 경기는 뛴 수만 세고, 우승 선물만 준다.
- *   report.gear = { gift: 이번 화면이 알릴 선물 하나, open, seen, set: [{ id, brand, kind, coin }] }      세트의 상은 경기 수당(report.coin)에 넣지 않고 따로 적는다
- *   report.abil = { up: [[id, 새 단계]], open: [이번에 열린 칸], gift: 스타일과 함께 받은 기술 | '', lesson: 막 시작한 수업 | '' }
- */
+/** 꾸밈과 기술의 뒷일 (8.5): 누적 → 단계 … (WHY acee) */
 function _after(s, report, { summary, ctx, spUsed }) {
   const played = !report.forfeit;
   _tally(s, played ? report.rec : null, { mvp: report.mvp, mis: report.mission.done });
-  const up = played ? _grow(s, ctx.abil, summary.ab, ctx.sp, spUsed) : [];
+  const up = played ? _grow(s, ctx.abil, summary.ab, ctx.sp, spUsed, summary.spBy) : [];
   const open = _slots(s, report.xp.from.lv), gift = _styleGift(s);
   const next = report.teach && report.teach.next ? '' : _startLesson(s);
   _gifts(s);
   const set = _sets(s), ware = played ? _wares(s, summary) : { open: [], seen: [] };
-  const learned = Boolean(report.teach && report.teach.done);              // 새 기술을 배운 날에는 선물을 다음 경기로 미룬다: 축하는 하나 (7.6)
+  const learned = Boolean(report.teach && (report.teach.done || report.teach.sp));              // 새 기술을 배운 날에는 선물을 다음 경기로 미룬다: 축하는 하나 (7.6)
   report.gear = { gift: learned ? [] : _tellGift(s), ...ware, set };
   report.abil = { up, open, gift, lesson: next };
 }

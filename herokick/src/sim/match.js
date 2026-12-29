@@ -32,8 +32,8 @@ const OPT = BALANCE.modes.options;
 const KI = BALANCE.ki;
 // ball: 경기 공 id (FOOTBALL2 6.1 — 모르는 id 는 실패가 아니라 기본 공). controlScheme: 사람 단추를 푸는 방식 (부록 B.5 — 없으면 'classic')
 const TOP_KEYS = ['home', 'away', 'pitch', 'halfSeconds', 'difficulty', 'seed', 'humans', 'mode', 'options', 'practice', 'headless', 'debug', 'ball', 'controlScheme'];
-const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'golden', 'intro', 'replay', 'recvAssist', 'flightSlow', 'saveReplay', 'mySlot', 'drama', 'foeStyle', 'aiMix', 'stylePow'];
-const PRACTICE_KEYS = ['infiniteKi', 'dummy', 'noClock'];
+const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'golden', 'intro', 'replay', 'recvAssist', 'flightSlow', 'saveReplay', 'mySlot', 'drama', 'foeStyle', 'aiMix', 'stylePow', 'keeper'];
+const PRACTICE_KEYS = ['infiniteKi', 'dummy', 'noClock', 'noGoal'];
 const MODES = ['quick', 'cup', 'practice', 'demo', 'career', 'league', 'worldcup'];
 const CUTINS = ['full', 'short', 'off'];
 // 골 다시보기 설정 (FEEL F-12): 'off' 가 아니면 goal 단계가 BALANCE.match.goal.replayTicks 만큼 더 이어진다 (rules.goalReplayTicks, goal.replayTicks 사건 칸)
@@ -138,6 +138,7 @@ function normOptions(o) {
     drama: normDrama(src.drama, src.mySlot !== undefined),
     ...(FOE_STYLES.includes(src.foeStyle) ? { foeStyle: src.foeStyle } : null),       // 컴퓨터 팀의 색깔 (POLISH_SPEC 3.5). 모르는 이름은 색깔이 없는 것과 같다
     ...normMix(src),
+    ...(bool(src.keeper, false, 'options.keeper') ? { keeper: true } : null),         // 골키퍼를 내 손으로 (GROW_SPEC 5장). 거짓이면 칸이 없다
   };
 }
 
@@ -158,6 +159,7 @@ function normPractice(p) {
     infiniteKi: bool(p.infiniteKi, BALANCE.modes.practice.infiniteKiDefault, 'practice.infiniteKi'),
     dummy: p.dummy === undefined || p.dummy === null ? null : pick(p.dummy, DUMMIES, null, 'practice.dummy'),
     noClock: bool(p.noClock, false, 'practice.noClock'),
+    ...(bool(p.noGoal, false, 'practice.noGoal') ? { noGoal: true } : null),          // 훈련장: 골망의 공이 골 단계를 열지 않는다 (GROW_SPEC 4.8)
   };
 }
 
@@ -211,6 +213,9 @@ function anyAbility(cfg) {
   }
   return false;
 }
+
+/** 능력치로 셈한 몸(def.body)을 가진 선수가 있는 경기인가 (GROW_SPEC 10.1). 거짓이면 core.own 도 p.d.own 도 없다 */
+const anyBody = (cfg) => [cfg.home, cfg.away].some((T) => T.slots.some((s) => s.def && s.def.body));
 
 /** 상대 팀: 사람이 없는 팀. 사람이 없는 경기(재는 도구)는 1번 팀, 두 사람의 경기는 없다(-1). */
 function foeTeam(cfg) {
@@ -317,6 +322,8 @@ function makeCore(cfg) {
     alive: 0,
     story: { how: '', team: -1, tick: -9999, gk: -1 },
     ...(ab ? { ab: true, abSlowAt: -999 } : null),       // 기술의 느린 장면을 마지막으로 건 simTick (ability.js)
+    ...(anyBody(cfg) ? { own: true } : null),            // 열 명의 p.d 에 own 칸이 있다: 내 선수의 숫자 | null (players.js derived)
+    ...(cfg.options.keeper && cfg.humans.length ? { mineGK: true, gate: { turn: 0, warn: -1, warnK: 0, ring: 0, x: 0, y: 0, z: 0, k: 1, say: '', sayAt: -1 } } : null),        // 골문의 순간에 골키퍼를 넘겨받는 경기. gate 는 human_gk.js 가 적고 HUD 가 읽는다
   };
 }
 
@@ -340,7 +347,7 @@ function makeTeam(cfg, t, resolved, colors) {
     switchCd: 0, autoSwitchCd: 0,
     // 전환 (switching.js): 버튼의 얼린 순서 · 마지막 누름 틱 · 다음 평가 틱 · 자동 전환 쿨다운 · 공 가진 채 넘긴 선수 잠금 · 1순위 미리 보기 · 방금 떠난 선수
     swOrder: [], swAt: -999, swNext: 0, swCd: 0, lockCarrier: -1, swBest: -1, swPrev: -1, swPrevAt: -999, swReq: 0, swPass: null, swHoldUntil: -999,
-    ...(t === 0 && cfg.options.mySlot > 0 ? { swTap: -999 } : null),       // 전환 단추를 마지막으로 누른 틱: 두 번 누르면 내 선수로 (도전 모드)
+    ...(t === 0 && (cfg.options.mySlot > 0 || cfg.options.keeper) ? { swTap: -999 } : null),       // 전환 단추를 마지막으로 누른 틱: 두 번 누르면 내 선수로 (도전 모드)
     hint: null,
     hasBall: false, lastHadBall: false,
     stats: emptyStats(),
@@ -373,6 +380,8 @@ const REAL = {
 };
 
 const REAL_AB = { 'core.pl.*': 'abCd' };
+const REAL_GATE = { 'core.gate': 'warnK x y z k' };
+const REAL_OWN = { 'players.*.d.own': 'drain regen ballRun guard acc accMul spin heavy passMul duel jump headV headE reach back push stag' };
 
 /** 8.1절. mods = { ai, specials } (18.2절의 주입). */
 export function buildMatch(config, mods) {
@@ -431,6 +440,8 @@ export function buildMatch(config, mods) {
   match.events = [];
   realAll(match, REAL);
   if (match.core.ab) realAll(match, REAL_AB);
+  if (match.core.own) realAll(match, REAL_OWN);
+  if (match.core.mineGK) realAll(match, REAL_GATE);
   return match;
 }
 

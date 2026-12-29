@@ -7,15 +7,19 @@
 // real_sim.mjs 의 '내 팀도 AI' 는 승률과 포지션 균형을 재고, 이 파일은 사람이 손쓸 수 있는지를 잰다: 슛 · 골 · 내 선수가 공을 만지는 횟수.
 // 한 커리어가 한 시즌을 이어서 뛴다(경험치와 포인트도 게임의 규칙대로). 시즌이 끝나면 다음 커리어로 간다. --n 1 이 60판이다.
 // --spend no = 만들 때의 60점도, 레벨로 받은 포인트도 하나도 쓰지 않은 선수 (자라면 이기는지를 견줄 때).
+// --body fresh|carried|none, --hand gold, --set BB.gain=0.8, --abil two|three : 시험판 11 의 갈래 (grown.mjs 의 머리글). --role GK 는 SHIP.gk 가 켜진 판에서 사람 대신이 골키퍼를 직접 몬다 (tools/simtest/gk_hand.mjs 의 손)
 // model weak = 처음 잡아 보는 사람이나 어린이의 대신: 늦게 보고(20–32틱) 게이지를 크게 틀리고 방향을 드물게 고친다. 두 모형 모두 가정이다. 사람을 재지는 않았다.
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setNumbers } from './match_cache.mjs';
+import { branches, prepare, growth } from './grown.mjs';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i < 0 ? def : process.argv[i + 1]; };
 const ROOT = path.resolve(arg('root', path.join(path.dirname(fileURLToPath(import.meta.url)), '../..')));
 const load = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
-await setNumbers(load, arg('set', ''));            // real_sim.mjs 의 --set 과 같다
+const GROW = branches(arg);
+await setNumbers(load, [arg('set', ''), prepare(GROW, ROOT)].filter(Boolean).join(','));            // real_sim.mjs 의 --set 과 같다
+const G11 = await growth(load, GROW);
 const [S, T, M, GR, SE, R, CU] = await Promise.all(['state', 'transfer', 'match', 'growth', 'season', 'rng', 'cup'].map((x) => load(`src/career/${x}.js`)));
 const L = await load('src/data/career/leagues.js');
 const sim = await load('src/sim/index.js');
@@ -48,14 +52,15 @@ let meet = null;                                  // 컵케이크부터: 누구�
 async function fresh() {
   k += 1;
   const d = S.presetDraft(PRESETS[role][k % PRESETS[role].length]);
-  d.name = '가온'; d.nameEn = 'GAON';
+  G11.draft(d); d.name = '가온'; d.nameEn = 'GAON';
   if (!spend) d.pts = d.pts.map(() => 0);
   const clubs = L.clubsOf('kr_l6');
   let x = T.joinClub(S.createCareer(d, `human.${role}.${k}`), clubs[k % clubs.length]).state;
-  for (let g = 0; tier > x.club.tier && g < Math.max(12, 4 * tier); g++) { x = await playSeason(x, 'good', R.hashRng('human-climb', role, k, g), { spend, goal: tier });        // 컵케이크 위로 오를 때만 얼린 값을 쓴다 (climb_base.json 의 goal)
+  for (let g = 0; tier > x.club.tier && g < Math.max(12, 4 * tier); g++) { x = await playSeason(x, 'good', R.hashRng('human-climb', role, k, g), { spend: spend && (G11.spend || true), goal: tier });        // 컵케이크 위로 오를 때만 얼린 값을 쓴다 (climb_base.json 의 goal)
     const e = x.season.end, up = e.offers.filter((o) => o.tier <= tier && o.tier > x.club.tier).sort((a, b) => b.tier - a.tier)[0];        // 두 단계를 건너뛰는 제안이 잴 단계를 지나치지 않게 (real_sim.mjs 와 같다)
     x = T.acceptOffer(x, up && e.offers[e.pick].tier !== up.tier ? e.offers.indexOf(up) : e.offers[e.pick].tier > tier ? e.offers.findIndex((o) => o.tier <= tier) : e.pick).state;
   }
+  x = G11.entered(x);
   if (KIT) {
     const a = x.me.abil;
     x.me.lv = Math.max(6, x.me.lv); a.own = {};
@@ -71,13 +76,13 @@ else for (let i = 0; i < (FOE ? Math.ceil(10 * Number(arg('n', 1))) + 12 : 40); 
 
 const blank = () => { const g = () => ({ shots: 0, on: 0, goals: 0 }); return { me: { ctrl: 0, ball: 0, got: 0, kicks: 0, ...g() }, hand: g(), team: g(), opp: g(), ticks: 0, hold: 0, last: -1, dist: [] }; };
 
-/** 그 색깔의 구단과 만나는 날만 골라 한 커리어에서 여섯 판: 라운드를 옮기고 씨앗만 바꾼다. 결과는 저장에 적용하지 않는다 */
+/** 그 색깔의 구단과 만나는 날만 골라 한 커리어에서 여섯 판: 라운드를 옮기고 씨앗만 바꾼다. 결과는 저장에 적용하지 않는다. 컵은 쉰다: 컵의 날이 된 라운드에서 미리 보기는 컵의 상대를 말한다 */
 let foeAt = 0;
 const foeDays = [];
 function foeDay(autoSwitch) {
   while (!foeDays.length) {
     const b = stock.shift(), n = SE.roundCount(b), hit = [];
-    for (let r = 0; r < n; r++) { const x = structuredClone(b); x.season.round = r; const p = M.preview(x); if (p && p.foeStyle === FOE) hit.push(x); }
+    for (let r = 0; r < n; r++) { let x = structuredClone(b); x.season.round = r; x = CU.restCup(x).state; const p = M.preview(x); if (p && p.foeStyle === FOE) hit.push(x); }
     if (hit.length) for (let i = 0; i < 6; i++) foeDays.push([hit[i % hit.length], i]);
   }
   const [x, i] = foeDays.shift();
@@ -94,11 +99,13 @@ export function config(half, autoSwitch) {
   }
   if (FOE) return foeDay(autoSwitch);
   if (!s || SE.seasonOver(s)) s = stock.shift();
+  if (GROW.hand) { const cup = CU.dayOf(s); s = G11.day(cup && cup.kind === 'cup' ? G11.cupDay(s) : s); }
   s = CU.restCup(s).state;                                        // 재는 것은 리그의 경기다 (컵은 --cup)
   const ko = M.kickoff(s, { device: 'kb', autoSwitch, intro: false });
   s = ko.state; ctx = ko.intent.context.career; meet = tier > 3 ? { opp: ko.intent.config.away.id, style: ko.intent.config.options.foeStyle || null, mix: ko.intent.config.options.aiMix || null } : null;
   cnt = newCounter({ slot: ctx.mySlot, half: ctx.half, star: ctx.ace });
   c = blank();
+  if (GROW.sp) { const h = ko.intent.config.home, i = ctx.mySlot, sp = G11.armSp(s, GROW.sp, k), d = h.lineup[i]; return { ...ko.intent.config, home: { ...h, lineup: h.lineup.map((x, j) => (j === i ? { ...d, specials: { ...d.specials, ...sp.specials }, spPow: { ...d.spPow, ...sp.spPow } } : x)) } }; }
   return ko.intent.config;
 }
 
@@ -141,7 +148,7 @@ export function done(m) {
   const r = M.applySummary(s, sum, ctx);
   if (!r.ok) throw new Error('summary refused');
   s = r.state;
-  if (spend && s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
+  if (spend && s.me.ap > 0) s = G11.spend ? G11.spend(s) : GR.spendAp(s, GR.recommendAp(s)).state;
   const e = SE.seasonOver(s) ? s.season.end : null;
   for (const n of r.report.notes) { const w = /career\.note\.(easier|harder)/.exec(n.key); if (w) c.adv = w[1]; }        // 난이도 조언 (시즌에 한 번씩)
   return { ...c, half: ctx.half, counts: sum.mis, score: sum.score, rec: sum.players[ctx.mySlot].rec, rate: r.report.rate, xp: r.report.xp.gain, coin: r.report.coin.total, sp: r.report.special ? [r.report.special.id, r.report.special.state, r.report.special.coin] : null, mis: r.report.mission.done, lv, end: e ? { rank: e.rank, rep: e.rep, up: e.offers.some((o) => o.tier > s.club.tier) } : null, ...meet };

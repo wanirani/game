@@ -107,7 +107,7 @@ export function drive(match, p, scale, turnScale) {
   let speed = 0;
   if (sm > 0) {
     if (!run) speed = PL.speed.walk;
-    else if (sprint) speed = p.d.sprintSpeed * (p.hasBall ? PL.speed.ballSprintScale : 1);
+    else if (sprint) speed = p.d.sprintSpeed * (p.hasBall ? (p.d.own ? p.d.own.ballRun : PL.speed.ballSprintScale) : 1);
     else speed = p.d.runSpeed * (p.hasBall ? PL.speed.ballRunScale : 1) * (p.exhausted ? PL.speed.exhaustedScale : 1);
   }
   speed *= scale * surfaceAt(match, p.x, p.z).moveScale;

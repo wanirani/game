@@ -1,25 +1,10 @@
 // src/data/career/missions.js — 경기 미션의 표 (CAREER_SPEC 6.5). 담당 career.
 //# allFunctionsCalledOnLoad
-// 한 라운드에 셋이 나온다: 쉬움 · 보통 · 도전에서 하나씩 (고르는 법은 career/missions.js 의 offerMissions).
-//
-// 한 줄: { id, kind, need, at, … }
-//   kind  어떤 놀이인가. 한 라운드의 셋은 kind 가 서로 다르고, 앞 라운드와도 되도록 겹치지 않는다
-//   need  셀 것 [[칸, 횟수], …] 모두 채워야 한다. 칸은 career/counter.js 의 KEYS, 'g+a' 처럼 더할 수 있다
-//         횟수 자리에 '=' 를 쓰면 at 의 횟수가 들어간다
-//   at    포지션 → [수준 1 쉬움 | 2 보통 | 3 도전, 횟수, 1.5배 길이의 횟수]. 없는 포지션에는 나오지 않는다. 횟수는 적지 않으면 1, 셋째 칸은 scale 의 셈(올림)이 맞지 않을 때만
-//   most  [칸, 많아야 몇 번]: 경기가 끝나야 정해진다          win  true = 이겨야 한다
-//   scale true = 반 길이가 길면 횟수를 늘린다 (MISSION_SCALE)
-//   long  [1.5배 길이의 횟수, 2배 길이의 횟수]: scale 의 셈이 맞지 않는 줄에 적는다. need 가 없는 줄이면 most 의 한도다
-//   wide  긴 경기(1.5배부터)에서 덮어쓸 칸 { most, win … }: '한 골도 안 먹기' 는 오래 뛰면 어려워지기만 해서 '한 골까지만' 으로 바꾼다. 글자 열쇠는 .l · .l.s
-//   how   true = 하는 법 한 줄이 있다 (글자 열쇠 .h): 단추를 알아야 하는 것
-//   hand  true = AI 와 사람이 크게 다르게 하는 동작: 달성률을 '사람 대신' 이 뛴 판에서 잰다 (tools/career/mission_sim.mjs. 골키퍼는 사람 대신이 없어 늘 AI 로). ['MF'] 처럼 적으면 그 포지션만
-//   from  이 단계부터 나온다          txt  다른 줄의 글자 열쇠를 함께 쓴다
-//   old   true = 새로 나오지 않는다. 시험판 6 까지의 저장에 남아 있는 미션이라 id 는 영원히 안다
-// 화면 글자는 text_missions.js 의 mission.<id> (긴 말) · .s (경기 중의 짧은 말) · .h (하는 법). 옛 미션은 text_career.js 의 mission.<id>.<포지션 또는 team>
-//
-// 횟수와 수준은 진짜 시뮬레이션에서 잰 달성률로 골랐다: tools/career/mission_rates.json, 만드는 법은 docs/career/HOOKUP.md.
+// 자세한 말: docs/career/WHY.md 45
 
-/** 세는 곳(career/counter.js)이 쓰는 잣대: 중거리 슛(m) · 되갚는 골(초) · 막판(초) · 뺏고 바로(초) · 이어진 패스(번) */
+import { SHIP } from './loop.js';
+
+/** 세는 곳(career/counter.js)이 쓰는 잣대: 중거리 슛(m) … (WHY ejja) */
 export const MISSION_RULE = Object.freeze({ far: 16, answer: 30, late: 20, quick: 10, chain: 2 });
 /** 반 길이(초) → 횟수 배수 */
 export const MISSION_SCALE = [[75, 1], [105, 1.5], [9999, 2]];
@@ -31,16 +16,13 @@ const LONG = {
   DF: ['N05', 'N15', 'N23', 'N23b', 'N27', 'N29', 'N34', 'N42', 'N58', 'N59', 'N61'],
   GK: ['N05', 'N31', 'N32', 'N42', 'N46', 'N50'],
 };
-/**
- * 리그에서 빼는 줄: 단계 → 포지션 → id 들. 너무 쉽거나 어려운 것 (mission_sim.mjs 로 잰다).
- * 포지션과 수준마다 여덟 줄은 남긴다. 저장에 이미 걸린 셋은 그대로 끝까지 센다. 핫케이크부터는 늘 반 90초라 '도전' 을 50% 까지 받는다 (케이크는 40%)
- */
+/** 리그에서 빼는 줄: 단계 → 포지션 → id 들. (WHY ykwa) */
 export const MISSION_SKIP = Object.freeze({
   0: { FW: ['N08'], MF: ['N27', 'N57b'], DF: ['N47'], GK: ['N71'] },
   1: { DF: ['N23', 'N28'] },                                  // 필살기로도 공을 뺏는다: '한 번 뺏기' 는 열에 아홉이 해낸다
   2: { FW: ['N09', 'N09b', 'N15', 'N27', 'N34'], MF: ['N17', 'N33b', 'N34'], DF: ['N04', 'N16', 'N17', 'N28', 'N33b'] },
   3: LONG,
-  4: { FW: [...LONG.FW, 'N34', 'N48'], MF: [...LONG.MF, 'N41'], DF: [...LONG.DF, 'N26', 'N48'], GK: ['N05', 'N31', 'N35', 'N37', 'N42', 'N48', 'N71'] },
+  4: { FW: [...LONG.FW, 'N32', 'N34', 'N48'], MF: [...LONG.MF, 'N22', 'N41'], DF: ['N04', ...LONG.DF, 'N26', 'N48'], GK: ['N05', 'N31', 'N35', 'N37', 'N42', 'N48', 'N50', 'N53', 'N55'] },
   5: LONG,
 });
 
@@ -118,6 +100,7 @@ export const MATCH_MISSIONS = [
   { id: 'N33b', kind: 'team', need: [['t.g.pass', '=']], at: ALL([3, 2]) },
   { id: 'N34', kind: 'team', need: [['t.g', '=']], at: ALL([3, 3]), long: [4, 5] },
   { id: 'N35', kind: 'team', need: [['t.best', '=']], at: ALL([2, 2]) },
+  { id: 'N35b', kind: 'team', need: [['t.best', '=']], at: { GK: [3, 3, 3] }, from: 4, txt: 'N35' },               // 컵케이크부터 N53 과 N55 의 자리를 채운다
   // ── 때 ──
   { id: 'N36', kind: 'time', need: [['t.g.h1', '=']], at: ALL([1]) },
   { id: 'N37', kind: 'time', need: [['t.g.h1', 1], ['t.g.h2', 1]], at: ALL([2]) },
@@ -141,8 +124,9 @@ export const MATCH_MISSIONS = [
   { id: 'N56', kind: 'guard', most: ['o.sh', 1], at: { GK: [3] }, long: [3, 4] },
   { id: 'N54', kind: 'pass', need: [['p', '=']], at: { GK: [3] } },
   { id: 'N63', kind: 'save', need: [['sv', '=']], at: { GK: [1] }, from: 4, txt: 'M01.GK' },
-  // ── 시험판 6 까지의 미션: 새로 나오지 않지만 저장에 남은 것은 그때와 같게 끝까지 센다 ──
-  // 수준은 그때의 '도전'(M02 · M10 · M21)만 3 이다. 그때는 이어지지 않은 패스도 셌다 (p.try)
+  // 골키퍼의 손 (GROW_SPEC 5.8). (WHY edut)
+  ...(SHIP.gk ? [{ id: 'N80', kind: 'save', need: [['sv.fine', '=']], at: { GK: [2] }, hand: true }, { id: 'N80b', kind: 'save', need: [['sv.fine', '=']], at: { GK: [3, 2] }, hand: true, txt: 'N80' }] : []),
+  // ── 시험판 6 까지의 미션: 새로 나오지 않지만 저장에 남은 것은 그때와 같게 끝까지 센다 ── (WHY 46)
   { id: 'M01', old: true, by: { FW: ['sh', 2], MF: ['p.try', 12], DF: ['p.try', 7], GK: ['sv', 1] }, scale: true },
   { id: 'M02', old: true, hard: true, by: { FW: ['g+a', 1], MF: ['g+a', 1], DF: ['st+kd', 1], GK: ['p.try', 1] }, scale: ['DF', 'GK'] },
   { id: 'M03', old: true, win: true, most: ['o.g', 1] },

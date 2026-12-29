@@ -1,8 +1,6 @@
 // src/ui/screens/career_season_end.js — 시즌 끝 한 화면 (docs/CAREER_SPEC.md 14장 · 6.2). 담당 ui.
 //# allFunctionsCalledOnLoad
-// 최종 순위가 세어 내려가고, 우승이면 한 방, 그다음 들어온 제안이 하나씩 드러난다. 추천 제안이 골라져 있어 결정 한 번이면 서명으로 간다.
-// 받은 시즌 상이 있으면 시상식 한 장이 먼저 나온다. 받은 상이 없으면 그 장 없이 옆줄에 누가 받았는지만 적는다. 지키지 못한 약속은 말하지 않는다 (TOP_SPEC 11.5).
-// 손가락은 다른 제안을 고르기만 하고, 고른 제안을 한 번 더 누르거나 결정 판을 누르면 간다. params = { state, fresh(방금 끝났는가) } → { act: 'sign', index } | 'hub'
+// 자세한 말: docs/career/WHY.md 81
 
 import { t } from '../text.js';
 import { el, careerBar, crest, tint, groundOf, fig, pf, reel, pop, strike, gate, cue, num, clubName, headName, say, stillMode, calmMode } from './career_parts.js';
@@ -22,7 +20,7 @@ const TOP = 4, LAST = 5;                             // 구장 · 서포터스 �
 const awardName = (id) => (wpThing(id) || { name: '' }).name;
 const CUP_END = ['win', 'second', 'semi', 'quarter', 'rest'];
 
-/** 시즌 끝의 새 칸 셋 { awards: 내가 받은 상의 id, list: 일곱 상의 줄, wish, cup }. 옛 저장에는 없고, 꼴이 다르면 없는 것으로 본다 */
+/** 시즌 끝의 새 칸 셋 { awards: 내가 받은 상의 id, list … (WHY tktx) */
 function endNews(st) {
   const E = st.season.end, got = (Array.isArray(E.awards) ? E.awards : []).filter((id) => AWARDS.includes(id) && awardName(id));
   const w = E.wish && typeof E.wish === 'object' && E.wish.ok === true && Number.isFinite(E.wish.coin) ? E.wish : null;
@@ -36,7 +34,7 @@ export default async function careerSeasonEnd(ui, o) {
   return seasonEnd(ui, o, N);
 }
 
-/** 시상식 한 장: 받은 상패가 0.35초 사이로 하나씩 올라오고, 다른 상은 누가 받았는지 작은 줄로. 한 번 두드리면 넘어간다 */
+/** 시상식 한 장: 받은 상패가 0.35초 사이로 하나씩 … (WHY pjsx) */
 function ceremony(ui, st, N) {
   const me = getClub(st.club.id), open = gate(400), by = new Map(N.list.map((x) => [x.id, x]));
   const top = N.got.includes('best_player') ? 'best_player' : N.got[0], rest = N.list.filter((x) => !N.got.includes(x.id));
@@ -109,14 +107,14 @@ function seasonEnd(ui, { state: st, fresh = true }, N) {
 
       // 들어온 제안
       const R = el('div', 'cr-offs', s);
-      // 이번 시즌의 소식: 컵이 어디에서 끝났는지, 지킨 약속. 시상식이 없던 시즌에는 누가 상을 받았는지도 작게
+      // 이번 시즌의 소식: 컵이 어디에서 끝났는지 … (WHY ebep)
       const tell = [[N.cup && t('career.cup.end.' + N.cup), ''], [N.wish && t('career.wish.ok', { n: num(N.wish.coin) }), 'cr-hot'], [N.got.length ? N.got.map(awardName).join(', ') : N.list.filter((x) => x.id === 'top_scorer' || x.id === 'best_player').map((x) => t('career.award.other', { award: awardName(x.id), name: x.name, club: clubShort(getClub(x.club)) })).join(', '), N.got.length ? 'cr-hot' : 'k2-sm']].filter((x) => x[0]);
       if (tell.length) { const b = el('div', 'cr-end-news', R); for (const [x, c] of tell) { el('p', c || null, b, x); rareFont(ui.ctx, x); } }
       el('h3', 'cr-lg-h', R, t('career.end.offers'));
       if (!E.offers.some((o) => o.tier > st.club.tier)) {
         const top = myLeague(st).up === null;                 // 이 위의 무대는 아직 없다: 못 간 것이 아니라 끝까지 온 것이다
         const sky = top && st.club.tier >= LAST;              // 케이크 리그: 지금 가장 높은 무대다. 레벨이 끝까지 찼으면 그다음에 할 일도
-        const why = sky ? (st.me.lv >= levelCap(st) ? t('career.top.full') : '') : top ? t('career.scout.end') : needText(st, E.rep);
+        const why = sky ? (st.me.lv >= levelCap(st) ? t('career.top.full') : '') : top ? t('career.scout.end', { league: LEAGUES.at(-1).ko }) : needText(st, E.rep);
         const box = el('div', 'cr-end-none', R);
         if (sky && why) R.classList.add('cr-offs-full');
         el('b', null, box, sky ? t('career.top.sky') : top ? `${t('career.goal.next')}: ${goalText(st).join(', ')}` : t('career.end.none'));
@@ -157,7 +155,7 @@ function seasonEnd(ui, { state: st, fresh = true }, N) {
         b.addEventListener('click', () => { if (was && kit.alive()) kit.fire(it); });
         return b;
       });
-      // 이름과 값이 한 줄에 다 들어가지 않으면(다섯 장) 그 줄은 모든 장에서 두 줄이다. 가장 작은 글자가 13px 로 그려지는 폭으로 잰다
+      // 이름과 값이 한 줄에 다 들어가지 않으면(다섯 장) … (WHY fjkw)
       kit.onLay(() => {
         const wide = (r) => (r.firstChild.offsetWidth + r.lastChild.offsetWidth) * Math.max(1, 13 / (parseFloat(getComputedStyle(r.firstChild).fontSize) || 13)) + 6 > r.clientWidth;
         for (const list of Object.values(lines)) {

@@ -9,6 +9,7 @@
 //   answer   4.6 의 답이 이긴다
 //   press    같은 누름이 키보드 두 방식 · 패드 · 터치에서 같은 기술이다
 //   promise  1,000 장면에서 단추에 적힌 것이 나온다. 이름표가 깜빡이지 않는다
+//   body     능력치 30 · 60 · 90 의 몸에서 열둘마다 낀 선수가 뺀 선수보다 낫고, 곱하는 기술의 비율이 몸이 없을 때와 같다 (문 G2, docs/GROW_SPEC.md 12.3). 적어야 돈다: SHIP_ALL=grow node --import ./tools/career/ship_all.mjs tools/career/ability_proof.mjs --part body
 //   cost     기술이 없는 경기의 한 틱의 명령어 수가 --base 보다 늘지 않는다 (valgrind, 서너 분). --pairs N 이면 시간도 번갈아 잰다. --base 가 있을 때만
 // cost 말고는 부분마다 1분 안에 끝난다. 사람 대신이 쓰는 몫은 tools/simtest/humanplay.mjs --only ABIL, 온 경기의 성공 수는 --only MATCH --setup tools/career/human_setup.mjs --try ability.
 import path from 'node:path';
@@ -17,11 +18,13 @@ import { execFile, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadKit } from './ability_kit.mjs';
 import { sameSet, careerConfig, monkey } from './ability_same.mjs';
+import { prepare } from './grown.mjs';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i < 0 ? def : process.argv[i + 1]; };
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PARTS = arg('part', 'same,twice,scene,answer,press,promise').split(',');
 const BASE = arg('base', '');
+if (PARTS.includes('body')) prepare({ body: 'fresh' }, ROOT);      // 11.1 의 판을 스스로 켠다 (LEVEL 이 5 보다 작을 때만). 다른 부분까지 켜지므로 body 는 혼자 돌린다
 const out = [];
 let bad = 0;
 const ok = (id, pass, text = '') => { if (!pass) bad += 1; out.push({ id, pass: !!pass, text }); console.log(`${pass ? 'ok  ' : 'FAIL'} ${id}${text ? '  ' + text : ''}`); };
@@ -332,6 +335,8 @@ function slideScene(id, lv, { d = 2.6, off = 0, hold = false, me = 4, foeTrick =
   return R;
 }
 
+/** 내 선수(4)가 비스듬히 뛰는 동료(3)에게 스루 패스를 준다 → { E 패스 사건 + 날아간 쪽 a, ab 기술의 사건 … } */
+function thread(id, lv, seed = 1) { const m = K.match({ abil: id ? [[id, lv]] : null, seed }); K.put(m, 3, 6, 4, FWD, 4); K.run(m, 4, -4, 0, 4, [3]); let E = null; const ab = []; let done = null; for (let t = 0; t < 120; t++) { const q = m.players[3], bb = m.ball, dx = E ? bb.x + bb.vx * 0.35 - q.x : 1, dz = E ? bb.z + bb.vz * 0.35 - q.z : 0, dd = Math.hypot(dx, dz) || 1; K.act[3] = { mx: dx / dd, mz: dz / dd, sprint: true }; const ev = K.step(m, { ...Z, mx: 0.93, mz: 0.37, through: t < 6 }); for (const e of ev) { if (e.type === 'pass' && !E) E = { ...e, a: Math.atan2(m.ball.vz, m.ball.vx), pass: { ...m.ball.pass } }; if (e.type === 'ability') ab.push(e); if (e.type === 'passDone') done = t; } } return { E, ab, done }; }
 function play() {
   { const miss = [], e = [0, 1, 2, 3].map((lv) => edge(0.1, 1.6, (off) => !!cutPass(lv ? 'ab_cut' : null, lv, { off }).got)), w = [0, 1, 2, 3].map((lv) => edge(10, 45, (v) => !!cutPass(lv ? 'ab_cut' : null, lv, { v, off: 0 }).got));
     for (let lv = 1; lv <= 3; lv++) if (!near(e[lv] - e[0], [0.12, 0.16, 0.2][lv - 1], 0.04) || !near(w[lv] / w[0], [1.06, 1.08, 1.1][lv - 1], 0.03)) miss.push(`${lv}단계 +${f2(e[lv] - e[0])} m ×${f2(w[lv] / w[0])}`);
@@ -342,7 +347,7 @@ function play() {
     const G0 = slideScene(null, 0), G1 = slideScene('ab_clean', 1);
     if (G0.len - G1.len !== 4) miss.push(`일어나기 ${G0.len}/${G1.len}`);
     ok('SCENE-ab_clean', miss.length === 0 && near(N.lock, 30, 1.01), `깨끗한 태클: 공까지 닿는 거리 ${e.map(f2).join(' → ')} m · 빗나간 뒤 30 → 20/15/10틱 · 뺏으면 4틱 먼저 일어남 · 공은 발 앞 0.45 m${miss.length ? ' | ' + miss.join(' | ') : ''}`); }
-  { const miss = []; const go = (id, lv, seed = 1) => { const m = K.match({ abil: id ? [[id, lv]] : null, seed }); K.put(m, 3, 6, 4, FWD, 4); K.run(m, 4, -4, 0, 4, [3]); let E = null; const ab = []; let done = null; for (let t = 0; t < 120; t++) { const q = m.players[3], bb = m.ball, dx = E ? bb.x + bb.vx * 0.35 - q.x : 1, dz = E ? bb.z + bb.vz * 0.35 - q.z : 0, dd = Math.hypot(dx, dz) || 1; K.act[3] = { mx: dx / dd, mz: dz / dd, sprint: true }; const ev = K.step(m, { ...Z, mx: 0.93, mz: 0.37, through: t < 6 }); for (const e of ev) { if (e.type === 'pass' && !E) E = { ...e, a: Math.atan2(m.ball.vz, m.ball.vx), pass: { ...m.ball.pass } }; if (e.type === 'ability') ab.push(e); if (e.type === 'passDone') done = t; } } return { E, ab, done }; };
+  { const miss = []; const go = thread;
     const N = go(null, 0);
     if (!N.E || N.E.kind !== 'through') miss.push('스루가 나오지 않음 ' + (N.E && N.E.kind)); else for (let lv = 1; lv <= 3; lv++) { const R = go('ab_through', lv); if (!near(R.E.speed / N.E.speed, [1.04, 1.06, 1.08][lv - 1], 0.01) || R.E.pass.abTrap !== [0.9, 0.86, 0.82][lv - 1]) miss.push(`${lv}단계 ×${f2(R.E.speed / N.E.speed)} ${R.E.pass.abTrap}`); if (!R.ab.length || R.ab[R.ab.length - 1].stage !== 'end') miss.push('끝 사건이 없음'); }
     const sp = (id, lv) => { const v = []; for (let s = 1; s <= 50; s++) v.push(go(id, lv, s).E.a); const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length); };
@@ -583,7 +588,42 @@ async function cost() {
   if (noisy) console.log(`     COST-2 판정하지 않음: 컴퓨터가 바빠 같은 나무끼리도 흔들린다. ${text}`); else ok('COST-2', B / A < 1.05, text);
 }
 
-const RUN = { same, twice, scene, answer, press, promise, cost, timing, count };
+/**
+ * 문 G2: 능력치 30 · 60 · 90 의 몸에서 기술 열둘을 낀 선수가 뺀 같은 선수보다 언제나 낫고, 곱하는 기술의 배수는 몸이 달라도 같다 (GROW_SPEC 2.3).
+ * 11.1 의 판에서만 몸이 나온다: SHIP_ALL=grow node --import ./tools/career/ship_all.mjs tools/career/ability_proof.mjs --part body
+ */
+async function body() {
+  const { bodyOf } = await import(pathToFileURL(path.join(ROOT, 'src/career/body.js')).href), { ATTRS } = await import(pathToFileURL(path.join(ROOT, 'src/data/career/career_balance.js')).href);
+  K = K || await loadKit(ROOT);
+  const G = K.D.BALANCE, sdOf = (v) => { const m = v.reduce((x, y) => x + y, 0) / v.length; return Math.sqrt(v.reduce((x, y) => x + (y - m) ** 2, 0) / v.length); }, seeds = (n, f) => Array.from({ length: n }, (_, i) => f(i + 1));
+  const at = [30, 60, 90], seen = {}, LV = [0, 1, 3];
+  for (const a of at) {
+    const now = bodyOf({ role: 'FW', foot: 'R', h: 178, w: 72, lv: 40, attr: ATTRS.map(() => a), body: { at: null }, sp: { slots: {}, known: {} }, rebuild: 2 }), miss = [], txt = [];
+    K.body.now = now; ok('BODY-' + a, now !== null, `능력치 ${a} 의 몸이 나온다`); if (!now) continue;
+    const put = (id, name, v, better) => { (seen[`${id} ${name}`] = seen[`${id} ${name}`] || []).push(v); if (!better) miss.push(`${NAME[id]} ${name} ${JSON.stringify(v)}`); }, grow = (v) => v[1] > v[0] && v[2] >= v[1];
+    // 흔들림은 상대가 곁에 붙은 채 잰다: 혼자 찬 높은 능력치의 슛은 흔들림이 거의 없어 재는 자리의 몫이 더 크다
+    const L = (id, f) => LV.map((lv) => f(lv ? id : null, lv));
+    // 드리블 셋: 상대가 덤비는 같은 장면에서 기술은 상대를 휘청이게 하고 공을 지킨다. 없으면 보통 스핀이다
+    for (const id of ['ab_phantom', 'ab_step', 'ab_roulette']) { const R = L(id, (x, lv) => trick(x, lv, { d0: 2.4, foe: slideAt(0) })); put(id, '휘청인 상대', R.map((r) => r.hits.length), R[0].hits.length === 0 && R.slice(1).every((r) => r.hits.length > 0 && r.end && r.end.ok && r.lost < 0)); }
+    { const R = L('ab_burst', (x, lv) => trick(x, lv, { d0: 14, v: 6, press: lv ? 0 : 999, n: 60 })), far = R.map((r) => r.rows[45].x); put('ab_burst', '45틱에 간 거리', far, far[1] > far[0] && far[2] > far[0] && R[1].end.ok && R[2].end.ok); }
+    { const v = L('ab_cannon', (x, lv) => shoot(x, lv).v); put('ab_cannon', '빠르기', v, grow(v)); }
+    { const R = L('ab_banana', (x, lv) => shoot(x, lv, { dist: 17, z: 5, hold: 34, curl: true })); put('ab_banana', '빠르기', R.map((r) => r.v), grow(R.map((r) => r.v))); put('ab_banana', '회전', R.map((r) => Math.abs(r.wy)), grow(R.map((r) => Math.abs(r.wy)))); }
+    { const R = L('ab_knuckle', (x, lv) => shoot(x, lv, { dist: 20 })), read = R.map((r) => r.shot.read || 0); put('ab_knuckle', '골키퍼가 늦는 틱', read, grow(read) && R[1].ev.style === 'knuckle' && near(R[1].v / R[0].v, 1, 0.01)); }
+    { const v = L('ab_long', (x, lv) => shoot(x, lv, { dist: 22 }).v), e = L('ab_long', (x, lv) => sdOf(seeds(16, (seed) => { const m = shoot(x, lv, { dist: 22, hold: 24, seed, options: { drama: false }, foe: (t, q) => { const p = q.players[4]; p.protect = 9; K.put(q, 9, p.x - 0.4, p.z + 1.3, FWD); } }).m; return Math.atan2(m.ball.vz, m.ball.vx); }))); put('ab_long', '빠르기', v, grow(v)); put('ab_long', '흔들림', e, e[1] < e[0] && e[2] < e[1]); }
+    { const d = L('ab_cut', (x, lv) => edge(0.1, 1.6, (off) => !!cutPass(x, lv, { off }).got)), v = L('ab_cut', (x, lv) => edge(10, 45, (q) => !!cutPass(x, lv, { v: q }).got)); put('ab_cut', '옆으로 닿는 거리', d, grow(d)); put('ab_cut', '잡는 공', v, grow(v)); }
+    { const d = L('ab_clean', (x, lv) => edge(1.5, 7, (q) => !!slideScene(x, lv, { d: q, n: 50 }).got)), t = L('ab_clean', (x, lv) => slideScene(x, lv, { d: 9 }).lock); put('ab_clean', '닿는 거리', d, grow(d)); put('ab_clean', '묶인 틱', t, t[1] < t[0] && t[2] < t[1]); }
+    { const R = L('ab_through', (x, lv) => seeds(16, (seed) => thread(x, lv, seed).E)), v = R.map((q) => q[0].speed), e = R.map((q) => sdOf(q.map((x) => x.a))); put('ab_through', '빠르기', v, grow(v)); put('ab_through', '흔들림', e, e[1] < e[0] && e[2] < e[1]); }
+    { const R = L('ab_head', (x, lv) => { for (let t = 14; t <= 44; t++) { const r = header(lv, { at: t }); if (r.ev && r.timing === 'sloppy') return r; } return {}; }), vy = R.map((r) => r.vy), v = R.map((r) => r.v); put('ab_head', '뛰는 힘', vy, vy[1] > vy[0] && vy[2] >= vy[1] && vy[2] <= G.aerial.jumpCap + 1e-9); put('ab_head', '빠르기', v, v[1] > v[0]); }
+    ok('BODY-' + a, miss.length === 0, `능력치 ${a}: 열둘 모두 낀 쪽이 낫다${miss.length ? ' | 아님: ' + miss.join(' | ') : ''}`);
+  }
+  K.body.now = null;
+  for (const [k, rows] of Object.entries(seen)) console.log(`     ${NAME[k.split(' ')[0]]} ${k.split(' ').slice(1).join(' ')} (없음 · 1단계 · 3단계): ${rows.map((v, i) => `${at[i]} → ${v.map((x) => (Math.abs(x) < 0.2 && x ? x.toFixed(4) : f2(x))).join(' ')}`).join(' | ')}`);
+  // 곱하는 기술: 배수가 몸과 상관없이 같다
+  const WANT = { 'ab_cannon 빠르기': [1.04, 1.08], 'ab_banana 빠르기': [1.03, 1.05], 'ab_banana 회전': [1.2, 1.3], 'ab_long 빠르기': [1.05, 1.09], 'ab_long 흔들림': [0.8, 0.7], 'ab_cut 잡는 공': [1.06, 1.1], 'ab_through 빠르기': [1.04, 1.08], 'ab_through 흔들림': [0.8, 0.6], 'ab_head 빠르기': [1.05, 1.05] };
+  for (const [k, w] of Object.entries(WANT)) { const got = (seen[k] || []).map((v) => [v[1] / v[0], v[2] / v[0]]), e = /흔들림/.test(k) ? 0.05 : 0.03; ok('BODY-ratio', got.length === 3 && got.every((g) => near(g[0], w[0], e) && near(g[1], w[1], e)), `${NAME[k.split(' ')[0]]} ${k.split(' ').slice(1).join(' ')} ×${w.join(' · ×')}: 몸 셋에서 ${got.map((g) => g.map(f2).join('/')).join(' · ')}`); }
+}
+
+const RUN = { same, twice, scene, answer, press, promise, cost, timing, count, body };
 for (const p of PARTS) { const t0 = Date.now(); await RUN[p](); console.log(`     ${p} ${((Date.now() - t0) / 1000).toFixed(0)}초`); }
 console.log(`ability_proof: ${out.length - bad} passed, ${bad} failed`);
 if (arg('json', '')) writeFileSync(arg('json', ''), JSON.stringify(out, null, 1));

@@ -1,12 +1,6 @@
 // src/data/career/loop.js — 도전 모드의 놀이 고리: 무엇을 내보내는가(SHIP), 후원 · 수업 · 첫 필살기 · 상대의 기술 · 모자 사냥 · 칭호의 표와 글자 (docs/SHOP_SPEC.md 4.8–4.14, 5–7장). 담당 career.
 //# allFunctionsCalledOnLoad
-//
-// 규칙은 src/career/loop.js(후원 · 수업 · 칭호 · 가장 가까운 목표)와 src/career/ability.js(기술 · 필살기)에 있다. 기술의 수는 data/abilities.js, 물건은 data/career/gear.js.
-// 세는 칸의 이름은 career/counter.js 의 KEYS 다. 아직 없는 칸은 NEW_KEYS 에 적어 두었다.
-//
-// ── 내보내는 것 (10.1) ──
-// 꺼진 것은 화면 어디에도 흔적이 없어야 한다: 빈 칸도, 준비한다는 글도 두지 않는다. 화면 · 규칙 · 경기 맥락은 모두 이 표를 먼저 본다.
-// 껍데기(SHELL)로만 있는 파일의 것을 켜면 tools/career/goods_check.mjs 가 막는다.
+// 자세한 말: docs/career/WHY.md 39
 
 export const SHIP = Object.freeze({
   leagues: true,                                             // 떡케이크 · 핫케이크 리그
@@ -17,6 +11,12 @@ export const SHIP = Object.freeze({
   special: true,                                            // 첫 필살기
   sponsor: true, sets: true,
   hunt: true, titles: true, nearest: true,                 // 모자 사냥(S21) · 칭호 · 맨 아래 한 줄의 가장 가까운 목표
+  // 시험판 11 (docs/GROW_SPEC.md 10.5). (WHY vhyz)
+  yard: true,                                               // 선수 탭의 훈련장
+  names: true,                                              // 새 시즌부터 새 이름과 얼굴(state.names) · 외형의 새 줄
+  body: false,                                              // 능력치 열셋이 저마다 움직이는 몸(def.body) · 숫자와 꼬리표 · 몸 다시 정하기 · 1.5배 체격표
+  sp3: false,                                               // 둘째와 셋째 필살기 · 필살기 수업 셋 · 숙련 4 와 5
+  gk: false,                                                // 만들기의 골키퍼 · 경기에서 골키퍼를 내 손으로(options.keeper)
 });
 
 /** 상점의 그 자리가 이번 판에 나오는가 */
@@ -24,13 +24,11 @@ export const shipsSlot = (slot, ship = SHIP) => (slot === 'hd' ? ship.hats : slo
 
 const deepFreeze = (o) => { for (const v of Object.values(o)) if (v && typeof v === 'object') deepFreeze(v); return Object.freeze(o); };
 
-// ── 후원 (6.2) ────────────────────────────────────────────────────────────────
-// 한 상표와 계약하고, 그 상표의 물건을 하나라도 걸치고 나간 경기에서 받는다. 걸쳤는지는 킥오프 때 정해 경기 맥락에 적는다. 기권한 경기에는 없다.
-// 한 번에 받는 코인은 Math.round(배수 × W), 한 경기의 합은 상한까지. W 는 그 리그의 한 경기 수당 (CB.tiers[].W)
+// ── 후원 (6.2) ── (WHY 40)
 
 export const SPON_RULE = deepFreeze({ lv: 3, play: 0.10, cap: 0.60, half: ['o.g.h1', 'o.g.h2'], again: 1 });          // lv 제안이 오는 레벨, play 걸치고 뛴 값, half 반을 골 없이 막았는지 보는 칸, again 이미 가진 선물이면 대신 주는 W 의 배수
 
-/** gift 첫 계약에 주는 팔 물건. pay 포지션 → { key 세는 칸, mul 한 번의 배수, half 반을 골 없이 막은 값, txt 글 career.spon.pay.<txt> } | null 이면 제안하지 않는다 */
+/** gift 첫 계약에 주는 팔 물건. (WHY jthy) */
 const GOAL = { key: 'g', mul: 0.25, half: 0, txt: 'g' }, TEAM = { key: 't.g', mul: 0.07, half: 0, txt: 'tg' };
 const KEYP = { key: 'p.key', mul: 0.13, half: 0, txt: 'key' }, BEAT = { key: 'beat', mul: 0.06, half: 0, txt: 'beat' };
 const WALL = { key: 'st', mul: 0.08, half: 0.10, txt: 'st' }, SAVE = { key: 'sv', mul: 0.20, half: 0.10, txt: 'sv' };
@@ -41,10 +39,7 @@ export const SPONSORS = deepFreeze([
   { id: 'boot_g', gift: 'ar_flower', pay: { FW: WALL, MF: WALL, DF: WALL, GK: SAVE } },
 ]);
 
-// ── 수업 (4.12) ───────────────────────────────────────────────────────────────
-// 한 번에 하나. 모든 도전 모드 경기에서 세고 실패도 기한도 없으며, 바꾸어도 센 것은 남는다. 다 차면 그 기술을 1단계로 배운다.
-//   key  세는 칸      keyOf  그 포지션만 다른 칸      n  포지션 → 필요한 수 (없으면 그 포지션에게 보이지 않는다)
-// 글은 career.teach.<id>.who · .t · .story · .g (할 일) · .win. 할 일이 포지션마다 다르면 .g.<포지션> 이 먼저다
+// ── 수업 (4.12) ── (WHY 41)
 
 export const LESSONS = deepFreeze([
   { id: 'T01', abil: 'ab_phantom', key: 'beat', n: { FW: 20, MF: 15, DF: 4 } },
@@ -64,10 +59,10 @@ export const LESSON_RULE = deepFreeze({
   best: { DF: ['T01', 'T04', 'T12', 'T08'] },                // 권하는 차례. 없는 포지션은 표의 차례
   hint: { curl: ['T06', 'ab_banana'], far: ['T13', 'ab_long'], games: 2, range: 24 },                          // 드문 슛의 귀띔: 이것을 듣거나 고른 뒤 첫 games 경기에서 한 번씩 (curl 은 골문에서 range m 안)
 });
-/** counter.js 에 새로 더할 칸: 몸을 돌려 제치기 · 머리로 공 맞히기 · 모자 쓴 상대 넘어뜨리기 (내 선수 · 우리 팀) */
+/** counter.js 에 새로 더할 칸: 몸을 돌려 제치기 … (WHY pgxr) */
 export const NEW_KEYS = Object.freeze(['beat.spin', 'head', 'cap', 't.cap']);
 
-/** 이 스타일을 가진 저장에는 이 기술을 값 없이 준다. 레벨이 모자라면 기술의 조건 레벨이 되는 때에 (4.11) */
+/** 이 스타일을 가진 저장에는 이 기술을 값 없이 준다. (WHY bsen) */
 export const STYLE_GIFT = deepFreeze({ style: 'dr_scissor', abil: 'ab_step' });
 
 // ── 첫 필살기 (4.10): 레벨 5 에 셋 가운데 하나를 값 없이. 자료는 data/playerdef.js 의 공용 필살기 ──
@@ -80,8 +75,29 @@ export const FIRST_SP = deepFreeze({
   pow: [62, 66, 70], at: [0, 5, 15],                         // 1 · 2 · 3단계의 힘(60 + 2m, m = 1 · 3 · 5)과 단계가 오르는 쓴 횟수
 });
 
-// ── 상대의 기술 (4.9): 내가 기술을 하나라도 고르고 나간 경기에서만. 단계 0 … 5, 그 위는 5 와 같다 ──
-// ace 에이스가 하나씩 고르는 갈래(배열 안의 하나) · max 고를 수 있는 기술의 값 · level 단계 · sp 필살기도 쓰는가 · more 그 밖에 하나씩 쓰는 사람 수와 단계
+// ── 필살기 세 칸 (GROW_SPEC 3장, SHIP.sp3). 규칙은 career/ability.js ──
+
+export const SP_OPEN = Object.freeze([5, 15, 28]);           // 첫째 · 둘째 · 셋째 칸이 열리는 레벨. 첫째는 data/abilities.js 의 AB_SLOT.sp 와 같다
+export const SP_MASTER = Object.freeze([0, 5, 15, 30, 50]);  // 숙련 1 … 5 의 쓴 횟수. 앞의 셋은 FIRST_SP.at 과 같다
+export const SP_POW23 = Object.freeze([62, 66, 70]);         // 둘째와 셋째 칸의 힘 (너무 세면 58 · 62 · 66 으로: 12.6)
+export const SP_PRICE = 1800;                                // 코인으로 배우는 필살기 하나 (3.3)
+export const SP_CRIES = Object.freeze('받아라!|간다!|비켜라!|이거다!|막아 봐!|끝이다!|어딜 가!|못 간다!|내 공이야!|지금이야!|한 방이다!|날아라!'.split('|'));      // 구호 (me.sp.cry 는 0 정해진 대사 … 12). ui/text_body.js 의 'career.sp.cry.list' 와 같은 글이다: career_proof 가 견준다
+export const SP_CRY = SP_CRIES.length;
+/** 종류마다 배울 수 있는 필살기: learn 수업에서 … (WHY xuzn) */
+export const SP_KINDS = deepFreeze({
+  shot: { learn: ['c_shot_blast', 'c_shot_curve', 'c_shot_zigzag'], shop: ['c_shot_ground', 'c_shot_split'], best: { MF: 'c_shot_curve', DF: 'c_shot_blast' } },
+  dribble: { learn: ['c_dribble_whirl', 'c_dribble_ride', 'c_dribble_dash'], shop: ['c_dribble_blink', 'c_dribble_clone'], best: { FW: 'c_dribble_dash', DF: 'c_dribble_ride' } },
+  defense: { learn: ['c_defense_wall', 'c_defense_freeze', 'c_defense_rush'], shop: ['c_defense_pull', 'c_defense_shock'], best: { FW: 'c_defense_rush', MF: 'c_defense_freeze' } },
+  save: { learn: ['c_save_punch', 'c_save_wall', 'c_save_catch'], shop: [], best: {} },
+});
+/** 필살기 수업: LESSONS 와 같은 얼개이고 abil 대신 … (WHY tmks) */
+export const SP_LESSONS = deepFreeze([
+  { id: 'T21', sp: 'dribble', key: 'beat', n: { FW: 12, DF: 4 } },
+  { id: 'T22', sp: 'shot', key: 'sh.on', keyOf: { DF: 'p.key' }, n: { MF: 6, DF: 3 } },
+  { id: 'T23', sp: 'defense', key: 'st', n: { FW: 5, MF: 10 } },
+]);
+
+// ── 상대의 기술 (4.9): 내가 기술을 하나라도 고르고 나간 경기에서만. 단계 0 … 5, 그 위는 5 와 같다 ── (WHY 42)
 
 const SOME = ['shot', 'play'];
 export const FOE_ABIL = deepFreeze([
@@ -93,8 +109,7 @@ export const FOE_ABIL = deepFreeze([
   { ace: [['drib'], SOME], max: 1800, level: 3, sp: true, more: [3, 2] },
 ]);
 
-// ── 모자 사냥 (7.2): specials.js 의 S20 바로 뒤에 들어갈 한 줄. SHIP.hunt 를 켤 때 그 표로 옮긴다 ──
-// 지금 넣으면 스페셜을 고르는 차례가 바뀌어, 있는 저장의 앞으로의 스페셜이 달라진다
+// ── 모자 사냥 (7.2): specials.js 의 S20 바로 뒤에 들어갈 한 줄. SHIP.hunt 를 켤 때 그 표로 옮긴다 ── (WHY 43)
 
 export const HUNT = deepFreeze({ id: 'S21', tier: [0, 3], hand: true, need: [['t.cap', '=']], n: 2, by: { FW: { n: 3, long: [4, 5], txt: 'team' }, MF: { need: [['cap', '=']], txt: 'me' }, DF: { long: [3, 4], txt: 'team' } }, prize: { gear: 'hd_straw', pop: 1 } });
 
@@ -107,8 +122,7 @@ export const TITLES = deepFreeze([
   { id: 'cup', key: 'cup', n: 1 }, { id: 'stars', key: 'stars', n: 11 }, { id: 'unbeaten', key: 'unbeaten', n: 1 }, { id: 'double', key: 'double', n: 1 },
 ]);
 
-// ── 글자 (4.12 · 4.14 · 7.2 · 7.5 · 7.7 · 7.8) ─────────────────────────────────
-// 단추 이름이 든 글은 둘씩 있다: .h 는 터치, .k 는 키보드와 패드 (ui/missionkit.js howText 가 고르고 {B} {C} 따위를 채운다)
+// ── 글자 (4.12 · 4.14 · 7.2 · 7.5 · 7.7 · 7.8) ── (WHY 44)
 
 export const TEXT_LOOP = Object.freeze({
   // 기술
@@ -167,6 +181,13 @@ export const TEXT_LOOP = Object.freeze({
   'career.teach.T12.g': '슬라이딩으로 공 {n}번 뺏기', 'career.teach.T12.win': '운동장이 아주 깨끗해졌네!',
   'career.teach.T13.who': '달빛 세탁소 사장님', 'career.teach.T13.t': '빨래 터는 소리', 'career.teach.T13.story': '세탁소 사장님이 셔츠를 팡 털어요. "짧게 끊어 치면 물방울이 춤을 춰요."',
   'career.teach.T13.g': '골문에서 멀리 떨어져 슛 {n}번 하기', 'career.teach.T13.win': '공이 빨래처럼 펄럭였어요!',
+  // 필살기 수업 셋 (SP_LESSONS, GROW_SPEC 8.3)
+  'career.teach.T21.who': '시장 골목 짐꾼 아저씨', 'career.teach.T21.t': '사람 사이로 지나가기', 'career.teach.T21.story': '짐꾼 아저씨가 수레를 밀며 웃어요. "겁내면 부딪혀. 갈 길만 보고 쑥 들어가!"',
+  'career.teach.T21.g': '공을 몰고 상대 {n}번 제치기', 'career.teach.T21.win': '이야, 붐비는 장날에도 걱정 없겠어!',
+  'career.teach.T22.who': '불꽃놀이 가게 할머니', 'career.teach.T22.t': '참았다가 펑', 'career.teach.T22.story': '할머니가 심지에 불을 붙여요. "꾹 참았다가 한 번에 터져야 하늘이 놀라지."',
+  'career.teach.T22.g': '슛을 골문 안으로 {n}번 보내기', 'career.teach.T22.g.DF': '내 패스로 동료 슛 {n}번 만들기', 'career.teach.T22.win': '동네 하늘이 다 환해졌구나!',
+  'career.teach.T23.who': '건널목 지킴이 할아버지', 'career.teach.T23.t': '여기까지', 'career.teach.T23.story': '지킴이 할아버지가 깃발을 척 내려요. "서두르지 말고, 와야 할 때 딱 막는 거야."',
+  'career.teach.T23.g': '내 선수로 공 {n}번 뺏기', 'career.teach.T23.win': '깃발이 없어도 다들 멈춰 서는구나!',
 
   // 후원
   'career.spon.title': '후원', 'career.spon.come': '후원 제안이 왔습니다. 마음에 드는 곳을 골라 주세요.', 'career.spon.in': '제안 도착',

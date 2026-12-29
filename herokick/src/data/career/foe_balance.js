@@ -1,6 +1,6 @@
 // src/data/career/foe_balance.js — 상대의 세기 숫자: 섞는 몫 · 색깔의 세기 · 몸의 모양 · 별의 덤 · 컵의 띠 (docs/TOP_SPEC.md 3.3 · 6 · 18.5). 담당 나(리그와 세기). 순수 자료.
 //# allFunctionsCalledOnLoad
-// 모두 제안이고 재어서 맞춘다 (17장). 시즌과 컵의 규칙 숫자는 season_balance.js 에 있다.
+// WHY nffx
 
 const deepFreeze = (o) => { for (const v of Object.values(o)) if (v && typeof v === 'object') deepFreeze(v); return Object.freeze(o); };
 
@@ -20,6 +20,9 @@ export const FB = deepFreeze({
   cup: {
     band: [[1, 3], [10, 12], [17, 19]],                    // 8강 · 4강 · 결승: 상대의 세기 = clamp(진짜, 우리 + 아래, 우리 + 위) (3.3)
     mix: [0, 0.20, 0.20],                                  // 상대의 몫에 더하는 값 (6.1)
+    own: {                                                 // 재어서 따로 둔 단계 (문 K2). mix 는 더하는 값이 아니라 상대의 몫이다
+      4: { band: [[-1, 1], [8, 10], [16, 18]], mix: [0, 0.05, 0.15] },
+    },
     goals: 1.25,                                           // 다른 구단끼리의 컵 경기: 한 팀 한 경기의 골 (6.6)
   },
 });

@@ -1,16 +1,19 @@
 // src/data/career/look_paint.js — 외형 값(skin · hairCol · boots)의 색과 구단 문장의 무늬 (docs/CAREER_SPEC.md 8.1 · 10.3). 담당 career.
 //# allFunctionsCalledOnLoad
-// 그림 코드(src/ui/career_art.js)에는 색을 적지 않는다. 3D 의 일반 선수도 이 표를 읽으면 그림과 경기의 색이 같다.
+// WHY runa
 
 /** 피부 톤 1 … 5 (0 은 비움) */
 export const SKIN = Object.freeze([null, '#F6D7C3', '#E8B896', '#C68B62', '#8D5A3B', '#5A3825']);
-/** 그려 낸 얼굴 · 고르는 칸의 살빛: 위의 색으로 칠한 3D 몸이 사진관의 빛에서 보이는 색 */
+/** 그려 낸 얼굴 · 고르는 칸의 살빛 … (WHY pxwk) */
 export const SKIN_DRAWN = Object.freeze([null, '#E0B89F', '#D49F7A', '#BD815A', '#925D3E', '#6C4630']);
 
 /** 머리 색 0 … 7 */
 export const HAIR = Object.freeze(['#1A1A1A', '#3B2A1E', '#6B4A2B', '#A0703C', '#D9B45A', '#A8482A', '#9A9A9A', '#E8E8E8']);
 
-/** 축구화 0 … 5: 검정 · 하양 · 빨강 · 파랑 · 노랑 · 초록 (상점). 6 금빛 · 7 민트 · 8 보라는 스페셜 미션으로만 받는다 (specials.js 의 prize.boots) */
+/** 염색 1 … 3: 파랑 · 분홍 · 초록 (0 은 없음, GROW_SPEC 6.10). 내 선수만 한다 */
+export const TINT = Object.freeze([null, '#2F62D9', '#F06FA8', '#2FA866']);
+
+/** 축구화 0 … 5: 검정 · 하양 · 빨강 · 파랑 · 노랑 · 초록 (상점). (WHY 38) */
 export const BOOTS = Object.freeze(['#20242C', '#F3F5F8', '#E2353B', '#2464E8', '#FFD21E', '#17A95A', '#D79A1B', '#4FE3C1', '#8B45E6']);
 
 /** 그림에 쓰는 바탕색 */

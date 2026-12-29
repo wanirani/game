@@ -1,9 +1,6 @@
 // src/ui/screens/career_slots.js — 도전 모드의 문: 저장 칸 셋 (docs/CAREER_SPEC.md 13.5 · 14장). 담당 ui.
 //# allFunctionsCalledOnLoad
-// 칸마다 그 선수의 유니폼이 걸려 있다. 칸을 누르면 바로 들어간다.
-// params = { slots: { 1: 요약 | null, … }, more: Promise<{ 1: { doc } , … }>(등 번호는 문서에만 있어 뒤에 온다), backend, focus, bad: { 1: err }, last: 마지막으로 저장한 때(초) }
-// 저장하기와 불러오기가 결정 판 옆에 있고, 왼쪽 아래에 언제 어디에 저장됐는지 적는다. 저장되지 않는 곳(memory)이면 그 자리에서 파일을 받아 두라고 알린다.
-// → { act: 'open' | 'new' | 'more'(그 칸의 저장 관리) | 'keep'(저장하기) | 'load'(불러오기), slot } | { act: 'back' }
+// 자세한 말: docs/career/WHY.md 83
 
 import { t } from '../text.js';
 import { el, tint, shirtOf, clubName } from './career_parts.js';
@@ -55,7 +52,7 @@ export default function careerSlots(ui, { slots = {}, bad = {}, more = null, bac
           el('b', 'k2-cut cr-slot-name', c, t(shut ? 'career.slot.bad' : 'career.slot.new'));
           el('span', 'k2-sm', c, t(shut ? 'career.slot.bad.d' : 'career.desc'));
         }
-        // 손가락은 칸마다의 '관리' 로 연다: 칸을 누르면 그 선수로 들어가므로 먼저 골라 둘 수가 없다
+        // 손가락은 칸마다의 '관리' 로 연다 … (WHY ecma)
         const m = el('span', 'cr-slot-more', c, t(x || shut ? 'career.slot.manage' : 'career.slot.load'));
         m.setAttribute('role', 'button');
         m.addEventListener('pointerdown', (ev) => ev.stopPropagation());

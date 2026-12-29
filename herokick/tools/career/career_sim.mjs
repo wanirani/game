@@ -5,17 +5,21 @@
 // 사람 대신 AI 가 내 팀을 몬다('normal'). 선수 정의를 싣는 S-1 이 있어야 돈다(없으면 SKIP. HOOKUP.md 의 S1 토막).
 //   --book [--careers 120] [--from 0]   결과 모델의 봇(bot.mjs)으로 떡케이크 위의 시즌들을 뛰어 약속 · 시즌 상(문 K3)과 새것의 간격(문 K5)을 센다 (TOP_SPEC 19). 컵도 뛴다. 진짜 경기는 돌리지 않는다
 //   --cup [--careers 4] [--tier 2] [--half 12: 짧은 경기로 비기게 해서 골든골과 판정을 많이 본다]      그 단계의 시즌을 진짜 시뮬레이션으로: 컵의 날과 골든골, 책과 상금이 요약과 맞는가
+//   --body fresh|carried · --hand bronze|silver|gold · --build <능력치>   시험판 11 의 새 선수와 이어 온 선수 · 훈련장 · 몰아 키운 선수 (grown.mjs). 두 기본 갈래(진짜 시즌과 --book)에 붙는다. 적지 않으면 앞 판과 같다
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { branches, growth, prepare } from './grown.mjs';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i < 0 ? def : process.argv[i + 1]; };
 const ROOT = path.resolve(arg('root', path.join(path.dirname(fileURLToPath(import.meta.url)), '../..')));
-const load = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
+const load = (p) => import(pathToFileURL(path.join(ROOT, p)).href), WAY = branches(arg);
+if (WAY.any) await (await import('./match_cache.mjs')).setNumbers(load, prepare(WAY, ROOT));
 const data = await load('src/data/index.js');
 if (typeof data.whoOf !== 'function') { console.log('SKIP career_sim: S-1 이 아직 들어오지 않았다 (data.whoOf 없음)'); process.exit(0); }
 await data.loadData();
 const sim = await load('src/sim/index.js');
 const [S, T, M, GR, SE, N] = await Promise.all(['state', 'transfer', 'match', 'growth', 'season', 'news'].map((x) => load(`src/career/${x}.js`)));
+const Y = WAY.any ? await growth(load, WAY) : { spend: null, draft: (d) => d, entered: (s) => s, day: (s) => s }, grow = Y.spend || ((s) => GR.spendAp(s, GR.recommendAp(s)).state);
 // ── 책: 결과 모델의 봇이 여러 시즌을 (문 K3 · K5) ─────────────────────────────────────
 // 가정: 리그의 경기는 bot.mjs 의 결과 모델(떡케이크와 핫케이크는 잰 골과 기록)이다. 컵의 경기는 3.3 이 겨눈 이기는 비율의 가운데로 정한다(진짜 비율은 real_sim.mjs --cup 이 잰다).
 // 수비수의 공 뺏기는 AI 가 거의 하지 않는다(0.3번). 약속(V03 · V08)에는 사람 대신의 값을 따로 뽑아 댄다: 약속의 수를 정한 그 평균이다 (5.2, mission_rates.json 의 N23). 평점과 상에는 넣지 않는다
@@ -45,7 +49,7 @@ async function book({ careers, from, skill }) {
   for (let c = from; c < from + careers; c++) {
     const role = ['FW', 'MF', 'DF', 'FW', 'MF', 'DF', 'GK'][c % 7], r = R.hashRng('book', skill, c), d = S.presetDraft({ FW: 'striker', MF: 'passer', DF: 'stopper', GK: 'keeper' }[role]);
     d.name = '가온'; d.nameEn = 'GAON';
-    let s = T.joinClub(S.createCareer(d, `book-${c}`), L.clubsOf('kr_l6')[c % 8]).state, years = 0;
+    let s = Y.entered(T.joinClub(S.createCareer(Y.draft(d), `book-${c}`), L.clubsOf('kr_l6')[c % 8]).state), years = 0;
     const can = (x) => new Set(SB.shelf(x).filter((y) => y[2] <= x.wallet.coin).map((y) => y[1]));
     if (!s.gear.first) { const f = G.pickFirst(s, DG.FIRST_GIFT.pick[c % DG.FIRST_GIFT.pick.length]); if (f.ok) s = f.state; }
     for (let year = 0; year < 40; year++) {
@@ -54,6 +58,7 @@ async function book({ careers, from, skill }) {
       years = seen ? years + 1 : 0;
       let had = can(s);
       while (!SE.seasonOver(s)) {
+        s = Y.day(s);
         const pre = M.preview(s), k = M.kickoff(s), cup = Boolean(pre.cup), was = T.wishOf(s), met = Boolean(s.book && s.book.vs[pre.opp]), st = ST.stakeOf(s);
         if (seen) { const o = put(STAKES, tier, () => ({ n: 0 })); o.n += 1; o[st ? st.id : '-'] = (o[st ? st.id : '-'] || 0) + 1; }
         const x = M.applySummary(k.state, cup ? cupBot(k, pre, r) : play1(k, pre, r), k.intent.context.career), rep = x.report;
@@ -69,7 +74,7 @@ async function book({ careers, from, skill }) {
         if (!cup && k.intent.context.career.other) list.push('other');     // 마지막 라운드의 다른 구장 소식 (2.5)
         said = line;
         rows.push(list);
-        if (s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
+        if (s.me.ap > 0) s = grow(s);
         for (let n = 0; n < 3; n++) {                                    // 사는 습관: 살 수 있는 것이 있으면 셋에 둘은 하나 산다
           const a = SB.shelf(s).filter((y) => y[2] <= s.wallet.coin);
           if (!a.length || R.rand(r) < 1 / 3) break;
@@ -222,13 +227,13 @@ const from = Number(arg('from', 0));
 for (let i = from; i < from + Number(arg('careers', 2)); i++) {
   const d = S.presetDraft(IDS[i % IDS.length]);
   d.name = '가온'; d.nameEn = 'GAON';
-  let s = T.joinClub(S.createCareer(d, 'sim' + i), CLUBS[i % CLUBS.length]).state;
+  let s = Y.entered(T.joinClub(S.createCareer(Y.draft(d), 'sim' + i), CLUBS[i % CLUBS.length]).state);
   const rates = [];
   while (!SE.seasonOver(s)) {
-    const r = play(s);
+    const r = play(Y.day(s));
     s = r.state;
     rates.push(r.report.rate);
-    if (s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
+    if (s.me.ap > 0) s = grow(s);
   }
   ok(S.validateCareer(s).ok, `document after the season ${S.validateCareer(s).errors}`);
   const e = s.season.end;

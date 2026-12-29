@@ -30,6 +30,7 @@ const CUT = BALANCE.special.cutin;
 const F = BALANCE.feel.cutin;
 const TPS = 60;
 const BAND_W = 1.4;                        // 띠의 폭 ÷ 화면 폭 (css 의 140%)
+const CHAIN = 300;                         // 내 필살 돌파가 끝나고 이 틱 안의 필살 슛은 '이어서!' (GROW_SPEC 3.3)
 
 /** 갈래별 자리 · 크기 (720p 기준 px). y = 띠 가운데의 세로 자리(화면 높이 비), h = 띠 높이, zoom = 그림 높이 ÷ 띠 높이,
  *  up = 그림이 띠 위로 솟을 수 있는 높이 ÷ 띠 높이, faceY = 얼굴의 자리(띠 높이 비), faceX = 얼굴 ↔ 화면 끝, textX = 글자 칸 ↔ 그림 쪽 화면 끝 */
@@ -94,6 +95,7 @@ class Slot {
     this.ink = mk('div', 'ci-f-ink', this.nameW);
     this.name = mk('div', 'ci-f-name', this.nameW);
     this.quote = mk('div', 'ci-f-quote', this.text);
+    this.note = mk('div', 'ci-f-note', this.text);      // 띠 아래에 매달리는 금빛 표: '처음 쓰는 필살기' · '이어서!' (내 선수의 것만)
     this.flip = false;
     this.tilt = 0;
     this.tdir = -1;
@@ -102,7 +104,7 @@ class Slot {
   }
 
   /**
-   * L = 필살기의 모양 값(_look), o = { i, flip, y, h, tilt, lk(LOOK 의 한 줄), rec(그림 또는 null), ghost, tag, quote }
+   * L = 필살기의 모양 값(_look), o = { i, flip, y, h, tilt, lk(LOOK 의 한 줄), rec(그림 또는 null), ghost, tag, quote, own(내 선수의 것 { gold, note } 또는 없음) }
    */
   fill(L, o) {
     const rec = o.rec;
@@ -111,7 +113,7 @@ class Slot {
     this.tdir = o.flip ? 1 : -1;
     this.cy = o.y;
     this.c1 = L.c1; this.h = o.h;
-    setClass(this.root, `ci-f-slot ci-f-s${o.i}` + (o.flip ? ' ci-f-flip' : '') + (rec ? (rec.pop ? '' : ' ci-f-panm') : ' ci-f-noart'));
+    setClass(this.root, `ci-f-slot ci-f-s${o.i}` + (o.flip ? ' ci-f-flip' : '') + (rec ? (rec.pop ? '' : ' ci-f-panm') : ' ci-f-noart') + (o.own && o.own.gold ? ' ci-f-master' : ''));
     const R = this.root;
     setVar(R, '--ci-c1', L.c1);
     setVar(R, '--ci-c2', L.c2);
@@ -127,6 +129,7 @@ class Slot {
     setText(this.name, L.name);
     if (this.name.dataset.t !== L.name) this.name.dataset.t = L.name;   // 검은 테의 밑겹 (css ::before)
     setText(this.quote, o.quote ? L.quote : '');
+    setText(this.note, o.own ? o.own.note : '');
     // 그림
     this.popIn.textContent = '';
     this.ghost = null;
@@ -215,6 +218,14 @@ class Slot {
     setStyle(this.quote, 'transform', `translateY(${((1 - k) * 60).toFixed(1)}%)`);
   }
 
+  /** 위에서 내려와 띠에 매달린다 */
+  setNote(a) {
+    if (!this.note.textContent) return;
+    const k = clamp(a, 0, 1);
+    setStyle(this.note, 'opacity', k.toFixed(2));
+    setStyle(this.note, 'transform', `translateY(${((k - 1) * 60).toFixed(1)}%)`);
+  }
+
   /** k = 금빛 윤이 띠를 한 번 훑는 진행 0…1 */
   setSheen(k, a) {
     setStyle(this.sheen, 'transform', `translateX(${(-110 + k * 900).toFixed(1)}%) skewX(-24deg)`);
@@ -245,6 +256,8 @@ export class CutinFrame {
     this.warmI = 0;
     this.fitCache = new Map();
     this.brush = true;
+    // 내 선수의 필살기 (GROW_SPEC 3.5): slot 내 칸(-1 없음) · master 숙련 · fresh 아직 써 본 적 없는 종류 · run 돌파를 쓰는 중 · end 돌파가 끝난 틱. gold · note = 지금 뜨는 컷인의 것
+    this.own = { slot: -1, master: null, fresh: null, run: false, end: -1e9, gold: false, note: '' };
     // 지금 떠 있는 컷인 하나 (다시 쓴다)
     this.run = {
       on: false, v: '', id: '', by: -1, len: 0, len0: 0, k: 1, lead: 0, tail: 0, tt: 0, lastT: 0, endTick: -1, cancel: false,
@@ -287,6 +300,8 @@ export class CutinFrame {
     const ctx = this.ctx;
     const q = ctx.quality && ctx.quality.name;
     const jobs = [];
+    const X = info && info.context, C = X && X.mode === 'career' ? X.career : null, O = this.own;
+    O.slot = C && Number.isInteger(C.mySlot) ? C.mySlot : -1; O.master = (C && C.master) || null; O.fresh = C && C.spNew ? [...C.spNew] : null; O.run = false; O.end = -1e9;
     this.late = [];
     jobs.push(preloadArt(ctx, info, { ghost: q !== 'low' }).then((l) => { this.late = l || []; }, () => null));
     // 붓 글꼴 (css/fonts.css 의 'HK Brush'). 파일이 없다고 알려진 실행에서는 묻지 않고 제목 글꼴로 쓴다
@@ -403,6 +418,17 @@ export class CutinFrame {
     return this.scr;
   }
 
+  /** 내 선수의 필살기면 그 컷인에 더할 것 { gold 금빛 테, note 띠 아래의 표 }, 아니면 null. 돌파가 끝나고 chain 틱 안의 슛은 '이어서!' (화면만 센다. 힘은 같다) */
+  _mine(by, kind, tick) {
+    const O = this.own;
+    if (by !== O.slot) return null;
+    O.gold = !!O.master && O.master[kind] === 5; O.note = '';
+    if (O.fresh && O.fresh.includes(kind)) O.note = t('career.sp.first.use');
+    else if (O.master && kind === 'shot' && tick - O.end <= CHAIN) O.note = t('career.sp.chain');
+    if (kind === 'dribble') { O.run = true; O.end = tick; } else { O.run = false; O.end = -1e9; }
+    return O;
+  }
+
   /** 어느 갈래로 띄울까 (F-02). → 'big' | 'ult' | 'clash' | 'band' | 'strip' | null(띄우지 않는다) */
   _variant(ev, match, L, len, repeat) {
     const opt = match && match.cfg && match.cfg.options ? match.cfg.options.cutin : null;
@@ -416,6 +442,7 @@ export class CutinFrame {
     const L = this._look(match, ev.id, ev.by);
     const len = ev.len || 0;
     const tick = match ? match.tick | 0 : 0;
+    const own = this._mine(ev.by, ev.kind || L.kind, tick);
     if (this.usedOf !== match || tick < this.usedTick) { this.used.clear(); this.usedOf = match; this.lastEndTick = -1e9; }
     this.usedTick = tick;
     const last = this.used.get(ev.id);
@@ -488,7 +515,8 @@ export class CutinFrame {
           else { y = lk.y[1]; r.low = true; }
         }
       }
-      S[0].fill(L, { i: 0, flip, y, h: lk.h[0], tilt, lk, rec: this._art(L, false, flip), ghost, tag: L.kindText, quote: r.quote });
+      if (own && own.fresh) own.fresh = own.fresh.filter((k) => k !== (ev.kind || L.kind));      // 이 경기에 두 번째부터는 처음이 아니다
+      S[0].fill(L, { i: 0, flip, y, h: lk.h[0], tilt, lk, rec: this._art(L, false, flip), ghost, tag: L.kindText, quote: r.quote, own });
       setClass(S[1].root, 'ci-f-slot ci-off');
       this._fit(S[0], `${L.name}|${v}`, lk);
     }
@@ -633,7 +661,8 @@ export class CutinFrame {
       if (this.stale || (++this.beat % 8 === 0 && !match.cine)) this._measure();
       if (this.late.length) this._lateArt(match);
     }
-    const r = this.run;
+    const r = this.run, O = this.own;
+    if (O.run) { const p = match.players[O.slot]; if (p.state === 'special' || match.cine) O.end = match.tick; else if (match.tick - O.end > 2) O.run = false; }      // 내 필살 돌파가 끝난 틱
     if (r.on) {
       const c = match.cine;
       const active = r.endTick < 0 && !!c && (r.split ? (c.kind === 'clash' || c.kind === 'duel') && c.t <= r.len0 : c.kind === 'cutin' && c.len > 0 && (!c.specialId || c.specialId === r.id));
@@ -727,6 +756,7 @@ export class CutinFrame {
     s.setHero(out3(seg(T, 5, 9)) * (1 - tOut));
     s.setName(seg(T, 7, 8.6) * (1 - tOut), (2.3 - 1.3 * back(seg(T, 7, 12))) * (1 + 0.22 * in2(tOut)), out3(seg(T, 10.5, 15)));
     s.setQuote(r.quote ? out3(seg(T, 13, 19)) * (1 - tOut) : 0);
+    s.setNote(out3(seg(T, 11, 16)) * (1 - tOut));
     s.setSheen(seg(T, 10.5, 19), r.soft ? 0.25 : 0.6);
     this._setDim(r.dim * io(seg(T, 1.5, 7)) * (1 - io(seg(o, 0, 0.5))));
     this._setRays((0.16 + 0.5 * (1 - seg(T, 0, 10))) * seg(T, 0, 2) * (1 - seg(o, 0, 0.4)));
@@ -824,6 +854,7 @@ export class CutinFrame {
     s.setHero(strip ? out3(seg(tt, 5.5, 8.5)) : out3(seg(tt, 2.5, 6)));   // 짧은 띠는 한 줄: 이름이 내려앉은 뒤 옆에 뜬다
     s.setName(seg(tt, 3, 4.3), 1.8 - 0.8 * back(seg(tt, 3, 7.5)), out3(seg(tt, 6, 10)));
     s.setQuote(0);
+    s.setNote(out3(seg(tt, 5, 9)) * (1 - o));
     s.setSheen(seg(tt, 6, 14), r.soft ? 0.2 : 0.5);
     setStyle(this.flare, 'opacity', '0');
     this._setDim(0);

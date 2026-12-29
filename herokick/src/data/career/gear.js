@@ -1,29 +1,17 @@
 // src/data/career/gear.js — 꾸밈 44개 (모자 · 유니폼 · 팔 · 문신 · 양말 · 신발), 상표 일곱, 로고와 문신의 그림, 세트, 글자 (docs/SHOP_SPEC.md 2 · 3장, 7.8). 담당 career.
 //# allFunctionsCalledOnLoad
-//
-// 꾸밈은 모습만 바꾼다. src/sim 은 이 파일도 def.gear 도 읽지 않는다. 값은 게임 안의 코인이고 이 파일에만 있다 (진짜 돈 · 무작위 상자 · 기간 한정은 없다).
-// 사고 입는 규칙은 src/career/gear.js, 그리기는 src/gfx/chars/gear.js, 무엇이 이번 판에 나오는지는 data/career/loop.js 의 SHIP 이 정한다.
-// 상표의 이름은 wordplay.js 의 WP_BOOTS 하나뿐이다. 여기에는 농담 · 구호 · 색 · 로고만 둔다. 세는 검사는 tools/career/goods_check.mjs.
-//
-//   한 줄: { id, slot, brand, name, desc, price, need, gift, parts, tri, … }
-//   price  코인. 0 이면 팔지 않고 해내면 받는다
-//   need   살 수 있는 조건 null | ['lv' 레벨 | 'pop' 인기도 | 'm' 뛴 경기, 수]  (styles.js 와 같은 뜻)
-//   gift   값 없이 받는 길 null | [[세는 것, 수] …]. 하나만 채우면 된다. 세는 것: 누적 수(state.gear.n)의 champ · kd · sv · g · a · st,
-//          'first' 상점에 처음 들어감 · 'spon' 그 상표와 첫 계약 · 'S21' 모자 사냥
-//   parts  assets/chars/gear.glb 의 조각 이름. 비어 있으면 질감에 칠만 한다. tri 는 더해지는 삼각형
+// 자세한 말: docs/career/WHY.md 29
 
 import { wpThing } from './wordplay.js';
 
 const deepFreeze = (o) => { for (const v of Object.values(o)) if (v && typeof v === 'object') deepFreeze(v); return Object.freeze(o); };
 
-/** 상점의 자리 여섯과, 몸에 걸치는 칸 아홉 (state.gear.wear · def.gear). 문신만 칸이 넷이다: 오른팔 · 왼팔 · 다리 · 목 */
+/** 상점의 자리 여섯과, 몸에 걸치는 칸 아홉 … (WHY rswp) */
 export const GEAR_SLOTS = Object.freeze(['hd', 'kt', 'ar', 'tt', 'sk', 'bt']);
 export const WEAR_KEYS = Object.freeze(['hd', 'kt', 'ar', 'sk', 'bt', 'tR', 'tL', 'tG', 'tN']);
 export const TATTOO_KEYS = Object.freeze(['tR', 'tL', 'tG', 'tN']);
 
-// ── 상표 ──────────────────────────────────────────────────────────────────────
-// logo: 24×24 칸의 그림. 그리는 차례 f 채우기 · s 선(굵기 w) · n 선(굵기 .9) · p 채우기 하나 더 · cut 바탕색으로 파내기 · dot 파낸 뒤 그림 색으로 다시 채우기.
-// 신발에는 로고 하나만 놓는다. 나란한 줄 · 휘어진 갈고리 · 초승달 꼴 · 호랑이 줄무늬는 어디에도 쓰지 않는다 (2.2)
+// ── 상표 ── (WHY 30)
 
 const brand = (id, bg, ink, joke, slogan, logo) => ({ id, name: wpThing(id).name, joke, slogan, bg, ink, logo });
 
@@ -44,7 +32,7 @@ export const BRANDS = deepFreeze([
     { f: 'M7.2 7.4L11.8 5.2Q14.2 7.2 16.4 4L21.2 4.6L23.4 10.2L19.6 12L18.4 10.4L20.2 20.2Q17.6 18.8 15.2 20.8Q12.6 22.6 9.6 21.4L8.4 13L6.8 14.4L3.6 11.6Z', s: 'M.8 2.6Q9 5.4 23 1.2', w: 1, p: 'M4.2 1.2H6.2V6.8H4.2Z' }),
 ]);
 
-// ── 물건 ──────────────────────────────────────────────────────────────────────
+// ── 물건 ── (WHY 31)
 
 const row = (slot) => (id, brandId, name, desc, price, need, gift, parts, tri, more = {}) => ({ id, slot, brand: brandId, name, desc, price, need, gift, parts, tri, ...more });
 const hd = row('hd'), kt = row('kt'), ar = row('ar'), sk = row('sk'), bt = row('bt');
@@ -52,7 +40,7 @@ const tt = (id, name, desc, price, need, gift, at, art) => ({ id, slot: 'tt', br
 const ARM = ['tR', 'tL'], LIMB = ['tR', 'tL', 'tG'], ANY = ['tR', 'tL', 'tG', 'tN'];                                  // 문신을 붙일 수 있는 자리
 
 export const GEAR = deepFreeze([
-  // 머리. keepHair 머리카락을 누르지 않고 얹는다 · fringe 앞머리가 조금 보인다 · disc 원반처럼 난다 · clang 머리로 공을 맞히면 나는 소리와 높이
+  // 머리. keepHair 머리카락을 누르지 않고 얹는다 … (WHY dwsx)
   hd('hd_rear', 'boot_e', '동네 모자', '골목 가게에서 가장 많이 팔린 초록 모자입니다.', 20, null, null, ['capA'], 240),
   hd('hd_visor', 'boot_g', '약수터 선캡', '아침 운동을 나온 분들이 가장 좋아하는 모자입니다.', 100, null, null, ['visor'], 120, { keepHair: true }),
   hd('hd_pot', 'boot_e', '양은 냄비', '머리로 공을 받으면 땡 하고 소리가 납니다.', 120, null, null, ['pot'], 200, { clang: ['post_clang', 1.6] }),
@@ -63,7 +51,7 @@ export const GEAR = deepFreeze([
   hd('hd_back', 'boot_d', '거꾸로 모자', '챙을 뒤로 돌려 썼습니다.', 220, null, [['first', 1]], ['capB'], 240, { fringe: true }),
   hd('hd_gat', 'boot_g', '선비의 갓', '넘어지면 넓은 챙이 빙글빙글 돌며 날아갑니다.', 0, null, [['champ', 1]], ['gat'], 264, { disc: true }),
   hd('hd_lux', 'boot_f', '금실 모자', '한 올 한 올 손으로 꿰맸다고 합니다.', 1800, ['pop', 12], null, ['capA'], 240),
-  // 유니폼. 색은 구단의 것이고 우리 팀 다섯 명이 함께 입는다. shift 앞면의 평균색이 민무늬에서 움직이는 크기(kitDistance)
+  // 유니폼. 색은 구단의 것이고 우리 팀 다섯 명이 … (WHY rseu)
   kt('kt_polo', 'boot_g', '깃 달린 유니폼', '구단의 색으로 깃과 단추를 달았습니다.', 220, null, null, ['collar'], 64, { shift: 0.041 }),
   kt('kt_pop', 'boot_c', '팝콘 유니폼', '구단의 색 위에 팝콘 무늬가 은은하게 깔립니다.', 320, null, null, [], 0, { shift: 0.050 }),
   kt('kt_burst', 'boot_b', '뻥 유니폼', '한가운데에서 큰 무늬가 시원하게 터져 나옵니다.', 360, null, null, [], 0, { shift: 0.059 }),
@@ -78,7 +66,7 @@ export const GEAR = deepFreeze([
   ar('ar_lab', 'boot_a', '벌집 아대', '벌집처럼 생긴 칸이 팔뚝을 덮습니다.', 180, null, [['spon', 1]], [], 0),
   ar('ar_scale', 'boot_b', '용 비늘 아대', '팔뚝을 용의 비늘로 덮었습니다.', 1200, ['lv', 10], [['kd', 20], ['sv', 60]], ['rings'], 96),
   ar('ar_lux', 'boot_f', '금실 아대', '땀을 닦기에는 너무 비쌉니다.', 1400, ['pop', 11], null, ['rings'], 96),
-  // 문신. 물로 붙이는 판박이라서 상표가 없다. 한 번 사면 맞는 자리 여러 곳에 함께 붙일 수 있다. art 는 TATTOOS 의 열쇠
+  // 문신. 물로 붙이는 판박이라서 상표가 없다. (WHY vzcw)
   tt('tt_bolt', '번개', '큰 번개가 한 줄기 내려옵니다.', 60, null, [['first', 1]], ANY, 'bolt'),
   tt('tt_cloud', '구름', '옛 그림에 나오는 뭉게구름입니다.', 80, null, null, ANY, 'cloud'),
   tt('tt_wave', '파도', '큰 파도가 몸을 감고 올라옵니다.', 140, null, null, LIMB, 'wave'),
@@ -86,12 +74,12 @@ export const GEAR = deepFreeze([
   tt('tt_fire', '도깨비불', '밤길에서 도깨비가 들고 다니던 불입니다.', 260, ['m', 6], null, ANY, 'fire'),
   tt('tt_carp', '잉어', '거센 물살을 거슬러 오르는 물고기입니다.', 380, ['m', 12], null, LIMB, 'carp'),
   tt('tt_dragon', '용', '팔을 휘감고 어깨까지 올라가는 용입니다.', 1800, ['lv', 12], [['champ', 2]], ARM, 'dragon'),
-  // 양말. 바탕은 언제나 구단 색이 60% 이상이다. bare 위에서 이만큼은 살색 · left 왼쪽에 곱하는 색 · dots 점의 지름과 수 · flame 불꽃의 갈래 수와 높이
+  // 양말. 바탕은 언제나 구단 색이 60% 이상이다. (WHY 32)
   sk('sk_half', 'boot_d', '내려 신은 양말', '양말을 발목까지 내려 신습니다.', 60, null, null, [], 0, { bare: 0.55 }),
   sk('sk_odd', 'boot_c', '짝짝이 양말', '세탁기가 한 짝씩 먹어 버렸습니다.', 100, null, null, [], 0, { left: '#FFD37A' }),
   sk('sk_dot', 'boot_a', '오돌토돌 양말', '점의 개수를 아무도 끝까지 세지 못했습니다.', 120, null, null, [], 0, { dots: [5, 24], ink: '#C8F03C' }),
   sk('sk_fire', 'boot_b', '불꽃 양말', '발목에서 불꽃 무늬가 올라옵니다.', 120, null, null, [], 0, { flame: [5, 0.45], ink: '#FF5A1F' }),
-  // 신발. color 바탕 · left 왼쪽에 곱하는 색 · lace 끈의 색(false 면 끈이 없다) · logo 로고의 색 · mark 하나뿐인 덧그림
+  // 신발. color 바탕 · left 왼쪽에 곱하는 색 … (WHY bxzt)
   bt('bt_rear', 'boot_e', '시장 축구화', '왼쪽과 오른쪽의 색이 아주 조금 다릅니다.', 40, null, null, [], 0, { color: '#2E8B57', left: '#E6F2C8' }),
   bt('bt_gomu', 'boot_e', '검정 고무신', '할아버지가 신던 그 신발입니다.', 100, null, null, [], 0, { color: '#17171B', lace: false, mark: 'toeDot' }),
   bt('bt_bus', 'boot_g', '버스 축구화', '발등에 손님은 탈 수 없습니다.', 260, null, null, [], 0, { color: '#1F6FB2', mark: 'windows', ink: '#FFF6E0' }),
@@ -109,13 +97,13 @@ const BRAND_BY = new Map(BRANDS.map((x) => [x.id, x]));
 export const gearOf = (id) => BY.get(id) || null;
 export const gearIn = (slot) => GEAR.filter((x) => x.slot === slot);
 export const brandOf = (id) => BRAND_BY.get(id) || null;
-/** 상점의 자리 밖에서 부르는 이름: '용 값이 모였습니다' 가 아니라 '용 문신 값이 모였습니다' */
+/** 상점의 자리 밖에서 부르는 이름 … (WHY nhwm) */
 export const gearName = (x) => (x.slot === 'tt' ? `${x.name} 문신` : x.name);
 
 /** 상점에 처음 들어가면 모자 셋 가운데 하나를 고르고, 번개 문신이 오른팔에 함께 붙는다 */
 export const FIRST_GIFT = deepFreeze({ pick: ['hd_nice', 'hd_lab', 'hd_back'], also: 'tt_bolt', at: 'tR' });
 
-// ── 세트: 모은 것으로 센다. 함께 입지 않아도 된다 ─────────────────────────────
+// ── 세트: 모은 것으로 센다. 함께 입지 않아도 된다 ──
 
 /** 세트의 상: 물건 값의 30%를 10 단위로 내림, 가장 많아도 150. 한 번만 준다 */
 export const SET_RULE = deepFreeze({ part: 0.3, step: 10, max: 150 });
@@ -123,7 +111,7 @@ const set = (brandId, kind, items) => {
   const full = items.reduce((a, id) => a + BY.get(id).price, 0);
   return { id: `${brandId}.${kind}`, brand: brandId, kind, items, price: full, coin: Math.min(SET_RULE.max, Math.floor((full * SET_RULE.part) / SET_RULE.step + 1e-9) * SET_RULE.step) };
 };
-/** kind 's' 작은 세트 | 'l' 전체 세트. 빨래날아가에는 작은 세트가 없다 (글 career.gear.set.lux) */
+/** kind 's' 작은 세트 | 'l' 전체 세트. (WHY nhhw) */
 export const SETS = deepFreeze([
   set('boot_e', 's', ['hd_rear', 'ar_towel', 'bt_rear']),
   set('boot_e', 'l', ['hd_pot', 'hd_straw', 'ar_towel', 'bt_gomu']),
@@ -140,9 +128,7 @@ export const SETS = deepFreeze([
   set('boot_f', 'l', ['hd_lux', 'ar_lux', 'kt_lux', 'bt_lux']),
 ]);
 
-// ── 상대의 차림 (career/gear.js foeGear): hash('gear', 씨앗, 시즌, 구단) 만으로 고른다. 단계 0 … 5, 그 위는 5 와 같다 ──
-// ace 에이스가 걸치는 자리(배열이면 그 가운데 하나) · more 더 걸치는 사람 수 · each 그 사람의 물건 수 · brands 고르는 상표. 문신에는 상표가 없다.
-// 동료는 유니폼만 나와 함께 입는다. 상대 에이스는 내가 쓴 모자와 같은 것을 쓰지 않는다
+// ── 상대의 차림 (career/gear.js foeGear): hash('gear', 씨앗, 시즌, 구단) 만으로 고른다. 단계 0 … 5, 그 위는 5 와 같다 ── (WHY 33)
 
 const ALL_SIX = ['boot_e', 'boot_g', 'boot_c', 'boot_b', 'boot_a', 'boot_d'];
 export const FOE_GEAR = deepFreeze([
@@ -155,15 +141,15 @@ export const FOE_GEAR = deepFreeze([
 ]);
 export const FOE_NEVER = deepFreeze(['hd_gat', 'bt_gold']);
 
-// ── 그림의 수 ─────────────────────────────────────────────────────────────────
+// ── 그림의 수 ── (WHY 34)
 
-/** 유니폼: 앞면의 평균색이 민무늬에서 limit 넘게 움직이면 깃과 로고만 바꾼다 (career.gear.kitLite). soft · deep 은 구단 첫 색에서 옮기는 몫 */
+/** 유니폼: 앞면의 평균색이 민무늬에서 limit 넘게 … (WHY dynk) */
 export const KIT_LOOK = deepFreeze({ limit: 0.065, soft: 0.05, deep: 0.10, gold: '#C9A24A', logo: { chest: 15, back: 9 } });
 
-/** 문신: 색 하나. 밝은 살에는 light, 짙은 살에는 dark. 살과의 밝기 차이 · 테두리 · 가장 가는 선(픽셀) */
+/** 문신: 색 하나. 밝은 살에는 light, 짙은 살에는 dark … (WHY syef) */
 export const TATTOO_INK = deepFreeze({ light: '#22304E', dark: '#120D18', contrast: 0.35, edge: 1.5, thin: 3 });
 
-/** 모자가 움직이는 때 다섯 (3.5). 규칙은 모른다: 그림이 사건을 듣고, 시간은 worldDt 다. up m · tilt 도(뒤로는 음수) · ticks 다시 쓰는 때 */
+/** 모자가 움직이는 때 다섯 (3.5). (WHY ydqq) */
 export const HAT_MOVE = deepFreeze({
   line: [1.665, 1.715], inset: 0.97,                         // 모자 선: 뒤통수와 이마의 높이. 걸친 머리카락은 바깥 면의 이만큼 안으로
   fall: { side: 2.2, up: 4.2, body: 0.5, spin: 9, g: 9.8, bounce: 0.3, back: 18 },
@@ -175,7 +161,7 @@ export const HAT_MOVE = deepFreeze({
   most: 3, others: 360,                                      // 함께 나는 수, 내 선수가 아닌 사람의 모자가 다시 날 때까지의 틱
 });
 
-/** 신발에서 튀는 조각 (3.6). 어떤 기술이 나와도 지우지 않는다. shape 는 gfx/fx/particles.js 의 모양, move 는 움직임의 이름, life 초 */
+/** 신발에서 튀는 조각 (3.6). (WHY ehbf) */
 export const BOOT_FX = deepFreeze({
   when: { shot: { n: 10, charge: 0.5 }, clear: { n: 8 }, pass: { n: 8, dist: 25 }, slide: { n: 8 } }, life: 0.4,
   of: {
@@ -192,7 +178,7 @@ export const BOOT_FX = deepFreeze({
   },
 });
 
-/** 문신의 그림: 38×62 칸. 그리는 차례 s 선(굵기 w) · f 채우기 · cut 살색으로 파내기 · dot 다시 채우기 */
+/** 문신의 그림: 38×62 칸. (WHY fnss) */
 export const TATTOOS = deepFreeze({
   bolt: { f: 'M24 1L7 27H17L10 42H18L9 61L33 32H23L29 18H20L30 1Z' },
   cloud: { s: 'M4 12C10 2 24 2 26 11C27 18 17 20 16 13C16 10 19 9 20 11M34 30C28 20 14 20 12 29C11 36 21 38 22 31C22 28 19 27 18 29M4 48C10 38 24 38 26 47C27 54 17 56 16 49C16 46 19 45 20 47', w: 4, f: 'M2 14H9L4 17Z M36 32H29L34 35Z M2 50H9L4 53Z' },
@@ -203,9 +189,9 @@ export const TATTOOS = deepFreeze({
   dragon: { s: 'M27.6 17C35.4 23.4 32 30.6 21.6 33.4C10.4 36.4 8 42.6 15 46C21.4 49 28 48.4 26.4 55', w: 6.6, f: 'M30.4 20.6C33.8 15.4 32.8 9.8 28.8 7L38 .8L25.4 4.2C17 2.4 9 4 2.6 8.2C.8 9.8 1.2 12 3.4 12.4L13.4 12.2L4.4 16.4C3.6 18.8 5.2 20.4 7.2 20.2L16 17.6C18.4 21 24 23 30.4 20.6ZM30.4 7.8L37.8 7.4L32 14.8ZM33.7 19.7L39.2 23.4L34.8 24.8ZM33.9 28.2L34.3 34.9L30.5 32.2ZM14.4 33.2L7.8 32.3L10.3 36.3ZM8.5 38.6L3.8 43.4L8.4 43.8ZM13.6 48.3L16.4 54.3L18.4 50.2ZM20.4 35.6L24.8 35.2L27.6 39.4L33 38.6L29.4 41.2L31.4 45.2L27 42.8L23.6 45L24.2 41ZM22.8 53L15.6 61.6L25.2 58.8L33.6 61.8L29.8 53Z', cut: 'M15.4 9.6Q18.8 5.8 22.6 8.6Q19.6 11.8 15.4 9.6Z' },
 });
 
-// ── 글자 ──────────────────────────────────────────────────────────────────────
+// ── 글자 ── (WHY 35)
 
-/** 상점과 꾸미기의 글 (7.8). ui/career.js 가 addText 로 더한다. 스타일 탭의 이름은 있는 열쇠 career.style.entry 를 쓴다 */
+/** 상점과 꾸미기의 글 (7.8). (WHY kxbk) */
 export const TEXT_GEAR = Object.freeze({
   'career.shop.title': '상점',
   'career.gear.tab': '꾸미기',

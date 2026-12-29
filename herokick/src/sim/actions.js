@@ -771,6 +771,7 @@ function releaseCross(match, p) {
   let sd = (10 - p.stats.pass) * E.perStat;
   if (opponentNear(match, p, PS.error.pressureRadius)) sd += E.pressure;
   if (Math.abs(wrapAngle(yawOf(vx, vz) - p.yaw)) > Math.PI / 2) sd += E.turned;
+  if (p.d.own) sd *= p.d.own.passMul;
   if (isAiControlled(match, p)) sd *= aiDiff(match, p).passError;
   const err = gauss(match.rng.sim) * sd;
   const vyErr = gauss(match.rng.sim) * E.heightSd / T;
@@ -873,6 +874,7 @@ function passError(match, p, ux, uz, kind, oneTouch) {
   if (Math.abs(wrapAngle(yawOf(ux, uz) - p.yaw)) > Math.PI / 2) sd += E.turned;
   if (kind === 'lob') sd *= E.lobScale;
   if (oneTouch && p.act && p.act.otPerfect) sd *= PS.oneTouch.perfect.error;      // 완벽 원터치 (2.11절)
+  if (p.d.own) sd *= p.d.own.passMul;
   if (isAiControlled(match, p)) sd *= aiDiff(match, p).passError;
   return gauss(match.rng.sim) * sd * (2 - footScale(p, ux, uz));
 }
@@ -1563,9 +1565,10 @@ function tickSlide(match, p, prev) {
   } else { p.vx *= 0.5; p.vz *= 0.5; }   // 회복: 누운 채 곧 멈춘다 (태클 거리는 활성 구간의 미끄럼 — GDD 18.1)
   if (crossed(prev, p.stateTick, a.startup + a.active) && a.got === 'none') {
     emit(match, 'tackle', { by: p.id, result: 'whiff', victim: -1, x: p.x, z: p.z, how: 'slide', deliberate: p.ctrl >= 0 });
-    p.stateLen += S.whiffRecovery - S.recovery;
-    const cl = abLevel(p, 'ab_clean');
-    match.core.pl[p.id].slideLock = p.stateLen - p.stateTick + (cl > 0 ? atLevel(abilityOf('ab_clean').whiff, cl) : S.whiffLockTicks);     // 일어선 뒤 whiffLockTicks 동안 다시 슬라이딩 불가 (2.9절)
+    const O = p.d.own;
+    p.stateLen += (O ? O.down : S.whiffRecovery) - S.recovery;
+    const cl = abLevel(p, 'ab_clean'), lock = cl > 0 ? atLevel(abilityOf('ab_clean').whiff, cl) : S.whiffLockTicks;
+    match.core.pl[p.id].slideLock = p.stateLen - p.stateTick + (O ? Math.round((lock * O.lock) / S.whiffLockTicks) : lock);     // 일어선 뒤 whiffLockTicks 동안 다시 슬라이딩 불가 (2.9절). 내 몸의 몫은 기술의 값에 곱한다
     survived(match, p);
   }
   a.phase = slidePhase(a, p, S);

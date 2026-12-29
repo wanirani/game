@@ -1,6 +1,6 @@
 // src/data/career/text_top.js — 컵케이크와 케이크 리그의 화면 글 (docs/TOP_SPEC.md 14.1). 담당 마(신문, 서명, 글).
 //# allFunctionsCalledOnLoad
-// 구장의 이름과 관중 수(career.stage.*)는 골이야컵에서도 쓴다. 타이틀은 이 파일을 받지 않는다 (ui/career.js 의 open 이 addText 로 넣는다).
+// WHY gvyd
 
 export const TEXT_TOP = {
   // 구장과 하늘

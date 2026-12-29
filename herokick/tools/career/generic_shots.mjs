@@ -1,9 +1,10 @@
 // tools/career/generic_shots.mjs — 일반 선수 열 명의 경기를 진짜 화면으로 보는 묶음 (docs/career/HOOKUP.md S-1 과 G 의 증명). 담당 tools.
-//   node tools/career/generic_shots.mjs [--root <폴더>] [--out .work/generic] [--only vs,match,sheet,reuse,memory,perf,hero,missing,late,career]
+//   node tools/career/generic_shots.mjs [--root <폴더>] [--out .work/generic] [--only vs,match,sheet,people,reuse,memory,perf,hero,missing,late,career]
 // S-1 이 들어온 나무에서만 돈다(없으면 SKIP). G 가 아직 없으면 몸 · 얼굴 검사는 건너뛴다. 커리어 규칙이 만든 진짜 경기 의도에 공용 필살기를 달아 연다.
 //   vs       VS 화면의 열 얼굴                                                → vs
 //   match    HUD · 컷인(두 팀) · 골 · 전광판 · 다시 보기 · 결과 · 격돌, 몸의 삼각형 · 그리기 호출   → hud · cutin · cutin_away · goal · jumbo · replay · result · clash
 //   sheet    얼굴 여섯 · 살빛 다섯 · 머리 열둘 · 수염의 초상, 두 벌의 옷과 번호 · 이름(앞 · 뒤), 컷인 자세  → faces · kits · cuts
+//   people   새 표의 사람 (GROW_SPEC 6장): 여덟 팀 마흔 명의 초상과 온몸, 얼굴 열 · 눈썹 셋 · 수염 넷 · 염색 셋 · 양말 셋 · 거울  → people_40 · people_line · people_faces · people_parts
 //   reuse    같은 선수의 몸은 다시 쓰고, 머리나 번호를 바꾸면 새로 만드는가
 //   memory   상대가 바뀌는 네 경기에서 도형 · 질감의 수가 쌓이지 않는가
 //   perf     같은 장면을 대역 인형으로 그릴 때와의 시간 (소프트웨어 렌더링의 값이다. 기기의 값이 아니다)
@@ -272,6 +273,48 @@ const SETS = {
     quiet('그림판');
   },
 
+  async people() {
+    await boot('scene=uilab&quality=mid&seed=1');
+    const r = await page.evaluate(async () => {
+      const hk = window.__hk, P = await hk.ctx.portraits.open(), T = await import('/src/gfx/three.js'), G = await import('/src/gfx/chars/generic.js'), GP = await import('/src/gfx/chars/generic_paint.js');
+      const S = await import('/src/career/state.js'), TR = await import('/src/career/transfer.js'), GE = await import('/src/career/gen.js'), L = await import('/src/data/career/leagues.js');
+      const canvas = (w, h, bg) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, w, h); return [c, g]; };
+      const box = async (d, team, size) => { const c = document.createElement('canvas'); c.width = c.height = size; await P.paint(c, d, team); return c; };
+      const word = (g, text, x, y, px = 15) => { g.fillStyle = '#fff'; g.font = `${px}px sans-serif`; g.textAlign = 'center'; g.fillText(text, x, y); };
+      const d = S.presetDraft('striker'); d.name = '한가온'; d.nameEn = 'HANGAON';
+      const st = TR.joinClub(S.createCareer(d, 'people'), L.clubsOf('kr_l6')[2]).state; st.names = 9; st.season.n = 2;
+      const teams = ['kr_l6', 'kr_l5', 'kr_l4', 'kr_l3'].flatMap((l) => L.clubsOf(l).slice(2, 4)).filter((c) => c !== st.club.id).concat(L.clubsOf('kr_l6').slice(4, 5)).slice(0, 8).map((id) => [id, GE.squadOf(st, id)]);
+      // 온몸: 경기의 카메라처럼 조금 위에서, 팀마다 다섯이 한 줄
+      const W = 130, H = 210, [line, lg] = canvas(10 * W, 4 * H, '#5d8a4e'), rr = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rr.setSize(W * 2, H * 2, false); rr.setClearColor(0, 0);
+      const scene = new T.Scene(), cam = new T.PerspectiveCamera(16, W / H, 0.1, 40), sun = new T.DirectionalLight(0xfff2dd, 2.4); sun.position.set(-2.5, 5, 4);
+      scene.add(sun, new T.HemisphereLight(0xdfeaff, 0x6d7a52, 1.5)); cam.position.set(0, 3.3, 8.4); cam.lookAt(0, 0.95, 0);
+      const B = 200, [forty, fg] = canvas(10 * B, 4 * (B + 22), '#223'), tris = [], keys = new Set();
+      for (const [t, [id, five]] of teams.entries()) for (const [i, p] of five.entries()) {
+        const col = (t % 2) * 5 + i, row = t >> 1, gk = i === 0, c = L.getClub(id).colors, colors = { primary: c[0], secondary: c[1], accent: c[1] };
+        fg.drawImage(await box(p, null, B), col * B, row * (B + 22)); word(fg, `${p.no} ${p.name} ${Math.round(p.height * 100)}`, (col + 0.5) * B, row * (B + 22) + B + 16);
+        const a = await hk.ctx.chars.createActor(p, { colors, slotRole: gk ? 'GK' : 'FIELD' });
+        tris.push(a.tris); keys.add(G.genericKey(p, colors, gk ? 'GK' : 'FIELD')); a.pose(gk ? 'gk_ready' : 'idle', 0.4); a.blob.visible = false; a.root.rotation.y = 0.35; scene.add(a.root); rr.render(scene, cam); lg.drawImage(rr.domElement, col * W, row * H, W, H); a.dispose();
+      }
+      const one = (look, x = {}) => ({ id: 'p', kind: 'custom', ext: {}, name: '선수', nameEn: 'SON', no: 7, height: 1.8, build: 1, role: 'FW', club: 'kr6_sanggye', look: { skin: 2, hair: 2, hairCol: 0, face: 0, beard: 0, boots: 0, acc: 0, ...look }, ...x });
+      const n = GP.FACES.length, [faces, g2] = canvas(n * B, 3 * B, '#223');
+      for (let k = 0; k < 3; k++) for (let f = 0; f < n; f++) g2.drawImage(await box(one({ face: f, skin: [2, 4, 1][k], hair: [2, 1, 0][k], hairCol: [0, 0, 3][k] }), null, B), f * B, k * B);
+      const [parts, g3] = canvas(8 * B, 5 * B, '#223');
+      let at = 0; const put = async (look, text) => { const x = (at % 8) * B, y = Math.floor(at / 8) * B; g3.drawImage(await box(one(look), null, B), x, y); word(g3, text, x + B / 2, y + B - 6); at += 1; };
+      for (const f of [0, 1, 2, 8]) for (const b of [1, 0]) await put({ face: f, brow: b ? 1 : 2 }, `얼굴 ${f} 눈썹 ${b ? 1 : 2}`);
+      for (const k of [2, 5, 1, 4]) for (const b of [3, 1]) await put({ skin: k, beard: b, face: 1, hairCol: k === 1 ? 4 : 0 }, `살 ${k} 수염 ${b}`);
+      for (const h of [0, 4, 6, 7, 1, 8, 9, 11]) await put({ hair: h, tint: 1 + h % 3 }, `머리 ${h} 염색 ${1 + h % 3}`);
+      for (const h of [0, 4, 6, 11]) for (const f of [0, 1]) await put({ hair: h, flip: f, hairCol: 2 }, `머리 ${h} 거울 ${f}`);
+      for (const h of [6, 2, 0, 5]) for (const c of [0, 4]) await put({ hair: h, hairCol: c, acc: 1 }, `머리띠 ${h}.${c}`);
+      const [socks, g4] = canvas(6 * 260, 360, '#5d8a4e'); cam.position.set(0, 1.0, 5.2); cam.lookAt(0, 0.45, 0); cam.fov = 14; cam.updateProjectionMatrix();
+      for (let k = 0; k < 3; k++) for (const [j, yaw] of [[0, 0.4], [1, Math.PI - 0.6]]) { const a = await hk.ctx.chars.createActor(one({ sock: k, skin: [2, 4, 1][k] }, { club: ['kr6_sanggye', 'kr6_mangwon', 'kr6_guwol'][k] }), { slotRole: 'FIELD' }); a.pose('idle', 0.4); a.blob.visible = false; a.root.rotation.y = yaw; scene.add(a.root); rr.render(scene, cam); g4.drawImage(rr.domElement, 0, 0, W * 2, H * 2, (k * 2 + j) * 260, 0, 260, 420); a.dispose(); }
+      rr.dispose();
+      return { forty: forty.toDataURL(), line: line.toDataURL(), faces: faces.toDataURL(), parts: parts.toDataURL(), socks: socks.toDataURL(), tris, keys: keys.size, limit: G.TRI_LIMIT };
+    });
+    for (const [k, name] of [['forty', 'people_40'], ['line', 'people_line'], ['faces', 'people_faces'], ['parts', 'people_parts'], ['socks', 'people_socks']]) save(name, r[k]);
+    ok('마흔 명의 몸: 열쇠가 저마다 다르고 삼각형이 상한 안', r.keys === 40 && Math.max(...r.tris) <= r.limit, `열쇠 ${r.keys}, ${Math.min(...r.tris)}–${Math.max(...r.tris)}`);
+    quiet('새 표의 사람');
+  },
+
   async reuse() {
     await boot('scene=uilab&quality=low&seed=1');
     await play(); const a = await myActor();
@@ -428,10 +471,15 @@ const SETS = {
       await p.waitForFunction(() => window.__hk && document.documentElement.dataset.hk === 'ready', null, { timeout: 90000 });
       const name = () => p.evaluate(() => { const c = window.__hk.ctx.ui.cur; return c ? c.name : ''; });
       const until = async (want, rest = 500) => {
-        await p.waitForFunction((n) => { const c = window.__hk.ctx.ui.cur; return c && c.name === n; }, want, { timeout: 40000 }).catch(async () => { throw new Error(`${want} 화면이 오지 않는다 (지금 ${await name()})`); });
-        await p.waitForTimeout(rest);
+        for (let i = 0; i < 9; i++) {      // 소식 한 장(career_up)은 기다리는 화면 위에 뜬다: 닫고 다시 기다린다
+          await p.waitForFunction((n) => { const c = window.__hk.ctx.ui.cur; return c && (c.name === n || c.name === 'career_up'); }, want, { timeout: 40000 }).catch(async () => { throw new Error(`${want} 화면이 오지 않는다 (지금 ${await name()})`); });
+          await p.waitForTimeout(rest);
+          if ((await name()) !== 'career_up') return;
+          await key('Enter');
+        }
       };
       const key = async (k, rest = 450) => { await p.keyboard.press(k); await p.waitForTimeout(rest); };
+      const has = (k) => p.evaluate((x) => window.__hk.ctx.ui.cur.items.some((it) => it.key === x), k);
       const focus = (k) => p.evaluate((x) => { const u = window.__hk.ctx.ui, i = u.cur.items.findIndex((it) => it.key === x); if (i >= 0) u._focus(i, true); return i; }, k);
       const press = async (k, rest) => { if ((await focus(k)) < 0) throw new Error(k + ' 단추가 없다'); await key('Enter', rest); };
       /**
@@ -469,7 +517,8 @@ const SETS = {
       await seen('look', 'body');
       await focus('skin'); await key('ArrowRight'); await focus('hair'); for (let i = 0; i < 8; i++) await key('ArrowRight', 60);
       await p.waitForTimeout(2500); await seen('look_long', 'body');
-      await key('KeyE', 700); await key('KeyE', 800); await seen('card', 'shirt');
+      for (let i = 0; i < 4 && !(await has('done')); i++) await key('KeyE', 800);      // 외형 방에 이름표가 둘이면 한 번 더 넘긴다
+      await seen('card', 'shirt');
       await press('done', 900); await key('Enter', 100);
       await until('career_sign', 1200); await seen('sign', 'shirt');
       await p.keyboard.down('Enter'); await p.waitForTimeout(1000); await p.keyboard.up('Enter');      // 서명은 꾹 눌러 직접 한다 (2026-12-23)
@@ -504,7 +553,7 @@ const SETS = {
   },
 };
 
-for (const [name, needsG] of [['vs'], ['match'], ['sheet', true], ['reuse'], ['memory', true], ['perf', true], ['hero'], ['missing', true], ['late', true], ['career', true]]) {
+for (const [name, needsG] of [['vs'], ['match'], ['sheet', true], ['people', true], ['reuse'], ['memory', true], ['perf', true], ['hero'], ['missing', true], ['late', true], ['career', true]]) {
   if (!on(name, needsG)) continue;
   try { await SETS[name](); } catch (e) {
     ok(name + ': 끝까지 돌았다', false, String(e && e.message).slice(0, 300));

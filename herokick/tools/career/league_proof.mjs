@@ -107,12 +107,14 @@ function tableOk(s, lid, m) {
 /** 저장에 넣었다 다시 여는 것 */
 const reopen = (s) => { const m = G.migrate(cp(s)); return m.ok && !m.fixed.length && !m.opened.length && same(m.doc, s); };
 
-const bare = (d) => { const { abil, ...me } = d.me; return me; };      // 시험판 8 이 더한 칸(me.abil) 말고는 그대로여야 한다
+const kept = (a, b) => (a && typeof a === 'object' && !Array.isArray(a) ? !!b && Object.keys(a).every((k) => kept(a[k], b[k])) : same(a, b));      // 새 칸은 더해질 뿐이다 (GROW_SPEC 9.2)
+const bare = (d) => { const { abil, ...me } = d.me; if (G.LEVEL >= 5) delete me.rebuild; return me; };
+const mine = (a, b) => (G.LEVEL >= 4 ? kept(bare(a), bare(b)) : same(bare(a), bare(b)));      // 시험판 8 이 더한 칸(me.abil) 말고는 그대로여야 한다
 part('표본: 옛 저장이 열리고 새 리그가 들어온다. 두 번 열어도 같다');
 for (const [name, d] of Object.entries(ALL)) {
   const m = open(d), s = m.doc;
   check(`${name}: 새 리그 ${KO_N[NEW.length]}이 들어왔다`, same(m.opened, NEW) && m.from === 1 && s.v === G.VERSION && !m.fixed.length, J([m.opened, m.fixed]));
-  check(`${name}: 동네 · 권역 리그와 난수 · 내 선수 · 돈은 그대로`, same(LOW.map((l) => [d.leagues[l], d.season && d.season.tables[l], d.season && d.season.scores[l]]), LOW.map((l) => [s.leagues[l], s.season && s.season.tables[l], s.season && s.season.scores[l]])) && same([d.rng, bare(d), d.wallet, d.club, d.history], [s.rng, bare(s), s.wallet, s.club, s.history]));
+  check(`${name}: 동네 · 권역 리그와 난수 · 내 선수 · 돈은 그대로`, same(LOW.map((l) => [d.leagues[l], d.season && d.season.tables[l], d.season && d.season.scores[l]]), LOW.map((l) => [s.leagues[l], s.season && s.season.tables[l], s.season && s.season.scores[l]])) && same([d.rng, d.wallet, d.club, d.history], [s.rng, s.wallet, s.club, s.history]) && mine(d, s));
   if (s.season) for (const l of NEW) { const m = Math.floor((d.season.round * (sizeOf(l) - 1)) / (sizeOf(G.myLeague(s).id) - 1)); check(`${name}: ${l} 도 ${m} 라운드까지 치렀다`, tableOk(s, l, m), J(s.season.tables[l])); }      // 라운드 수가 다른 리그는 같은 비율까지
   check(`${name}: 다시 열어도 같다`, reopen(s) && same(open(d).doc, s) && validSummary({ ...s, club: s.club || { id: 'kr6_guwol', tier: 0 }, season: s.season || { n: 1, round: 0 } }));
   const half = cp(s); delete half.leagues.kr_l3; if (half.season) { delete half.season.tables.kr_l3; delete half.season.scores.kr_l3; }
@@ -148,7 +150,7 @@ part('A: 권역 리그의 시즌이 끝난 화면에서 저장했다. 제안만 
 for (const [name, d] of Object.entries(ALL).filter(([, d]) => d.club && d.club.tier === 1 && d.season.end)) {
   const s = open(d).doc, e = s.season.end, was = d.season.end, ready = was.rep >= G.repNeed(d) && d.me.pop >= CB.tiers[2].pneed, a = { ...e }, b = { ...was };
   for (const x of [a, b]) for (const k of ['moves', 'offers', 'pick']) delete x[k];
-  check(`${name}: 상금 · 인기도 · 기록 · 난수는 그대로, 승격과 강등에 권역 리그의 줄이 생겼다`, same(a, b) && e.moves.some((m) => m.from === 'kr_l5' && m.to === 'kr_l4') && same([s.wallet, bare(s), s.history, s.news, s.rng], [d.wallet, bare(d), d.history, d.news, d.rng]));
+  check(`${name}: 상금 · 인기도 · 기록 · 난수는 그대로, 승격과 강등에 권역 리그의 줄이 생겼다`, same(a, b) && e.moves.some((m) => m.from === 'kr_l5' && m.to === 'kr_l4') && same([s.wallet, s.history, s.news, s.rng], [d.wallet, d.history, d.news, d.rng]) && mine(d, s));
   check(`${name}: 떡케이크 리그의 제안이 ${ready || was.rank === 1 ? '있다' : '없다 (아직 조건이 모자란다)'}`, e.offers.some(t2) === (ready || was.rank === 1) && e.pick < e.offers.length, J(e.offers.map((o) => [o.kind, o.tier])));
   check(`${name}: 다시 열어도 같은 제안`, reopen(s));
   if (!e.offers.some(t2)) continue;

@@ -1,7 +1,6 @@
 // src/data/career/text_screens.js — 도전 모드 화면(src/ui/screens/career_*.js · career_keys.js)의 글자. 담당 ui.
 //# allFunctionsCalledOnLoad
-// text_career.js 는 규칙 쪽의 글자다. 여기는 화면을 지으며 더 필요해진 것만 있다. 쓰는 법은 같다: addText(TEXT_SCREENS) 뒤에 t('career.…').
-// 글꼴에 없는 글자(가운뎃점 · 화살표 · 별 · 줄표 · 말줄임표)는 쓰지 않는다. tools/career/flow_proof.mjs 가 글꼴 표와 견준다.
+// 자세한 말: docs/career/WHY.md 57
 
 import { OPEN_TIER, leagueOfTier } from './leagues.js';
 
@@ -31,7 +30,7 @@ export const TEXT_SCREENS = {
   'career.pre.hard': '도전', 'career.pre.coin': '{n} 코인', 'career.pre.rewardHead': '성공하면',
   'career.pre.key': '내 선수가 자라면 동료들도 힘을 냅니다', 'career.pre.key.up': '내 선수가 더 강해져 동료들도 힘을 냅니다',
   'career.pre.diff': '난이도: {name}',
-  // 상대와의 기록 · 상대의 색깔 (POLISH_SPEC 6.2 · 6.3. 구단과 색깔의 짝은 club_style.js)
+  // 상대와의 기록 · 상대의 색깔 … (WHY wyyv)
   'career.vs.lost': '지난번에 {a} 대 {b|으로} 진 상대입니다. 지금까지 {w}승 {d}무 {l}패.', 'career.vs.all': '지금까지 {w}승 {d}무 {l}패입니다.', 'career.vs.first': '처음 만나는 상대입니다.',
   'career.foe.press': '상대는 들이대는 팀입니다. 공을 빨리 내주면 뒤가 열립니다.',
   'career.foe.counter': '상대는 잠그고 역습하는 팀입니다. 골문 가까이에서만 차니 그 앞을 지키면 됩니다.',
@@ -145,7 +144,7 @@ export const TEXT_SCREENS = {
   'career.memory.note': '이 창을 닫으면 기록이 사라집니다. 쉬기 전에 저장하기를 눌러 저장 파일을 받아 주세요.', 'career.memory.note0': '이 창을 닫으면 기록이 사라집니다. 경기를 마치면 저장하기로 저장 파일을 받을 수 있습니다.',
   'career.memory.title': '창을 닫으면 기록이 사라집니다', 'career.memory.body': '여기서는 저장이 되지 않습니다. 저장 파일을 받아 두면 다음에 불러와서 이어서 할 수 있습니다.',
 
-  // 스타일 상점 (물건의 이름과 설명은 styles.js, 별의 이름은 wordplay.js)
+  // 스타일 상점 … (WHY skpa)
   'career.style.title': '스타일 상점', 'career.style.entry': '스타일', 'career.style.tab.cele': '세리머니', 'career.style.tab.shot': '슛 폼', 'career.style.tab.drib': '드리블', 'career.style.star': '{name} 스타일',
   'career.style.buy': '{n} 코인으로 구입', 'career.style.use': '쓰기', 'career.style.using': '쓰는 중', 'career.style.own': '가지고 있음', 'career.style.want': '목표로 삼기', 'career.style.wanted': '목표',
   'career.style.price': '{n} 코인', 'career.style.free': '기본', 'career.style.new': '새로 열림', 'career.style.newTag': '새로', 'career.style.newN': '새로 열림 {n}', 'career.style.seen': '경기에서 봤습니다', 'career.style.slot': '{n}번',

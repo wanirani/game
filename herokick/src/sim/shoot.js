@@ -344,7 +344,8 @@ export function sweetFrom(w) {
 
 /** 이 선수의 지금 스윗스팟 창을 p.pf · p.pt 에 둔다 — 차지 시작 틱(또는 차지 없이 차는 슛의 그 틱)에 한 번. */
 export function sweetWindow(match, p) {
-  const w = sweetWidth(p.stats.shot, opponentNear(match, p, SW.pressRadius), p.exhausted || p.stamina < SW.tiredStamina);
+  const O = p.d.own;
+  const w = sweetWidth(O ? O.acc : p.stats.shot, opponentNear(match, p, SW.pressRadius), p.exhausted || p.stamina < SW.tiredStamina) + (O ? O.gold : 0);
   p.pf = sweetFrom(w); p.pt = p.pf + w - 1;
 }
 
@@ -451,22 +452,24 @@ function pulledLow(match, p) {
   return (s.x * gx - s.z * p.z) / (d * s.m) <= Math.cos(SH.low.pullDeg * DEG);
 }
 
-/** debugScenario({type:'shot'}): 공을 가진 p 가 charge(0…1) 만큼 모은 슛을 지금 찬다. */
-export function forceShot(match, p, charge) {
+/** debugScenario({type:'shot'}): 공을 가진 p 가 charge(0…1) 만큼 모은 슛을 지금 찬다. tz = 노릴 자리의 z (훈련장): 없으면 지금 규칙대로 */
+export function forceShot(match, p, charge, tz) {
   if (!p.hasBall || match.ball.mode !== 'owned') return false;
   startShotKick(match, p, Math.round(clamp(charge, 0, 1) * SH.chargeMaxTicks), false);
+  if (Number.isFinite(tz) && p.state === 'kick' && p.act.goal) { p.act.tz = tz; p.act.fixZ = true; }
   return true;
 }
 
 export function shotError(match, p, ux, uz, perfect, over, scale) {
   const E = SH.error;
-  let sd = (10 - p.stats.shot) * E.perStat;
+  const O = p.d.own;
+  let sd = (10 - (O ? O.acc : p.stats.shot)) * E.perStat;
   if (p.sprinting) sd += E.sprint;
   if (opponentNear(match, p, E.pressureRadius)) sd += E.pressure;
   if (Math.abs(wrapAngle(yawOf(ux, uz) - p.yaw)) > Math.PI / 3) sd += E.offBalance;
   if (perfect) sd *= SH.perfectErrorScale;
   if (over) sd *= SH.overErrorScale;
-  sd *= scale;
+  sd *= O ? scale * O.accMul : scale;
   if (isAiControlled(match, p)) {
     // GAMEPLAY_SPEC §5.3: AI 의 오차는 골문에서 aiErrFrom m 를 넘는 m 마다 aiErrPerM 씩 커진다 (먼 슛이 거의 다 골문으로 가지 않게)
     const S = BALANCE.ai.utility.shoot;
@@ -599,7 +602,7 @@ export function releaseShot(match, p) {
   const b = match.ball;
   if (p.sub === 'clear') return releaseClear(match, p);
   let tx = a.tx; let tz = a.tz;
-  if (a.goal) { const aim = shotAim(match, p); if (aim.goal) { tx = aim.tx; tz = aim.tz; } }
+  if (a.goal && !a.fixZ) { const aim = shotAim(match, p); if (aim.goal) { tx = aim.tx; tz = aim.tz; } }
   let ux = tx - b.x; let uz = tz - b.z;
   let d = hyp2(ux, uz) || 1;
   ux /= d; uz /= d;
@@ -642,7 +645,7 @@ export function releaseShot(match, p) {
     v = (SH.speedMin + (p.d.shotMax - SH.speedMin) * Math.pow(a.charge, SH.curveExp)) * CU.speedScale * fs;
     top = ((g.top * v) / g.v) * CU.topScale;
     errScale *= CU.errorScale;
-    wy = (CU.spinBase + (CU.spinPerStat * (p.stats.tech - 1)) / 9) * (a.perfect ? CU.perfectSpin : a.over ? CU.overSpin : 1) * side * dirOf(p.team);
+    wy = (CU.spinBase + (CU.spinPerStat * ((p.d.own ? p.d.own.spin : p.stats.tech) - 1)) / 9) * (a.perfect ? CU.perfectSpin : a.over ? CU.overSpin : 1) * side * dirOf(p.team);
   } else if (style === 'low' && band !== 'half') {
     // 일부러 깐 슛: 그 힘 그대로 낮게 (반 단계의 높이 · 회전)
     h = SH.lowHeight[1]; top = (SH.spin.low * v) / BALL_R;
@@ -1265,8 +1268,8 @@ export function startAerial(match, p, meet, shoot, timingOverride) {
   const dist = hyp2(dx, dz);
   if (dist > 0.05) setVel(p, dx / dist, dz / dist, Math.min(dive ? DV.lungeSpeed : AE.lungeSpeed, (dist / meet.t) * 60));
   if (jump) {
-    const hd = abLevel(p, 'ab_head');
-    p.vy = (hd > 0 ? atLevel(HEAD.jump, hd) : PL.jump.vel) * pitchOf(match).jumpScale;
+    const hd = abLevel(p, 'ab_head'), O = p.d.own, up = hd > 0 ? atLevel(HEAD.jump, hd) : PL.jump.vel;
+    p.vy = (O ? Math.min(AE.jumpCap, up + (O.jump - PL.jump.vel)) : up) * pitchOf(match).jumpScale;      // 기술의 뛰는 힘 위에 내 몸의 몫을 더한다 (GROW_SPEC 2.3)
     p.grounded = false;
     match.core.pl[p.id].airborneSelf = true;
     emit(match, 'jump', { by: p.id, kind: 'aerial', x: p.x, z: p.z });
@@ -1289,7 +1292,7 @@ export function duelScore(match, p) {
   const xr = p.x * dirOf(p.team);
   const ownBox = xr <= -(L - F.goalArea.depth) && Math.abs(p.z) <= F.goalArea.halfWidth + 1;
   const score = DU.perfectBonus * (p.act && p.act.timing === 'perfect' ? 1 : 0) + DU.powerWeight * p.stats.power
-    + DU.defenderBonus * (ownBox ? 1 : 0) + DU.noise * rand(match.rng.sim);
+    + DU.defenderBonus * (ownBox ? 1 : 0) + DU.noise * rand(match.rng.sim) + (p.d.own ? p.d.own.duel : 0);
   const hd = abLevel(p, 'ab_head');
   return hd > 0 ? score + atLevel(HEAD.duel, hd) : score;
 }
@@ -1397,13 +1400,15 @@ export function releaseAerial(match, p, duelDone = false) {
   const d = hyp2(ux, uz) || 1;
   ux /= d; uz /= d;
   let v = p.d.shotMax * def.speedScale * tScale;
+  const O = p.d.own;
+  if (O) v *= O.headV;
   if (hd > 0) v *= HEAD.speed;
   const AA = AE.aim;
   // 공이 뜬 자리에서 골라인의 aim.height 로 — 땅 슛과 같은 할선법 (FOOTBALL2 4.3: 모든 슛의 발사각)
   const th = solveElevation(match, b.x, b.y, b.z, ux, uz, d, v, 0, AA.height, AA.elMin, AA.solveMax);
   // 오버헤드는 등진 자세가 바른 자세다: '돌아서 차는' 오차(error.offBalance)를 받지 않는다 — 어려움은 aerial.overhead.errorScale 이 맡는다
   const oh = p.sub === 'overhead';
-  const err = shotError(match, p, oh ? Math.sin(p.yaw) : ux, oh ? Math.cos(p.yaw) : uz, false, false, def.errorScale * tErr * (off ? BALANCE.drama.miss.err : 1));
+  const err = shotError(match, p, oh ? Math.sin(p.yaw) : ux, oh ? Math.cos(p.yaw) : uz, false, false, def.errorScale * tErr * (off ? BALANCE.drama.miss.err : 1) * (O ? O.headE : 1));
   const ang = yawOf(ux, uz) + err.h;
   const el = clamp(th + err.v, AA.elMin, AA.elMax);
   ux = Math.sin(ang); uz = Math.cos(ang);
@@ -1429,6 +1434,17 @@ export function tickCharge(match, p, prev) {
       // 받아들여진 요청은 같은 틱에 컷인이 걸리고 onCineEnd 가 special 로 바꾼다. 그 흐름이 끊겼으면 풀어 준다 (끼임 방지).
       if (p.stateTick > a.max + 20 && !cineFor(match, p.id)) toFree(match, p);
       return;
+    }
+    // 필살기를 이어 쓰는 손짓 (GROW_SPEC 3.2): 필살 슛을 모으다가 감아차기 손짓을 하면 필살 돌파가 나간다. 돌파를 쓸 수 없으면 아무 일 없이 계속 모은다
+    const cee = p.ctrl >= 0 && p.buf.c > 0;      // 자판과 패드의 C
+    if (match.core.own && p.d.own && a.kind === 'shot' && (cee || p.cmd.shotMod === 'curl' || pl.fbMod === 'curl')) {
+      p.cmd.shotMod = null; if (cee) p.buf.c = 0;
+      const sp = modsOf(match).specials;
+      if (sp.canUseSpecial(match, p, 'dribble').ok) {
+        pl.relS = 0; a.requested = true; a.kind = 'dribble';
+        if (!sp.requestSpecial(match, p, 'dribble', 0) && p.state === 'charge') toFree(match, p);
+        return;
+      }
     }
     const released = pl.relS > 0;
     if (released || p.stateTick >= a.max) {

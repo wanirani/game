@@ -53,7 +53,13 @@ async function open() {
 }
 const boot = async () => { await page.goto(`${srv.url.replace(/\/$/, '')}/?quality=low&screen=menu${ZOOM > 1 ? '&textzoom=' + ZOOM : ''}`, { waitUntil: 'load' }); await until('menu'); };
 /** 화면이 선 때까지. 이름을 주면 그 화면 */
-const until = async (name = '', rest = 700) => { await page.waitForFunction((w) => { const c = window.__hk && window.__hk.ctx && window.__hk.ctx.ui && window.__hk.ctx.ui.cur; return c && c.items.length && (!w || c.name === w); }, name); await wait(rest); return page.evaluate(() => window.__hk.ctx.ui.cur.name); };
+const until = async (name = '', rest = 700) => {
+  for (;;) {      // 시험판 11 의 소식 한 장(career_up)은 기다리는 화면 위에 뜬다: 단추 하나로 닫고 다시 기다린다
+    await page.waitForFunction((w) => { const c = window.__hk && window.__hk.ctx && window.__hk.ctx.ui && window.__hk.ctx.ui.cur; return c && c.items.length && (!w || c.name === w || c.name === 'career_up'); }, name); await wait(rest);
+    const now = await page.evaluate(() => window.__hk.ctx.ui.cur.name); if (now !== 'career_up' || name === 'career_up') return now;
+    await tap('ok', 900);
+  }
+};
 const keys = () => page.evaluate(() => window.__hk.ctx.ui.cur.items.map((x) => x.key));
 const tap = async (key, rest = 700) => { const p = await page.evaluate((k) => { const it = window.__hk.ctx.ui.cur.items.find((x) => x.key === k), e = it && (it.node || it.el); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, key); if (!p) throw new Error('단추가 없다: ' + key); await page.touchscreen.tap(...p); await wait(rest); };
 /** 안드로이드의 글자 크기 1.3 처럼 모든 글자를 k 배로 */
@@ -108,7 +114,7 @@ const RUN = {
   },
   async paper() {
     const read = async (doc, name) => {
-      await seat(doc); await tap('news', 900);      // 운동장의 '기사': 가장 새 기사
+      await seat(doc); await tap((await keys()).includes('news') ? 'news' : 'paper', 900);      // 운동장의 '지난 기사', 훈련장 줄이 그 자리에 선 날에는 같은 기사를 여는 신문
       await until('career_news', 4500); await grow(ZOOM); await pic(name); return page.evaluate(() => { const e = window.__hk.ctx.ui.cur.el, W = innerWidth; return { text: e.innerText.replace(/\s+/g, ' '), box: [...e.querySelectorAll('.cr-n3-box .cr-pf')].map((x) => x.innerText.replace(/\s+/g, ' ')), out: [...e.querySelectorAll('.cr-n3-box .cr-pf > *')].filter((x) => { const r = document.createRange(); r.selectNodeContents(x); const b = r.getBoundingClientRect(), p = x.closest('.cr-n3-box').getBoundingClientRect(); return b.right > p.right + 1 || b.right > W; }).map((x) => x.textContent) }; });
     };
     const a = await read(D.won, 'paper_cup'); ok('컵 우승의 1면: 리그와 컵의 경기와 골을 나누어 적는다', a.box.some((x) => /리그 \d+경기/.test(x)) && a.box.some((x) => /골이야컵 3경기/.test(x)) && !a.out.length, a);

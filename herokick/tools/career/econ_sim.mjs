@@ -5,11 +5,12 @@
 // --base: measure_matches.mjs --json 을 포지션마다 한 줄씩 모은 파일. 지금 sim 의 기록으로 포지션 균형을 다시 본다(통과 판정은 하지 않고 보여 주기만).
 // 재어 둔 단계(T0 · T1)의 기록은 measured.json 에서 온다(bot.mjs 의 baseAt). m 부분은 G8 과 미션 달성률을 진짜 시뮬레이션에서 잰 값에 댄다: 범위 밖이면 실패한다. --model 은 이 부분을 뺀다.
 // g = 상점(docs/SHOP_SPEC.md 6.4): 꾸밈 · 기술 · 후원 · 수업을 모두 내보낸 판에서 게임의 규칙 그대로 사고 뛰는 사람(shop_bot.mjs)을 센다.
+// h = 훈련장(docs/GROW_SPEC.md 4.3 · 문 G9): 안 함 · 동 · 금을 경기마다(컵의 날도) 딴 사람의 시즌 끝 능력치 합과 리그를 옮기는 때. 적어야 돈다: --part h [--careers 60]. 필살기까지 사는 봇은 SHIP_ALL=grow … --part g
 // 파견 · 합성(16.2)은 CA5 에서 숫자가 들어온 뒤에 더한다.
 import fs from 'node:fs';
 import { ship } from './ship_all.mjs';
 
-ship('on');                                           // 규칙 모듈을 읽기 앞에 (bot.mjs 도 읽는다). g 말고는 상점을 보는 셈이 없다
+if (!process.env.SHIP_ALL) ship('on');                                           // 규칙 모듈을 읽기 앞에 (bot.mjs 도 읽는다). g 말고는 상점을 보는 셈이 없다
 const { load, BASE: BASE0, baseAt, MISSION_MUL, MISSION_MID } = await import('./bot.mjs');
 const { gates, printGates } = await import('./real_sim.mjs');
 
@@ -285,6 +286,45 @@ if (!part || part === 'g') {
     if (who === 'new') Y1[role + sk] = y1;
     if (y1 && y2 && by[1] && by[2]) { console.log(`        온 수입 T1 ${y1.toFixed(0)} · T2 ${y2.toFixed(0)}: ${(y2 / y1).toFixed(2)}배 (경기의 코인만 ${(by[2].coin / by[1].coin).toFixed(2)}배)`); check(y2 / y1 >= 1.35 && y2 / y1 <= 1.7, `shop ${who} ${role} ${sk}: a whole season in T2 pays ${(y2 / y1).toFixed(2)} times T1 for one match (1.35 to 1.7)`); }
     if (who === 'owner') { check(cnt(0, 0) >= 2, `owner ${role} ${sk}: ${cnt(0, 0)} things bought in the first minute (at least 2)`); check(pct(steps, 0.9) <= 3, `owner ${role} ${sk}: the next new thing within ${pct(steps, 0.9)} matches in 9 of 10 (at most 3)`); }
+  }
+}
+
+if (part === 'h') {
+  const { playSeason } = await import('./bot.mjs'), { growth } = await import('./grown.mjs');
+  const [S, TR, LG, RG, SE, CU] = await Promise.all(['src/career/state.js', 'src/career/transfer.js', 'src/data/career/leagues.js', 'src/career/rng.js', 'src/career/season.js', 'src/career/cup.js'].map(load));
+  await (await load('src/data/index.js')).loadData();
+  const N = Number(arg('careers', 60)), sum = (s) => s.me.attr.reduce((a, v) => a + v, 0), mid = (a) => pct(a, 0.5), TOP = LG.OPEN_TIER, YEARS = 14, r1 = (v) => Math.round(v * 10) / 10;
+  console.log(`== H. training yard: a medal before every match (cup days too), ${N} careers a role. sum of the 13 abilities gained in one season, and the season of reaching each league`);
+  const live = async (role, sk, k, hand) => {
+    const Y = await growth(load, { hand }), d = S.presetDraft({ FW: 'striker', MF: 'passer', DF: 'stopper' }[role]), got = {}, when = {};
+    d.name = '가온'; d.nameEn = 'GAON';
+    let s = TR.joinClub(S.createCareer(d, `yard-${role}-${k}`), LG.clubsOf('kr_l6')[k % 8]).state;
+    for (let y = 1; y <= YEARS && when[TOP] === undefined; y++) {
+      const t = s.club.tier, from = sum(s);
+      if (when[t] === undefined) when[t] = y;
+      while (!SE.seasonOver(s)) {                                          // 한 라운드씩: 그 앞에 훈련장
+        const cup = CU.dayOf(s); s = Y.day(cup && cup.kind === 'cup' ? Y.cupDay(s) : s);
+        s = await playSeason(s, sk, RG.hashRng('yard', role, k, y, s.season.round), { stop: s.season.round + 1, goal: 9 });
+      }
+      (got[t] = got[t] || []).push(sum(s) - from);
+      const e = s.season.end, up = e.offers.findIndex((o) => o.tier > t);
+      s = TR.acceptOffer(s, up >= 0 ? up : e.pick).state;
+    }
+    if (when[s.club.tier] === undefined) when[s.club.tier] = YEARS + 1;
+    return { got, when };
+  };
+  for (const role of ['FW', 'MF', 'DF']) for (const sk of ['normal', 'good']) {
+    const runs = {}; for (const h of ['', 'bronze', 'gold']) { runs[h] = []; for (let k = 0; k < N; k++) runs[h].push(await live(role, sk, k, h)); }
+    const text = [], late = [];
+    for (let t = 0; t <= TOP; t++) {
+      const at = (h) => runs[h].flatMap((x) => x.got[t] || []), a = at(''), b = at('bronze'), c = at('gold');
+      if (a.length < 10 || c.length < 10) continue;
+      text.push(`T${t} ${r1(mean(a))} / ${r1(mean(b))} / ${r1(mean(c))}`);
+      check(mean(c) - mean(a) <= 6, `yard ${role} ${sk} T${t}: gold before every match gives ${r1(mean(c) - mean(a))} more ability points in a season (at most 6)`);
+      const w = (h) => mid(runs[h].map((x) => x.when[t] ?? YEARS + 1)); late.push(`T${t} ${w('')} ${w('gold')}`);
+      check(Math.abs(w('gold') - w('')) <= 1, `yard ${role} ${sk}: reaches T${t} in season ${w('gold')} with gold, ${w('')} without (within 1)`);
+    }
+    console.log(`  ${role} ${sk.padEnd(6)} none / bronze / gold: ${text.join(' · ')} | season of arrival (none, gold): ${late.join(' · ')}`);
   }
 }
 

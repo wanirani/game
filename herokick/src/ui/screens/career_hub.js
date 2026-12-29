@@ -1,9 +1,6 @@
-// src/ui/screens/career_hub.js — 도전 모드 허브의 '운동장' 탭과 도전 모드 설정 (docs/CAREER_SPEC.md 14장). 담당 ui.
+// src/ui/screens/career_hub.js — 허브의 '운동장' 탭과 도전 모드 설정 (CAREER_SPEC 14장). 담당 ui.
 //# allFunctionsCalledOnLoad
-// 스페셜 미션이 걸린 경기면 금색 띠와 일정의 금색 칸이 먼저 알린다. 컵의 날에는 큰 상대 칸이 컵의 상대를 보인다 (TOP_SPEC 11.1).
-// 새로 읽을 것은 많아야 셋(신문의 한 줄 · 지금 걸린 것 · 할 일 하나). 일정 띠를 누르면 리그 탭의 일정, 컵 칸을 누르면 대진표가 열린다.
-// 뒤 그림은 우리 운동장이고 리그가 오르면 자란다. 왼쪽에 다음 상대, 가운데 내 유니폼, 오른쪽에 순위표. 결정 한 번이면 경기 전 화면이다.
-// params = { state, memory(저장되지 않는 곳), level(난이도의 칸) → 새 state } → 'play' | 'end' | 'tab.player' | 'tab.league' | 'shop'(상점. 'shop.spon' · 'shop.abil' 은 그 자리로) | 'options' | 'news' | 'keep'(저장하기) | 'call'(초대장) | 'back'
+// 자세한 말: docs/career/WHY.md 73
 
 import { t, clean, addText } from '../text.js';
 import { el, num, careerBar, leagueTable, tableRows, shirtOf, groundOf, tint, crest, cupMark, cupRound, cupScore, skyText, stakeText, foeRank, jump, openBoard, clubName, gate, cue, softTip } from './career_parts.js';
@@ -22,15 +19,34 @@ import { diffOf, DIFFS } from '../../career/gen.js';
 import { fixtureAt, roundCount, seasonOver, rankOf, standings, callOf, myLeague } from '../../career/season.js';
 import { CB } from '../../data/career/career_balance.js';
 import { scoutReport } from '../../career/transfer.js';
-import { slotOpen, spDef } from '../../career/ability.js';
+import { slotOpen, spDef, spPend, spChoices } from '../../career/ability.js';
 import { sponList, lessonNow, titleOf } from '../../career/loop.js';
-import { SHIP, SPON_RULE, LESSONS } from '../../data/career/loop.js';
+import { SHIP, SPON_RULE, LESSONS, SP_LESSONS } from '../../data/career/loop.js';
 import { AB_CATS, abilityOf } from '../../data/abilities.js';
-import { wantInfo, freshAll, brandMark, abilMark, goodsPic } from './career_shop.js';
+import { wantInfo, freshAll, brandMark, abilMark, bestOf, teachText, goodsPic } from './career_shop.js';
 import { gearOf, FIRST_GIFT } from '../../data/career/gear.js';
 import { gearDef } from '../../career/gear.js';
 import { wishRow } from './career_league.js';
 import { cardOf, wornKit, rankText, goalText, scoutLine, crowdText } from '../career_view.js';
+import { dialog } from '../stagekit.js';
+
+/** 소식 한 장 (GROW_SPEC 8.7) … (WHY qtrp) */
+export function newsCards(ui, kit, list, saw) {
+  const [now, ...rest] = list.slice(0, 2);
+  if (!now || !saw) return;
+  kit.after(420, () => dialog(ui, {
+    title: t('career.up.title'), cells: [{ label: t('common.ok'), value: 'ok', key: 'ok' }, ...(now[2] ? [{ label: t('career.hub.yard'), value: 'yard', key: 'yard', sfx: 'ui_start' }] : [])], back: 'ok', under: kit.c, name: 'career_up',
+    build(box) { box.classList.add('cr-upcard'); for (const x of now[1]) el('p', null, box, x); },
+  }).then((v) => { if (v !== 'ok' && v !== 'yard') return; saw(...now[0]); if (!kit.alive()) return; if (v === 'yard') kit.close(now[2]); else newsCards(ui, kit, rest, saw); }));
+}
+/** 허브가 알릴 것. 11.1 의 장이 있으면 훈련장 … (WHY kqmm) */
+function hubNews(st) {
+  const F = (st.gear && st.gear.fresh) || [], has = (k) => F.includes('up.' + k), out = [];
+  if (has('111')) out.push([['up.111'], [t('career.up.111'), ...(st.me.rebuild === 1 ? [t('career.rebuild.hub')] : [])]]);
+  else if (has('110') && !has('rebuild')) out.push([['up.110'], ['', '.look', '.cut', '.top'].map((x) => t('career.up.110' + x)), SHIP.yard && 'yard']);
+  for (const k of ['sp3', 'sp2']) if (has(k)) { out.push([['up.sp2', 'up.sp3'], [t('career.up.' + k)]]); break; }
+  return out;
+}
 
 /** 내 이번 시즌 한 줄: 포지션마다 세는 것이 다르다 */
 export function recordLine(st) {
@@ -41,10 +57,7 @@ export function recordLine(st) {
 }
 
 const FULL = 10, SEE = 8, BACK = 2;                // 이만큼까지는 모두 그리고, 넘으면 지금을 낀 여덟 칸(앞의 둘 · 지금 · 뒤의 다섯)만
-/**
- * 일정 띠: 지난 경기는 결과(이기면 초록, 지면 빨강), 다음 경기는 하얀 칸, 컵의 날은 우승컵이 그려진 금색 칸.
- * 누르면 'tab.league'(일정 쪽), 컵의 칸이면 'board'. 아직 컵에 나가지 않는 리그에는 끝에 잠긴 칸이 하나 있고 누르면 그 까닭을 말한다
- */
+/** 일정 띠: 지난 경기의 결과, 다음 경기 … (WHY cdcv) */
 function calendarStrip(ui, kit, parent, st) {
   const all = calendarOf(st), today = dayOf(st), S = st.season;
   const now = today ? all.findIndex((d) => d.kind === today.kind && (d.kind === 'cup' ? d.stage === today.stage : d.round === today.round)) : -1;
@@ -85,27 +98,27 @@ function calendarStrip(ui, kit, parent, st) {
   return box;
 }
 
-/** 오늘의 신문: 저장된 기사가 오늘 것이면 그 제목이 먼저, 오늘의 한 줄은 그 아래에 작게 (10.5) → [큰 줄, 작은 줄] | null */
+/** 오늘의 신문: 오늘 기사의 제목이 먼저 … (WHY gjeb) */
 function paperLines(st) {
   const line = lineOf(st), a = st.season.round ? st.news[st.news.length - 1] : null, cup = !!line && String(line.id).startsWith('cup.');
   const mine = a && a.s === st.season.n && a.issue === issueNow(st) && !(cup && a.kind === 'special') ? clean(renderArticle(a).head) : '';      // 컵을 뛴 날에는 지난 라운드의 스페셜 기사보다 컵의 줄이 새 소식이다
   return mine || line ? [mine || clean(line.text), mine && line ? clean(line.text) : ''] : null;
 }
 
-/**
- * 상점에서 지금 할 일 하나 (SHOP_SPEC 5.6): 후원 제안 → 열렸는데 비어 있는 필살기나 기술 칸 → 듣고 있는 수업(시즌이 끝났으면 뛸 경기가 없으므로 뺀다).
- * → { value 누르면 갈 곳, a 큰 글, b 작은 글, mark 상표, abil 배우는 기술, bar 0…1 } | null
- */
+/** 상점에서 지금 할 일 하나 (SHOP_SPEC 5.6) … (WHY swcm) */
 function shopCall(st, over) {
   if (SHIP.sponsor && st.me.lv >= SPON_RULE.lv && st.spon && !st.spon.id) { const x = sponList(st)[0]; if (x) return { value: 'shop.spon', a: t('career.hub.spon'), b: t('career.hub.spon.go'), mark: x.id }; }
   if (SHIP.special && slotOpen(st, 'sp') && st.me.sp && !st.me.sp.slots.first) return { value: 'shop.abil', a: t('career.hub.sp'), b: t('career.hub.sp.go') };
+  if (spPend(st).length) return { value: 'shop.abil', a: t('career.hub.sp'), b: t(st.me.role === 'GK' ? 'career.sp.gk.more' : 'career.hub.sp.go') };      // 수업을 마쳤다: 고를 때까지 부른다
   const c = SHIP.abil.length && st.gear ? AB_CATS.find((k) => st.gear.fresh.includes('slot.' + k) && slotOpen(st, k) && !st.me.abil.wear[k]) : null;      // 한 번 들여다본 칸은 비워 두어도 다시 부르지 않는다
   if (c) return { value: 'shop.abil', a: t('career.hub.slot', { name: t('career.abil.slot.' + c) }), b: t('career.hub.slot.go') };
-  const l = SHIP.lessons && !over ? lessonNow(st) : null;
-  return l ? { value: 'shop.abil', a: t('career.teach.hub', { title: t(`career.teach.${l.id}.t`), a: l.a, b: l.b }), b: t(st.me.role === 'DF' && l.id === 'T08' ? 'career.teach.T08.g.DF' : `career.teach.${l.id}.g`, { n: l.b }), bar: Math.min(1, l.a / l.b), abil: l.abil || LESSONS.find((x) => x.id === l.id).abil } : null;
+  const l = SHIP.lessons && !over ? lessonNow(st) : null, L = l && [...LESSONS, ...SP_LESSONS].find((x) => x.id === l.id);
+  const n = SHIP.sp3 && !over && st.gear && !(L && L.sp) ? [2, 3].find((k) => st.gear.fresh.includes('slot.sp' + k) && !spChoices(st, k > 2 ? 'third' : 'second').length) : 0;      // 필살기 수업이 열렸다: 한 번 들여다볼 때까지
+  if (n) return { value: 'shop.abil', a: t('career.sp.open' + n), b: t('career.sp.lesson') };
+  return l ? { value: 'shop.abil', a: t('career.teach.hub', { title: t(`career.teach.${l.id}.t`), a: l.a, b: l.b }), b: teachText(st, l), bar: Math.min(1, l.a / l.b), abil: L.sp ? bestOf(st, L.sp) : L.abil } : null;
 }
 
-/** 다른 할 일이 없는 날에는 아직 못 딴 연습 메달 하나를, 라운드마다 다른 과제로 (1.5) → { drill 과제, m 메달 1 … 3 } | null. 첫 경기 앞에는 없다 */
+/** 다른 할 일이 없는 날의 못 딴 연습 메달 하나 … (WHY tmaj) */
 function medalCall(st) {
   const had = (st.train && st.train.medal) || {}, m = (d) => had[d.id] || 0, low = Math.min(...DRILLS.map(m)), list = DRILLS.filter((d) => m(d) === low);
   return low > 2 || seasonOver(st) || !(st.season.round || st.history.length) ? null : { drill: list[(st.season.n + st.season.round) % list.length].id, m: low + 1 };
@@ -129,23 +142,23 @@ const wdl = (st, id, lid) => { const r = standings(st, lid).find((x) => x.club =
 /** 대진표는 이 화면 위에서 열고 닫으면 돌아온다 */
 export default async function careerHub(ui, o) {
   let state = o.state;
-  const level = o.level ? (v) => (state = o.level(v)) : null;
+  const level = o.level ? (v) => (state = o.level(v)) : null, saw = o.saw ? (...ids) => (state = o.saw(...ids)) : null;
   for (;;) {
     const medal = shopCall(state, false) ? null : medalCall(state);
-    const v = await hub(ui, { ...o, state, level, medal: medal && (await drillWords()) ? medal : null });
+    const v = await hub(ui, { ...o, state, level, saw, medal: medal && (await drillWords()) ? medal : null });
     if (v !== 'board') return v;
     await openBoard(ui, state);
   }
 }
 
-function hub(ui, { state: st, memory = false, level = null, medal = null }) {
+function hub(ui, { state: st, memory = false, level = null, medal = null, saw = null }) {
   const over = seasonOver(st), tier = st.club.tier;
   const pre = over ? null : preview(st);
   const call = over ? null : callOf(st);
   const me = getClub(st.club.id);
   return ui.screen({
     k2: 'dense', name: 'career_hub', cls: 'cr-hub', back: 'back', focusKey: 'go', onAlt: (kit) => kit.close('options'),
-    onNav: (dir, kit) => {                                  // 아랫줄에서 위로: 초대장(없으면 감독님의 말씀이나 상점의 할 일)이 먼저다. 그냥 두면 '저장하기' 로 건너뛴다
+    onNav: (dir, kit) => {                                  // 아랫줄에서 위로: 초대장이나 할 일이 먼저다. 가까운 칸을 찾는 셈으로는 '저장하기' 로 건너뛴다
       const it = kit.at, to = dir === 'up' && it && (it === kit.main || it.g === kit.foot) && ['call', 'tip', 'todo', 'cal'].map((k) => kit.c.items.find((x) => x.key === k)).find(Boolean);
       if (to) kit.focusOn(to);
       return !!to;
@@ -169,7 +182,8 @@ function hub(ui, { state: st, memory = false, level = null, medal = null }) {
           el('span', null, eye, `${leagueTag(myLeague(st))} ${tier >= TOP ? season + (last ? ` ${t('career.hub.last')}` : '') : `${last ? `${season} ${t('career.hub.last')}` : t('career.hub.season.now', { season: st.season.n, round: pre.round + 1 })}, ${where}`}`);
           if (pre.rival) el('b', 'cr-hot', eye, t('career.pre.rival'));
         }
-        twoLines(kit, L, ...clubLines(opp));
+        const names = clubLines(opp); // 말씀이 있는 날에는 한 줄로
+        if (st.season.tip) twoLines(kit, L, names.join(' ').trim()).classList.add('cr-foe-one'); else twoLines(kit, L, ...names);
         const r = el('div', 'cr-foe-row', L);
         r.appendChild(crest(opp, 'cr-foe-crest'));
         const tx = el('div', null, r);
@@ -184,8 +198,8 @@ function hub(ui, { state: st, memory = false, level = null, medal = null }) {
         r.appendChild(crest(me, 'cr-foe-crest'));
         el('b', null, el('div', null, r), wdl(st, st.club.id));
       }
-      // 감독님의 말씀, 상점에서 지금 할 일, 이번 시즌에 바라볼 것 가운데 먼저 있는 것 하나. 시즌이 끝났으면 기다리는 제안
-      const sp = pre && pre.special, tip = st.season.tip, todo = sp || call || tip ? null : shopCall(st, over) || (medal && { value: { act: 'drill', id: medal.drill }, medal, a: `${t('practice.title')}: ${t('practice.drill.' + medal.drill)}`, b: t('career.hub.coin', { n: Object.values(SB.medal)[medal.m - 1] }) });
+      // 감독님의 말씀 → 상점에서 지금 할 일 … (WHY wbya)
+      const sp = pre && pre.special, tip = call && sp ? null : st.season.tip, todo = sp || call || tip ? null : shopCall(st, over) || (medal && { value: { act: 'drill', id: medal.drill }, medal, a: `${t('practice.title')}: ${t('practice.drill.' + medal.drill)}`, b: t('career.hub.coin', { n: Object.values(SB.medal)[medal.m - 1] }) });
       const say = el('div', 'cr-aim' + (sp || call ? ' cr-aim-sp' : ''), L);
       if (call) {                                              // 윗리그의 초대장: 다른 말보다 먼저
         const b = el('button', 'cr-call', say);
@@ -207,7 +221,7 @@ function hub(ui, { state: st, memory = false, level = null, medal = null }) {
         kit.item(el('button', 'k2-item cr-link', say, t('career.tip.go')), { key: 'tip', value: 'options' });
       }
       if (first) say.classList.add('cr-aim-first'), el('p', 'cr-stake', say, t(tier === TOP ? 'career.hub.league.4' : 'career.hub.league.5'));
-      else if (stake && !(sp && (call || (tip && kit.phone)))) rareFont(ui.ctx, el('p', 'cr-stake', say, stake).textContent);      // 지금 걸린 것 한 줄은 할 일보다 위에 (금색 띠와 초대장, 전화에서는 띠와 감독님의 말씀이 함께 있으면 자리가 없다)
+      else if (stake && !(call && (sp || tip)) && !(sp && tip && kit.phone)) rareFont(ui.ctx, el('p', 'cr-stake', say, stake).textContent);      // 지금 걸린 것 한 줄은 할 일보다 위에 (초대장에 띠나 말씀이, 전화에서 띠에 말씀이 함께 있으면 자리가 없다)
       if ((!todo || todo.medal) && !over && !call && !tip && !stake && !first) {      // 걸린 것이 없는 날에는 이번 시즌에 바라볼 것
         const sc = scoutReport(st);
         if (!sp && !(kit.phone && todo) && tier < SB.cup.from) el('span', 'k2-sm', say, t('career.goal.head'));
@@ -258,9 +272,11 @@ function hub(ui, { state: st, memory = false, level = null, medal = null }) {
       const go = kit.act(over ? t('career.hub.toEnd') : t('career.hub.go'), { key: 'go', value: over ? 'end' : 'play' }).el;
       go.classList.add('cr-next');
       if (paper) kit.onLay(() => { ld.hidden = false; for (const x of [small, ld]) if (x) { x.hidden = false; x.hidden = R.offsetTop + R.offsetHeight > go.offsetTop - 6; } });      // 자리가 모자라면 작은 줄이, 그다음 내 기록이 비킨다
-      const g = kit.subs([...(st.news.length ? [{ label: t('career.look.news'), key: 'news', value: 'news' }] : []), { label: t('career.look.opts'), key: 'opt', value: 'options' }]);
+      const more = SHIP.yard && paper && st.season.round && ((st.train && st.train.hand) || 0) < CB.hand.cap;      // 경기를 뛴 뒤, 받을 훈련이 남은 동안만 (GROW_SPEC 4.4). 그동안 '지난 기사' 는 비킨다: 바로 위의 신문이 같은 기사를 연다
+      const g = kit.subs([...(more ? [{ label: t('career.hub.yard'), key: 'yard', value: 'yard', sfx: 'ui_start' }] : st.news.length ? [{ label: t('career.look.news'), key: 'news', value: 'news' }] : []), { label: t('career.look.opts'), key: 'opt', value: 'options' }]);
+      if (more) g.items[0].el.classList.add('cr-hub-yard');
       g.items[g.items.length - 1].el.classList.add('cr-hub-opt');
-      const want = wantInfo(st), fresh = freshAll(st), hello = SHIP.hats && st.gear && !st.gear.first;      // 처음에는 받을 모자, 살 수 있는 목표가 먼저, 그다음 새로 열린 것, 없으면 목표까지 남은 코인
+      const want = wantInfo(st), fresh = freshAll(st), hello = SHIP.hats && st.gear && !st.gear.first;      // 받을 모자 → 살 수 있는 목표 → 새로 열린 것 → 목표까지 남은 코인
       const tell = hello ? t('career.shop.free') : want && want.ready ? t('career.style.ready') : fresh ? t('career.style.newN', { n: fresh }) : want && want.left ? t('career.style.toGo', { n: num(want.left) }) : '';
       // 상점의 판: 지금 볼 만한 물건의 그림과 함께. 새것이나 받을 것이 있으면 노란 띠가 선다
       const hot = hello || !!fresh || !!(want && want.ready), b = kit.enter(el('button', 'cr-hub-shop' + (hot ? ' cr-hub-shop-hot' : ''), s), 'fade');
@@ -270,6 +286,7 @@ function hub(ui, { state: st, memory = false, level = null, medal = null }) {
       el('b', 'k2-cut', x, t('career.shop.title'));
       el('i', null, x, tell || t('career.shop.sub'));
       kit.item(b, { key: 'shop', value: 'shop' });
+      newsCards(ui, kit, hubNews(st), saw);
     },
   });
 }
@@ -283,10 +300,7 @@ function letter() {
   return g;
 }
 
-/**
- * 초대장의 창 (SHOP_SPEC 7.1). 손가락은 답을 고르기만 하고, 고른 답을 한 번 더 누르거나 결정 판을 누르면 정해진다 (시즌 끝의 제안과 같은 손).
- * 골라져 있는 것은 잃을 것이 없는 '다 뛰기' 다. → 'stay' | 'now'
- */
+/** 초대장의 창 (SHOP_SPEC 7.1). (WHY jgdf) */
 export function careerCall(ui, { state: st }) {
   const lg = leagueOfTier(callOf(st).tier)[0], n = roundCount(st) - st.season.round, league = lg.ko, open = gate(400);
   let pick = 'stay';
@@ -298,10 +312,10 @@ export function careerCall(ui, { state: st }) {
       kit.bar(t('career.call.title', { league }), { note: lg.place }).querySelector('.k2-back').classList.add('cr-back');
       const L = kit.enter(el('div', 'cr-callw-l', s), 'left');
       L.appendChild(letter());
-      el('p', null, L, t('career.call.body', { from: myLeague(st).short, place: lg.place, n }));
+      el('p', null, L, t('career.call.body', { from: leagueTag(myLeague(st)), place: lg.place, n }));
       el('h3', 'cr-lg-h', L, t('career.call.clubs', { league }));
-      const g8 = el('div', 'cr-sc-clubs', L);
-      for (const id of st.leagues[lg.id].clubs) { const c = getClub(id), x = el('div', null, g8); x.appendChild(crest(c, 'cr-sc-crest')); el('span', null, x, clubShort(c)); }
+      const up = st.leagues[lg.id].clubs, g8 = el('div', up.length > 8 ? 'cr-sc-clubs cr-sc-12' : 'cr-sc-clubs', L);
+      for (const id of up) { const c = getClub(id), x = el('div', null, g8); x.appendChild(crest(c, 'cr-sc-crest')); el('span', null, x, clubShort(c)); }
       const R = kit.enter(el('div', 'cr-callw-r', s), 'right');
       const go = () => (open() ? pick : undefined), keys = ['stay', 'now'];
       const g = kit.group(R, { axis: 'y', follow: true, onPick: (i) => { pick = keys[i]; } });

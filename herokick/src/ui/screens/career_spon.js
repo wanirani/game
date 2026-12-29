@@ -1,7 +1,6 @@
 // src/ui/screens/career_spon.js — 상점의 후원 화면: 네 상표를 견주어 보고 꾹 눌러 도장을 찍는다 (docs/SHOP_SPEC.md 5.5 · 7.3). 담당 ui.
 //# allFunctionsCalledOnLoad
-// 꾸미기 탭의 '후원'이나 운동장의 줄에서 온다. 이름표는 상점과 같은 자리이고, 돌아가면 꾸미기 탭이다. 결정 판이 계약서처럼 꾹 누르는 판이라 제 화면을 가진다.
-// params = { state, save(state) } → 'shop.gear' | 'shop.abil' | 'shop.style'
+// WHY pvpz
 
 import { t } from '../text.js';
 import { el, num, tint, reel, cue, gate, holdOn, strike, anim, stillMode, calmMode } from './career_parts.js';

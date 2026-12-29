@@ -8492,5 +8492,4347 @@
     ]
    }
   }
+ },
+ "top": {
+  "note": "mission_sim.mjs --top --save 가 쓴다. rate = [컵케이크, 케이크] 달성률 %",
+  "date": "2026-12-28",
+  "rows": {
+   "N01.FW": {
+    "level": 1,
+    "by": "ai",
+    "rate": [70.5, null],
+    "ai": [70.5, null],
+    "plain": [76.2, null],
+    "weak": [58.3, null],
+    "ask": "[[[\"sh.air\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["sh.air", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N01.MF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [56.4, null],
+    "ai": [56.4, null],
+    "plain": [72, null],
+    "weak": [58.3, null],
+    "ask": "[[[\"sh.air\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["sh.air", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N02.FW": {
+    "level": 2,
+    "by": "ai",
+    "rate": [53, null],
+    "ai": [53, null],
+    "plain": [65.5, null],
+    "weak": [45.2, null],
+    "ask": "[[[\"sh.head\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["sh.head", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N02.MF": {
+    "level": 3,
+    "by": "ai",
+    "rate": [45.7, null],
+    "ai": [45.7, null],
+    "plain": [53, null],
+    "weak": [38.1, null],
+    "ask": "[[[\"sh.head\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["sh.head", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N03.FW": {
+    "level": 3,
+    "by": "ai",
+    "rate": [40.1, null],
+    "ai": [40.1, null],
+    "plain": [44, null],
+    "weak": [29.2, null],
+    "ask": "[[[\"g.air\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["g.air", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N04.MF": {
+    "level": 1,
+    "by": "ai",
+    "rate": [76, null],
+    "ai": [76, null],
+    "plain": [66.7, null],
+    "weak": [54.8, null],
+    "ask": "[[[\"t.g.air\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.air", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N04.DF": {
+    "level": 1,
+    "by": "ai",
+    "rate": [78, null],
+    "ai": [78, null],
+    "plain": [60.1, null],
+    "weak": [45.8, null],
+    "ask": "[[[\"t.g.air\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.air", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N04.GK": {
+    "level": 1,
+    "by": "ai",
+    "rate": [86.2, null],
+    "ai": [86.2, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.air\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.air", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N05.MF": {
+    "level": 3,
+    "by": "ai",
+    "rate": [39.6, null],
+    "ai": [39.6, null],
+    "plain": [26.8, null],
+    "weak": [8.9, null],
+    "ask": "[[[\"t.g.air\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.air", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N05.DF": {
+    "level": 3,
+    "by": "ai",
+    "rate": [41.5, null],
+    "ai": [41.5, null],
+    "plain": [30.4, null],
+    "weak": [15.5, null],
+    "ask": "[[[\"t.g.air\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.air", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N05.GK": {
+    "level": 3,
+    "by": "ai",
+    "rate": [55.3, null],
+    "ai": [55.3, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.air\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.air", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N06.FW": {
+    "level": 1,
+    "by": "human",
+    "rate": [71.2, null],
+    "ai": [48.2, null],
+    "plain": [90.5, null],
+    "weak": [51.8, null],
+    "ask": "[[[\"sh.perf\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["sh.perf", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N06.MF": {
+    "level": 1,
+    "by": "human",
+    "rate": [62.5, null],
+    "ai": [37.9, null],
+    "plain": [77.4, null],
+    "weak": [47.6, null],
+    "ask": "[[[\"sh.perf\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["sh.perf", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N09b.FW": {
+    "level": 2,
+    "by": "human",
+    "rate": [43.8, null],
+    "ai": [24.4, null],
+    "plain": [60.1, null],
+    "weak": [27.4, null],
+    "ask": "[[[\"g.perf\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["g.perf", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N07.FW": {
+    "level": 2,
+    "by": "human",
+    "rate": [39.6, null],
+    "ai": [2.6, null],
+    "plain": [51.2, null],
+    "weak": [28, null],
+    "ask": "[[[\"sh.on\",\"=\"]],null,0,0,0,null,null,5,1,0]",
+    "grow": [
+     [
+      ["sh.on", 7]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N07.MF": {
+    "level": 2,
+    "by": "human",
+    "rate": [36.6, null],
+    "ai": [18.2, null],
+    "plain": [46.4, null],
+    "weak": [26.8, null],
+    "ask": "[[[\"sh.on\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["sh.on", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N08.FW": {
+    "level": 2,
+    "by": "try",
+    "rate": [52.7, null],
+    "ai": [0, null],
+    "plain": [0, null],
+    "weak": [0, null],
+    "try": [
+     [73.2, 32.1],
+     [null, null]
+    ],
+    "ask": "[[[\"sh.curl\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["sh.curl", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N08.MF": {
+    "level": 3,
+    "by": "try",
+    "rate": [42, null],
+    "ai": [0, null],
+    "plain": [0, null],
+    "weak": [0, null],
+    "try": [
+     [48.2, 35.7],
+     [null, null]
+    ],
+    "ask": "[[[\"sh.curl\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["sh.curl", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N09.FW": {
+    "level": 2,
+    "by": "try",
+    "rate": [36.7, null],
+    "ai": [13.2, null],
+    "plain": [20.8, null],
+    "weak": [6.5, null],
+    "try": [
+     [42.9, 30.4],
+     [null, null]
+    ],
+    "ask": "[[[\"sh.far\",\"=\"]],null,0,0,0,null,null,1,1,16]",
+    "grow": [
+     [
+      ["sh.far", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N25.FW": {
+    "level": 2,
+    "by": "human",
+    "rate": [36.6, null],
+    "ai": [37.5, null],
+    "plain": [51.8, null],
+    "weak": [21.4, null],
+    "try": [
+     [null, null],
+     [null, null]
+    ],
+    "ask": "[[[\"sh.one\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["sh.one", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N10.FW": {
+    "level": 1,
+    "by": "ai",
+    "rate": [68.9, null],
+    "ai": [68.9, null],
+    "plain": [89.3, null],
+    "weak": [60.1, null],
+    "ask": "[[[\"g+a\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["g+a", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N10.MF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [58.1, null],
+    "ai": [58.1, null],
+    "plain": [76.2, null],
+    "weak": [48.2, null],
+    "ask": "[[[\"g+a\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["g+a", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N11.FW": {
+    "level": 3,
+    "by": "ai",
+    "rate": [35.7, null],
+    "ai": [35.7, null],
+    "plain": [58.3, null],
+    "weak": [31.5, null],
+    "ask": "[[[\"g.h1\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["g.h1", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N12.FW": {
+    "level": 3,
+    "by": "ai",
+    "rate": [25, null],
+    "ai": [25, null],
+    "plain": [32.7, null],
+    "weak": [16.7, null],
+    "ask": "[[[\"g.first\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["g.first", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N13.MF": {
+    "level": 3,
+    "by": "ai",
+    "rate": [35.4, null],
+    "ai": [35.4, null],
+    "plain": [48.2, null],
+    "weak": [29.8, null],
+    "ask": "[[[\"g\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["g", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N14.MF": {
+    "level": 3,
+    "by": "ai",
+    "rate": [33.2, null],
+    "ai": [33.2, null],
+    "plain": [50.6, null],
+    "weak": [25.6, null],
+    "ask": "[[[\"a\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["a", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N70.FW": {
+    "level": 3,
+    "by": "ai",
+    "rate": [33.4, null],
+    "ai": [33.4, null],
+    "plain": [47.6, null],
+    "weak": [24.4, null],
+    "ask": "[[[\"t.g.re\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.re", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N70.MF": {
+    "level": 3,
+    "by": "ai",
+    "rate": [28.8, null],
+    "ai": [28.8, null],
+    "plain": [42.9, null],
+    "weak": [26.2, null],
+    "ask": "[[[\"t.g.re\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.re", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N70.DF": {
+    "level": 3,
+    "by": "ai",
+    "rate": [34.4, null],
+    "ai": [34.4, null],
+    "plain": [38.1, null],
+    "weak": [28, null],
+    "ask": "[[[\"t.g.re\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.re", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N70.GK": {
+    "level": 3,
+    "by": "ai",
+    "rate": [38.2, null],
+    "ai": [38.2, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.re\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.re", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N15.FW": {
+    "level": 2,
+    "by": "ai",
+    "rate": [49.4, null],
+    "ai": [49.4, null],
+    "plain": [57.1, null],
+    "weak": [25.6, null],
+    "ask": "[[[\"p.run\",\"=\"]],null,0,0,0,null,null,3,1,0]",
+    "grow": [
+     [
+      ["p.run", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N15.MF": {
+    "level": 2,
+    "by": "human",
+    "rate": [58.7, null],
+    "ai": [84.2, null],
+    "plain": [81, null],
+    "weak": [36.3, null],
+    "ask": "[[[\"p.run\",\"=\"]],null,0,0,0,null,null,3,1,0]",
+    "grow": [
+     [
+      ["p.run", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N15.DF": {
+    "level": 1,
+    "by": "ai",
+    "rate": [87.1, null],
+    "ai": [87.1, null],
+    "plain": [92.9, null],
+    "weak": [84.5, null],
+    "ask": "[[[\"p.run\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["p.run", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N62.MF": {
+    "level": 1,
+    "by": "human",
+    "rate": [53.3, null],
+    "ai": [30.1, null],
+    "plain": [83.9, null],
+    "weak": [22.6, null],
+    "ask": "[[[\"p\",\"=\"]],null,0,0,0,null,null,10,1,0]",
+    "grow": [
+     [
+      ["p", 15]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N62.DF": {
+    "level": 2,
+    "by": "human",
+    "rate": [58.3, null],
+    "ai": [31.5, null],
+    "plain": [72, null],
+    "weak": [44.6, null],
+    "ask": "[[[\"p\",\"=\"]],null,0,0,0,null,null,7,1,0]",
+    "grow": [
+     [
+      ["p", 10]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N62b.MF": {
+    "level": 3,
+    "by": "human",
+    "rate": [29.5, null],
+    "ai": [12.9, null],
+    "plain": [56.5, null],
+    "weak": [2.4, null],
+    "ask": "[[[\"p\",\"=\"]],null,0,0,0,null,null,13,1,0]",
+    "grow": [
+     [
+      ["p", 18]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N62b.DF": {
+    "level": 3,
+    "by": "human",
+    "rate": [43.2, null],
+    "ai": [26.1, null],
+    "plain": [56.5, null],
+    "weak": [29.8, null],
+    "ask": "[[[\"p\",\"=\"]],null,0,0,0,null,null,8,1,0]",
+    "grow": [
+     [
+      ["p", 11]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N16.FW": {
+    "level": 1,
+    "by": "ai",
+    "rate": [73.6, null],
+    "ai": [73.6, null],
+    "plain": [93.5, null],
+    "weak": [85.7, null],
+    "ask": "[[[\"p.key\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["p.key", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N16.DF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [51.4, null],
+    "ai": [51.4, null],
+    "plain": [62.5, null],
+    "weak": [56.5, null],
+    "ask": "[[[\"p.key\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["p.key", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N16b.MF": {
+    "level": 2,
+    "by": "human",
+    "rate": [39.9, null],
+    "ai": [8, null],
+    "plain": [50.6, null],
+    "weak": [29.2, null],
+    "ask": "[[[\"p.key\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["p.key", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N17.MF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [37.4, null],
+    "ai": [37.4, null],
+    "plain": [78, null],
+    "weak": [30.4, null],
+    "ask": "[[[\"p.h1\",\"=\"]],null,0,0,0,null,null,5,1,0]",
+    "grow": [
+     [
+      ["p.h1", 8]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N17.DF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [39.9, null],
+    "ai": [39.9, null],
+    "plain": [70.8, null],
+    "weak": [39.9, null],
+    "ask": "[[[\"p.h1\",\"=\"]],null,0,0,0,null,null,4,1,0]",
+    "grow": [
+     [
+      ["p.h1", 5]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N17b.MF": {
+    "level": 3,
+    "by": "human",
+    "rate": [24.1, null],
+    "ai": [19.7, null],
+    "plain": [44.6, null],
+    "weak": [3.6, null],
+    "ask": "[[[\"p.h1\",\"=\"]],null,0,0,0,null,null,7,1,0]",
+    "grow": [
+     [
+      ["p.h1", 10]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N18.MF": {
+    "level": 1,
+    "by": "try",
+    "rate": [73.2, null],
+    "ai": [20, null],
+    "plain": [0, null],
+    "weak": [0, null],
+    "try": [
+     [98.2, 48.2],
+     [null, null]
+    ],
+    "ask": "[[[\"p.one\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["p.one", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N19.FW": {
+    "level": 3,
+    "by": "ai",
+    "rate": [38.9, null],
+    "ai": [38.9, null],
+    "plain": [48.8, null],
+    "weak": [47.6, null],
+    "ask": "[[[\"p.cross\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["p.cross", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N20.FW": {
+    "level": 2,
+    "by": "try",
+    "rate": [42.9, null],
+    "ai": [0, null],
+    "plain": [1.2, null],
+    "weak": [0, null],
+    "try": [
+     [60.7, 25],
+     [null, null]
+    ],
+    "ask": "[[[\"p.thr\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["p.thr", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N20.MF": {
+    "level": 1,
+    "by": "human",
+    "rate": [4.5, null],
+    "ai": [0, null],
+    "plain": [6, null],
+    "weak": [3, null],
+    "try": [
+     [null, null],
+     [null, null]
+    ],
+    "ask": "[[[\"p.thr\",\"=\"]],null,0,0,0,null,null,3,1,0]",
+    "grow": [
+     [
+      ["p.thr", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N20.DF": {
+    "level": 1,
+    "by": "try",
+    "rate": [83.1, null],
+    "ai": [0, null],
+    "plain": [2.4, null],
+    "weak": [1.8, null],
+    "try": [
+     [89.3, 76.8],
+     [null, null]
+    ],
+    "ask": "[[[\"p.thr\",\"=\"]],null,0,0,0,null,null,3,1,0]",
+    "grow": [
+     [
+      ["p.thr", 4]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N20b.DF": {
+    "level": 3,
+    "by": "try",
+    "rate": [47.3, null],
+    "ai": [0, null],
+    "plain": [0, null],
+    "weak": [0, null],
+    "try": [
+     [57.1, 37.5],
+     [null, null]
+    ],
+    "ask": "[[[\"p.thr\",\"=\"]],null,0,0,0,null,null,5,1,0]",
+    "grow": [
+     [
+      ["p.thr", 6]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N21.FW": {
+    "level": 3,
+    "by": "ai",
+    "rate": [42.5, null],
+    "ai": [42.5, null],
+    "plain": [57.7, null],
+    "weak": [57.1, null],
+    "ask": "[[[\"p.long\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["p.long", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N21b.MF": {
+    "level": 2,
+    "by": "human",
+    "rate": [53.3, null],
+    "ai": [33, null],
+    "plain": [47, null],
+    "weak": [59.5, null],
+    "ask": "[[[\"p.long\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["p.long", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N21b.DF": {
+    "level": 3,
+    "by": "human",
+    "rate": [41.7, null],
+    "ai": [26.7, null],
+    "plain": [46.4, null],
+    "weak": [36.9, null],
+    "ask": "[[[\"p.long\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["p.long", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N22.FW": {
+    "level": 1,
+    "by": "human",
+    "rate": [59.9, null],
+    "ai": [19.2, null],
+    "plain": [78, null],
+    "weak": [41.7, null],
+    "ask": "[[[\"p.onetwo\",\"=\"]],null,0,0,0,null,null,3,1,0]",
+    "grow": [
+     [
+      ["p.onetwo", 4]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N22.MF": {
+    "level": 2,
+    "by": "human",
+    "rate": [31, null],
+    "ai": [69.6, null],
+    "plain": [51.8, null],
+    "weak": [10.1, null],
+    "ask": "[[[\"p.onetwo\",\"=\"]],null,0,0,0,null,null,4,1,0]",
+    "grow": [
+     [
+      ["p.onetwo", 6]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N22.DF": {
+    "level": 1,
+    "by": "human",
+    "rate": [58.1, null],
+    "ai": [87.1, null],
+    "plain": [67.9, null],
+    "weak": [48.2, null],
+    "ask": "[[[\"p.onetwo\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["p.onetwo", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N22b.MF": {
+    "level": 3,
+    "by": "human",
+    "rate": [22, null],
+    "ai": [61.4, null],
+    "plain": [39.3, null],
+    "weak": [4.8, null],
+    "ask": "[[[\"p.onetwo\",\"=\"]],null,0,0,0,null,null,5,1,0]",
+    "grow": [
+     [
+      ["p.onetwo", 7]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N22b.DF": {
+    "level": 2,
+    "by": "human",
+    "rate": [39.6, null],
+    "ai": [77.6, null],
+    "plain": [47.6, null],
+    "weak": [31.5, null],
+    "ask": "[[[\"p.onetwo\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["p.onetwo", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N23.FW": {
+    "level": 2,
+    "by": "human",
+    "rate": [43.2, null],
+    "ai": [4.4, null],
+    "plain": [68.5, null],
+    "weak": [17.9, null],
+    "ask": "[[[\"st\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["st", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N23.MF": {
+    "level": 1,
+    "by": "human",
+    "rate": [58.1, null],
+    "ai": [3.6, null],
+    "plain": [87.5, null],
+    "weak": [28.6, null],
+    "ask": "[[[\"st\",\"=\"]],null,0,0,0,null,null,3,1,0]",
+    "grow": [
+     [
+      ["st", 4]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N23.DF": {
+    "level": 1,
+    "by": "human",
+    "rate": [88.4, null],
+    "ai": [8.4, null],
+    "plain": [88.7, null],
+    "weak": [88.1, null],
+    "ask": "[[[\"st\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["st", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N23b.DF": {
+    "level": 2,
+    "by": "human",
+    "rate": [67.3, null],
+    "ai": [1.3, null],
+    "plain": [67.9, null],
+    "weak": [66.7, null],
+    "ask": "[[[\"st\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["st", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N24.FW": {
+    "level": 2,
+    "by": "human",
+    "rate": [35.4, null],
+    "ai": [4.8, null],
+    "plain": [57.1, null],
+    "weak": [13.7, null],
+    "ask": "[[[\"st.h1\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["st.h1", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N24.MF": {
+    "level": 2,
+    "by": "human",
+    "rate": [58.6, null],
+    "ai": [11.5, null],
+    "plain": [82.7, null],
+    "weak": [34.5, null],
+    "ask": "[[[\"st.h1\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["st.h1", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N24.DF": {
+    "level": 1,
+    "by": "human",
+    "rate": [81.9, null],
+    "ai": [18.2, null],
+    "plain": [84.5, null],
+    "weak": [79.2, null],
+    "ask": "[[[\"st.h1\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["st.h1", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N57.DF": {
+    "level": 1,
+    "by": "human",
+    "rate": [87.8, null],
+    "ai": [23, null],
+    "plain": [88.1, null],
+    "weak": [87.5, null],
+    "ask": "[[[\"st.h2\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["st.h2", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N57b.MF": {
+    "level": 3,
+    "by": "human",
+    "rate": [22, null],
+    "ai": [0.4, null],
+    "plain": [37.5, null],
+    "weak": [6.5, null],
+    "ask": "[[[\"st.h2\",\"=\"]],null,0,0,0,null,null,3,1,0]",
+    "grow": [
+     [
+      ["st.h2", 4]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N58.DF": {
+    "level": 1,
+    "by": "human",
+    "rate": [92.9, null],
+    "ai": [24.1, null],
+    "plain": [94, null],
+    "weak": [91.7, null],
+    "ask": "[[[\"st.out\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["st.out", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N58b.DF": {
+    "level": 2,
+    "by": "human",
+    "rate": [51.2, null],
+    "ai": [0.6, null],
+    "plain": [53, null],
+    "weak": [49.4, null],
+    "ask": "[[[\"st.out\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["st.out", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N59.DF": {
+    "level": 2,
+    "by": "human",
+    "rate": [59.2, null],
+    "ai": [18.6, null],
+    "plain": [61.9, null],
+    "weak": [56.5, null],
+    "ask": "[[[\"st\",1],[\"p.key\",1]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["st", 1],
+      ["p.key", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N60.DF": {
+    "level": 3,
+    "by": "human",
+    "rate": [37.5, null],
+    "ai": [3.6, null],
+    "plain": [65.5, null],
+    "weak": [9.5, null],
+    "ask": "[[[\"st.h1\",1],[\"st.h2\",1]],null,0,true,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["st.h1", 1],
+      ["st.h2", 1]
+     ],
+     null,
+     0,
+     false,
+     true
+    ]
+   },
+   "N60b.MF": {
+    "level": 1,
+    "by": "human",
+    "rate": [76.8, null],
+    "ai": [28.7, null],
+    "plain": [95.8, null],
+    "weak": [57.7, null],
+    "ask": "[[[\"st.h1\",1],[\"st.h2\",1]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["st.h1", 1],
+      ["st.h2", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N61.DF": {
+    "level": 2,
+    "by": "human",
+    "rate": [82.8, null],
+    "ai": [12.8, null],
+    "plain": [77.4, null],
+    "weak": [88.1, null],
+    "ask": "[[[\"st\",1],[\"beat\",1]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["st", 1],
+      ["beat", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N26.FW": {
+    "level": 2,
+    "by": "try",
+    "rate": [50.9, null],
+    "ai": [0, null],
+    "plain": [49.4, null],
+    "weak": [11.3, null],
+    "try": [
+     [76.8, 25],
+     [null, null]
+    ],
+    "ask": "[[[\"st.slide\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["st.slide", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N26.MF": {
+    "level": 1,
+    "by": "try",
+    "rate": [76.8, null],
+    "ai": [1.3, null],
+    "plain": [79.8, null],
+    "weak": [31.5, null],
+    "try": [
+     [89.3, 64.3],
+     [null, null]
+    ],
+    "ask": "[[[\"st.slide\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["st.slide", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N26.DF": {
+    "level": 2,
+    "by": "try",
+    "rate": [68.8, null],
+    "ai": [0.9, null],
+    "plain": [56.5, null],
+    "weak": [39.3, null],
+    "try": [
+     [76.8, 60.7],
+     [null, null]
+    ],
+    "ask": "[[[\"st.slide\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["st.slide", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N27.FW": {
+    "level": 3,
+    "by": "try",
+    "rate": [26.8, null],
+    "ai": [0, null],
+    "plain": [0, null],
+    "weak": [0, null],
+    "try": [
+     [42.9, 10.7],
+     [null, null]
+    ],
+    "ask": "[[[\"st.barge\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["st.barge", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N27.MF": {
+    "level": 2,
+    "by": "human",
+    "rate": [0, null],
+    "ai": [0, null],
+    "plain": [0, null],
+    "weak": [0, null],
+    "try": [
+     [null, null],
+     [null, null]
+    ],
+    "ask": "[[[\"st.barge\",\"=\"]],null,0,0,0,null,null,3,1,0]",
+    "grow": [
+     [
+      ["st.barge", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N27.DF": {
+    "level": 2,
+    "by": "human",
+    "rate": [6.9, null],
+    "ai": [0, null],
+    "plain": [6, null],
+    "weak": [7.7, null],
+    "try": [
+     [null, null],
+     [null, null]
+    ],
+    "ask": "[[[\"st.barge\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["st.barge", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N28.FW": {
+    "level": 3,
+    "by": "human",
+    "rate": [35.5, null],
+    "ai": [3.3, null],
+    "plain": [53.6, null],
+    "weak": [17.3, null],
+    "ask": "[[[\"kd\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["kd", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N28.MF": {
+    "level": 2,
+    "by": "human",
+    "rate": [56.3, null],
+    "ai": [8.7, null],
+    "plain": [74.4, null],
+    "weak": [38.1, null],
+    "ask": "[[[\"kd\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["kd", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N28.DF": {
+    "level": 3,
+    "by": "human",
+    "rate": [40.5, null],
+    "ai": [7, null],
+    "plain": [42.3, null],
+    "weak": [38.7, null],
+    "ask": "[[[\"kd\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["kd", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N29.DF": {
+    "level": 3,
+    "by": "human",
+    "rate": [55.4, null],
+    "ai": [0.7, null],
+    "plain": [57.7, null],
+    "weak": [53, null],
+    "ask": "[[[\"st.high\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["st.high", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N46.FW": {
+    "level": 2,
+    "by": "human",
+    "rate": [51.2, null],
+    "ai": [8.4, null],
+    "plain": [66.7, null],
+    "weak": [35.7, null],
+    "ask": "[[[\"t.st.star\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.st.star", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N46.MF": {
+    "level": 2,
+    "by": "human",
+    "rate": [43.8, null],
+    "ai": [10.5, null],
+    "plain": [59.5, null],
+    "weak": [28, null],
+    "ask": "[[[\"t.st.star\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.st.star", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N46.DF": {
+    "level": 2,
+    "by": "human",
+    "rate": [53.3, null],
+    "ai": [9.8, null],
+    "plain": [67.9, null],
+    "weak": [38.7, null],
+    "ask": "[[[\"t.st.star\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.st.star", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N46.GK": {
+    "level": 2,
+    "by": "ai",
+    "rate": [57.1, null],
+    "ai": [57.1, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.st.star\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.st.star", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N46b.GK": {
+    "level": 2,
+    "by": "ai",
+    "rate": [52.4, null],
+    "ai": [52.4, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.st.star\",\"=\"]],null,0,true,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.st.star", 1]
+     ],
+     null,
+     0,
+     false,
+     true
+    ]
+   },
+   "N47.FW": {
+    "level": 1,
+    "by": "human",
+    "rate": [71.1, null],
+    "ai": [13.1, null],
+    "plain": [81.5, null],
+    "weak": [60.7, null],
+    "ask": "[[[\"beat\",\"=\"]],null,0,0,0,null,null,3,1,0]",
+    "grow": [
+     [
+      ["beat", 5]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N47.MF": {
+    "level": 1,
+    "by": "human",
+    "rate": [84.3, null],
+    "ai": [2.7, null],
+    "plain": [81, null],
+    "weak": [87.5, null],
+    "ask": "[[[\"beat\",\"=\"]],null,0,0,0,null,null,4,1,0]",
+    "grow": [
+     [
+      ["beat", 6]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N47.DF": {
+    "level": 1,
+    "by": "human",
+    "rate": [84.3, null],
+    "ai": [28.8, null],
+    "plain": [79.2, null],
+    "weak": [89.3, null],
+    "ask": "[[[\"beat\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["beat", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N30.FW": {
+    "level": 1,
+    "by": "ai",
+    "rate": [68, null],
+    "ai": [68, null],
+    "plain": [78.6, null],
+    "weak": [30.4, null],
+    "ask": "[[[\"t.g.first\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.first", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N30.MF": {
+    "level": 1,
+    "by": "ai",
+    "rate": [65.3, null],
+    "ai": [65.3, null],
+    "plain": [75, null],
+    "weak": [26.8, null],
+    "ask": "[[[\"t.g.first\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.first", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N30.DF": {
+    "level": 1,
+    "by": "ai",
+    "rate": [69.2, null],
+    "ai": [69.2, null],
+    "plain": [76.2, null],
+    "weak": [26.2, null],
+    "ask": "[[[\"t.g.first\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.first", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N30.GK": {
+    "level": 1,
+    "by": "ai",
+    "rate": [77.1, null],
+    "ai": [77.1, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.first\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.first", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N31.FW": {
+    "level": 2,
+    "by": "ai",
+    "rate": [55.5, null],
+    "ai": [55.5, null],
+    "plain": [78, null],
+    "weak": [37.5, null],
+    "ask": "[[[\"t.men\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.men", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N31.MF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [54.5, null],
+    "ai": [54.5, null],
+    "plain": [69.6, null],
+    "weak": [25, null],
+    "ask": "[[[\"t.men\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.men", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N31.DF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [57.4, null],
+    "ai": [57.4, null],
+    "plain": [69.6, null],
+    "weak": [29.8, null],
+    "ask": "[[[\"t.men\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.men", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N31.GK": {
+    "level": 2,
+    "by": "ai",
+    "rate": [68.5, null],
+    "ai": [68.5, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.men\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.men", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N32.FW": {
+    "level": 2,
+    "by": "ai",
+    "rate": [48.2, null],
+    "ai": [48.2, null],
+    "plain": [29.8, null],
+    "weak": [13.7, null],
+    "ask": "[[[\"t.run\",\"=\"]],null,0,0,0,null,null,10,1,0]",
+    "grow": [
+     [
+      ["t.run", 11]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N32.MF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [42.3, null],
+    "ai": [42.3, null],
+    "plain": [41.1, null],
+    "weak": [15.5, null],
+    "ask": "[[[\"t.run\",\"=\"]],null,0,0,0,null,null,9,1,0]",
+    "grow": [
+     [
+      ["t.run", 11]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N32.DF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [46.7, null],
+    "ai": [46.7, null],
+    "plain": [39.3, null],
+    "weak": [21.4, null],
+    "ask": "[[[\"t.run\",\"=\"]],null,0,0,0,null,null,9,1,0]",
+    "grow": [
+     [
+      ["t.run", 10]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N32.GK": {
+    "level": 2,
+    "by": "ai",
+    "rate": [33.1, null],
+    "ai": [33.1, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.run\",\"=\"]],null,0,0,0,null,null,9,1,0]",
+    "grow": [
+     [
+      ["t.run", 11]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N33.FW": {
+    "level": 1,
+    "by": "ai",
+    "rate": [71.2, null],
+    "ai": [71.2, null],
+    "plain": [88.1, null],
+    "weak": [53.6, null],
+    "ask": "[[[\"t.g.pass\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.pass", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N33.MF": {
+    "level": 1,
+    "by": "ai",
+    "rate": [68.6, null],
+    "ai": [68.6, null],
+    "plain": [86.3, null],
+    "weak": [56.5, null],
+    "ask": "[[[\"t.g.pass\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.pass", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N33.DF": {
+    "level": 1,
+    "by": "ai",
+    "rate": [72.6, null],
+    "ai": [72.6, null],
+    "plain": [80.4, null],
+    "weak": [56.5, null],
+    "ask": "[[[\"t.g.pass\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.pass", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N33.GK": {
+    "level": 1,
+    "by": "ai",
+    "rate": [78, null],
+    "ai": [78, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.pass\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.pass", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N33b.FW": {
+    "level": 3,
+    "by": "ai",
+    "rate": [37.2, null],
+    "ai": [37.2, null],
+    "plain": [57.1, null],
+    "weak": [22.6, null],
+    "ask": "[[[\"t.g.pass\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.pass", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N33b.MF": {
+    "level": 3,
+    "by": "ai",
+    "rate": [34.5, null],
+    "ai": [34.5, null],
+    "plain": [54.8, null],
+    "weak": [16.1, null],
+    "ask": "[[[\"t.g.pass\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.pass", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N33b.DF": {
+    "level": 3,
+    "by": "ai",
+    "rate": [36.4, null],
+    "ai": [36.4, null],
+    "plain": [45.8, null],
+    "weak": [13.7, null],
+    "ask": "[[[\"t.g.pass\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.pass", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N33b.GK": {
+    "level": 3,
+    "by": "ai",
+    "rate": [41.5, null],
+    "ai": [41.5, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.pass\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.pass", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N34.FW": {
+    "level": 3,
+    "by": "ai",
+    "rate": [18.9, null],
+    "ai": [18.9, null],
+    "plain": [48.2, null],
+    "weak": [7.7, null],
+    "ask": "[[[\"t.g\",\"=\"]],null,0,0,0,null,null,3,1,0]",
+    "grow": [
+     [
+      ["t.g", 4]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N34.MF": {
+    "level": 3,
+    "by": "ai",
+    "rate": [19.6, null],
+    "ai": [19.6, null],
+    "plain": [41.1, null],
+    "weak": [3, null],
+    "ask": "[[[\"t.g\",\"=\"]],null,0,0,0,null,null,3,1,0]",
+    "grow": [
+     [
+      ["t.g", 4]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N34.DF": {
+    "level": 3,
+    "by": "ai",
+    "rate": [21.2, null],
+    "ai": [21.2, null],
+    "plain": [36.3, null],
+    "weak": [2.4, null],
+    "ask": "[[[\"t.g\",\"=\"]],null,0,0,0,null,null,3,1,0]",
+    "grow": [
+     [
+      ["t.g", 4]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N34.GK": {
+    "level": 3,
+    "by": "ai",
+    "rate": [32.4, null],
+    "ai": [32.4, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g\",\"=\"]],null,0,0,0,null,null,3,1,0]",
+    "grow": [
+     [
+      ["t.g", 4]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N35.FW": {
+    "level": 2,
+    "by": "ai",
+    "rate": [44.7, null],
+    "ai": [44.7, null],
+    "plain": [76.2, null],
+    "weak": [10.7, null],
+    "ask": "[[[\"t.best\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.best", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N35.MF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [44.2, null],
+    "ai": [44.2, null],
+    "plain": [64.9, null],
+    "weak": [5.4, null],
+    "ask": "[[[\"t.best\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.best", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N35.DF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [49.4, null],
+    "ai": [49.4, null],
+    "plain": [64.3, null],
+    "weak": [8.3, null],
+    "ask": "[[[\"t.best\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.best", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N35.GK": {
+    "level": 2,
+    "by": "ai",
+    "rate": [61.4, null],
+    "ai": [61.4, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.best\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.best", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N35b.GK": {
+    "level": 3,
+    "by": "ai",
+    "rate": [36.6, null],
+    "ai": [36.6, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.best\",\"=\"]],null,0,0,0,null,null,3,1,0]",
+    "grow": [
+     [
+      ["t.best", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N36.FW": {
+    "level": 1,
+    "by": "ai",
+    "rate": [70.2, null],
+    "ai": [70.2, null],
+    "plain": [89.9, null],
+    "weak": [57.7, null],
+    "ask": "[[[\"t.g.h1\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N36.MF": {
+    "level": 1,
+    "by": "ai",
+    "rate": [73.3, null],
+    "ai": [73.3, null],
+    "plain": [89.9, null],
+    "weak": [51.2, null],
+    "ask": "[[[\"t.g.h1\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N36.DF": {
+    "level": 1,
+    "by": "ai",
+    "rate": [76.6, null],
+    "ai": [76.6, null],
+    "plain": [82.1, null],
+    "weak": [56, null],
+    "ask": "[[[\"t.g.h1\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N36.GK": {
+    "level": 1,
+    "by": "ai",
+    "rate": [82, null],
+    "ai": [82, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.h1\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N37.FW": {
+    "level": 2,
+    "by": "ai",
+    "rate": [53.3, null],
+    "ai": [53.3, null],
+    "plain": [75, null],
+    "weak": [35.1, null],
+    "ask": "[[[\"t.g.h1\",1],[\"t.g.h2\",1]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 1],
+      ["t.g.h2", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N37.MF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [53.4, null],
+    "ai": [53.4, null],
+    "plain": [70.2, null],
+    "weak": [23.8, null],
+    "ask": "[[[\"t.g.h1\",1],[\"t.g.h2\",1]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 1],
+      ["t.g.h2", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N37.DF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [58.8, null],
+    "ai": [58.8, null],
+    "plain": [67.9, null],
+    "weak": [25, null],
+    "ask": "[[[\"t.g.h1\",1],[\"t.g.h2\",1]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 1],
+      ["t.g.h2", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N37.GK": {
+    "level": 2,
+    "by": "ai",
+    "rate": [63.8, null],
+    "ai": [63.8, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.h1\",1],[\"t.g.h2\",1]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 1],
+      ["t.g.h2", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N38.FW": {
+    "level": 3,
+    "by": "ai",
+    "rate": [29.4, null],
+    "ai": [29.4, null],
+    "plain": [35.1, null],
+    "weak": [19, null],
+    "ask": "[[[\"t.g.late\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.late", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N38.MF": {
+    "level": 3,
+    "by": "ai",
+    "rate": [29, null],
+    "ai": [29, null],
+    "plain": [26.8, null],
+    "weak": [12.5, null],
+    "ask": "[[[\"t.g.late\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.late", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N38.DF": {
+    "level": 3,
+    "by": "ai",
+    "rate": [28, null],
+    "ai": [28, null],
+    "plain": [29.8, null],
+    "weak": [15.5, null],
+    "ask": "[[[\"t.g.late\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.late", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N38.GK": {
+    "level": 3,
+    "by": "ai",
+    "rate": [31.1, null],
+    "ai": [31.1, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.late\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.late", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N40.FW": {
+    "level": 2,
+    "by": "ai",
+    "rate": [38.6, null],
+    "ai": [38.6, null],
+    "plain": [67.3, null],
+    "weak": [7.1, null],
+    "ask": "[[[\"t.lead1\",\"=\"]],null,true,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.lead1", 1]
+     ],
+     null,
+     0,
+     true,
+     false
+    ]
+   },
+   "N40.MF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [40.6, null],
+    "ai": [40.6, null],
+    "plain": [59.5, null],
+    "weak": [0.6, null],
+    "ask": "[[[\"t.lead1\",\"=\"]],null,true,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.lead1", 1]
+     ],
+     null,
+     0,
+     true,
+     false
+    ]
+   },
+   "N40.DF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [45.9, null],
+    "ai": [45.9, null],
+    "plain": [57.1, null],
+    "weak": [4.2, null],
+    "ask": "[[[\"t.lead1\",\"=\"]],null,true,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.lead1", 1]
+     ],
+     null,
+     0,
+     true,
+     false
+    ]
+   },
+   "N40.GK": {
+    "level": 2,
+    "by": "ai",
+    "rate": [57.5, null],
+    "ai": [57.5, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.lead1\",\"=\"]],null,true,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.lead1", 1]
+     ],
+     null,
+     0,
+     true,
+     false
+    ]
+   },
+   "N49.FW": {
+    "level": 1,
+    "by": "ai",
+    "rate": [74, null],
+    "ai": [74, null],
+    "plain": [83.9, null],
+    "weak": [60.1, null],
+    "ask": "[[[\"t.g.h2\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.h2", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N49.MF": {
+    "level": 1,
+    "by": "ai",
+    "rate": [71.3, null],
+    "ai": [71.3, null],
+    "plain": [78, null],
+    "weak": [52.4, null],
+    "ask": "[[[\"t.g.h2\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.h2", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N49.DF": {
+    "level": 1,
+    "by": "ai",
+    "rate": [75.6, null],
+    "ai": [75.6, null],
+    "plain": [83.9, null],
+    "weak": [48.2, null],
+    "ask": "[[[\"t.g.h2\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.h2", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N49.GK": {
+    "level": 1,
+    "by": "ai",
+    "rate": [77.6, null],
+    "ai": [77.6, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.h2\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.h2", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N41.FW": {
+    "level": 1,
+    "by": "ai",
+    "rate": [52.6, null],
+    "ai": [52.6, null],
+    "plain": [76.8, null],
+    "weak": [8.3, null],
+    "ask": "[null,[\"o.g.h1\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g.h1", 1],
+     0,
+     true,
+     false
+    ]
+   },
+   "N41.MF": {
+    "level": 1,
+    "by": "ai",
+    "rate": [52.3, null],
+    "ai": [52.3, null],
+    "plain": [65.5, null],
+    "weak": [1.2, null],
+    "ask": "[null,[\"o.g.h1\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g.h1", 1],
+     0,
+     true,
+     false
+    ]
+   },
+   "N41.DF": {
+    "level": 1,
+    "by": "ai",
+    "rate": [60.2, null],
+    "ai": [60.2, null],
+    "plain": [75, null],
+    "weak": [4.8, null],
+    "ask": "[null,[\"o.g.h1\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g.h1", 1],
+     0,
+     true,
+     false
+    ]
+   },
+   "N41.GK": {
+    "level": 1,
+    "by": "ai",
+    "rate": [68.6, null],
+    "ai": [68.6, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[null,[\"o.g.h1\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g.h1", 1],
+     0,
+     true,
+     false
+    ]
+   },
+   "N51.GK": {
+    "level": 1,
+    "by": "ai",
+    "rate": [65.5, null],
+    "ai": [65.5, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[null,[\"o.g.h2\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g.h2", 1],
+     0,
+     true,
+     false
+    ]
+   },
+   "N42.FW": {
+    "level": 2,
+    "by": "ai",
+    "rate": [53.4, null],
+    "ai": [53.4, null],
+    "plain": [60.1, null],
+    "weak": [3, null],
+    "ask": "[null,[\"o.g\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g", 1],
+     0,
+     false,
+     false
+    ]
+   },
+   "N42.MF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [53.3, null],
+    "ai": [53.3, null],
+    "plain": [54.2, null],
+    "weak": [2.4, null],
+    "ask": "[null,[\"o.g\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g", 1],
+     0,
+     false,
+     false
+    ]
+   },
+   "N42.DF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [58.4, null],
+    "ai": [58.4, null],
+    "plain": [67.3, null],
+    "weak": [7.1, null],
+    "ask": "[null,[\"o.g\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g", 1],
+     0,
+     false,
+     false
+    ]
+   },
+   "N42.GK": {
+    "level": 2,
+    "by": "ai",
+    "rate": [62.4, null],
+    "ai": [62.4, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[null,[\"o.g\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g", 1],
+     0,
+     false,
+     false
+    ]
+   },
+   "N44.FW": {
+    "level": 2,
+    "by": "ai",
+    "rate": [37.1, null],
+    "ai": [37.1, null],
+    "plain": [54.8, null],
+    "weak": [1.8, null],
+    "ask": "[[[\"t.g\",\"=\"]],[\"o.g\",1],0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g", 2]
+     ],
+     ["o.g", 1],
+     0,
+     false,
+     false
+    ]
+   },
+   "N44.MF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [35.5, null],
+    "ai": [35.5, null],
+    "plain": [44.6, null],
+    "weak": [1.2, null],
+    "ask": "[[[\"t.g\",\"=\"]],[\"o.g\",1],0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g", 2]
+     ],
+     ["o.g", 1],
+     0,
+     false,
+     false
+    ]
+   },
+   "N44.DF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [42.9, null],
+    "ai": [42.9, null],
+    "plain": [56.5, null],
+    "weak": [1.8, null],
+    "ask": "[[[\"t.g\",\"=\"]],[\"o.g\",1],0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g", 2]
+     ],
+     ["o.g", 1],
+     0,
+     false,
+     false
+    ]
+   },
+   "N44.GK": {
+    "level": 2,
+    "by": "ai",
+    "rate": [50.3, null],
+    "ai": [50.3, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g\",\"=\"]],[\"o.g\",1],0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g", 2]
+     ],
+     ["o.g", 1],
+     0,
+     false,
+     false
+    ]
+   },
+   "N45.FW": {
+    "level": 2,
+    "by": "ai",
+    "rate": [44.5, null],
+    "ai": [44.5, null],
+    "plain": [70.2, null],
+    "weak": [4.2, null],
+    "ask": "[null,[\"o.sh\",2],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.sh", 4],
+     0,
+     false,
+     false
+    ]
+   },
+   "N45.MF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [44.2, null],
+    "ai": [44.2, null],
+    "plain": [70.8, null],
+    "weak": [3.6, null],
+    "ask": "[null,[\"o.sh\",2],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.sh", 4],
+     0,
+     false,
+     false
+    ]
+   },
+   "N45.DF": {
+    "level": 2,
+    "by": "ai",
+    "rate": [44.9, null],
+    "ai": [44.9, null],
+    "plain": [75, null],
+    "weak": [6.5, null],
+    "ask": "[null,[\"o.sh\",2],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.sh", 4],
+     0,
+     false,
+     false
+    ]
+   },
+   "N45.GK": {
+    "level": 2,
+    "by": "ai",
+    "rate": [46.6, null],
+    "ai": [46.6, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[null,[\"o.sh\",2],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.sh", 4],
+     0,
+     false,
+     false
+    ]
+   },
+   "N48.FW": {
+    "level": 1,
+    "by": "ai",
+    "rate": [61.2, null],
+    "ai": [61.2, null],
+    "plain": [75.6, null],
+    "weak": [35.7, null],
+    "ask": "[null,[\"o.star.sh\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.star.sh", 1],
+     0,
+     false,
+     false
+    ]
+   },
+   "N48.MF": {
+    "level": 1,
+    "by": "ai",
+    "rate": [59.9, null],
+    "ai": [59.9, null],
+    "plain": [70.2, null],
+    "weak": [39.9, null],
+    "ask": "[null,[\"o.star.sh\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.star.sh", 1],
+     0,
+     false,
+     false
+    ]
+   },
+   "N48.DF": {
+    "level": 1,
+    "by": "ai",
+    "rate": [63.1, null],
+    "ai": [63.1, null],
+    "plain": [78.6, null],
+    "weak": [37.5, null],
+    "ask": "[null,[\"o.star.sh\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.star.sh", 1],
+     0,
+     false,
+     false
+    ]
+   },
+   "N48.GK": {
+    "level": 1,
+    "by": "ai",
+    "rate": [61.8, null],
+    "ai": [61.8, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[null,[\"o.star.sh\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.star.sh", 1],
+     0,
+     false,
+     false
+    ]
+   },
+   "N43.DF": {
+    "level": 3,
+    "by": "ai",
+    "rate": [36.5, null],
+    "ai": [36.5, null],
+    "plain": [45.8, null],
+    "weak": [2.4, null],
+    "ask": "[[[\"t.lead1\",\"=\"]],[\"o.g\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.lead1", 1]
+     ],
+     ["o.g", 1],
+     0,
+     false,
+     false
+    ]
+   },
+   "N43.GK": {
+    "level": 3,
+    "by": "ai",
+    "rate": [45.3, null],
+    "ai": [45.3, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.lead1\",\"=\"]],[\"o.g\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.lead1", 1]
+     ],
+     ["o.g", 1],
+     0,
+     false,
+     false
+    ]
+   },
+   "N50.GK": {
+    "level": 2,
+    "by": "ai",
+    "rate": [67.3, null],
+    "ai": [67.3, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"sv\",\"=\"]],null,0,true,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["sv", 1]
+     ],
+     null,
+     0,
+     false,
+     true
+    ]
+   },
+   "N71.GK": {
+    "level": 2,
+    "by": "ai",
+    "rate": [41.8, null],
+    "ai": [41.8, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"sv\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["sv", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N52.GK": {
+    "level": 2,
+    "by": "ai",
+    "rate": [53.6, null],
+    "ai": [53.6, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"sv.catch\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["sv.catch", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N53.GK": {
+    "level": 3,
+    "by": "ai",
+    "rate": [54.5, null],
+    "ai": [54.5, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"sv.h2\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["sv.h2", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N55.GK": {
+    "level": 3,
+    "by": "ai",
+    "rate": [55, null],
+    "ai": [55, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"sv\",\"=\"]],null,true,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["sv", 1]
+     ],
+     null,
+     0,
+     true,
+     false
+    ]
+   },
+   "N56.GK": {
+    "level": 3,
+    "by": "ai",
+    "rate": [31.4, null],
+    "ai": [31.4, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[null,[\"o.sh\",1],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.sh", 3],
+     0,
+     false,
+     false
+    ]
+   },
+   "N54.GK": {
+    "level": 3,
+    "by": "ai",
+    "rate": [38.6, null],
+    "ai": [38.6, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"p\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["p", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "N63.GK": {
+    "level": 1,
+    "by": "ai",
+    "rate": [75.6, null],
+    "ai": [75.6, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"sv\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["sv", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "P01.FW": {
+    "special": true,
+    "by": "ai",
+    "rate": [30.5, null],
+    "ai": [30.5, null],
+    "plain": [56, null],
+    "weak": [2.4, null],
+    "ask": "[[[\"t.g.first\",1]],null,true,0,\"=\",null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.first", 1]
+     ],
+     null,
+     2,
+     true,
+     false
+    ]
+   },
+   "P01.MF": {
+    "special": true,
+    "by": "ai",
+    "rate": [29.1, null],
+    "ai": [29.1, null],
+    "plain": [48.2, null],
+    "weak": [0.6, null],
+    "ask": "[[[\"t.g.first\",1]],null,true,0,\"=\",null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.first", 1]
+     ],
+     null,
+     2,
+     true,
+     false
+    ]
+   },
+   "P01.DF": {
+    "special": true,
+    "by": "ai",
+    "rate": [33.9, null],
+    "ai": [33.9, null],
+    "plain": [51.8, null],
+    "weak": [3, null],
+    "ask": "[[[\"t.g.first\",1]],null,true,0,\"=\",null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.first", 1]
+     ],
+     null,
+     2,
+     true,
+     false
+    ]
+   },
+   "P01.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [48.3, null],
+    "ai": [48.3, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.first\",1]],null,true,0,\"=\",null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.first", 1]
+     ],
+     null,
+     2,
+     true,
+     false
+    ]
+   },
+   "P02.FW": {
+    "special": true,
+    "by": "ai",
+    "rate": [30.8, null],
+    "ai": [30.8, null],
+    "plain": [57.7, null],
+    "weak": [21.4, null],
+    "ask": "[[[\"t.g.h1\",1],[\"t.g.h2\",1]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "P02.MF": {
+    "special": true,
+    "by": "ai",
+    "rate": [32.2, null],
+    "ai": [32.2, null],
+    "plain": [55.4, null],
+    "weak": [13.1, null],
+    "ask": "[[[\"t.g.h1\",1],[\"t.g.h2\",1]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "P02.DF": {
+    "special": true,
+    "by": "ai",
+    "rate": [36.8, null],
+    "ai": [36.8, null],
+    "plain": [47, null],
+    "weak": [16.7, null],
+    "ask": "[[[\"t.g.h1\",1],[\"t.g.h2\",1]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "P02.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [47, null],
+    "ai": [47, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.h1\",1],[\"t.g.h2\",1]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "P03.FW": {
+    "special": true,
+    "by": "ai",
+    "rate": [24.6, null],
+    "ai": [24.6, null],
+    "plain": [47, null],
+    "weak": [20.2, null],
+    "ask": "[[[\"g\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["g", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "P03.MF": {
+    "special": true,
+    "by": "ai",
+    "rate": [37.8, null],
+    "ai": [37.8, null],
+    "plain": [57.1, null],
+    "weak": [1.8, null],
+    "ask": "[[[\"g+a\",\"=\"]],null,true,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["g+a", 1]
+     ],
+     null,
+     0,
+     true,
+     false
+    ]
+   },
+   "P03.DF": {
+    "special": true,
+    "by": "ai",
+    "rate": [51.4, null],
+    "ai": [51.4, null],
+    "plain": [62.5, null],
+    "weak": [56.5, null],
+    "ask": "[[[\"p.key\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["p.key", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "P03.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [41.8, null],
+    "ai": [41.8, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"sv\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["sv", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "P04.FW": {
+    "special": true,
+    "by": "ai",
+    "rate": [29.4, null],
+    "ai": [29.4, null],
+    "plain": [35.1, null],
+    "weak": [19, null],
+    "ask": "[[[\"t.g.late\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.late", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "P04.MF": {
+    "special": true,
+    "by": "ai",
+    "rate": [29, null],
+    "ai": [29, null],
+    "plain": [26.8, null],
+    "weak": [12.5, null],
+    "ask": "[[[\"t.g.late\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.late", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "P04.DF": {
+    "special": true,
+    "by": "ai",
+    "rate": [28, null],
+    "ai": [28, null],
+    "plain": [29.8, null],
+    "weak": [15.5, null],
+    "ask": "[[[\"t.g.late\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.late", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "P04.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [31.1, null],
+    "ai": [31.1, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.late\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.late", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "P05.FW": {
+    "special": true,
+    "by": "ai",
+    "rate": [32.5, null],
+    "ai": [32.5, null],
+    "plain": [64.9, null],
+    "weak": [3, null],
+    "ask": "[null,null,true,0,\"=\",null,null,2,1,0]",
+    "grow": [
+     [],
+     null,
+     2,
+     true,
+     false
+    ]
+   },
+   "P05.MF": {
+    "special": true,
+    "by": "ai",
+    "rate": [32.4, null],
+    "ai": [32.4, null],
+    "plain": [53.6, null],
+    "weak": [0.6, null],
+    "ask": "[null,null,true,0,\"=\",null,null,2,1,0]",
+    "grow": [
+     [],
+     null,
+     2,
+     true,
+     false
+    ]
+   },
+   "P05.DF": {
+    "special": true,
+    "by": "ai",
+    "rate": [38.5, null],
+    "ai": [38.5, null],
+    "plain": [57.7, null],
+    "weak": [3, null],
+    "ask": "[null,null,true,0,\"=\",null,null,2,1,0]",
+    "grow": [
+     [],
+     null,
+     2,
+     true,
+     false
+    ]
+   },
+   "P05.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [52, null],
+    "ai": [52, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[null,null,true,0,\"=\",null,null,2,1,0]",
+    "grow": [
+     [],
+     null,
+     2,
+     true,
+     false
+    ]
+   },
+   "P06.FW": {
+    "special": true,
+    "by": "ai",
+    "rate": [27, null],
+    "ai": [27, null],
+    "plain": [37.5, null],
+    "weak": [1.8, null],
+    "ask": "[null,[\"o.g\",0],true,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g.h2", 0],
+     0,
+     true,
+     false
+    ]
+   },
+   "P06.MF": {
+    "special": true,
+    "by": "ai",
+    "rate": [28.7, null],
+    "ai": [28.7, null],
+    "plain": [36.9, null],
+    "weak": [1.8, null],
+    "ask": "[null,[\"o.g\",0],true,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g.h2", 0],
+     0,
+     true,
+     false
+    ]
+   },
+   "P06.DF": {
+    "special": true,
+    "by": "ai",
+    "rate": [35.9, null],
+    "ai": [35.9, null],
+    "plain": [47.6, null],
+    "weak": [3, null],
+    "ask": "[null,[\"o.g\",0],true,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g.h2", 0],
+     0,
+     true,
+     false
+    ]
+   },
+   "P06.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [38.6, null],
+    "ai": [38.6, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[null,[\"o.g\",0],true,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g.h2", 0],
+     0,
+     true,
+     false
+    ]
+   },
+   "P07.FW": {
+    "special": true,
+    "by": "ai",
+    "rate": [35.9, null],
+    "ai": [35.9, null],
+    "plain": [68.5, null],
+    "weak": [7.1, null],
+    "ask": "[[[\"t.g.h1\",1],[\"t.g\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g", 3]
+     ],
+     null,
+     0,
+     true,
+     false
+    ]
+   },
+   "P07.MF": {
+    "special": true,
+    "by": "ai",
+    "rate": [35.2, null],
+    "ai": [35.2, null],
+    "plain": [58.3, null],
+    "weak": [1.8, null],
+    "ask": "[[[\"t.g.h1\",1],[\"t.g\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g", 3]
+     ],
+     null,
+     0,
+     true,
+     false
+    ]
+   },
+   "P07.DF": {
+    "special": true,
+    "by": "ai",
+    "rate": [41.6, null],
+    "ai": [41.6, null],
+    "plain": [59.5, null],
+    "weak": [4.8, null],
+    "ask": "[[[\"t.g.h1\",1],[\"t.g\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g", 3]
+     ],
+     null,
+     0,
+     true,
+     false
+    ]
+   },
+   "P07.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [55.1, null],
+    "ai": [55.1, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.h1\",1],[\"t.g\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g", 3]
+     ],
+     null,
+     0,
+     true,
+     false
+    ]
+   },
+   "P08.FW": {
+    "special": true,
+    "by": "ai",
+    "rate": [31.9, null],
+    "ai": [31.9, null],
+    "plain": [57.8, null],
+    "weak": [0, null],
+    "ask": "[null,[\"o.g\",1],0,true,0,null,null,1,3,0]",
+    "grow": [
+     [],
+     ["o.g", 2],
+     0,
+     false,
+     true
+    ]
+   },
+   "P08.MF": {
+    "special": true,
+    "by": "ai",
+    "rate": [36.8, null],
+    "ai": [36.8, null],
+    "plain": [46.4, null],
+    "weak": [0, null],
+    "ask": "[null,[\"o.g\",1],0,true,0,null,null,1,3,0]",
+    "grow": [
+     [],
+     ["o.g", 2],
+     0,
+     false,
+     true
+    ]
+   },
+   "P08.DF": {
+    "special": true,
+    "by": "ai",
+    "rate": [43.4, null],
+    "ai": [43.4, null],
+    "plain": [63.9, null],
+    "weak": [0, null],
+    "ask": "[null,[\"o.g\",1],0,true,0,null,null,1,3,0]",
+    "grow": [
+     [],
+     ["o.g", 2],
+     0,
+     false,
+     true
+    ]
+   },
+   "P08.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [33.5, null],
+    "ai": [33.5, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[null,[\"o.g\",1],true,true,0,null,null,1,3,0]",
+    "grow": [
+     [],
+     ["o.g", 2],
+     0,
+     true,
+     true
+    ]
+   },
+   "Q01a.FW": {
+    "special": true,
+    "by": "human",
+    "rate": [43.8, null],
+    "ai": [30.1, null],
+    "plain": [54.5, null],
+    "weak": [33, null],
+    "ask": "[[[\"p.long\",\"=\"],[\"t.g\",2]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["p.long", 1],
+      ["t.g", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01a.MF": {
+    "special": true,
+    "by": "human",
+    "rate": [30.6, null],
+    "ai": [25.6, null],
+    "plain": [40, null],
+    "weak": [21.1, null],
+    "ask": "[[[\"p.long\",\"=\"],[\"t.g\",2]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["p.long", 1],
+      ["t.g", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01a.DF": {
+    "special": true,
+    "by": "human",
+    "rate": [35.6, null],
+    "ai": [27.2, null],
+    "plain": [40, null],
+    "weak": [31.1, null],
+    "ask": "[[[\"p.long\",\"=\"]],null,0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["p.long", 1]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01b.FW": {
+    "special": true,
+    "by": "ai",
+    "rate": [37.3, null],
+    "ai": [37.3, null],
+    "plain": [64, null],
+    "weak": [0, null],
+    "ask": "[null,[\"o.g.h1\",0],true,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g.h1", 0],
+     0,
+     true,
+     false
+    ]
+   },
+   "Q01b.MF": {
+    "special": true,
+    "by": "ai",
+    "rate": [34.8, null],
+    "ai": [34.8, null],
+    "plain": [42.3, null],
+    "weak": [0, null],
+    "ask": "[null,[\"o.g.h1\",0],true,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g.h1", 0],
+     0,
+     true,
+     false
+    ]
+   },
+   "Q01b.DF": {
+    "special": true,
+    "by": "ai",
+    "rate": [36.6, null],
+    "ai": [36.6, null],
+    "plain": [51.6, null],
+    "weak": [6.5, null],
+    "ask": "[null,[\"o.g.h1\",0],true,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g.h1", 0],
+     0,
+     true,
+     false
+    ]
+   },
+   "Q01b.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [46.8, null],
+    "ai": [46.8, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[null,[\"o.g.h1\",0],true,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.g.h1", 0],
+     0,
+     true,
+     false
+    ]
+   },
+   "Q01c.FW": {
+    "special": true,
+    "by": "human",
+    "rate": [45.9, null],
+    "ai": [4.1, null],
+    "plain": [75.3, null],
+    "weak": [16.5, null],
+    "ask": "[[[\"st\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["st", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01c.MF": {
+    "special": true,
+    "by": "human",
+    "rate": [41.5, null],
+    "ai": [0, null],
+    "plain": [68.2, null],
+    "weak": [14.8, null],
+    "ask": "[[[\"st\",\"=\"]],null,0,0,0,null,null,4,1,0]",
+    "grow": [
+     [
+      ["st", 6]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01c.DF": {
+    "special": true,
+    "by": "human",
+    "rate": [32.8, null],
+    "ai": [0, null],
+    "plain": [40.5, null],
+    "weak": [25, null],
+    "ask": "[[[\"st\",\"=\"]],null,0,0,0,null,null,3,1,0]",
+    "grow": [
+     [
+      ["st", 4]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01d.FW": {
+    "special": true,
+    "by": "ai",
+    "rate": [39.9, null],
+    "ai": [39.9, null],
+    "plain": [65.4, null],
+    "weak": [26.9, null],
+    "ask": "[[[\"t.g.pass\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.pass", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01d.MF": {
+    "special": true,
+    "by": "ai",
+    "rate": [33.1, null],
+    "ai": [33.1, null],
+    "plain": [50, null],
+    "weak": [9.1, null],
+    "ask": "[[[\"t.g.pass\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.pass", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01d.DF": {
+    "special": true,
+    "by": "ai",
+    "rate": [39.9, null],
+    "ai": [39.9, null],
+    "plain": [59.3, null],
+    "weak": [14.8, null],
+    "ask": "[[[\"t.g.pass\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.pass", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01d.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [39.3, null],
+    "ai": [39.3, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.pass\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.pass", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01e.FW": {
+    "special": true,
+    "by": "human",
+    "rate": [44.4, null],
+    "ai": [2.3, null],
+    "plain": [56.3, null],
+    "weak": [32.5, null],
+    "ask": "[[[\"beat\",\"=\"]],null,0,0,0,null,null,5,1,0]",
+    "grow": [
+     [
+      ["beat", 7]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01e.MF": {
+    "special": true,
+    "by": "human",
+    "rate": [43.7, null],
+    "ai": [0.2, null],
+    "plain": [35.4, null],
+    "weak": [51.9, null],
+    "ask": "[[[\"beat\",\"=\"]],null,0,0,0,null,null,6,1,0]",
+    "grow": [
+     [
+      ["beat", 9]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01e.DF": {
+    "special": true,
+    "by": "human",
+    "rate": [30.2, null],
+    "ai": [0.4, null],
+    "plain": [23.3, null],
+    "weak": [37, null],
+    "ask": "[[[\"beat\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["beat", 3]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01f.FW": {
+    "special": true,
+    "by": "ai",
+    "rate": [30.5, null],
+    "ai": [30.5, null],
+    "plain": [53.1, null],
+    "weak": [31.3, null],
+    "ask": "[[[\"t.g.h1\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01f.MF": {
+    "special": true,
+    "by": "ai",
+    "rate": [33.5, null],
+    "ai": [33.5, null],
+    "plain": [54.8, null],
+    "weak": [0, null],
+    "ask": "[[[\"t.g.h1\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01f.DF": {
+    "special": true,
+    "by": "ai",
+    "rate": [36, null],
+    "ai": [36, null],
+    "plain": [38.7, null],
+    "weak": [12.9, null],
+    "ask": "[[[\"t.g.h1\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q01f.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [43.8, null],
+    "ai": [43.8, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.h1\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.h1", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q02.FW": {
+    "special": true,
+    "by": "ai",
+    "rate": [null, null],
+    "ai": [null, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[null,[\"o.star.g\",0],true,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.star.g", 0],
+     0,
+     true,
+     false
+    ]
+   },
+   "Q02.MF": {
+    "special": true,
+    "by": "ai",
+    "rate": [null, null],
+    "ai": [null, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[null,[\"o.star.g\",0],true,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.star.g", 0],
+     0,
+     true,
+     false
+    ]
+   },
+   "Q02.DF": {
+    "special": true,
+    "by": "ai",
+    "rate": [null, null],
+    "ai": [null, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[null,[\"o.star.g\",0],true,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.star.g", 0],
+     0,
+     true,
+     false
+    ]
+   },
+   "Q02.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [null, null],
+    "ai": [null, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[null,[\"o.star.g\",0],true,0,0,null,null,1,1,0]",
+    "grow": [
+     [],
+     ["o.star.g", 0],
+     0,
+     true,
+     false
+    ]
+   },
+   "Q03.FW": {
+    "special": true,
+    "by": "human",
+    "rate": [null, null],
+    "ai": [null, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.st.star\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.st.star", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q03.MF": {
+    "special": true,
+    "by": "human",
+    "rate": [null, null],
+    "ai": [null, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.st.star\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.st.star", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q03.DF": {
+    "special": true,
+    "by": "human",
+    "rate": [null, null],
+    "ai": [null, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.st.star\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.st.star", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q03.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [null, null],
+    "ai": [null, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.st.star\",\"=\"]],null,0,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.st.star", 2]
+     ],
+     null,
+     0,
+     false,
+     false
+    ]
+   },
+   "Q04.FW": {
+    "special": true,
+    "by": "ai",
+    "rate": [49, null],
+    "ai": [49, null],
+    "plain": [76.8, null],
+    "weak": [7.1, null],
+    "ask": "[[[\"t.g.h2\",\"=\"]],null,true,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.h2", 1]
+     ],
+     null,
+     0,
+     true,
+     false
+    ]
+   },
+   "Q04.MF": {
+    "special": true,
+    "by": "ai",
+    "rate": [48.3, null],
+    "ai": [48.3, null],
+    "plain": [61.3, null],
+    "weak": [2.4, null],
+    "ask": "[[[\"t.g.h2\",\"=\"]],null,true,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.h2", 1]
+     ],
+     null,
+     0,
+     true,
+     false
+    ]
+   },
+   "Q04.DF": {
+    "special": true,
+    "by": "ai",
+    "rate": [28.4, null],
+    "ai": [28.4, null],
+    "plain": [45.2, null],
+    "weak": [3.6, null],
+    "ask": "[[[\"t.g.h2\",\"=\"]],null,true,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.h2", 2]
+     ],
+     null,
+     0,
+     true,
+     false
+    ]
+   },
+   "Q04.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [37.4, null],
+    "ai": [37.4, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.h2\",\"=\"]],null,true,0,0,null,null,2,1,0]",
+    "grow": [
+     [
+      ["t.g.h2", 2]
+     ],
+     null,
+     0,
+     true,
+     false
+    ]
+   },
+   "Q05.FW": {
+    "special": true,
+    "by": "ai",
+    "rate": [39.6, null],
+    "ai": [39.6, null],
+    "plain": [88.6, null],
+    "weak": [13.3, null],
+    "ask": "[null,null,0,0,0,null,[\"t.g\",8],1,3,0]",
+    "grow": ["t.g", 8]
+   },
+   "Q05.MF": {
+    "special": true,
+    "by": "ai",
+    "rate": [39.9, null],
+    "ai": [39.9, null],
+    "plain": [74.1, null],
+    "weak": [3, null],
+    "ask": "[null,null,0,0,0,null,[\"t.g\",8],1,3,0]",
+    "grow": ["t.g", 8]
+   },
+   "Q05.DF": {
+    "special": true,
+    "by": "ai",
+    "rate": [49.7, null],
+    "ai": [49.7, null],
+    "plain": [73.5, null],
+    "weak": [4.2, null],
+    "ask": "[null,null,0,0,0,null,[\"t.g\",8],1,3,0]",
+    "grow": ["t.g", 8]
+   },
+   "Q05.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [51.6, null],
+    "ai": [51.6, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[null,null,0,0,0,null,[\"t.g\",9],1,3,0]",
+    "grow": ["t.g", 9]
+   },
+   "Q06.FW": {
+    "special": true,
+    "by": "ai",
+    "rate": [41.8, null],
+    "ai": [41.8, null],
+    "plain": [53, null],
+    "weak": [7.1, null],
+    "ask": "[[[\"t.g.first\",\"=\"]],[\"o.g.h1\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.first", 1]
+     ],
+     ["o.g.h1", 0],
+     0,
+     false,
+     false
+    ]
+   },
+   "Q06.MF": {
+    "special": true,
+    "by": "ai",
+    "rate": [41.9, null],
+    "ai": [41.9, null],
+    "plain": [40.5, null],
+    "weak": [7.1, null],
+    "ask": "[[[\"t.g.first\",\"=\"]],[\"o.g.h1\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.first", 1]
+     ],
+     ["o.g.h1", 0],
+     0,
+     false,
+     false
+    ]
+   },
+   "Q06.DF": {
+    "special": true,
+    "by": "ai",
+    "rate": [43.2, null],
+    "ai": [43.2, null],
+    "plain": [48.2, null],
+    "weak": [6.5, null],
+    "ask": "[[[\"t.g.first\",\"=\"]],[\"o.g.h1\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.first", 1]
+     ],
+     ["o.g.h1", 0],
+     0,
+     false,
+     false
+    ]
+   },
+   "Q06.GK": {
+    "special": true,
+    "by": "ai",
+    "rate": [51.8, null],
+    "ai": [51.8, null],
+    "plain": [null, null],
+    "weak": [null, null],
+    "ask": "[[[\"t.g.first\",\"=\"]],[\"o.g.h1\",0],0,0,0,null,null,1,1,0]",
+    "grow": [
+     [
+      ["t.g.first", 1]
+     ],
+     ["o.g.h1", 0],
+     0,
+     false,
+     false
+    ]
+   }
+  }
  }
 }

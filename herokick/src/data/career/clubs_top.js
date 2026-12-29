@@ -1,11 +1,6 @@
 // src/data/career/clubs_top.js: 컵케이크 · 케이크 리그의 구단 스물넷: 구장, 하늘, 서포터스, 응원의 버릇, 구단의 이야기, 별 (docs/TOP_SPEC.md 7장). 담당 나(리그와 세기).
 //# allFunctionsCalledOnLoad
-// 순수한 자료와 작은 함수뿐이다. 이름은 tools/career/wordplay_check.mjs 가 함께 본다(shown 에 더한다). 저장에는 구단의 id 만 있으므로 여기의 글은 언제 고쳐도 된다.
-//   ground 구장의 이름 · sky 홈 경기의 하늘 day 낮, dusk 노을, lit 조명을 켠 저녁 · fans [서포터스의 이름, 그 사람들의 한 줄]
-//   beat 북의 장단(audio/stands_table.js 의 BEATS) · call 가장 먼저 부르는 구호(1 … 6) · horn 골과 킥오프에 나팔이 나는 몫 0 … 1
-//   lore 구단의 이야기 셋: 제안 카드 · 서명 · 첫 만남에서 하나씩 · style 색깔 (club_style.js 에 옮긴다)
-//   star: 케이크에서는 '별', 컵케이크에서는 '간판 선수'. null 이면 별이 없는 구단(내가 가면 내가 별이다). tip 은 막는 법의 갈래(없으면 자리가 정한다)
-//   star { name, call, back, role, no, h, body, abil: [기술 둘], sp 필살기, line 경기 앞의 한 줄 }. id 가 있으면 wordplay.js 의 별이고 이름 · 키 · 덩치 · 번호는 그 표의 것이다
+// 자세한 말: docs/career/WHY.md 28
 
 const row = (id, style, ground, sky, fans, beat, call, horn, lore, star) => ({ id, style, ground, sky, fans, beat, call, horn, lore, star });
 

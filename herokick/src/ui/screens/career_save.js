@@ -1,9 +1,6 @@
 // src/ui/screens/career_save.js — 도전 모드의 저장 칸 돌보기 (docs/CAREER_SPEC.md 13.3 · 13.4 · 13.8, 14장 '저장 대화 상자'). 담당 ui.
 //# allFunctionsCalledOnLoad
-//   slotMenu(ui, box, n)     한 칸: 저장하기 · 불러오기 · 불러오기 전으로 되돌리기 · 칸 비우기 → 바뀌었으면 true
-//   saveTab(ui)              설정의 '저장' 탭이 쓰는 줄 { rows, keys, open(value) } | null (저장소가 아직 열리지 않았으면 null)
-//   loaded.slot              방금 불러온 선수의 칸: 도전 모드를 열면 그 칸에 선다 (../career.js 가 읽고 비운다)
-// 저장하기와 불러오기의 화면은 career_file.js 에 있다.
+// 자세한 말: docs/career/WHY.md 80
 
 import { t, addText } from '../text.js';
 import { TEXT_SCREENS } from '../../data/career/text_screens.js';
@@ -26,7 +23,7 @@ export const loaded = { slot: 0 };
 
 const fail = (ui, err, n) => toast(ui, err === 'conflict' || err === 'choose' ? t('career.care.' + err, { n }) : t('career.save.' + (['space', 'nolocal', 'newer'].includes(err) ? err : 'write')), 'bad');
 
-/** 무엇이 무엇으로 바뀌는가. 같은 선수의 두 기록이면 시즌과 라운드로, 그것도 같으면 저장한 때로 가린다 */
+/** 무엇이 무엇으로 바뀌는가. (WHY eyug) */
 function undoText(now, old) {
   const a = now ? P.slotLine(now) : '', b = P.slotLine(old);
   const say = !now ? t('career.undo.bad', { old: old.name, b }) : now.name !== old.name ? t('career.undo.body', { now: now.name, a, old: old.name, b })
@@ -34,7 +31,7 @@ function undoText(now, old) {
   return `${say} ${t('career.undo.again')}`;
 }
 
-/** 한 칸의 관리 화면: 왼쪽에 그 선수, 오른쪽에 할 일 → 'keep' | 'load' | 'undo' | 'clear' | 'back' */
+/** 한 칸의 관리 화면: 왼쪽에 그 선수 … (WHY ujmv) */
 function careScreen(ui, n, { sum: x, err, doc }, old, focus) {
   return ui.screen({
     k2: 'dense', name: 'career_ask', cls: 'cr-care', back: 'back', focusKey: focus || (x ? 'keep' : 'load'), onAlt: (kit) => kit.close('back', 'back'),
@@ -89,7 +86,7 @@ export async function slotMenu(ui, box, n) {
   }
 }
 
-/** 설정의 '저장' 탭. 줄은 설정이 그리고, 고른 값은 open 이 받는다 */
+/** 설정의 '저장' 탭. (WHY jkfy) */
 export async function saveTab(ui) {
   addText(TEXT_CAREER);
   addText(TEXT_SCREENS);

@@ -22,6 +22,8 @@
 //
 // POLISH_SPEC 2.4 · 2.7 (숫자는 BALANCE.drama, 켜짐은 drama.dramaOf):
 //   흘린 공          강슛은 잡을 수 있는 빠르기를 spill.cut 만큼 더 낮게 보고, 쳐낼 때 spill.low 의 확률로 앞이나 옆에 떨어뜨린다 (spillVelocity, parry.spill)
+// GROW_SPEC 5장 (human_gk.js, core.mineGK 인 경기만): 몸 던지기의 act.hand 는 사람이 누른 때의 등급이다 ('perfect' | 'good' | 'ok' | 'miss' | 'wait' 아직 차지 않음 | 'own' AI 가 던진 몸 그대로).
+//   keeperCapture 가 손이 닿는 넓이 · 잡을지 쳐낼지에, tickHold 가 던질 동료에 쓴다. 등급이 없으면 (AI 가 던진 몸) 지금까지와 한 줄도 다르지 않다
 //   1대1 · 연속 선방   save.lone · save.twice. hero 가 켜져 있으면 둘 다 슈퍼세이브로 친다 (새 느림은 없다)
 
 import { BALANCE } from '../data/index.js';
@@ -33,6 +35,8 @@ import { setState, addKi } from './players.js';
 import { ballGive, ballKick, ballFree, ballRadius, ballDrag, massScale } from './physics.js';
 import { pitchOf } from './hazards.js';
 import { dramaOf, loneOnGoal, savedAgain } from './drama.js';
+import { HAND, handOf, handSaved, handThrown } from './human_gk.js';
+import { drive } from './acthelp.js';
 
 const GK = BALANCE.gk;
 const F = BALANCE.field;
@@ -245,6 +249,8 @@ export function keeperCapture(match) {
     const diving = gk.state === 'gkDive';
     const shot = shotAgainst(match, gk);
     let reach = GK.armReach + (diving ? PL.radius : 0) + r;
+    const hand = diving && gk.act && gk.act.hand ? gk.act.hand : '';                 // 사람이 던진 몸 (GROW_SPEC 5.4)
+    if (hand) reach = handReach(gk, hand, reach, dz, r);
     // 찬 뒤 standTicks 틱 안에 그냥 서 있는 골키퍼는 몸에 거의 닿는 공만 막는다 (PLAY3 2.4) — 코앞의 슛이 뻗지도 않은 팔에 걸리지 않게
     if (shot && !diving && match.simTick - shot.tick < GK.standTicks) reach = PL.radius + r + GK.standReach;
     // 칩슛 (FOOTBALL2 5.2.2): 머리 높이 위로 지나는 공은 머리 바로 위에서만 닿는다 — 앞으로 나온 골키퍼를 넘기는 슛이 살아야 한다
@@ -261,7 +267,9 @@ export function keeperCapture(match) {
     // 흘린 공(spill)이 켜진 경기에서는 catchCut 대신 spill.cut 을 뺀다 (더하지 않는다)
     const SP = hard ? dramaOf(match, 'spill') : null;
     const catchSpeed = gk.d.catchSpeed - (SP ? (shot.perfect ? SP.cut.perfect : SP.cut.hard) : hard ? GK.hardShot.catchCut : 0);
-    if (speed <= catchSpeed && frac <= GK.catchStretch) {
+    if (hand && shot) handSaved(match, hand);
+    // 완벽: 두 손으로 잡는다. 강슛에 깎는 몫을 보지 않고 몸이 뻗은 만큼도 묻지 않는다 (강슛일수록 완벽이 값지다)
+    if (hand === 'perfect' ? speed <= gk.d.catchSpeed * HAND.catchUp : speed <= (hand === 'ok' || hand === 'miss' ? catchSpeed * HAND.softBall : catchSpeed) && frac <= GK.catchStretch) {
       if (gk.act && diving) gk.act.result = 'catch';
       gkCatch(match, gk, from);
       return true;
@@ -279,6 +287,14 @@ export function keeperCapture(match) {
   return false;
 }
 
+/** 사람이 던진 몸의 손이 닿는 넓이 (GROW_SPEC 5.4). dz 공 − 골키퍼. 빗나감: 몸을 던진 쪽만, 그것도 몸이 날고 있는 동안만 닿는다 */
+function handReach(gk, hand, reach, dz, r) {
+  const k = HAND.reach[hand];
+  if (hand !== 'miss') return k === undefined ? reach : reach * k;
+  const side = gk.act.tz - gk.act.sz;
+  return gk.stateTick > GK.diveMaxTicks || dz * side < 0 ? Math.min(reach, PL.radius + r) : reach * k;
+}
+
 // ── 6단계 ──────────────────────────────────────────────────────────────────────
 
 function startDive(match, p, cmd) {
@@ -291,7 +307,7 @@ function startDive(match, p, cmd) {
   const h = ty < 0.6 ? 'low' : ty < 1.5 ? 'mid' : 'high';
   setState(match, p, 'gkDive', {
     sub: side, len: GK.diveMaxTicks + GK.diveRecoverTicks,
-    act: { h, ty, tz, result: 'pending', punch: false, sx: p.x, sz: p.z },
+    act: { h, ty, tz, result: 'pending', punch: false, sx: p.x, sz: p.z, ...(cmd.hand ? { hand: cmd.hand } : null) },
   });
   emit(match, 'gkDive', { gk: p.id, side, h, ty, tz });
   saveSlow(match, p);
@@ -394,8 +410,9 @@ function forwardMate(match, gk) {
   return best;
 }
 
-function startDistribution(match, p, kind, target) {
+function startDistribution(match, p, kind, target, mine = false) {
   const act = { foot: kind === 'gkThrow' ? 'hand' : 'R', contact: 3, done: false, charge: 0, perfect: false, to: -1, tx: 0, ty: 0, tz: 0 };
+  if (match.core.mineGK === true) { act.mine = mine; act.quick = mine && kind === 'gkThrow' && p.stateTick <= HAND.quick; }
   if (target && typeof target.id === 'number') { act.to = target.id; act.tx = target.x; act.tz = target.z; }
   else if (target) { act.tx = target.x; act.tz = target.z; }
   else { act.tx = p.x + 20 * dirOf(p.team); act.tz = p.z; }
@@ -408,7 +425,11 @@ function tickHold(match, p) {
   const human = match.teams[p.team].human >= 0;
   const req = core.gkReq[p.team];
   core.gkReq[p.team] = null;
-  if (human && req === 'throw') {
+  if (match.core.mineGK === true && human && p.ctrl >= 0) {                          // 골키퍼를 쥐고 있다: 스틱이 가리키는 쪽으로 (GROW_SPEC 5.3)
+    const h = handOf(match);
+    if (req === 'throw') return startDistribution(match, p, 'gkThrow', aimMate(match, p, h.mx, h.mz), true);
+    if (req === 'punt') return startDistribution(match, p, 'gkPunt', puntAt(match, p, h.mx, h.mz), true);
+  } else if (human && req === 'throw') {
     const t = match.teams[p.team].ctrl >= 0 ? match.players[match.teams[p.team].ctrl] : openMate(match, p, GK.throwBall.maxDist);
     return startDistribution(match, p, 'gkThrow', t);
   }
@@ -422,6 +443,35 @@ function tickHold(match, p) {
   if (p.stateTick >= p.act.max) startDistribution(match, p, 'gkPunt', forwardMate(match, p));
 }
 
+/** 스틱이 가리키는 동료. 스틱을 놓았거나 그쪽에 아무도 없으면 가까운 빈 동료, 그다음은 가장 앞선 동료 */
+function aimMate(match, gk, mx, mz) {
+  const m = hyp2(mx, mz);
+  let best = null; let bs = 0;
+  if (m >= BALANCE.input.aimNeutral) for (let i = gk.team * 5 + 1; i < gk.team * 5 + 5; i++) { const q = match.players[i];
+    if (q.state === 'out') continue;
+    const dx = q.x - gk.x; const dz = q.z - gk.z; const d = hyp2(dx, dz) || 1e-6;
+    const c = (dx * mx + dz * mz) / (d * m);
+    if (c < HAND.aimCos) continue;
+    const s = c - d * 0.01;                                                        // 같은 쪽이면 가까운 동료
+    if (s > bs) { best = q; bs = s; }
+  }
+  return best || openMate(match, gk, GK.throwBall.maxDist) || forwardMate(match, gk);
+}
+
+/** 길게 차는 자리. 지고 있는 마지막 20초에는 가장 앞선 동료 (GROW_SPEC 5.7) */
+function puntAt(match, gk, mx, mz) {
+  const m = hyp2(mx, mz); const t = gk.team; const left = match.clock.limit - match.clock.ticks;
+  if (m < BALANCE.input.aimNeutral || (match.clock.limit > 0 && left <= HAND.last && match.score[t] < match.score[1 - t])) return forwardMate(match, gk);
+  return { x: clamp(gk.x + (mx / m) * GK.punt.maxDist, -L + 2, L - 2), z: clamp(gk.z + (mz / m) * GK.punt.maxDist, -F.halfWidth + 2, F.halfWidth - 2) };
+}
+
+/** 스틱으로 옮기는 골키퍼: 공을 보며 옆걸음 (gk.shuffleSpeed) */
+function shuffle(match, p) {
+  drive(match, p, Math.min(1, GK.shuffleSpeed / p.d.runSpeed), 1);
+  const pl = match.core.pl[p.id];
+  pl.tyaw = Math.atan2(match.ball.x - p.x, match.ball.z - p.z);
+}
+
 /** 7장 6단계의 골키퍼 몫. 상태를 처리했으면 true (actions 의 일반 처리를 건너뛴다). */
 export function keeperStep(match, p) {
   if (p.state === 'gkDive') { tickDive(match, p); return true; }
@@ -429,7 +479,8 @@ export function keeperStep(match, p) {
   const cmd = p.cmd.gk;
   if (!cmd || (p.state !== 'idle' && p.state !== 'move') || p.scripted) return false;
   if (cmd.act === 'dive') { startDive(match, p, cmd); return true; }
-  if (cmd.act === 'smother') { smother(match, p); return p.state !== 'idle' && p.state !== 'move'; }
+  if (cmd.act === 'smother') { smother(match, p); if (cmd.out && p.state === 'gkHold') handOf(match).n.out += 1; return p.state !== 'idle' && p.state !== 'move'; }
+  if (cmd.act === 'shuffle') { shuffle(match, p); return true; }
   return false;
 }
 
@@ -445,7 +496,14 @@ export function releaseKeeperKick(match, p) {
   const a = p.act;
   const b = match.ball;
   let tx = a.tx; let tz = a.tz;
-  if (a.to >= 0) { const q = match.players[a.to]; tx = q.x + q.vx * 0.4; tz = q.z + q.vz * 0.4; }
+  if (a.to >= 0) { const q = match.players[a.to];
+    let lead = 0.4;
+    if (a.quick && (q.state === 'idle' || q.state === 'move')) {                    // 잡자마자 던졌다: 받는 동료는 벌써 앞으로 뛰고 있다 (GROW_SPEC 5.3)
+      q.vx = dirOf(p.team) * q.d.runSpeed; q.vz *= 0.5; lead = clamp(hyp2(q.x - b.x, q.z - b.z) / GK.throwBall.speed, 0.4, 1);
+    }
+    tx = q.x + q.vx * lead; tz = q.z + q.vz * lead;
+  }
+  if (match.core.mineGK === true) handThrown(match, p, a, tx, tz);
   const dx = tx - b.x; const dz = tz - b.z;
   const dist = hyp2(dx, dz) || 1;
   const ux = dx / dist; const uz = dz / dist;

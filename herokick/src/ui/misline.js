@@ -1,28 +1,28 @@
-// src/ui/misline.js — 도전 모드의 경기 중에 미션을 세고 보이는 곳 (docs/CAREER_SPEC.md 6.5). 담당 ui.
+// src/ui/misline.js — 도전 모드의 경기 중에 미션을 세고 보인다 (CAREER_SPEC 6.5). 담당 ui.
 //# allFunctionsCalledOnLoad
 //   missionSession(ui, intent) → 경기 장면의 고리 { begin(match), step(match), ended(), summary(요약), dispose() }  (ui/index.js 의 matchHook)
-//     매 sim.step 뒤에 career/counter.js 에 그 틱의 사건을 넣는다. 읽기만 한다: 같은 경기면 화면이 있든 없든 같은 수가 나온다.
-//     경기를 다시 시작하면 처음부터 센다. 요약에는 센 것을 mis 로 붙인다: 경기 뒤의 판정(career/match.js)이 화면에서 본 수와 늘 같다.
+//     매 sim.step 뒤에 counter.js 에 그 틱의 사건을 넣는다. 읽기만 한다: 화면이 있든 없든 같은 수다.
+//     다시 시작하면 처음부터 센다. 센 것은 요약의 mis: 경기 뒤의 판정이 같은 수를 쓴다.
 //   createLine(ui)             → 경기 화면의 두 칸 { sync(match), end() }  (MatchHud 가 부른다)
-//     두 팀의 얼굴 줄 바로 아래에 한 줄씩: 왼쪽이 고른 미션, 오른쪽이 스페셜 미션. 칭찬은 그 아래에서 시작하고(notices.js), 공이 지나가면 비친다.
-//     이어 가기 미션은 지금 이어지고 있는 수를 보인다: 공을 잃으면 0 으로 떨어지고, 가장 길게 이은 수는 옆에 작게 남는다.
-//     상대 에이스를 말하는 미션이면 누가 에이스인지 네 곳에 같은 빨간 표시를 단다: 줄 안의 번호와 이름, 얼굴 줄, 머리 위, 작은 지도(hud.js 가 starNow 를 묻는다). 미션이 끝나면 걷는다.
-//     듣고 있는 수업의 수와 후원금은 1초씩 끼어든다(한 번에 하나, 후원금이 먼저). 골 장면 · 컷인 · 기술의 붓글씨가 떠 있는 동안에는 기다렸다가 한 번에 더해 보인다. 기술의 단계가 오르면 알림 띠 한 줄 (SHOP_SPEC 5.8)
-//     해낸 순간에는 그 줄이 1.8초 동안 커지며 '미션 성공!' 으로 바뀐다. 소리의 이름은 'mission.done' · 'mission.special' (missionkit.js 의 missionCue).
+//     두 팀의 얼굴 줄 아래에 한 줄씩: 왼쪽이 고른 미션, 오른쪽이 스페셜. 공이 지나가면 비친다.
+//     이어 가기 미션은 지금 이어지는 수를, 옆에 작게 가장 길게 이은 수를 보인다.
+//     상대 에이스의 미션이면 끝날 때까지 네 곳에 빨간 표시: 줄, 얼굴 줄, 머리 위, 작은 지도(hud.js 의 starNow).
+//     수업의 수와 후원금은 1초씩 끼어든다. 골 장면 · 컷인 · 붓글씨 동안에는 기다린다. 기술의 단계는 알림 띠 한 줄 (SHOP_SPEC 5.8)
+//     해낸 순간에는 그 줄이 1.8초 동안 '미션 성공!' 이 된다. 소리는 missionkit.js 의 missionCue.
 
 import { t, addText } from './text.js';
 import { toggle } from './domset.js';
 import { el, anim } from './stagekit.js';
 import { rareFont } from './rarefont.js';
 import { nowText, bestText, aceText, missionCue } from './missionkit.js';
-import { newCounter, feed, countsAt, abAt, spAt, liveOf } from '../career/counter.js';
+import { newCounter, feed, countsAt, abAt, spAt, spByAt, liveOf } from '../career/counter.js';
 import { missionInfo, missionStatus } from '../career/missions.js';
 import { specialLine, specialStatus } from '../career/quest.js';
 import { sponRate } from '../career/loop.js';
 import { fill } from '../career/news.js';
 import { CB } from '../data/career/career_balance.js';
 import { getClub, clubName } from '../data/career/leagues.js';
-import { LESSONS, TEXT_LOOP } from '../data/career/loop.js';
+import { LESSONS, SP_LESSONS, TEXT_LOOP } from '../data/career/loop.js';
 import { abilityOf, AB_GROW } from '../data/abilities.js';
 import { createStyleName } from './stylename.js';
 
@@ -31,6 +31,7 @@ addText(TEXT_LOOP);
 const SHOW_TICKS = 108;                                  // '미션 성공!' 이 서 있는 동안
 const SAY_TICKS = 60;                                     // 수업의 수 · 후원금이 떠 있는 동안
 const PAD = 8;
+const TAGS = { max: 3, gap: 96, color: '#ffc93c' };         // 꼬리표: 한 경기에 셋, 띠 하나가 걷힌 뒤에 다음 것
 const OVER = new Set(['fulltime', 'ended']);
 export function missionSession(ui, intent) {
   const ctx = ui.ctx, C = intent.context.career;
@@ -40,7 +41,7 @@ export function missionSession(ui, intent) {
   if (mis) rows.push({ info: mis, text: t(mis.key, { n: mis.n }), short: t(mis.short, { n: mis.n }), pay: C.pay, read: (v) => missionStatus(C.mission, v) });
   if (sp) rows.push({ info: sp, special: true, text: t(sp.goal, { n: sp.n }), short: t(sp.short, { n: sp.n }), pay: 0, read: (v) => specialStatus(C.special, v) });
   const loop = newLoop(ui, intent);
-  // 우승이나 승격을 다투는 다른 구단의 전반까지의 점수 (TOP_SPEC 2.5): 하프 타임 판이 other 를 그대로 한 줄로 쓴다
+  // 다른 구장의 전반까지의 점수 (TOP_SPEC 2.5): 하프 타임 판이 쓴다
   const o = C.other, foe = o && getClub(o.club), other = foe && Number.isInteger(o.gf) && Number.isInteger(o.ga) ? fill(t('career.other.half'), { club: clubName(foe), gf: o.gf, ga: o.ga }) : '';
   if (!rows.length && !loop && !other) return null;
   let c = null;
@@ -70,12 +71,13 @@ export function missionSession(ui, intent) {
     },
     step(match) {
       const quiet = match.tick === c.tick || !(match.events.length || match.phase !== c.seen);
+      if (loop && loop.tags && match.tick !== c.tick) loop.tags(match);
       feed(c, match);
       c.seen = match.phase;
       if (!quiet) { read(match); if (loop) loop.read(c, match); }
     },
     ended: () => false,
-    summary: (sum) => ({ ...sum, mis: countsAt(c), ...(Array.isArray(C.abil) ? { ab: abAt(c) } : null), ...(C.sp ? { sp: spAt(c) } : null) }),      // ab: 기술마다 성공한 횟수, sp: 필살기를 쓴 횟수 (경기 뒤의 단계, career/match.js)
+    summary: (sum) => ({ ...sum, mis: countsAt(c), ...(Array.isArray(C.abil) ? { ab: abAt(c) } : null), ...(C.sp ? { sp: spAt(c) } : null), ...(Array.isArray(C.sp) ? { spBy: spByAt(c) } : null), ...(loop && loop.felt.length ? { felt: loop.felt.slice() } : null) }),      // ab: 기술마다 성공한 횟수, sp: 필살기를 쓴 횟수 (경기 뒤의 단계, career/match.js)
     dispose() { if (ui.mission === session) ui.mission = null; },
   };
   ui.mission = session;
@@ -86,22 +88,24 @@ const levelAt = (n) => { let k = 0; for (const at of AB_GROW.at) if (n >= at) k+
 
 /**
  * 경기 중에 끼어드는 것 셋: 후원금 · 듣고 있는 수업의 수 · 기술의 단계 (SHOP_SPEC 5.8). 하나도 없으면 null.
- * 킥오프 때 적은 맥락(context.career 의 spon · wear.brand · teach · abil · abilUse)만 본다. 저장은 보지 않는다.
+ * 킥오프 때 적은 맥락(context.career)만 본다. 저장은 보지 않는다.
  *   coin 지금까지의 후원금 · shown 그 가운데 보여 준 것     teach { a, b } 센 수 · said 보여 준 수     up [띠의 글 …]
  */
 function newLoop(ui, intent) {
   const C = intent.context.career, V = intent.context.venue || {}, tier = CB.tiers[V.tier] || CB.tiers[0];
   const sp = typeof C.spon === 'string' ? C.spon : C.spon && C.spon.id;
   const pay = sp && C.wear && Array.isArray(C.wear.brand) && C.wear.brand.includes(sp) ? sponRate(sp, C.role, C.W || tier.W) : null;
-  const T = C.teach && C.teach.id ? LESSONS.find((x) => x.id === C.teach.id) : null, key = T ? (T.keyOf && T.keyOf[C.role]) || T.key : '';
+  const T = C.teach && C.teach.id ? LESSONS.concat(SP_LESSONS).find((x) => x.id === C.teach.id) : null, key = T ? (T.keyOf && T.keyOf[C.role]) || T.key : '';
   const abil = Array.isArray(C.abil) && C.abilUse ? C.abil.filter((id) => abilityOf(id) && Number.isInteger(C.abilUse[id])) : [];
-  if (!pay && !T && !abil.length) return null;
+  if (!pay && !T && !abil.length && !C.feel) return null;
   const L = {
     what: T ? 'career.near.what.' + key : '', need: T ? C.teach.need : 0, step: key === 'ball' ? 5 : 1, coin: 0, shown: 0, a: 0, said: 0, up: [], lv: abil.map(() => 0), was: 0,
-    begin() { L.coin = L.shown = pay ? pay.play : 0; L.a = L.said = T ? C.teach.have || 0 : 0; L.up.length = 0; L.was = 0; for (let i = 0; i < abil.length; i++) L.lv[i] = levelAt(C.abilUse[abil[i]]); },
+    felt: [],                                     // 이 경기에서 꼬리표를 띄운 능력치들 (요약의 felt → growth.js 의 _feelTurn). L.tags 가 적는다
+    tags: C.feel ? newTags(C, (id, text) => { L.felt.push(id); L.up.push(text, TAGS.color); }) : null,
+    begin() { L.felt.length = 0; if (L.tags) L.tags(null); L.coin = L.shown = pay ? pay.play : 0; L.a = L.said = T ? C.teach.have || 0 : 0; L.up.length = 0; L.was = 0; for (let i = 0; i < abil.length; i++) L.lv[i] = levelAt(C.abilUse[abil[i]]); },
     read(c, match) {
       if (pay) {
-        // 걸치고 뛴 값은 처음부터 든 것이고, 무실점의 값은 반이 끝나야 정해진다: 여기는 한 일의 값만 더한다 (경기 뒤의 합은 이보다 적지 않다)
+        // 여기는 한 일의 값만 더한다: 경기 뒤의 합은 이보다 적지 않다
         const v = c.n[pay.key] || 0;
         if (v !== L.was) { L.was = v; L.coin = Math.min(pay.cap, pay.play + pay.coin * v); }
       }
@@ -115,8 +119,53 @@ function newLoop(ui, intent) {
   return L;
 }
 
+/**
+ * 올린 능력치의 첫 장면 (GROW_SPEC 2.4): C.feel = [{ id, was, now }]. sim 을 읽기만 한다 → 그 장면이 나온 틱에 say(id, 글) 한 번.
+ * 숫자는 그 장면의 진짜 숫자이고, 올리기 전의 가장 큰 값을 넘어야 부른다. 필살기 · 골 장면 동안에는 기다린다
+ */
+function newTags(C, say) {
+  const F = {}, wait = [], S = {};
+  for (const f of C.feel) F[f.id] = f;
+  let left = 0;
+  const hit = (id, n, key = id) => { if (F[id] && !S[id]) { S[id] = true; wait.push(id, t('career.body.first.' + key, { n })); } };
+  const big = (id, v, top) => { const f = F[id]; if (f && f.now > 0 && v > top * f.was / f.now) hit(id, Math.round(v * 3.6)); };
+  const E = {
+    kick(e) { if (e.kind === 'shot') S.v = e.speed; if (e.foot === 'head') hit('heading'); if (e.kind !== 'shot') { S.px = e.x; S.pz = e.z; } },
+    shot(e, m, p) {
+      const f = p.d.foot, foot = m.core.kickFoot, top = p.d.shotMax;
+      if (e.kind === 'normal') { if (foot === 'R' || foot === 'L') big('foot' + foot, S.v, top * f[foot]); big('shotPower', S.v, top * Math.max(f.R, f.L)); }
+      if (e.onTarget) hit('shotAcc');
+    },
+    passDone(e) { if (Math.hypot(e.x - S.px, e.z - S.pz) > 10) hit('pass'); },
+    trap(e, m, p) { if (e.speed > 0.4 * p.d.trapMax && e.speed < 0.75 * p.d.trapMax) hit('touch'); },
+    tackle(e, m, p) {
+      const v = e.victim >= 0 && m.players[e.victim];
+      if (e.how === 'slide' && e.result === 'whiff') S.miss = m.tick; else if (e.how === 'slide' && e.result === 'clean' && v && Math.hypot(v.x - p.x, v.z - p.z) > 1) hit('tackle', 0, 'tackle.win');
+    },
+    hit(e) { if (e.source === 'barge') hit('strength'); },
+    save(e, m, p) { const f = F.keeper; if (f && e.gk === p.id && e.kind === 'catch' && e.speed * 3.6 > f.was * 0.6) hit('keeper'); },
+  };
+  return (m) => {
+    if (!m) { for (const k in S) delete S[k]; wait.length = 0; left = TAGS.max; S.miss = -999; S.run = S.turn = S.top = 0; S.px = S.pz = S.yaw = 0; return; }
+    const p = m.players[C.mySlot];
+    for (const e of m.events) if (E[e.type] && (e.by === p.id || e.attacker === p.id || e.gk === p.id)) E[e.type](e, m, p);
+    if (m.phase !== 'play' || m.cine || m.clash) return;
+    // 이어지는 장면 셋: 전력 질주 2초 · 4초, 몰던 공을 90도 넘게 꺾고 반 초 지키기, 헛친 뒤 다시 덤비기
+    const run = p.sprinting && p.speed > 3;
+    S.run = run ? S.run + 1 : 0; S.top = run && !p.hasBall && p.speed <= p.d.sprintSpeed * 1.01 ? Math.max(S.top, p.speed) : 0;
+    if (S.run === 121 && F.speed && S.top * 3.6 > F.speed.was) hit('speed', Math.round(S.top * 36) / 10);
+    if (S.run === 241 && !p.exhausted) hit('stamina');
+    if (F.dribble && !S.dribble) {
+      if (!p.hasBall || p.speed < 2) S.turn = 0; else if (S.turn) { if (m.tick - S.turn > 30) hit('dribble'); } else if (S.ball && Math.abs(Math.atan2(Math.sin(p.yaw - S.yaw), Math.cos(p.yaw - S.yaw))) > 1.571) S.turn = m.tick;
+      if (m.tick % 24 === 0 || !p.hasBall) { S.yaw = p.yaw; S.ball = p.hasBall; }
+    }
+    if (p.state === 'slide' && p.stateTick < 3 && m.tick - S.miss < 180 && m.tick - S.miss > 5) hit('tackle');
+    while (left && wait.length) { say(wait[0], wait[1]); wait.splice(0, 2); left -= 1; }
+  };
+}
+
 export function createLine(ui) {
-  let box = null, cells = [], of = null, tag = null, face = null, spot = 0, size = null, say = null, coin = null, sayTo = -1, coinTo = -1;
+  let box = null, cells = [], of = null, tag = null, face = null, spot = 0, size = null, say = null, coin = null, sayTo = -1, coinTo = -1, upTo = -1;
   const move = createStyleName(ui);                               // 산 슛 폼 · 드리블의 이름
 
   function mount(host, S) {
@@ -133,7 +182,7 @@ export function createLine(ui) {
       return { r, b, n, best, flag, state: '', txt: '', top: '', run: 0, at: -1, box: null };
     });
     size = null;
-    sayTo = coinTo = -1;
+    sayTo = coinTo = upTo = -1;
     say = S.loop && S.loop.need ? el('div', 'hud-mis-c hud-mis-say hud-hidden', box) : null;
     if (say) { el('b', null, say, t(S.loop.what)); el('i', null, say); }
     coin = S.loop ? el('div', 'hud-mis-coin hud-hidden', box) : null;
@@ -149,7 +198,7 @@ export function createLine(ui) {
     const see = (x, y, z) => { const o = hud._toScreen(x, y, z); return o ? { x: o.x, y: o.y, on: o.on } : null; };                      // _toScreen 은 늘 같은 물건을 고쳐 쓴다
     const q = on && hud && hud._toScreen ? see(g.x, (p.y || 0) + 1.95, g.z) : null, show = !!q && q.on;
     if (show) {
-      // 우리 선수의 이름표(markers.js 가 머리 위나 발밑에 세운 그 자리)와 겹치면 비켜선다: 머리 위 → 발 아래 → 머리 위로 한 칸 더. 돌아올 때는 조금 더 떨어져야 한다(깜박이지 않게)
+      // 우리 선수의 이름표와 겹치면 비켜선다: 머리 위 → 발 아래 → 머리 위로 한 칸 더. 돌아올 때는 조금 더 떨어져야 한다
       const s = hud.u || 1, f = see(g.x, 0, g.z), names = [];
       if (!size || size[2] !== s) size = [(tag.offsetWidth || 64) / 2, tag.offsetHeight || 22, s];            // 크기는 화면의 크기가 바뀔 때만 잰다
       const [hw, h] = size;
@@ -167,14 +216,14 @@ export function createLine(ui) {
     }
     tag.classList.toggle('hud-hidden', !show);
   }
-  /** 후원금 · 수업의 수 · 단계의 띠: 한 번에 하나씩 1초. quiet = 큰 장면이나 붓글씨가 떠 있다 (기다렸다가 더해 보인다) */
+  /** 후원금 · 수업의 수 · 단계의 띠: 한 번에 하나씩 1초. quiet = 큰 장면이라 기다린다 */
   function talk(match, hud, L, quiet) {
     const now = match.tick;
-    if (now < Math.max(sayTo, coinTo) - SAY_TICKS) sayTo = coinTo = -1;                                       // 경기를 다시 시작했다
+    if (now < Math.max(sayTo - SAY_TICKS, coinTo - SAY_TICKS, upTo - TAGS.gap)) sayTo = coinTo = upTo = -1;         // 경기를 다시 시작했다
     if (quiet || now >= coinTo) toggle(coin, 'hud-hidden', true);
     if (say && (quiet || now >= sayTo)) { toggle(say, 'hud-hidden', true); toggle(box, 'hud-mis-talk', false); }
     if (quiet || now < coinTo || now < sayTo) return;
-    if (L.up.length && hud.notices && hud.notices.note) { hud.notices.note(L.up[0], L.up[1]); L.up.splice(0, 2); }
+    if (L.up.length && now >= upTo && hud.notices && hud.notices.note) { hud.notices.note(L.up[0], L.up[1]); L.up.splice(0, 2); upTo = now + TAGS.gap; }
     if (L.coin > L.shown) {
       coin.textContent = t('career.spon.live', { n: L.coin - L.shown });
       L.shown = L.coin; coinTo = now + SAY_TICKS;

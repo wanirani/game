@@ -24,6 +24,9 @@
 //   skip    결과만 보기: 저장이 먼저, 끄고 열어도 같은 결과, 시즌에 두 번까지, 킥오프한 경기는 넘길 수 없다
 //   award   시상식이 있는 시즌 끝과 없는 시즌 끝, 서명 앞에서 끄기
 //   deal    계약의 약속과 카드: 고르고 꺼도 옛 팀이고 다시 펴면 같은 약속이다. 도장이 찍히면 고른 것이 저장되고, 다음 계약서에는 지난번 카드가 놓여 있다
+//   days    말이 쌓이는 날(초대장 · 스페셜 · 감독님의 말씀 · 걸린 것 · 두 줄 이름)과 하늘 · 날씨가 다른 날마다 운동장과 경기 앞: 아무 말도 일정표를 덮지 않고, 문장 안에 글이 없는 열쇠가 없다
+//   yard    훈련장으로 가는 길: 새 소식의 단추, 경기 뒤 구단 화면의 한 줄(받을 것이 남은 동안만). 그리고 1000x609 에서 진짜 게임(index.html)으로 한 종목을 끝내고,
+//           기억이 아니라 이 기기의 저장소(localStorage)에 상이 적혔는지, 결과 화면에서 끄고 켜도 남는지, 같은 금을 두 번 주지 않는지
 //   press   케이크 리그의 기자 회견: 답하기 전에 꺼도 계약은 남고, 답하면 기사에 적힌다 (OPEN_TIER 5 부터)
 //   shop    상점: 처음 온 날의 모자, 첫 신발과 첫 문신을 사서 신고 붙이기(1분 안), 세 탭과 모든 자리, 후원 서명, 수업, 써 보기, 킥오프까지 두 번
 //   reach   상점의 네 화면에서 키보드와 패드의 방향 · 어깨 단추 · Y 만으로 모든 칸에 닿는다
@@ -49,9 +52,10 @@ const FAILDIR = opt('--fail', '');                    // 막히면 그때의 화
 const OUT = path.resolve(ROOT, opt('--out', 'docs/img/career'));
 const SIZES = { '1280x720': [1280, 720], '844x390': [844, 390], '1000x609': [1000, 609], '1000x755': [1000, 755] };      // 1000x609 · 1000x755 = 소유자의 접는 태블릿(접은 화면 · 펼친 화면)
 const sizes = sizeArg === 'all' ? Object.keys(SIZES) : [sizeArg];
-const ALL = ['keys', 'tries', 'start', 'season', 'points', 'names', 'lost', 'reopen', 'auto', 'manual', 'pad', 'touch', 'tabs', 'save', 'call', 'care', 'cup', 'big', 'skip', 'award', 'deal', 'press', 'ladder', 'shop', 'reach', 'young', 'news'];
+const ALL = ['keys', 'tries', 'start', 'season', 'points', 'names', 'lost', 'reopen', 'auto', 'manual', 'pad', 'touch', 'tabs', 'save', 'call', 'care', 'cup', 'big', 'days', 'yard', 'skip', 'award', 'deal', 'press', 'ladder', 'shop', 'reach', 'young', 'news'];
 const want = args.length ? args : ALL;
 const load = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
+const { OPEN_TIER } = await load('src/data/career/leagues.js');
 
 let pass = 0; let fail = 0; let skipped = 0;
 const ok = (name, good, detail = '') => { if (good) pass += 1; else fail += 1; console.log(`${good ? 'PASS' : 'FAIL'}  ${name}${detail === '' ? '' : '  ' + detail}`); return good; };
@@ -138,7 +142,7 @@ function auditPage() {
     const s = walk.currentNode.textContent.trim();
     const up = walk.currentNode.parentElement, p = up && up.tagName === 'HK-Z' ? up.parentElement : up;
     if (!s || !p || !p.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-    if (/^[a-z]+(\.[\w*]+)+$/i.test(s)) bad.push(`글이 없는 열쇠 "${s.slice(0, 40)}"`);
+    if (/^[a-z]+(\.[\w*]+)+$/i.test(s) || /(^|[^\w.])(career|[a-z]{2,}\.[a-z]\w*)\.[a-z]/i.test(s)) bad.push(`글이 없는 열쇠 "${s.slice(0, 40)}"`);
     const cs = getComputedStyle(p);
     add(cs.fontFamily.split(',')[0].replace(/["']/g, ''), s);
     if (p.closest('svg')) continue;
@@ -243,7 +247,15 @@ class Rig {
   wait(ms) { return this.pg.waitForTimeout(ms); }
   /** 이 이름의 화면이 뜰 때까지 (그리고 들어오는 움직임이 끝날 때까지) */
   async until(name, ms = 420) {
-    try { await this.pg.waitForFunction((n) => window.__cr.ui.cur && window.__cr.ui.cur.name === n && (n === 'match' || window.__cr.ui.cur.items.length > 0), name, { timeout: 15000 }); } catch { throw new Error(`${this.tag}: ${name} 화면이 오지 않는다 (지금 ${await this.name()})`); }
+    // 시험판 11 의 소식 한 장(career_up)은 기다리는 화면 위에 뜬다: 글을 재고 단추 하나로 닫는다. 몇 장이 이어질 수 있다
+    for (let i = 0; i < 9; i++) {
+      try { await this.pg.waitForFunction((n) => window.__cr.ui.cur && (window.__cr.ui.cur.name === 'career_up' || (window.__cr.ui.cur.name === n && (n === 'match' || window.__cr.ui.cur.items.length > 0))), name, { timeout: 15000 }); } catch { throw new Error(`${this.tag}: ${name} 화면이 오지 않는다 (지금 ${await this.name()})`); }
+      // 소식은 화면이 선 지 0.42초 뒤에 온다. 저장에 볼 소식(up.*)이 남은 판에서만 그만큼 기다려 본다
+      const due = name !== 'career_up' && /^career_(hub|player|prematch)$/.test(name) && await this.pg.evaluate(() => { const s = window.__cr.state && window.__cr.state(); return !!s && !!s.gear && s.gear.fresh.some((k) => k.startsWith('up.')); });
+      if (due) await this.pg.waitForFunction(() => window.__cr.ui.cur && window.__cr.ui.cur.name === 'career_up' && window.__cr.ui.cur.items.length > 0, null, { timeout: 900 }).catch(() => {}); else if (name !== 'career_up') await this.wait(120);
+      if (name === 'career_up' || (await this.name()) !== 'career_up') break;
+      await this.look('up' + i); await this.key('Enter'); await this.wait(260);
+    }
     await this.wait(ms);
   }
   async key(k, n = 1, ms = 70) { for (let i = 0; i < n; i++) { await this.pg.keyboard.press(k); await this.wait(ms); } }
@@ -327,7 +339,7 @@ class Rig {
   }
   /** 지금 화면을 잰다. 같은 이름표는 한 번만 */
   /** 화면을 가로지르는 큰 띠(크게 말하는 것 하나)가 지나갈 때까지. 그 1 ~ 2초 동안은 뒤의 글과 겹치는 것이 맞다 */
-  calm() { return this.pg.waitForFunction(() => !document.querySelector('.cr-strike'), null, { timeout: 6000, polling: 100 }).catch(() => {}); }
+  calm() { return this.pg.waitForFunction(() => !document.querySelector('.cr-strike') && !document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime < 5000), null, { timeout: 6000, polling: 100 }).catch(() => {}); }
   async look(label) {
     if (this.seen.has(label)) return;
     this.seen.add(label);
@@ -367,6 +379,41 @@ async function seat(r, doc) {
   const { seal } = await load('src/core/store_code.js');
   await r.doc('profile', null); await r.doc('career.1', JSON.stringify(seal('career.1', doc, 1, 1, 1766700000))); await r.page();
 }
+const readSaves = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/career/saves', f + '.json'), 'utf8'));
+/** 훈련장의 상이 정말로 기기에 적히는가 (판정 SAVE-1): 경기 중에는 저장이 멈춰 있어, 기억만 보면 언제나 맞는 것처럼 보였다. 진짜 게임을 켜고 저장소를 읽는다 */
+async function yardDisk(size) {
+  await env();
+  const GOLD = (await load('src/data/career/career_balance.js')).CB.hand.drills.d_aim.medal[2] + 10;      // 과녁 슛의 금을 막 넘긴 점수 (메달의 값은 다시 잴 때마다 바뀐다)
+  const { seal } = await load('src/core/store_code.js'), { chromium } = createRequire(import.meta.url)('playwright'), [width, height] = SIZES[size], tag = `yard 진짜 게임 ${size}`, bad = [], base = srv.url.replace(/\/$/, '');
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }), ctx = await b.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+  let pg = null;
+  const boot = async (q) => { if (pg) await pg.close(); pg = await ctx.newPage(); pg.on('console', (m) => { if (m.type() === 'error') bad.push(m.text().slice(0, 200)); }); pg.on('pageerror', (e) => bad.push(String(e.stack || e).slice(0, 300))); await pg.goto(`${base}/?quality=low&seed=7${ZOOM ? '&textzoom=' + ZOOM : ''}&${q}`); await pg.waitForFunction(() => window.__hk && document.documentElement.dataset.hk === 'ready', null, { timeout: 120000 }); };
+  const until = async (name, rest = 700) => { await pg.waitForFunction((n) => { const c = window.__hk.ctx.ui.cur; return c && n.includes(c.name) && c.items.length; }, [].concat(name), { timeout: 240000 }); await pg.waitForTimeout(rest); return pg.evaluate(() => window.__hk.ctx.ui.cur.name); };
+  const tap = async (sel, tx = '') => { const p = await pg.evaluate(([s, x]) => { const e = [...window.__hk.ctx.ui.cur.el.querySelectorAll(s)].filter((n) => n.checkVisibility() && n.textContent.includes(x)).at(x ? -1 : 0); if (!e) return null; const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }, [sel, tx]); if (!p) throw new Error(`${tag}: 누를 것이 없다 ${sel} ${tx}`); await pg.touchscreen.tap(...p); await pg.waitForTimeout(500); };
+  const small = (s) => s && JSON.stringify({ coin: s.wallet.coin, best: s.train.best, rec: s.train.rec, hand: s.train.hand, gauge: s.me.gauge, attr: s.me.attr });
+  const disk = async () => small(await pg.evaluate(() => { const x = localStorage.getItem('herokick.doc.career.1'); return x ? JSON.parse(x).doc : null; })), mem = async () => small(await pg.evaluate(async () => { const s = (await import('/src/ui/career.js')).careerState(window.__hk.ctx); return s && JSON.parse(JSON.stringify(s)); }));
+  const open = async () => { await boot('screen=career'); await until('career_slots', 900); await tap('.cr-slot'); return until(['career_hub', 'career_up'], 1200); };
+  const play = async (score) => {
+    await tap('.dr-card'); const run = (k, v) => pg.waitForFunction(([a, x]) => { const d = window.__hk.ctx.ui.drill; return d && d.run && d.run[a] === x; }, [k, v], { timeout: 240000 });
+    await run('status', 'live'); await pg.evaluate((v) => { const r = window.__hk.ctx.ui.drill.run; r.score = v; r.left = 2; }, score); await run('status', 'over'); await until('drill_result', 1500);
+  };
+  try {
+    await boot('screen=menu'); await until('menu');
+    await pg.evaluate((x) => { localStorage.clear(); localStorage.setItem('herokick.doc.career.1', x); }, JSON.stringify({ v: 1, doc: seal('career.1', readSaves('t7').MF_mid, 1, 1, 1766700000) }));
+    ok(`${tag}: 새 소식이 뜬다`, (await open()) === 'career_up'); await tap('button', '훈련장 가기'); await until('career_drill', 900); const was = JSON.parse(await disk());
+    await play(GOLD); const a = await disk(), m = await mem(), now = JSON.parse(a);
+    ok(`${tag}: 결과 화면이 뜬 때 상이 이미 기기에 적혀 있다`, a === m && now.best.d_aim === 3 && now.coin === was.coin + 30 && now.hand === 30, `저장소 ${a}`); if (a !== m) console.log(`      기억   ${m}`);
+    if (PICS) await pg.screenshot({ path: path.join(PICS, `yard_${size}_real_result.jpg`), type: 'jpeg', quality: 78 });
+    ok(`${tag}: 결과 화면에서 끄고 켜도 그대로다`, (await open()) === 'career_hub' && (await disk()) === a && (await mem()) === a, `저장소 ${await disk()}`);
+    ok(`${tag}: 다 받은 날의 구단 화면에는 훈련장 줄이 없다`, !(await pg.evaluate(() => window.__hk.ctx.ui.cur.items.some((i) => i.key === 'yard'))));
+    await tap('.cr-tab', '선수'); await until(['career_player', 'career_up'], 900); await tap('button', '훈련장'); await until('career_drill', 900); await play(GOLD);
+    ok(`${tag}: 같은 금은 두 번 주지 않는다`, (await disk()) === a, `저장소 ${await disk()}`);
+    await tap('button', '훈련장으로'); await until('career_drill', 900); await play(GOLD + 50); const c = JSON.parse(await disk());
+    ok(`${tag}: 새 기록은 다시 적힌다`, c.rec.d_aim === GOLD + 50 && c.coin === now.coin && (await disk()) === (await mem()), `저장소 ${await disk()}`);
+    await tap('button', '훈련장으로'); await until('career_drill', 900); ok(`${tag}: 훈련장으로 돌아와도 기억과 저장소가 같다`, (await disk()) === (await mem()));
+    ok(`${tag}: 콘솔 오류 0`, !bad.length, [...new Set(bad)].join(' | '));
+  } finally { await b.close(); }
+}
 const picOf = (r, part, size) => async (name) => { if (!PICS) return; fs.mkdirSync(PICS, { recursive: true }); await r.pg.evaluate(deviceZoom, [Number(ZOOM), true]); await r.pg.screenshot({ path: path.join(PICS, `${part}_${size}${ZOOM ? 'z' : ''}_${name}.jpg`), type: 'jpeg', quality: 78 }); await r.pg.evaluate(deviceZoom, [Number(ZOOM), false]); };
 /** 새 리그의 여러 때: 떡케이크의 도중 · 승격 · 잔류 · 강등, 핫케이크의 도중 · 우승 (결과 모델로 뛴다. 늘 같다) */
 async function ladderDocs() {
@@ -383,6 +430,13 @@ async function ladderDocs() {
   const t3 = into(out.t2_up, 3);
   out.t3_mid = year(t3, 'normal', R.hashRng('l', 2), 3);
   out.t3_champ = find(t3, 'good', (e) => e.champ, 'top');
+  if (OPEN_TIER > 3) {                                              // 컵케이크 리그 (10.1): 한가운데 · 남음 · 내려감 · 우승
+    const t4 = into(out.t3_champ, 4);
+    out.t4_mid = year(t4, 'normal', R.hashRng('l', 3), 5);
+    out.t4_stay = find(t4, 'normal', (e) => e.rank > 3 && e.rank < 8 && !e.offers.some((o) => o.tier !== 4), 'stay4');
+    out.t4_down = find(t4, 'weak', (e, s) => e.rank === s.leagues[SE.myLeague(s).id].clubs.length, 'down4');
+    out.t4_champ = find(t4, 'good', (e) => e.champ, 'top4');
+  }
   return out;
 }
 
@@ -422,7 +476,7 @@ async function cupDocs() {
 }
 /** 큰 경기의 둘레: 8강(우리 리그의 상대) · 결승(이기고 나면 마지막 라운드가 우승을 정한다) · 마지막 라운드의 말이 가장 긴 날과 잔류가 걸린 날 */
 async function bigDocs() {
-  const G = await rules(), quarter = G.migrate(T9().T2_r2).doc, out = { quarter, final: null, need: null, safe: null, sp: null };
+  const G = await rules(), quarter = G.migrate(T9().T2_r2).doc, out = { quarter, final: null, need: null, safe: null, sp: null }; let above = null;
   for (let i = 0; i < 400 && !(out.final && out.need && out.safe && out.sp); i++) {
     const r = G.hashRng('flow.big', i); let s = quarter;
     while (!G.seasonOver(s)) {
@@ -431,10 +485,28 @@ async function bigDocs() {
       if (d.kind === 'league' && k && k.id === 'safe') out.safe = out.safe || s;
       if (d.kind === 'league' && G.heavy(k) && s.quest.on) out.sp = out.sp || s;
       s = G.one(s, i % 3 ? 'normal' : 'weak', r, d.kind === 'cup' ? i % 3 > 0 : undefined);
-      if (d.kind === 'cup' && d.stage === 2 && d.lid === G.myLeague(s).id && s.season.cup.end === 'win' && (G.stakeOf(s) || {}).id === 'title.win') out.final = out.final || was;
+      if (d.kind === 'cup' && d.stage === 2 && s.season.cup.end === 'win' && (G.stakeOf(s) || {}).id === 'title.win') { if (d.lid === G.myLeague(s).id) out.final = out.final || was; else above = above || was; }
     }
   }
+  out.final = out.final || above;                                  // 우리 리그의 상대를 먼저. 컵케이크 리그가 열린 판에서는 이 시즌의 결승에 언제나 윗리그의 구단이 온다
   return out;
+}
+/**
+ * 운동장과 경기 앞에 말이 쌓이는 날들 → [[이름, 저장]]. 리그마다 초대장(call) · 스페셜(sp) · 감독님의 말씀(tip) · 걸린 것(stake) · 이름이 두 줄인 상대(two)가 서로 다르게 겹치는 날을 하나씩,
+ * 그리고 컵케이크 리그부터는 하늘 · 날씨 · 홈과 원정이 서로 다른 날을 하나씩. 결과 모델로 뛰어 찾는다. 늘 같다
+ */
+async function crowdDays() {
+  const G = await rules(), out = new Map(), { clubLines } = await load('src/data/career/leagues.js'), T1 = OPEN_TIER > 3 ? JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/career/saves/t101.json'), 'utf8')) : {}, from = { ...T1, ...T9() };      // 시험판 9 의 저장이 먼저: 새 리그가 열린 판에서 처음 여는 날이라 초대장이 온다
+  const put = (s) => {
+    const p = G.preview(s), t = s.club.tier, d = G.dayOf(s), v = p.stage || {}, seen = [s.call && 'call', p.special && 'sp', s.season.tip && 'tip', G.stakeOf(s) && 'stake'].filter(Boolean);
+    const ids = [seen.length > 1 && `T${t}.${seen.join('+')}${clubLines(G.getClub(p.opp))[1] ? '.two' : ''}`, t > 3 && `T${t}.${[v.sky || 'day', v.air || 'clear', d.kind === 'cup' ? 'cup' + d.stage : p.home ? 'home' : 'away'].join('.')}`];
+    for (const id of ids) if (id && !out.has(id)) out.set(id, s);
+  };
+  for (const k of ['T2_call', 'T2_r2', 'T3_r2', 'T3_r3', 'DF_T3', ...['T4_r0', 'T4_r3', 'T4_r5', 'DF_T4', 'GK_T4'].filter((x) => T1[x])]) for (let i = 0; i < 24; i++) {
+    const r = G.hashRng('flow.crowd', k, i); let s = G.migrate(from[k]).doc;
+    for (let n = 0; n < 16 && !G.seasonOver(s); n++) { put(s); s = G.one(s, i % 2 ? 'weak' : 'normal', r, G.dayOf(s).kind === 'cup' ? i % 4 > 0 : undefined); }
+  }
+  return [...out].sort(([a], [b]) => (a < b ? -1 : 1));
 }
 /** 시즌의 마지막 경기 앞: 이기면 상을 받는 저장과, 져서 상이 없는 저장. 상의 셈이 껍데기면 has 는 null */
 async function awardDocs() {
@@ -784,14 +856,15 @@ const PARTS = {
     await r.look('post.spend');
     await r.key('Enter'); await r.until('career_ask', 300); await r.look('ask.auto');
     await r.key('Enter'); await r.until('career_player', 450); await r.look('player.spend');
-    ok(`${r.tag}: 초점은 지금 쓰이는 능력치에 있다`, /^a\./.test(await r.focused()) && !/heading|stamina/.test(await r.focused()), await r.focused());
+    const grown = await r.pg.evaluate(async () => (await import('/src/data/career/loop.js')).SHIP.body);      // 헤딩과 지구력이 열린 판
+    ok(`${r.tag}: 초점은 지금 쓰이는 능력치에 있다`, /^a\./.test(await r.focused()) && (grown || !/heading|stamina/.test(await r.focused())), await r.focused());
     const row = await r.pg.evaluate(() => window.__cr.ui.cur.items.map((x) => x.key).filter((k) => /^a\./.test(k)));
-    ok(`${r.tag}: 아직 올릴 수 없는 줄이 끝에 있다`, row.slice(-2).join() === 'a.heading,a.stamina', row.slice(-4).join(' '));      // 발은 이제 경기에 쓰인다(S-4)
+    ok(`${r.tag}: 아직 올릴 수 없는 줄이 끝에 있다`, grown || row.slice(-2).join() === 'a.heading,a.stamina', row.slice(-4).join(' '));      // 발은 이제 경기에 쓰인다(S-4)
     const shut = await r.pg.evaluate(() => [...window.__cr.ui.cur.el.querySelectorAll('.cr-stat-locked')].map((x) => [x.querySelectorAll('button').length, !!x.querySelector('.cr-tag')]));
-    ok(`${r.tag}: 잠긴 줄에는 단추가 없고 꼬리표가 있다`, shut.length === 2 && shut.every(([n, tag]) => n === 0 && tag), JSON.stringify(shut));
+    ok(`${r.tag}: 잠긴 줄에는 단추가 없고 꼬리표가 있다`, shut.length === (grown ? 0 : 2) && shut.every(([n, tag]) => n === 0 && tag), JSON.stringify(shut));
     await r.key('Tab'); await r.wait(120); if ((await r.focused()) !== 'spend') await r.focus('spend'); await r.key('Enter');
     await r.until('career_player', 700); await r.look('player.told');
-    ok(`${r.tag}: 올린 뒤에는 그 자리에 남아 오른 값을 보여 준다`, (await r.pg.evaluate(() => window.__cr.ui.cur.el.querySelectorAll('.cr-gains-r').length)) === 4 && (await r.focused()) === 'onward', await r.focused());
+    ok(`${r.tag}: 올린 뒤에는 그 자리에 남아 오른 값을 보여 준다`, (await r.pg.evaluate(() => { const n = window.__cr.ui.cur.el.querySelectorAll('.cr-gains-r').length; return n > 0 && n < 7; })) && (await r.focused()) === 'onward', await r.focused());
     await r.key('Enter'); await r.until('career_prematch', 500); await r.look('prematch.up');
     const s1 = await r.state();
     ok(`${r.tag}: 다 쓰고 한 번 더 누르면 다음 경기 앞이다`, s1.me.ap === 0 && s1.me.apUsed.reduce((a, b) => a + b, 0) === s0.me.ap, `쓴 포인트 ${s1.me.apUsed.reduce((a, b) => a + b, 0)}`);
@@ -842,15 +915,17 @@ const PARTS = {
 
     const q = await Rig.open('names.later', { size });
     await quick(q); await q.key('Escape'); await q.until('career_hub'); await q.look('hub.new'); await q.key('KeyE'); await q.until('career_player');
-    const edit = async () => { await q.focus('name'); await q.key('Enter'); await q.until('career_create', 450); };
+    // 훈련장이 선 판에서는 이름표가 외형 방에 있다 (GROW_SPEC 4.13)
+    const edit = async () => { if ((await q.focus('name')) < 0) { await q.focus('look'); await q.key('Enter'); await q.until('career_look', 450); await q.focus('name'); } await q.key('Enter'); await q.until('career_create', 450); };
+    const home = async () => { await q.wait(300); if ((await q.name()) === 'career_look') await q.key('Escape'); await q.until('career_player', 300); };
     await edit(); await q.look('rename');
     const s0 = await q.state();
     await q.pg.evaluate(() => { const i = window.__cr.ui.cur.el.querySelector('.cr-field-name input'); i.focus(); i.select(); }); await q.key('Backspace'); await q.pg.keyboard.type('도담'); await q.key('Enter'); await q.wait(150);
-    await q.focus('no'); await q.key('ArrowRight', 3); await q.focus('next'); await q.key('Enter'); await q.until('career_player', 300);
+    await q.focus('no'); await q.key('ArrowRight', 3); await q.focus('next'); await q.key('Enter'); await home();
     const s1 = await q.state();
     ok(`${q.tag}: 첫 경기 앞에서는 이름과 등 번호를 함께 바꾼다`, s1.me.name === '도담' && s1.me.nameEn === 'DODAM' && s1.me.no !== s0.me.no, `${s0.me.name} ${s0.me.no} → ${s1.me.name} ${s1.me.no}`);
     await q.key('Escape'); await q.until('career_hub'); await q.key('Enter'); await q.until('career_prematch', 450); await q.key('Enter'); await q.until('career_post', 500); await q.focus('hub'); await q.key('Enter'); await q.until('career_hub'); await q.key('KeyE'); await q.until('career_player');
-    await edit(); await q.look('rename.shut'); await q.focus('no'); await q.key('ArrowLeft', 2); await q.focus('next'); await q.key('Enter'); await q.until('career_player', 300);
+    await edit(); await q.look('rename.shut'); await q.focus('no'); await q.key('ArrowLeft', 2); await q.focus('next'); await q.key('Enter'); await home();
     const s2 = await q.state();
     ok(`${q.tag}: 시즌 도중에는 등 번호만 바꾼다`, s2.me.name === '도담' && s2.me.no !== s1.me.no, `${s1.me.no} → ${s2.me.no}`);
     await q.done();
@@ -1126,7 +1201,7 @@ const PARTS = {
     await r.focus('train'); await r.key('Enter'); await r.until('career_player'); await r.look('player.train');
     const c1 = (await r.state()).wallet.coin;
     ok(`${r.tag}: 특별 훈련은 코인을 쓴다`, c1 < coin, `${coin} → ${c1}`);
-    await r.key('Tab'); await r.wait(80); await r.key('Enter'); await r.until('career_player'); await r.look('player.none');
+    await r.key('Tab'); await r.wait(80); await r.key('Enter'); await r.until('career_player', 1100); await r.look('player.none');      // 0.56초에 종합 숫자가 한 번 커졌다 돌아온다(앞 판과 같다): 멈춘 뒤에 잰다
     await r.focus('reset'); await r.key('Enter'); await r.until('career_player'); await r.look('player.reset');
     ok(`${r.tag}: 포인트를 되돌린다`, (await r.state()).me.ap > 0, `남은 포인트 ${(await r.state()).me.ap}`);
     await r.focus('look'); await r.key('Enter'); await r.until('career_look'); await r.look('lookroom'); await r.focus('boots'); await r.key('ArrowRight', 2); await r.look('lookroom.boots'); await r.focus('hair'); await r.key('ArrowRight'); await r.key('Escape'); await r.until('career_player');
@@ -1360,13 +1435,48 @@ const PARTS = {
     }
   },
 
+  /** 말이 쌓이는 날의 운동장과 경기 앞: 어느 말도 일정표를 덮지 않고, 운동장에 못 보인 감독님의 말씀은 경기 앞에 있고, 하늘과 날씨의 말에 열쇠가 비치지 않는다 */
+  async days(size) {
+    const touch = size !== '1280x720', query = 'fast=1' + (ZOOM ? '&textzoom=' + ZOOM : ''), all = await crowdDays(), has = (x) => all.some(([k]) => k.includes(x));
+    ok(`days ${size}: 견본이 있다`, all.length > 20 && has('sp+tip') && (OPEN_TIER < 4 || (has('call+sp+tip') && has('call+tip') && has('.lit.') && has('.snow.'))), `${all.length}날  ${all.map(([k]) => k).join(' ')}`);
+    const r = await Rig.open('days', { size, touch, query }), pic = picOf(r, 'days', size);
+    for (const [k, s] of all) {
+      await seat(r, s); await toHub(r); await r.look(k); await pic(k + '_1');
+      const x = await r.pg.evaluate(() => { const e = window.__cr.ui.cur.el, a = e.querySelector('.cr-aim'), c = e.querySelector('.cr-cal'); return a && c ? [...a.querySelectorAll('*')].reduce((n, y) => Math.max(n, y.checkVisibility() ? y.getBoundingClientRect().bottom : 0), 0) - c.getBoundingClientRect().top : null; });
+      if (x === null || x > 0.5) ok(`${r.tag}: ${k} 말이 일정표 위에서 끝난다`, false, String(x));
+      await r.must('go'); await r.until('career_prematch', 900); await r.look(k + '.pre'); await pic(k + '_2');
+      if (s.season.tip && !(await r.keys()).includes('tip')) ok(`${r.tag}: ${k} 감독님의 말씀의 단추가 경기 앞에 있다`, false);
+    }
+    await r.done();
+  },
+
+  async yard(size) {
+    const touch = size !== '1280x720', query = 'fast=1' + (ZOOM ? '&textzoom=' + ZOOM : ''), G = await rules(), { CB } = await load('src/data/career/career_balance.js'), old = readSaves('t10');
+    // 1. 옛 저장의 새 소식: 단추 하나로 훈련장에 가고, 뒤로 가면 구단 화면이고, 소식은 다시 뜨지 않는다
+    const r = await Rig.open('yard', { size, touch, query }), pic = picOf(r, 'yard', size), row = async () => (await r.keys()).includes('yard');
+    const go = touch ? (sel) => r.tap(sel) : () => r.key('Enter');
+    await seat(r, old.MF_season2); await r.until('title', 100); await go('button'); await r.until('menu', touch ? 450 : 100); await go('button'); await r.until('career_slots'); await go('.cr-slot'); await r.until('career_up', 700); await r.look('yard.news'); await pic('01_news');
+    ok(`${r.tag}: 새 소식의 처음 초점은 확인이다`, (await r.focused()) === 'ok'); await r.must('yard'); await r.until('career_drill', 900); await r.look('yard.cards'); await pic('02_cards');
+    await r.key('Escape'); await r.until('career_hub', 700); { const ks = await r.keys(); ok(`${r.tag}: 훈련장 줄이 지난 기사의 자리에 서고, 그 기사는 신문이 연다`, ks.includes('yard') && !ks.includes('news') && ks.includes('paper'), ks.join()); }
+    ok(`${r.tag}: 뒤로 가면 구단 화면이고 소식은 지워졌다`, (await r.name()) === 'career_hub' && !(await r.state()).gear.fresh.includes('up.110') && await row());
+    await pic('03_hub'); await r.look('yard.hub'); await r.must('yard'); await r.until('career_drill', 700); ok(`${r.tag}: 구단 화면에서 한 번 눌러 훈련장이다`, (await r.name()) === 'career_drill');
+    // 2. 다 받은 뒤와 첫 경기 앞에는 그 줄이 없다
+    const s = JSON.parse(JSON.stringify(await r.state())); s.train.hand = CB.hand.cap; await seat(r, s); await toHub(r); ok(`${r.tag}: 이번 몫을 다 받으면 그 줄이 없다`, !(await row()));
+    s.train.hand = CB.hand.cap - 10; await seat(r, s); await toHub(r); ok(`${r.tag}: 남았으면 있다`, await row());
+    if (touch) await r.tap('.cr-tab', '선수'); else { await r.focus('go'); await r.key('KeyE'); }
+    await r.until('career_player', 700); if (touch && await r.pg.evaluate(() => !!window.__cr.ui.cur.el.querySelector('.cr-stat-locked'))) await r.tap('.cr-stat-locked'); await r.wait(300); await r.look('yard.me'); await pic('04_me');
+    const T0 = Object.values(readSaves('t9')).map((x) => G.migrate(x).doc).find((x) => x && x.season && x.club && !x.season.round && !x.history.length); if (T0) { await seat(r, T0); await toHub(r); ok(`${r.tag}: 첫 경기 앞에는 없다`, !(await row())); }
+    await r.done();
+    if (size === '1000x609') await yardDisk(size);
+  },
+
   /** 소유자가 보는 차례대로: 옛 저장을 시즌 가운데에 열고, 8강 · 결승을 이기고, '다음 경기로' 만 눌러 우승이 걸린 마지막 라운드까지 간다. 글의 숫자와 구단은 규칙에서 다시 세어 견준다 */
   async big(size) {
     const touch = size !== '1280x720', query = 'fast=1' + (ZOOM ? '&textzoom=' + ZOOM : ''), G = await rules(), D = await bigDocs(), { CB } = await load('src/data/career/career_balance.js'), { TEXT_CUP } = await load('src/data/career/text_cup.js'), { fill } = await load('src/career/news.js'), { teamBars } = await load('src/career/attrs.js');
     const say = (k, v = {}) => fill(TEXT_CUP[k], v).replace(/\{(\w+)\}/g, (_, x) => v[x]), prize = (s) => say('career.cup.prize', { n: String(Math.round(G.cupWinOf(s.club.tier) * CB.tiers[s.club.tier].W)) }), stake = (s) => { const k = G.stakeOf(s); return say('career.stake.' + k.id, k.vars); };
     const at = async (name, doc) => { const r = await Rig.open('big.' + name, { size, touch, query }); await seat(r, doc); await toHub(r); return r; }, flat = async (r) => (await r.text()).replace(/\s+/g, ' ');
     const marks = (r) => r.pg.evaluate(() => [...window.__cr.ui.cur.el.querySelectorAll('.cr-cmp-foe')].map((n) => n.textContent)), ko = (r) => r.pg.evaluate(() => (window.__cr.ui.cur.el.querySelector('.cr-pre-ko') || {}).textContent || '');
-    const rose = (s) => { const p = G.preview(s), was = teamBars(G.oppSquad(s, p.opp)); return ['attack', 'defense', 'speed', 'tech', 'special'].filter((k) => p.bars[0][k] || p.bars[1][k]).map((k) => (p.bars[1][k] > was[k] ? '+' + (p.bars[1][k] - was[k]) : '')); };
+    const rose = (s) => { const p = G.preview(s), own = !p.cup || p.cup.lid === G.myLeague(s).id, was = teamBars(G.oppSquad(s, p.opp)); return ['attack', 'defense', 'speed', 'tech', 'special'].filter((k) => p.bars[0][k] || p.bars[1][k]).map((k) => (own && p.bars[1][k] > was[k] ? '+' + (p.bars[1][k] - was[k]) : '')); };      // 우리 리그의 상대만 견준다: 윗리그의 구단은 리그에서 만난 적이 없다
     const what = TEXT_CUP['career.cup.about'], next = (s) => { const n = s.season.round; return say('career.post.next.league', { n: n + 1, club: G.clubName(G.getClub(G.fixtureAt(s, n).opp)) }); };
     ok(`big ${size}: 견줄 저장이 모두 있다`, D.final && D.need && D.safe && D.sp, Object.keys(D).filter((k) => !D[k]).join());
     // 1. 옛 저장을 시즌 가운데에 연다: 컵이 무엇인지 운동장에 적혀 있고, 대진표에 상금이 있다. 약속은 구단 화면과 리그 탭에 있다
@@ -1380,7 +1490,8 @@ const PARTS = {
     }
     // 감독님의 말씀과 컵 스페셜이 함께 있는 날의 전화: 구단 화면에 자리가 없어 컵의 말은 바로 다음의 경기 앞에만 있다
     {
-      const r = await at('tip', T9().T3_r3), pic = picOf(r, 'big', size), hub = await flat(r); await r.look('big.tip'); await pic('02_tip');
+      const s = structuredClone(G.migrate(T9().T3_r3).doc); s.call = null;        // 초대장이 없는 날. 초대장이 있는 날은 아래의 big.call
+      const r = await at('tip', s), pic = picOf(r, 'big', size), hub = await flat(r); await r.look('big.tip'); await pic('02_tip');
       await r.must('go'); await r.until('career_prematch', 900); const pre = await flat(r); await r.look('big.tip.pre'); await pic('02_tip_pre');
       ok(`${r.tag}: 말씀과 스페셜이 겹친 날에도 컵이 무엇인지 읽는다`, pre.includes(what) && hub.includes(what) === (size !== '844x390')); await r.done();
     }
@@ -1471,6 +1582,7 @@ const PARTS = {
     const G = await rules(), r = await Rig.open('olds', { size, touch: size !== '1280x720', query: 'fast=1' + (ZOOM ? '&textzoom=' + ZOOM : '') }), bad = [], got = {};
     const dir = path.join(ROOT, 'tools/career/saves'), list = [];
     for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json'))) { const j = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); for (const [k, d] of Object.entries(j.me ? { one: j } : j)) { const x = d && (d.me ? d : d.doc); if (!x || !x.me) continue; const m = G.migrate(structuredClone(x)); if (!m.doc) { bad.push(f + ':' + k + ' ' + m.code); continue; } if (m.doc.club && m.doc.season) list.push([f + ':' + k, m.doc]); } }
+    const only = opt('--old', ''), pic = picOf(r, 'olds', size); if (only) list.splice(0, list.length, ...list.filter(([k]) => k.includes(only)));      // --old T4_ready5 = 이름에 이 글이 든 저장만
     await seat(r, T9().T2_r2); await toHub(r);
     await r.pg.evaluate((docs) => { window.__cr.hook = async () => { const S = {}; for (const f of ['hub', 'league', 'prematch', 'cup']) S[f] = await import('/src/ui/screens/career_' + f + '.js');
       for (const [k, doc] of docs) for (const [f, fn, a] of [['hub', S.hub.default, { memory: {} }], ['league', S.league.default, {}], ...(doc.season.end ? [] : [['prematch', S.prematch.default, { level: (n) => doc }]]), ...(doc.season.cup ? [['cup', S.cup.careerCup || S.cup.default, {}]] : [])]) { window.__cr.at = k + ' ' + f; try { await fn(window.__cr.ui, { state: structuredClone(doc), ...a }); } catch (e) { (window.__cr.oldErr = window.__cr.oldErr || []).push(k + ' ' + f + ' ' + e.message); } }
@@ -1480,7 +1592,7 @@ const PARTS = {
     while (Date.now() - t0 < 900000) {
       await r.pg.waitForFunction((x) => window.__cr.at === 'end' || (window.__cr.at && window.__cr.at !== x && window.__cr.ui.cur && window.__cr.ui.cur.name === 'career_' + window.__cr.at.split(' ').pop()), last, { timeout: 15000 }).catch(async (e) => { throw new Error(`멈춤: ${last} 다음 ${await r.pg.evaluate(() => window.__cr.at + ' | 화면 ' + (window.__cr.ui.cur && window.__cr.ui.cur.name) + ' | ' + (window.__cr.oldErr || []).join(' ; '))} (${n}장)`); });
       const at = await r.pg.evaluate(() => window.__cr.at); if (at === 'end') break; last = at; n += 1; const f = at.split(' ').pop(); got[f] = (got[f] || 0) + 1;
-      await r.wait(260); await r.look(at);
+      await r.wait(260); await r.look(at); if (only) await pic(at.replace(/[^\w.]+/g, '_'));
       const x = await r.pg.evaluate(() => { const e = window.__cr.ui.cur.el, tx = e.innerText; return { bad: /undefined|NaN|career\.[a-z]+\.|\{\w+\}/.test(tx) ? tx.slice(0, 200) : '', wish: !!e.querySelector('.cr-wishrow'), ko: (e.querySelector('.cr-pre-ko') || {}).textContent || '', cup: tx.replace(/\s+/g, ' ').includes('여덟 구단이 세 번의') }; });
       if (x.bad) bad.push(at + ' ' + x.bad); for (const k of ['wish', 'ko', 'cup']) if (x[k]) got[f + '.' + k] = (got[f + '.' + k] || 0) + 1;
       for (let z = 0; z < 6; z++) { await r.hit(f === 'cup' ? 'ok' : 'go'); await r.wait(260); if ((await r.pg.evaluate(() => window.__cr.at)) !== at) break; if (z === 1) got['again.' + f] = (got['again.' + f] || 0) + 1; }
@@ -1649,7 +1761,7 @@ const PARTS = {
         await r.wait(600);
         if ((await r.name()) === 'career_awards') { await r.wait(900); await r.look(name + '.awards'); await pic(name + '_awards'); await r.hit('next'); }
         await r.until('career_season_end', 2700); await r.look(name + '.end'); await pic(name + '_end');
-        ok(`${r.tag}: 시즌 끝의 글`, name.startsWith('t3_champ') ? /그 위의 리그는 준비하고 있습니다/.test(await r.text()) : true);
+        { const x = await r.text(), wait = /그 위의 리그는 준비하고 있습니다/.test(x), last = OPEN_TIER < 5 && name.startsWith(`t${OPEN_TIER}_`); ok(`${r.tag}: 시즌 끝의 글`, wait === last, `그 위의 리그 ${wait ? '준비' : '제안'}`); }      // 지금 가장 높은 리그에서만: 남든 내려가든 그 위는 준비하고 있다
       } else {
         await r.focus('go'); await r.key('KeyE'); await r.until('career_player', 500); await r.look(name + '.player'); await r.key('KeyE'); await r.until('career_league', 500);
         // 기사가 일곱을 넘으면 굴리는 목록이라 맨 아래 줄이 반만 보인다: 그때는 재지 않고 그림만 남긴다
@@ -1687,9 +1799,10 @@ const PARTS = {
     // 새 시즌 첫 경기 앞: 권역 리그의 허브와 이름 · 등 번호 바꾸기
     await r.key('Enter'); await r.until('career_prematch', 600); await shot('05_prematch_region');
     await r.key('Escape'); await r.until('career_hub', 500); await shot('07_hub_region'); await r.key('KeyE'); await r.until('career_player', 400);
-    await r.focus('name'); await r.key('Enter'); await r.until('career_create', 500); await shot('08_player_rename');
+    if ((await r.focus('name')) < 0) { await r.focus('look'); await r.key('Enter'); await r.until('career_look', 400); await r.focus('name'); }
+    await r.key('Enter'); await r.until('career_create', 500); await shot('08_player_rename');
     // 저장 칸으로 돌아와 선수가 있는 칸
-    await r.key('Escape'); await r.until('career_player', 400); await r.key('Escape'); await r.until('career_hub', 400); await r.key('Escape'); await r.until('career_slots', 500); await shot('01_slots_player');
+    await r.key('Escape'); await r.wait(300); if ((await r.name()) === 'career_look') await r.key('Escape'); await r.until('career_player', 400); await r.key('Escape'); await r.until('career_hub', 400); await r.key('Escape'); await r.until('career_slots', 500); await shot('01_slots_player');
     ok(`${r.tag}: 열 화면을 찍었다`, ['slots', 'create', 'sign', 'news', 'prematch', 'post', 'hub', 'player', 'league', 'season_end'].every((n) => r.screens.has('career_' + n)), OUT);
     await r.done();
   },

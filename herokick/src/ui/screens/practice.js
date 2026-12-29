@@ -46,7 +46,7 @@ function teamValue(ctx, value) {
 
 /** 지금 사람이 쥔 것 → { scheme, device, caps }. dev = 화면이 아는 장치(root 의 data-dev: 아직 아무것도 만지지 않은 태블릿은 터치다). 단추 이름은 늘 쓰고 있는 배치에서 온다 (바꾼 단추도 그대로) */
 const trialName = (id) => (abilityOf(id) || getSpecial(id)).name;
-function handsOf(ctx, dev) {
+export function handsOf(ctx, dev) {
   const input = ctx.input || {};
   const scheme = input.scheme === 'football' ? 'football' : 'classic';
   const device = dev || (humanDevice(ctx) === 'touch' ? 'touch' : keyDevice(ctx));
@@ -76,7 +76,7 @@ function josa(name, word) {
 }
 
 /** 글을 box 에 쓴다: {이름} 은 단추 그림, 그 뒤의 조사는 단추 이름에 맞춘다 (조사는 단추와 한 줄에 붙어 다닌다) */
-function writeKeys(box, text, hands) {
+export function writeKeys(box, text, hands) {
   box.textContent = '';
   let last = '', cap = null;
   for (const part of text.split(/(\{\w+\})/)) {

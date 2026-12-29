@@ -1,18 +1,6 @@
 // src/data/career/news_text.js — 기사 틀 (CAREER_SPEC 6.8). 담당 career. N0 아파트 게시판 전단(동네), N1 지역 주간지(권역), N2 지방 일간지(떡케이크부터), N3 전국 신문의 1면(케이크 리그, 그리고 어느 리그든 컵 우승과 2관왕).
 //# allFunctionsCalledOnLoad
-// 자리: {name} {club} {city} {nick} {dong} {pos} {age} {nation} {league} {from} {stat} {no} {wage} {rank} {m}
-//   {aka} 별칭: 이름이 한 덩이인 구단(leagues_later.js)에만. 그런 구단의 {nick} 은 짧은 이름, {dong} 은 도시
-//   {team} 이름 뒤에 '구단' 을 붙인 것 (leagues.js 의 teamName)
-//   {scene} 그 시즌의 장면 하나 (book.js 의 sceneOf). 장면이 있던 시즌에만 뽑힌다
-//   kind special 에만: {who} 부탁한 사람 {title} 미션의 제목 {win} 그 사람의 한마디
-//   컵과 시상식(TOP_SPEC 10장)에만: {cup} 골이야컵 {foe} 상대 구단 {foeLeague} 그 구단의 리그 {star} 그 구단의 별 {award} 상의 이름. {ground} 구장 {fans} 서포터스는 clubs_top.js 에 있는 구단에만
-//   서포터스와 별의 이름에는 news.js 가 작은따옴표를 두른다
-// 조사는 {name|을} 처럼 적는다: news.js 가 받침을 보고 고른다.
-// 칸: t 글 · roles 이 포지션만 · kin 'home'(한국 선수만) 'abroad'(다른 나라 선수만) · kind 쓰는 때(없으면 join: 새 구단에 들어감)
-//   climb: 아랫단계에서 올라온 이적에만 · award: 그 상에만 · vs: 상대의 별이 이 포지션일 때만
-//   kind: join 가입 · 이적 / up 승격 · 재계약 / stay 잔류 / champ 더 오를 곳이 없는 리그의 우승 / special 스페셜 미션을 해냈다
-//         cupwin 컵 우승 / double 리그와 컵 / award 시즌의 상 / upset 컵에서 윗리그 구단을 이김 / starcatch 상대의 별을 막고 이김 / cupfinal 컵 준우승
-// 저장된 기사가 차례 번호로 가리킨다: HEADLINES · BODIES · SIDES · PAPERS 는 맨 뒤에 더하기만 한다. 고치는 것은 글자뿐이다.
+// 자세한 말: docs/career/WHY.md 49
 
 import { WP_PAPERS } from './wordplay.js';
 
@@ -283,7 +271,7 @@ export const HEADLINES = {
   ],
   N3: [...HEAD_N3, ...HEAD_AWARD, ...HEAD_FINAL],
 };
-// 큰 제목은 두세 줄로 꺾인다: 한 글자 낱말(골 · 새 · 더 …)이 줄 끝이나 끝줄에 홀로 남지 않게 떨어지지 않는 빈칸으로 잇는다
+// 큰 글씨의 제목은 두세 줄로 꺾인다. (WHY 50)
 const tie = (s) => s.replace(/(^| )([골떡등새안첫한]) (?=[가-힣])/g, '$1$2\u00a0').replace(/ ([가-힣][!.?"]?)$/, '\u00a0$1');
 for (const list of Object.values(HEADLINES)) for (const h of list) h.t = tie(h.t);
 
@@ -342,7 +330,7 @@ export const BODIES = {
   N3: [...BODY_N3, ...BODY_AWARD, ...BODY_FINAL],
 };
 
-/** 둘째 문단 (T4 와 T5 의 구단: 구장과 서포터스가 있는 구단에만). 저장하지 않는다: 호수를 줄 수로 나눈 나머지가 고른다. 뒤에 더하면 옛 기사의 이 문단이 달라진다 */
+/** 둘째 문단 … (WHY bbcf) */
 export const MORE = {
   ace: ["{club} 팬들은 이제 {name|을} 구단의 별이라고 부른다."],                                  // 별이 없는 케이크 구단: 내가 별이다 (5.4)
   join: ['서포터스 {fans|은} 벌써 {name}의 이름을 적은 깃발을 만들고 있다.', '{ground}에서 열리는 첫 홈경기 표는 하루 만에 절반이 팔렸다.', '{club} 선수들은 훈련장 입구에 두 줄로 서서 새 동료를 박수로 맞았다.'],
@@ -358,7 +346,7 @@ export const MORE = {
   award: ['서포터스 {fans|은} 상패 모양의 깃발을 새로 만들었다.', '{ground} 매점에서는 축하 과자를 팔기 시작했다.'],
 };
 
-/** 기사 옆에 붙는 작은 글 (지어낸 동네 이야기. 실제 상호 없음). {id} 는 wordplay.js 의 리그 · 구단 · 별의 이름이다. 저장된 기사가 차례 번호로 가리키므로 뒤에 더하기만 한다 */
+/** 기사 옆에 붙는 작은 글 (지어낸 동네 이야기. (WHY ygym) */
 export const SIDES = {
   N0: ['배드민턴 함께 치실 분', '자전거 고쳐 드립니다', '분리수거는 목요일', '강아지 산책 모임 모집', '텃밭 상추 나눠 가요', '줄넘기 교실 새 학기',
     '{en_manchester} 함께 보실 분', '{snapshot} 사진 교환해요', '{es_barcelona} 셀카 대회 열려', '{en_liverpool} 목도리 뜨기 모임', '{skypoint} 따라 하기 대회', '{fr_paris} 단체 주문 받아요'],
@@ -369,7 +357,7 @@ export const SIDES = {
   N3: ['{kr_cup} 대진 발표, 새벽부터 줄', '{dashcannon} 슛에 골대가 휘청', '{kr1_daejeon} 매점 빵 매진', '{kr1_ulsan} 팬들, 또 울다가 웃다', '{smilesave}, 웃으며 막은 하루', '{kr1_seoul}, 이기고도 시무룩',
     '{stroll}, 오늘도 끝까지 뛰었다', '{best_player} 후보 곧 발표', '국가대표 명단, 다음 달 공개', '{ringkiss}, 서두르지 않고 한 골', '{kr1_jeju} 세리머니가 3분', '{en_manchester} 이틀 쉬고 또 승리'],
 };
-/** 아무 날에나 맞지 않는 소식 { 틀: { 번호: 'open' 시즌을 여는 기사에만 | 'run' 시즌이 가는 동안에만 } } */
+/** 아무 날에나 맞지 않는 소식 { 틀: { 번호 … (WHY gydb) */
 export const SIDE_WHEN = { N1: { 8: 'run' }, N2: { 8: 'open' }, N3: { 0: 'open', 7: 'run' } };
 
 /** 지난 시즌 기록 한 줄. {m} 경기 수 */

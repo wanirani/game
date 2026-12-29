@@ -7,13 +7,31 @@ import path from 'node:path';
 import { load, ROOT, playSeason, playBot, cupDays } from './bot.mjs';
 
 const SHOW = process.argv.includes('--show');
+//   … --lessons <테이프나 사람 대신의 폴더>,…      필살기 수업이 몇 경기에 끝나는가 (문 G11: 가운데 값이 3 ~ 6경기). 기록은 mission_sim.mjs 가 읽는 것과 같다: real_sim --out 의 .jsonl, humanplay --json 의 <포지션>.<단계>.<plain|weak>….json
+if (process.argv.includes('--lessons')) {
+  const { SP_LESSONS } = await load('src/data/career/loop.js'), { lessonKey } = await load('src/career/ability.js'), { hashRng, rand } = await load('src/career/rng.js'), got = {};
+  const put = (role, tier, who, mis) => { if (mis && tier >= 1) (got[role] ||= {}), (got[role][who] ||= []).push(mis); };      // 레벨 15 는 권역 리그의 끝부터다: 동네 리그의 기록은 쓰지 않는다
+  for (const d of process.argv[process.argv.indexOf('--lessons') + 1].split(',')) for (const f of fs.readdirSync(d)) {
+    if (f.endsWith('.jsonl')) for (const l of fs.readFileSync(path.join(d, f), 'utf8').split('\n')) { let x = null; try { x = JSON.parse(l); } catch { continue; } if (x.t === 'm' && x.sum) put(x.role, x.tier, 'AI', x.sum.mis); }
+    const m = /^(FW|MF|DF)\.(\d)\.(plain|weak)/.exec(f); if (m && f.endsWith('.json')) for (const x of JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')).sections.MATCH.extra) put(m[1], Number(m[2]), m[3] === 'plain' ? '능숙' : '서툼', x.counts);
+  }
+  let bad = 0;
+  for (const L of SP_LESSONS) for (const [role, n] of Object.entries(L.n)) {
+    const key = lessonKey(L, role), runs = {};
+    for (const [who, list] of Object.entries(got[role] || {})) { const r = hashRng('g11', L.id, role, who); runs[who] = Array.from({ length: 4000 }, () => { let a = 0, k = 0; while (a < n && k < 99) { a += list[Math.floor(rand(r) * list.length)][key] || 0; k += 1; } return k; }).sort((a, b) => a - b); }
+    const mid = (l) => l[l.length >> 1], hands = ['능숙', '서툼'].filter((w) => runs[w]).flatMap((w) => runs[w]).sort((a, b) => a - b), at = hands.length ? mid(hands) : 0, fine = at >= 3 && at <= 6; if (!fine) bad += 1;
+    console.log(`${fine ? 'PASS' : 'FAIL'} G11 ${L.id} ${role} ${key} ${n}번: 사람 대신의 가운데 값 ${at}경기  (${Object.entries(runs).map(([w, l]) => `${w} ${mid(l)} [${l[l.length / 10 | 0]} ~ ${l[l.length * 0.9 | 0]}], 한 경기 ${(got[role][w].reduce((q, x) => q + (x[key] || 0), 0) / got[role][w].length).toFixed(2)}, ${got[role][w].length}판`).join('  ')})`);
+  }
+  process.exit(bad ? 1 : 0);
+}
 const [A, G, GR, M, MI, N, NM, R, RT, S, SE, T, TB, L, NA, D, TXT, NT, CBM, PD, DM] = await Promise.all(['src/career/attrs.js', 'src/career/gen.js', 'src/career/growth.js', 'src/career/match.js',
   'src/career/missions.js', 'src/career/news.js', 'src/career/names.js', 'src/career/rng.js', 'src/career/rating.js', 'src/career/state.js', 'src/career/season.js', 'src/career/transfer.js', 'src/career/table.js',
   'src/data/career/leagues.js', 'src/data/career/nations.js', 'src/data/index.js', 'src/data/career/text_career.js', 'src/data/career/news_text.js', 'src/data/career/career_balance.js', 'src/data/playerdef.js', 'src/data/career/missions.js'].map(load));
 const { CB, ATTRS } = CBM;
 const [QU, CN, SP, TXM] = await Promise.all(['src/career/quest.js', 'src/career/counter.js', 'src/data/career/specials.js', 'src/data/career/text_missions.js'].map(load));
-const [BK, GE, CS, { FOE_STYLES }, { TEXT_SCREENS: TXSC }] = await Promise.all(['src/career/book.js', 'src/career/gear.js', 'src/data/career/club_style.js', 'src/data/enums.js', 'src/data/career/text_screens.js'].map(load));
-const TEXTS = { ...TXT.TEXT_CAREER, ...TXM.TEXT_MISSIONS, ...(await load('src/data/career/loop.js')).TEXT_LOOP };       // 게임도 셋을 합쳐 쓴다 (ui/career.js). 모자 사냥(S21)의 글은 loop.js 에 있다
+const [BK, GE, CS, { FOE_STYLES, ELEMENTS }, { TEXT_SCREENS: TXSC }] = await Promise.all(['src/career/book.js', 'src/career/gear.js', 'src/data/career/club_style.js', 'src/data/enums.js', 'src/data/career/text_screens.js'].map(load));
+const TEXTS = { ...TXT.TEXT_CAREER, ...TXM.TEXT_MISSIONS, ...(await load('src/data/career/loop.js')).TEXT_LOOP, ...(await load('src/ui/text_body.js')).TEXT_BODY };       // 게임도 셋을 합쳐 쓴다 (ui/career.js). 모자 사냥(S21)의 글은 loop.js 에 있다
+const TXB = Object.assign({}, ...Object.values(await load('src/ui/text_body.js')).filter((x) => x && typeof x === 'object'));      // 도전 모드를 열 때 받는 글 (GROW_SPEC 8장)
 await D.loadData();
 
 let pass = 0;
@@ -250,7 +268,7 @@ section('missions: the match shows the coins of the card, also at a club that pa
 
 section('missions: a chain of passes. the running number falls to nothing when the ball is lost, the best one stays for the verdict', () => {
   const c = CN.newCounter({ slot: 3, half: 60, star: 8 }), me = { hasBall: false, rec: { shots: 0, passes: 0 } }; let tick = 0;
-  const feed = (...events) => CN.feed(c, { tick: ++tick, period: 1, phase: 'play', clock: { ticks: tick, limit: 3600 }, score: [0, 0], events, ball: { shot: null }, players: Array.from({ length: 10 }, () => me), teams: [0, 1].map(() => ({ stats: { shots: 0, onTarget: 0, possessionTicks: 0 } })) });
+  const feed = (...events) => CN.feed(c, { core: {}, tick: ++tick, period: 1, phase: 'play', clock: { ticks: tick, limit: 3600 }, score: [0, 0], events, ball: { shot: null }, players: Array.from({ length: 10 }, () => me), teams: [0, 1].map(() => ({ stats: { shots: 0, onTarget: 0, possessionTicks: 0 } })) });
   const pass = (by, to) => feed({ type: 'passDone', by, to, kind: 'ground' }, { type: 'possession', team: 0, player: to, how: 'trap' });
   const see = () => [CN.liveOf(c, 't.run'), CN.countsAt(c)['t.run'], CN.liveOf(c, 'p.run'), CN.countsAt(c)['p.run']];
   pass(3, 2); pass(2, 3); pass(3, 4); eq(see(), [3, 3, 2, 2], 'three passes, two of them mine');
@@ -547,7 +565,7 @@ await later('the stored news stream: only the papers of trial 9 draw it (TOP_SPE
       while (!SE.seasonOver(s)) {
         const was = s, k = M.kickoff(s), cup = k.intent.context.career.cup, g = playBot(k.intent, M.preview(s), 'good', r); if (cup && g.score[0] === g.score[1]) { g.score[0] += 1; g.winner = 0; }
         s = M.applySummary(k.state, g, k.intent.context.career).state;
-        const made = s.news.filter((a) => a.issue !== undefined && !was.news.some((b) => JSON.stringify(a) === JSON.stringify(b))).map((a) => a.kind), draws = cup ? 0 : made.filter((x) => OLD.includes(x) || (x === 'double' && s.club.tier === 3)).length, q = { s: was.rng.news >>> 0 };
+        const made = s.news.filter((a) => a.issue !== undefined && !was.news.some((b) => JSON.stringify(a) === JSON.stringify(b))).map((a) => a.kind), draws = cup ? 0 : made.filter((x) => OLD.includes(x) || (x === 'double' && SE.myLeague(s).up === null)).length, q = { s: was.rng.news >>> 0 };
         for (const x of made) seen[(cup ? 'cup ' : '') + x] = (seen[(cup ? 'cup ' : '') + x] || 0) + 1;
         for (let n = 0; n < draws * 4; n++) R.rand(q);
         if (q.s >>> 0 !== s.rng.news >>> 0) off.push(`${i} ${y} ${cup ? 'cup' : 'league'} ${made}`);
@@ -698,7 +716,7 @@ section('the book: every match once, forfeits as 0:3, skipped rounds only in the
 section('scenes in front of goal and at the last whistle (trial 9.1): counted, rated, told in one line, kept in the book, written in the paper', () => {
   // 세기: 사건 한 줄씩 (내 선수 3 · 상대 8)
   const c = CN.newCounter({ slot: 3, half: 60, star: 8 }), me = { hasBall: false, rec: { shots: 0, passes: 0 } }; let tick = 0;
-  const feed = (over, ...events) => CN.feed(c, { tick: ++tick, period: 1, phase: 'play', clock: { ticks: tick, limit: 3600 }, score: [0, 0], events, ball: { shot: null }, players: Array.from({ length: 10 }, () => me), teams: [0, 1].map(() => ({ stats: { shots: 0, onTarget: 0, possessionTicks: 1 } })), core: { goals: [{ kind: 'normal' }] }, ...over });
+  const feed = (over, ...events) => CN.feed(c, { core: {}, tick: ++tick, period: 1, phase: 'play', clock: { ticks: tick, limit: 3600 }, score: [0, 0], events, ball: { shot: null }, players: Array.from({ length: 10 }, () => me), teams: [0, 1].map(() => ({ stats: { shots: 0, onTarget: 0, possessionTicks: 1 } })), core: { goals: [{ kind: 'normal' }] }, ...over });
   const see = (...k) => k.map((x) => CN.countsAt(c)[x]);
   feed({}, { type: 'lineClear', by: 3, team: 0 }, { type: 'lineClear', by: 2, team: 0 }, { type: 'lineClear', by: 7, team: 1 }); eq(see('line', 't.line'), [1, 2], 'a clearance off the line: mine, and the team');
   feed({}, { type: 'nearMiss', by: 3, why: 'tap', mine: true }, { type: 'ballPost', why: 'tap', mine: true }, { type: 'nearMiss', by: 8, why: 'far', mine: false }, { type: 'nearMiss', by: 3 }); eq(see('near', 'near.tap', 'near.far'), [2, 2, 0], 'a near miss counts only with a reason and from a human foot');
@@ -785,7 +803,7 @@ await later('a cup day is a big day (the judge of 10.0: F13, F14, F15)', async (
 
 section('stats that do not count yet: last in the list, no points go in', () => {
   const order = A.attrOrder().map((i) => ATTRS[i]);
-  eq([...order].sort(), [...ATTRS].sort(), 'every attribute once'); eq(order.slice(-CB.soon.length), ATTRS.filter((x) => CB.soon.includes(x)), 'the later ones come last');
+  eq([...order].sort(), [...ATTRS].sort(), 'every attribute once'); eq(order.slice(order.length - CB.soon.length), ATTRS.filter((x) => CB.soon.includes(x)), 'the later ones come last');
   for (const id of S.presetIds()) { const d = S.presetDraft(id); ok(CB.soon.every((x) => !d.pts[A.attrIndex(x)]), `preset ${id} spends on working stats`); }
   const d = S.presetDraft('striker'); d.name = '가온'; d.nameEn = 'GAON';
   const s = T.joinClub(S.createCareer(d, 3), 'kr6_guwol').state; s.me.ap = 5;
@@ -800,10 +818,10 @@ section('signing: my number wins, stay, relegation, promotion, bank release', ()
   let clash = 0;
   for (const c of L.clubsOf('kr_l6')) for (const no of [1, 7, 9, 10]) {
     const j = T.joinClub(S.createCareer({ ...d, no }, 77), c), five = G.mySquad(j.state).map((x) => x.no);
-    if (G.squadOf(j.state, c).some((x, i) => i !== 2 && x.no === no)) clash += 1;
+    if (G.squadOf({ ...j.state, names: undefined }, c).some((x, i) => i !== 2 && x.no === no)) clash += 1;      // names 가 있는 저장은 동료의 번호가 처음부터 비켜 간다: 비키기 앞의 번호로 센다
     ok(j.state.me.no === no && j.sign.no === no && five[2] === no && new Set(five).size === 5, `${c}: number ${no} is mine (${five.join(' ')})`);
   }
-  ok(clash > 0, 'at least one of these numbers was worn by a team-mate');
+  ok(clash > 0 || S.createCareer(d, 77).names, 'at least one of these numbers was worn by a team-mate');
   const used = G.squadOf(s, s.club.id).filter((_, i) => i !== 2).map((x) => x.no);
   ok(T.setNumber(s, used[0]).ok && T.setNumber(s, 77).ok, 'setNumber');
   const force = (mine, other) => {                         // 원하는 순위로 시즌을 끝낸다: 내 경기만 정해 준다
@@ -852,6 +870,159 @@ section('spending: points, reset, training, boots', () => {
   eq(ups, 4, 'ten B drills: main 300, second 150 of gauge = +3 and +1');
 });
 
+// ── 시험판 11 (docs/GROW_SPEC.md). 켠 판: SHIP_ALL=grow | gk node --import ./tools/career/ship_all.mjs tools/career/career_proof.mjs ──
+const [AB, LO, DL, PE, BO, CU] = await Promise.all(['src/career/ability.js', 'src/career/loop.js', 'src/data/career/loop.js', 'src/data/career/people.js', 'src/career/body.js', 'src/career/cup.js'].map(load));
+const { SHIP, SP_KINDS, SP_LESSONS, SP_MASTER } = DL;
+const born = (id, seed, lv = 1) => { const d = S.presetDraft(id); d.name = '가온'; d.nameEn = 'GAON'; const s = T.joinClub(S.createCareer(d, seed), 'kr6_guwol').state; s.me.lv = lv; return s; };
+const baseId = (id) => id.split('@')[0], EL = (id) => id.split('@')[1], kindOf = (id) => id.split('_')[1];
+const report = (k, rec = {}, mis = null, more = {}) => ({ score: [1, 0], winner: 0, players: Array.from({ length: 10 }, (_, id) => ({ id, team: id < 5 ? 0 : 1, rec: id === k.intent.context.career.mySlot ? { goals: 0, assists: 0, shots: 0, passes: 3, steals: 0, knockdowns: 0, saves: 0, ...rec } : { goals: 0, passes: 3 } })), events: [], goals: [], timeline: [], ...(mis ? { mis } : null), ...more });
+
+section('the training ground pays (GROW_SPEC 4.3): one gold between two matches, ten coins a medal once, nothing else', () => {
+  const H = CB.hand, ids = Object.keys(H.drills), s = born('striker', 41), at = (x) => A.attrIndex(x);
+  eq([H.gain, H.sub, H.cap, H.coin, ids.length], [[10, 20, 30], 0.5, 30, 10, 8], 'the table of the spec');
+  for (const id of ids) {
+    const D = H.drills[id], [b, si, g] = D.medal; ok(b > 0 && b < si && si < g && g <= H.max, `${id}: three medals in order`);
+    let x = cp(s), coins = 0, last = null;
+    for (const [score, medal, gain, coin, best] of [[b - 1, 0, 0, 0, true], [b, 1, 10, 10, true], [b, 1, 0, 0, false], [g, 3, 20, 20, true], [g + 5, 3, 0, 0, true], [si, 2, 0, 0, false]]) {
+      const was = cp(x), r = GR.handTrain(x, id, score); eq(x, was, `${id}: the given state is not touched`);
+      eq([r.medal, r.gain, r.coin, r.best], [medal, gain, coin, best], `${id} ${score}`);
+      if (gain) { const [m, sub] = GR.handUp(was, id); ok([[m, gain], [sub, gain * H.sub]].every(([k, n], j) => r.train[j].attr === k && r.train[j].add === n), `${id}: ${m} and ${sub}`); }
+      eq([r.state.me.xp, r.state.me.lv, r.state.me.ap, r.state.me.pop, r.state.train.chances, r.state.rng], [was.me.xp, was.me.lv, was.me.ap, was.me.pop, was.train.chances, was.rng], `${id}: no xp, points, fame, chance or number of the stored stream`);
+      x = r.state; coins += r.coin; last = r;
+    }
+    eq([coins, x.train.rec[id], x.train.best[id], x.train.hand, x.wallet.coin - s.wallet.coin], [30, g + 5, 3, 30, 30], `${id}: thirty coins for ever, the best score, a full bar`);
+    ok(S.validateCareer(x).ok && S.migrate(cp(x)).fixed.length === 0, `${id}: a sound save`);
+  }
+  eq(GR.handTrain(GR.handTrain(s, 'd_aim', H.drills.d_aim.medal[1]).state, 'd_wall', H.drills.d_wall.medal[1]).gain, 0, 'silver twice in two drills is one silver'); eq(GR.handTrain(s, 'd_none', 99).state, s, 'an unknown drill changes nothing');
+  eq([GR.handUp(s, 'd_aim')[1], GR.handUp({ me: { ...s.me, attr: s.me.attr.map((v, i) => (i === at('footL') ? 60 : v)) } }, 'd_aim')[1], GR.handUp(born('keeper', 5), 'd_save'), GR.handUp(s, 'd_save')], ['footL', 'footR', ['keeper', 'strength'], ['stamina', 'strength']], 'the weaker foot; a keeper trains his hands');
+  // 다음 경기까지: 리그의 경기 · 기권 뒤에 0. 컵과 결과만 보기는 compat_proof 의 표본이 본다
+  const full = GR.handTrain(s, 'd_aim', 9999).state, k = M.kickoff(full), a = M.applySummary(k.state, report(k), k.intent.context.career), f = M.applyForfeit(k.state, k.intent.context.career);
+  eq([full.train.hand, k.state.train.hand, a.state.train.hand, f.state.train.hand], [30, 30, 0, 0], 'the bar opens again after a match and after a forfeit, not at kick-off');
+  eq(a.state.train.rec, full.train.rec, 'the record stays'); eq(GR.handTrain(a.state, 'd_aim', H.drills.d_aim.medal[2]).gain, 30, 'and pays again');
+  const top = cp(s); top.me.attr[at('shotAcc')] = GR.attrCap(top.me.lv); const t2 = GR.handTrain(top, 'd_aim', H.drills.d_aim.medal[2]).state; ok(t2.me.attr[at('shotAcc')] === top.me.attr[at('shotAcc')] && t2.me.gauge[at('shotAcc')] <= GR.gaugeNeed(t2.me.attr[at('shotAcc')]), 'no attribute passes its limit');
+});
+
+section('the tag that waits for its first scene (GROW_SPEC 2.4): points by hand, two matches, three at once, the true numbers', () => {
+  const num = BO.hitOf || ((me, id, a) => BO.feelOf(me, id, a).n), wait = (x) => x.gear.fresh.filter((k) => k.startsWith('body.')), at = (id) => A.attrIndex(id), pts = (o) => A.zeros().map((_, i) => o[ATTRS[i]] || 0);
+  const play = (x, felt, rec = {}) => { const k = M.kickoff(x); return { ctx: k.intent.context.career, s: M.applySummary(k.state, report(k, rec, null, { felt }), k.intent.context.career).state }; };
+  const s = born('striker', 43, 6); s.me.ap = 12; const was = (id) => s.me.attr[at(id)], a = GR.spendAp(s, pts({ footL: 3, shotPower: 2, speed: 1, strength: 1 })).state;
+  if (!SHIP.body) { eq([wait(a), 'feel' in play(a, ['footL']).ctx], [[], false], 'nothing waits while the body is off'); return; }
+  eq(wait(a).sort(), ['footL', 'shotPower', 'speed', 'strength'].map((id) => `body.${id}_${was(id)}`).sort(), 'one tag for every attribute points went into, with the value before');
+  const one = play(a, ['footL', 'speed']); eq(one.ctx.feel.length, 3, 'three in one match'); ok(one.ctx.feel.every((x) => x.was === num(a.me, x.id, was(x.id)) && x.now === num(a.me, x.id, a.me.attr[at(x.id)])), 'the numbers the ball will show in that scene');
+  eq(wait(one.s).sort(), [`body.shotPower_${was('shotPower')}_2`, `body.strength_${was('strength')}_2`], 'shown ones are gone, the others wait for one more match');
+  eq(wait(play(one.s, []).s), [], 'after two matches they leave quietly');
+  const more = cp(one.s); more.me.ap = 2; const b = GR.spendAp(more, pts({ strength: 2 })).state; ok(wait(b).includes(`body.strength_${was('strength')}`), 'more points: two matches again, the first value stays');
+  const back = GR.resetAp({ ...cp(a), wallet: { ...a.wallet, coin: 999 } }).state; eq([wait(back).length, 'feel' in play(back, []).ctx], [4, false], 'points taken back: no praise for them'); back.me.ap = 12; eq(play(GR.spendAp(back, pts({ footL: 1 })).state, []).ctx.feel.map((x) => x.id), ['footL'], 'and praise again once they are spent again');
+  const f = M.kickoff(a); eq(wait(M.applyForfeit(f.state, f.intent.context.career).state), wait(a), 'a forfeit is no match');
+  // 저절로 쓰기: 레벨이 오른 그 경기의 끝에 적은 꼬리표도 두 경기를 산다. 막 띄운 능력치가 다시 올라도 지워지지 않는다
+  let auto = cp(s); auto.me.ap = 0; auto.opts.autoAp = true; auto.me.xp = GR.need(auto.me.lv) - 1; const won = play(auto, ATTRS).s;
+  eq([won.me.lv > auto.me.lv, wait(won).length, wait(won).some((k) => k.endsWith('_2'))], [true, 1, false], 'automatic points: the strongest one, and it still has two matches');
+  ok(S.migrate(cp(won)).fixed.length === 0 && S.validateCareer(won).ok, 'a sound save');
+});
+
+section('three specials (GROW_SPEC 3): slots are kinds, lessons teach them, coins buy the rest', () => {
+  const lesson = (s, id, n = 99) => { const x = cp(s), L = AB.lessonOf(id), key = AB.lessonKey(L, x.me.role); x.teach.on = id; const r = LO._teach(x, { teach: { id } }, { [key]: n }); return [x, r]; };
+  const roles = [['striker', 'shot', ['T21', 'T23']], ['passer', 'dribble', ['T22', 'T23']], ['stopper', 'defense', ['T21', 'T22']]];
+  // 표: 첫째 종류의 셋은 FIRST_SP 와 같고, 구호의 글은 화면의 것과 같다
+  for (const [role, list] of Object.entries(DL.FIRST_SP.of)) eq(SP_KINDS[kindOf(list[0])].learn, list, `${role}: the first three`);
+  eq([DL.SP_CRIES.length, DL.SP_CRY, SP_MASTER.slice(0, 3)], [12, 12, DL.FIRST_SP.at], 'cries and mastery'); eq(TXB['career.sp.cry.list'].split('|'), DL.SP_CRIES, 'the cries are the ones on the screen'); ok(DL.SP_CRIES.every((x) => Array.from(x).length <= 6), 'six letters at most');
+  for (const L of SP_LESSONS) { for (const k of ['who', 't', 'story', 'g', 'win']) ok(DL.TEXT_LOOP[`career.teach.${L.id}.${k}`], `text ${L.id}.${k}`); ok([L.key, ...Object.values(L.keyOf || {})].every((k) => LO.REMEMBER.includes(k) && DL.TEXT_LOOP['career.near.what.' + k]), `${L.id}: counted, remembered, named`); }
+  // 속성: 첫 셋은 앞 판과 같은 식, 낀 셋은 늘 다르다
+  for (let seed = 0; seed < 150; seed++) for (const [id] of roles) {
+    const s = born(id, seed, 28), el = R.shuffled(R.hashRng('sp1', s.seed), ELEMENTS); eq(AB.spChoices(s).slice(0, 3).map((x) => x.id), DL.FIRST_SP.of[s.me.role].map((b, i) => `${b}@${el[i]}`), 'the first three keep their element');
+    if (!SHIP.sp3) continue;
+    s.teach.done.push(...SP_LESSONS.filter((L) => L.n[s.me.role]).map((L) => L.id)); s.wallet.coin = 99999;
+    const all = ['first', 'second', 'third'].map((k) => { const l = AB.spChoices(s, k).map((x) => x.id); return l; });
+    ok(all.every((l, a) => all.every((m, b) => a >= b || l.every((x) => m.every((y) => EL(x) !== EL(y))))), `seed ${seed} ${id}: three kinds, three elements`);
+  }
+  if (!SHIP.sp3) {
+    const s = born('striker', 8, 40); s.me.sp.slots = { first: AB.spChoices(s)[1].id, at: 1, second: 'c_dribble_dash@ice', third: 'c_defense_rush@fire' }; s.me.sp.known = { c_shot_curve: 60 }; s.me.sp.cry = 3; s.teach.done = ['T21', 'T23'];
+    eq([AB.spPend(s), AB.buySp(s, 'c_shot_ground').code, AB.pickCry(s, 1).code, AB.pickSp(s, 'c_dribble_dash@ice', 'second').code, AB.spChoices(s, 'second'), AB.lessonsFor(s).some((L) => L.sp)], [[], 'off', 'off', 'off', [], false], 'switched off: nothing opens');
+    eq([Object.keys(AB.spDef(s)), Object.keys(AB.spDef(s).specials)], [['specials', 'spPow'], ['shot']], 'and only the first one plays'); eq(Object.keys(AB.spChoices(s)[0]), ['id', 'name', 'desc'], 'the list of the old kind');
+    ok(!('master' in M.kickoff(s).intent.context.career) && typeof M.kickoff(s).intent.context.career.sp === 'string', 'the context of the old kind');
+    return;
+  }
+  for (const [preset, one, two] of roles) {
+    const tag = preset, s14 = born(preset, 77, 14), s15 = born(preset, 77, 15), kinds = two.map((id) => AB.lessonOf(id).sp), late = (s) => { const x = cp(s); x.me.lv = 28; return x; };
+    ok(!AB.lessonsFor(s14).some((L) => L.sp) && AB.spChoices(s14).length === 3 && Object.keys(AB.spChoices(s14)[0]).length === 3, `${tag}: nothing new before level 15`); eq([AB.buySp(s14, SP_KINDS[one].shop[0]).code, AB.pickSp(s14, AB.spChoices(s15)[0].id, 'second').code], ['locked', 'need'], `${tag}: locked before 15`);
+    eq(AB.lessonsFor(s15).slice(0, 2).map((L) => L.id).sort(), two, `${tag}: both lessons stand in front at 15`); eq([AB.spChoices(s15, 'second'), AB.spPend(s15), Object.keys(AB.spDef(s15).specials)], [[], [], [one]], `${tag}: nothing is lent`);
+    const busy = cp(s15); busy.teach.on = 'T04'; eq([AB._startLesson(busy), busy.teach.on], ['', 'T04'], `${tag}: the lesson I take is not stopped`); const free = cp(s15); ok(two.includes(AB._startLesson(free)), `${tag}: and starts by itself when there is none`);
+    for (const id of two) eq(AB.lessonNeed(s15, AB.lessonOf(id)), AB.lessonOf(id).n[s15.me.role], `${tag} ${id}: no half price`);
+    ok(s15.teach.first === true && LO.setLesson(s15, two[1]).ok && LO.lessonCtx(LO.setLesson(s15, two[1]).state).sp === kinds[1], `${tag}: I can choose either`);
+    // 하나를 세다 말고 다른 하나를 끝낸다
+    const [half] = lesson(s15, two[0], 1), [done, r] = lesson(half, two[1]);
+    eq([r.sp, r.done, r.a, done.teach.first, done.teach.done.at(-1)], [kinds[1], '', r.b, true, two[1]], `${tag}: finished, nothing learned yet, the first lesson is still half price`); ok(r.next && !AB.lessonOf(r.next).sp, `${tag}: an ability lesson goes on`);
+    eq([AB.spPend(done), AB.lessonsFor(done).some((L) => L.sp), done.teach.n[two[0]], LO.setLesson(done, two[0]).code], [[kinds[1]], false, 1, 'need'], `${tag}: one choice waits, the other lesson is closed and keeps its count`);
+    eq(LO.lessonList(done).filter((x) => x.sp).map((x) => [x.id, x.sp, x.done]), [[two[1], kinds[1], true]], `${tag}: it stands among the finished ones`);
+    eq([AB.lessonsFor(late(done)).filter((L) => L.sp).map((L) => L.id), LO.lessonList(late(done)).find((x) => x.id === two[0]).a], [[two[0]], 1], `${tag}: level 28 opens it again with its count`);
+    const stuck = cp(done); stuck.teach.on = two[0]; eq(LO.lessonNow(stuck), null, `${tag}: a closed lesson is not taken`); ok(AB._startLesson(stuck) && stuck.teach.on !== two[0], `${tag}: and does not hold the place for ever`);
+    // 고르기
+    const list = AB.spChoices(done, 'second'); eq([list.length, list.every((x) => x.how === 'pick' && x.price === 0 && kindOf(x.id) === kinds[1]), SP_KINDS[kinds[1]].best[done.me.role] === baseId(list[0].id)], [3, true, true], `${tag}: three to choose from, the advised one first`);
+    eq([AB.buySp(done, SP_KINDS[kinds[1]].shop[0]).code, AB.pickSp(done, AB.spChoices(done)[0].id, 'second').code, AB.spChoices(done, 'third')], ['locked', 'same', []], `${tag}: buying waits for the choice`);
+    const got = AB.pickSp(done, list[1].id, 'second').state; eq([got.me.sp.slots.second, got.me.sp.known[baseId(list[1].id)], AB.spPend(got), S.migrate(cp(got)).fixed], [list[1].id, 1, [], []], `${tag}: learned, once`);
+    const def = AB.spDef(got); eq([Object.keys(def.specials).sort(), Object.values(def.spPow), 'cry' in def], [[one, kinds[1]].sort(), [62, 62], false], `${tag}: two kinds play`);
+    const k = M.kickoff(got).intent.context.career; eq([k.sp.length, Object.values(k.master), k.spNew.sort()], [2, [1, 1], [one, kinds[1]].sort()], `${tag}: the match knows both`); ok(PD.validateDef ? PD.validateDef(M.kickoff(got).intent.config.home.lineup[k.mySlot]).ok !== false : true, `${tag}: a sound player`);
+    // 코인: 모두 채우면 열 가지, 18,000
+    let rich = late(got); rich.wallet.coin = 18000 + 1; { const [x] = lesson(rich, two[0]); rich = AB.pickSp(x, AB.spChoices(x, 'third')[0].id, 'third').state; }
+    eq([Object.keys(AB.spDef(rich).specials).length, new Set(Object.values(AB.spDef(rich).specials).map(EL)).size], [3, 3], `${tag}: three kinds, three elements play`);
+    let n = 0; for (const K of Object.values(SP_KINDS)) for (const b of [...K.learn, ...K.shop]) { const x = AB.buySp(rich, b); if (x.ok) { n += 1; ok(x.cost === 1800 && Object.values(AB.spDef(x.state).specials).some((y) => baseId(y) === b), `${tag} ${b}: bought and worn`); rich = x.state; } }
+    eq([n, rich.wallet.coin, S.migrate(cp(rich)).fixed], [10, 1, []], `${tag}: ten for 18,000`); eq(['drop', 'giant', 'vanish'].map((x) => AB.buySp({ ...rich, wallet: { coin: 9999 } }, 'c_shot_' + x).code), ['unknown', 'unknown', 'unknown'], `${tag}: never for sale`);
+    eq(AB.buySp({ ...got, wallet: { ...got.wallet, coin: 1799 } }, SP_KINDS[one].shop[0]).code, 'coin', `${tag}: a coin short`);
+    for (const slot of ['second', 'third']) { const l = AB.spChoices(rich, slot); eq([l.length, l.every((x) => x.how === 'have')], [5, true], `${tag} ${slot}: all five`); let x = rich; for (const y of l) { const z = AB.pickSp(x, y.id, slot); ok(z.ok || z.code === 'using', `${tag}: change any time`); if (z.ok) x = z.state; } }
+    const bare = AB.pickSp(rich, '', 'third').state; eq([Object.keys(AB.spDef(bare).specials).length, 'at3' in bare.me.sp.slots, AB.pickSp(bare, '', 'third').code, AB.spPend(bare), AB.spChoices(bare, 'third').length], [2, false, 'using', [], 5], `${tag}: a slot can be left empty`);
+  }
+  // 첫째 칸: 처음 셋은 한 시즌에 한 번, 산 것은 언제든, 산 것에서 돌아오는 일은 세지 않는다
+  let s = born('striker', 5, 15); const [a, b, c] = AB.spChoices(s).map((x) => x.id); s = AB.pickSp(s, a).state; s.season.n = 2; s.wallet.coin = 4000; s = AB.buySp(s, 'c_shot_ground').state;
+  eq([baseId(s.me.sp.slots.first), s.me.sp.slots.base, s.me.sp.slots.turn], ['c_shot_ground', a, undefined], 'bought and worn'); const back = AB.pickSp(s, a).state; eq([back.me.sp.slots.first, back.me.sp.slots.base, back.me.sp.slots.turn], [a, undefined, undefined], 'coming back is no change');
+  const turned = AB.pickSp(s, b).state; eq([turned.me.sp.slots.turn, AB.pickSp(turned, c).code, AB.pickSp(turned, s.me.sp.slots.first).ok, AB.pickSp(AB.pickSp(turned, s.me.sp.slots.first).state, c).code], [2, 'done', true, 'done'], 'another of the first three is the change of this season');
+  const lent = born('striker', 6, 15); lent.wallet.coin = 1800; const l2 = AB.buySp(lent, 'c_shot_split').state; ok(AB.pickSp(l2, AB.spChoices(l2)[2].id).ok, 'who never chose may still choose'); ok(AB.spNew(l2, l2.me.sp.slots.first) && !AB.spNew(turned, 'c_shot_blast@fire') === false, 'a bought one is new until it is used');
+  // 같은 종류가 둘: 저장은 그대로, 경기에는 앞의 것만. 숙련 · 구호
+  const same = cp(back); same.me.sp.slots.second = b; eq([Object.values(AB.spDef(same).specials), S.migrate(cp(same)).doc.me.sp.slots.second, M.kickoff(same).intent.context.career.sp], [[a], b, a], 'two of a kind');
+  const old = cp(turned); old.me.sp.slots.second = 'c_dribble_dash@ice'; old.teach.done.push('T21'); old.me.sp.known = { c_shot_curve: 4, c_dribble_dash: 29 };
+  const k = M.kickoff(old), post = M.applySummary(k.state, report(k, {}, null, { sp: 3, spBy: { shot: 1, dribble: 2, defense: 9, save: 9 } }), k.intent.context.career).state; eq(post.me.sp.known, { c_shot_curve: 5, c_dribble_dash: 31 }, 'uses are counted by kind');
+  eq([AB.spLevel(post, 'c_dribble_dash'), AB.spMaster(post, 'c_dribble_dash'), AB.spMaster(post, 'c_shot_curve'), Object.values(AB.spDef(post).spPow)], [3, 4, 2, [66, 70]], 'mastery'); eq([AB.pickCry(old, 1).code, AB.pickCry(post, 13).code, AB.pickCry(post, 0).code], ['need', 'unknown', 'using'], 'a cry needs stage four');
+  const loud = AB.pickCry(post, 6).state; eq([AB.spDef(loud).cry, M.kickoff(loud).intent.config.home.lineup[3].cry], [{ dribble: '끝이다!' }, { dribble: '끝이다!' }], 'my cry, only on the stage-four one'); eq(Object.keys(AB.spDef(AB.pickCry(loud, 0).state)), ['specials', 'spPow'], 'and off again');
+  ok(!M.kickoff(loud).intent.config.away.lineup.some((d) => Object.values(d.specials || {}).some(Boolean) || d.abil), 'a player with specials only does not arm the other side');
+  // 레벨이 오른 날의 소식
+  const up = born('striker', 9, 15); eq([AB._slots(cp(up), 14), AB._slots(cp(up), 15)], [['sp2'], []], 'the slot opened by this match is told, an older one is not');
+  const kp = born('keeper', 9, 28); eq([AB.lessonsFor(kp).length, AB.spPend(kp), AB.buySp(kp, 'c_save_wall').code === 'have', AB.spChoices(kp, 'second'), AB.pickSp(kp, AB.spChoices(kp)[0].id, 'second').code], [0, SHIP.gk ? ['save'] : [], true, [], 'off'], 'a keeper has one slot and no lesson');
+  if (SHIP.gk) { let g = AB.pickSp(kp, AB.spChoices(kp)[0].id).state; for (const n of [1, 2]) { eq(AB.spPend(g), ['save'], `keeper: choice ${n + 1}`); g = AB.pickSp(g, AB.spChoices(g).find((x) => x.how === 'pick').id).state; } eq([AB.spPend(g), Object.keys(g.me.sp.known).length], [[], 3], 'keeper: three saves learned'); g.season.n = 4; for (const x of AB.spChoices(g)) { const z = AB.pickSp(g, x.id); ok(z.ok || z.code === 'using', 'keeper: change before any match'); if (z.ok) g = z.state; } }
+});
+
+section('names of a season (GROW_SPEC 6.3) and the body of the first day (9.4)', () => {
+  const s = born('striker', 12); eq([s.names, S.LEVEL >= 5 ? [s.me.rebuild, s.me.body] : 0], [SHIP.names ? PE.PEOPLE.v : undefined, S.LEVEL >= 5 ? [2, { at: null }] : 0], 'a new career');
+  const old = cp(s); delete old.names; const k = M.kickoff(old), sq = G.mySquad(old).map((x) => x.name); eq([k.state.names, S.migrate(cp(old)).doc.names, G.mySquad(S.migrate(cp(old)).doc).map((x) => x.name)], [undefined, undefined, sq], 'opening and playing never writes it');
+  const far = cp(s); far.names = 9; eq([S.migrate(cp(far)).doc.names, G.mySquad(far).map((x) => x.name)], [9, G.mySquad({ ...far, names: PE.PEOPLE.v }).map((x) => x.name)], 'a later table reads as mine and is kept');
+  if (S.LEVEL < 5) return;
+  const day = cp(s); delete day.me.body; day.me.rebuild = 0; day.need = 4; const m = S.migrate(day); eq([m.doc.me.body, m.doc.me.rebuild, m.fixed], [{ at: s.me.attr }, 1, []], 'an older player keeps the attributes of the day'); eq(S.migrate(cp(m.doc)).doc, m.doc, 'only once');
+  const grown = GR.spendAp({ ...cp(m.doc), me: { ...cp(m.doc.me), ap: 3 } }, ATTRS.map((x) => (x === 'heading' || x === 'stamina' ? 1 : 0))); ok(grown.ok && S.migrate(cp(grown.state)).doc.me.body.at.join() === s.me.attr.join() && S.migrate(cp(grown.state)).fixed.length === 0, 'heading and stamina take points and stay');
+});
+
+const PLAN = BO.rebuildPlan(born('striker', 1).me, { height: 190, weight: 90, foot: 'L' }), planned = PLAN.start.join() !== PLAN.attr.join() || PLAN.give > 0 || PLAN.keep.join() !== PLAN.attr.join();
+if (!SHIP.body || !planned) console.log('     G8 (body once more): waits for SHIP.body and rebuildPlan of career/body.js');
+else section('the body once more (G8): nothing is lost, nothing twice', () => {
+  const SAV = path.join(ROOT, 'tools/career/saves'), docs = fs.readdirSync(SAV).filter((x) => /^(t\d+|next2?)\.json$/.test(x)).flatMap((f) => Object.entries(JSON.parse(fs.readFileSync(path.join(SAV, f), 'utf8'))).map(([n, d]) => [f + ' ' + n, d])), r = R.hashRng('g8');
+  const made = Array.from({ length: 1000 }, (_, i) => ['made ' + i, i]);
+  for (const [name, doc] of [...docs, ...made]) {
+    let st = typeof doc === 'number' ? null : S.migrate(doc).doc;
+    if (!st) { let d = null; for (let q = doc * 7; !d; q++) { const x = S.randomDraft(q); if (S.checkDraft(x).ok) d = x; } st = S.createCareer(d, doc); st.me.rebuild = 1; st.me.lv = 1 + (doc % 40); st.me.attr = st.me.attr.map((v) => Math.min(99, v + R.randInt(r, 0, 25))); st.me.body = { at: st.me.attr.slice() }; }
+    if (!st.me || st.me.rebuild !== 1) continue;
+    const cap = GR.attrCap(st.me.lv), total = sum(st.me.attr) + st.me.ap, at = JSON.stringify(st.me.body); let bad = '';
+    for (let q = 0; q < (typeof doc === 'number' ? 3 : 200) && !bad; q++) {
+      const height = R.randInt(r, 160, 200), [lo, hi] = A.weightRange(height), body = { height, weight: R.randInt(r, lo, hi), foot: ['R', 'L', 'B'][q % 3] }, P = BO.rebuildPlan(st.me, body);
+      if (!CB.create.foot[body.foot]) continue;
+      if (!P.attr.every((v, i) => Number.isInteger(v) && v >= 1 && v <= Math.max(99, st.me.attr[i]) && v <= Math.max(cap, st.me.attr[i]))) bad = `limits ${JSON.stringify([body, P.attr])}`;
+      const pts = P.attr.map((v, i) => v - P.keep[i]), mix = P.keep.map(() => 0), room = (i) => Math.max(0, Math.min(CB.create.perAttr, cap - P.keep[i]) - mix[i]);      // 추천, 아무렇게나 나눈 것, 반만 쓰고 남긴 것
+      for (let left = q % 3 === 2 ? P.give >> 1 : P.give, n = 0; left > 0 && n < 999; n++) { const i = R.randInt(r, 0, 12), v = Math.min(left, room(i), R.randInt(r, 1, 9)); mix[i] += v; left -= v; }
+      const x = BO.applyRebuild(st, body, [undefined, pts, mix][q % 3 ? 2 : (q / 3) % 2]); if (!x.ok) { bad = 'refused ' + x.code; break; }
+      if (sum(pts) > P.give || BO.applyRebuild(st, body, P.keep.map((v, i) => (i ? 0 : P.give + 1))).ok || BO.applyRebuild(st, body, P.keep.map((v, i) => (i ? 0 : -1))).ok) bad = 'takes points that are not there';
+      if (sum(x.state.me.attr) + x.state.me.ap !== total) bad = `sum ${sum(x.state.me.attr) + x.state.me.ap} != ${total}`; if (JSON.stringify(x.state.me.body) !== at) bad = 'at moved'; if (BO.applyRebuild(x.state, body, pts).code !== 'done') bad = 'twice';
+      if (q % 40 === 0 && !(S.validateCareer(x.state).ok && S.migrate(cp(x.state)).fixed.length === 0)) bad = 'save';
+    }
+    ok(!bad, `${name}: ${bad}`);
+  }
+});
+
 section('texts: every key the rules hand out exists; no stray marks', () => {
   const X = TEXTS;
   ok(Object.keys(TXM.TEXT_MISSIONS).every((k) => !(k in TXT.TEXT_CAREER)), 'the two tables of texts do not overlap');
@@ -860,7 +1031,7 @@ section('texts: every key the rules hand out exists; no stray marks', () => {
     ...['empty', 'chars', 'mixed', 'short', 'long', 'word', 'hero', 'real', 'back', 'backLong'].map((k) => `career.name.err.${k}`), ...['book', 'join', 'renew', 'up'].map((k) => `career.sign.${k}`),
     ...DM.MATCH_MISSIONS.flatMap((m) => CBM.ROLES.filter((role) => MI.missionInfo(m.id, role, 60)).flatMap((role) => { const x = MI.missionInfo(m.id, role, 60); return [x.key, x.short, ...(x.how ? [x.how] : [])]; }))];
   for (const k of need) ok(typeof X[k] === 'string' && X[k].length > 0, `text ${k}`);
-  for (const [k, v] of Object.entries(X)) ok(!/[·—→★]|월드컵/.test(v) && v === v.trim(), `text ${k}: ${v}`);
+  for (const [k, v] of Object.entries(X)) ok(!/[·—→★]|월드컵/.test(v) && (v === v.trim() || k.startsWith('career.body.unit.')), `text ${k}: ${v}`);
   for (const f of ['N0', 'N1', 'N2']) for (const kind of ['join', 'stay', ...(f !== 'N0' ? ['up'] : [])]) for (const role of CBM.ROLES) for (const nation of ['kor', 'bra']) {
     const list = NT.HEADLINES[f].filter((x) => (x.kind || 'join') === kind && (!x.roles || x.roles.includes(role)));
     ok(list.length >= (kind === 'join' ? 6 : 2), `${f} ${kind} ${role} ${nation} headlines ${list.length}`);

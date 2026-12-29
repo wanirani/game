@@ -200,10 +200,18 @@ function createSession(ctx, driver) {
       if (first && m === hud && m.prepare && !s.done) { await m.prepare(match); early = m; }
     }));
   }
+  /** 내 선수의 마디 (GROW_SPEC 2.4 · 10.3): 도전 모드의 경기가 킥오프 앞에 한 번 넘긴다. 없으면 모두 0 이다. sim 은 이 칸을 받지 않는다 */
+  function grown() {
+    const X = driver.info().context, C = X && X.career ? X.career : null, grow = C && C.grow ? C.grow : null, slot = grow ? C.mySlot : -1;
+    if (ctx.fx.setGrow) ctx.fx.setGrow(grow, slot);
+    if (ctx.audio.setGrow) ctx.audio.setGrow(grow, slot);
+  }
+
   /** 모듈마다 begin. 사이사이 숨을 쉬어 로딩 화면이 멈추지 않는다. prepare(match) 가 있는 모듈은 begin 이 쓸 것을 먼저, ready(match) 가 있는 모듈은 begin 뒤에 할 일을 토막 내어 한다 */
   async function beginAll(match) {
     ctx.match = match;
     s.begun = 0;
+    grown();
     for (const m of frameOrder) {
       ctx.ui.loading(LOADED + (0.95 - LOADED) * s.begun / frameOrder.length);
       if (m.prepare && m !== early) await m.prepare(match);

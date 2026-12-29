@@ -15,6 +15,7 @@ import { BALANCE } from '../../data/index.js';
 import { SHAPE } from './particles.js';
 import { col, rnd, brush, scatter, star, orb, sparks, lines, puff, rays, hasDir } from './elements.js';
 import { groundRing, vRing } from './shock.js';
+import { isShotLook } from '../flightlook.js';
 
 const FEEL = BALANCE.feel;
 const PERFECT = FEEL.perfectLook || { afterimages: 3, ring: 2.0, streaks: 12, rays: 8, bloom: 1.6, bloomSec: 0.2 };
@@ -298,12 +299,79 @@ export const SHOT_PRESETS = {
   },
 };
 
+// ── 내 선수의 마디 (GROW_SPEC 2.4) ───────────────────────────────────────────
+// 능력치가 50 · 60 · 70 · 80 · 90 을 넘을 때마다 그 능력치의 그림이 한 단계(UP) 커진다. 있는 조각만 더 얹고, 마디가 0 이면 아무것도 그리지 않는다.
+// 능력치의 차례 = ATTRS: 0 오른발 · 1 왼발 · 2 드리블 · 3 슛 강도 · 4 슛 정확도 · 5 헤딩 · 6 패스 · 7 속도 · 8 지구력 · 9 태클 · 10 힘 · 11 골키퍼 · 12 볼 터치
+const UP = 0.12;
+const STREAK_AT = [0.05, -0.5, 0.55, -0.12, 0.28];                 // 더해지는 바람 줄의 옆 자리
+const PLAIN = { w: 0, px: 0, len: 0, a: 0, c1: null, c2: null, line: null, mark: null, markKeep: 0, keep: 0, ring: false, lead: false, wob: 0, wave: 1, special: false };
+const TAILS = Array.from({ length: 8 }, () => ({ ...PLAIN }));      // 굵고 길어진 공 꼬리의 모양: 미리 만들어 돌려 쓴다
+const NET = { x: 0, y: 0, z: 0, speed: 0 };
+let tailAt = 0, netUp = 0, late = null;
+
+/** 공 꼬리: 찬 발의 마디 = 길이, 슛 강도의 마디 = 굵기, 패스의 마디 = 가는 줄이 또렷해진다. 길은 이미 flightpath.js 가 이 틱에 열었다 */
+function growTail(fx, ev, g) {
+  const c = fx.ctx.chars, p = c && c.path && c.path.cur, L = p && p.look;
+  if (!L || p.t0 !== ev.tick) { late = ev; return; }           // 다시 보기: 길이 그림보다 뒤에 열린다. 이번 그림의 sprintStreaks 가 다시 부른다
+  if (L.special || !(L.w > 0)) return;
+  const shot = isShotLook(p.key), foot = g[ev.foot === 'head' ? 5 : ev.foot === 'L' ? 1 : 0], fat = shot ? g[3] : g[6];
+  netUp = shot ? g[3] : 0;
+  if (!foot && !fat) return;
+  const T = Object.assign(TAILS[tailAt = (tailAt + 1) % TAILS.length], PLAIN, L);
+  T.len = L.len * (1 + UP * foot); T.w = L.w * (1 + UP * fat);
+  T.px = shot ? L.px * (1 + UP * fat) : Math.max(L.px, fat ? 1.6 + 0.3 * fat : 0);
+  if (!shot) T.a = Math.min(1, L.a * (1 + 2 * UP * fat));
+  p.look = T;
+}
+
+/** 사건 하나 → 내 선수의 마디만큼 더 얹는 그림 (Fx.onEvent 가 마디가 있을 때만 부른다) */
+export function growFx(fx, ev, m) {
+  const g = fx.grow, me = fx.growSlot, t = ev.type;
+  if (t === 'kick') { netUp = 0; if (ev.by === me) growTail(fx, ev, g); return; }
+  if (t === 'net') {
+    const goals = netUp && fx.ctx.stage && fx.ctx.stage.active && fx.ctx.stage.active.goals;
+    if (goals) { NET.x = ev.x; NET.y = ev.y; NET.z = ev.z; NET.speed = (ev.speed || 10) * UP * netUp; goals.onNet(NET); }
+    return;
+  }
+  const mine = ev.by === me, p = m && m.players ? m.players[me] : null;
+  if (!p || !(mine || ev.gk === me || ev.attacker === me || ev.victim === me)) return;
+  const o = fx.opts();
+  let n = 0;
+  if (t === 'cutback' && mine && (n = g[2])) {
+    // 꺾은 쪽의 바깥으로 이는 흙먼지 호
+    const s = Math.sin(p.yaw || 0), c = Math.cos(p.yaw || 0), k = 1 + UP * n;
+    brush(fx.dust, fx.earthHex, 1, 0.42, 0.2 * k, 0.62 * k, SHAPE.dot, 3, 0.5, false, true, 0.7);
+    for (let i = 0, N = 3 + n * 2; i < N; i++) {
+      const a = (i / (N - 1) - 0.5) * 2.4, x = -(s * Math.cos(a) + c * Math.sin(a)), z = -(c * Math.cos(a) - s * Math.sin(a));
+      fx.dust.emit(ev.x + x * 0.35, 0.08, ev.z + z * 0.35, x * 2.4 * k, 0.5, z * 2.4 * k);
+    }
+  } else if (t === 'shotCharged' && mine && ev.stage === 'perfect' && (n = g[4])) {
+    groundRing(fx, p.x, p.z, 0.5, 1.1 * (1 + UP * n), 0.3 * (1 + UP * n), '#FFE27A', 0.5 + UP * n);
+  } else if (t === 'jump' && mine && (n = g[5])) {
+    groundRing(fx, ev.x, ev.z, 0.2, 0.75 * (1 + UP * n), 0.3, fx.earthHex, 0.5 + UP * n);
+    puff(fx, ev.x, ev.z, 2 + n, fx.earthHex, 0.8, 1.8, 0.2, 0.5 * (1 + UP * n), 0.4, o);
+  } else if (t === 'swing' && mine && ev.kind === 'slide' && (n = g[9])) {
+    // 미끄러져 갈 길을 따라 앞으로 길어지는 흙 자국
+    brush(fx.dust, fx.earthHex, 1, 0.6, 0.2, 0.55 * (1 + UP * n), SHAPE.dot, 2.5, 0.4, true, true, 0.6);
+    for (let i = 0, N = 2 + n * 2; i < N; i++) { const d = 0.3 + i * 0.3; fx.dust.emit(ev.x + ev.dx * d, 0.06, ev.z + ev.dz * d, ev.dx * 1.5, 0.35, ev.dz * 1.5); }
+    fx.streak.emit(ev.x, 0.06, ev.z, ev.dx, 0, ev.dz, 1.2 * (1 + UP * n), 0.06, 7, 0.3, WHITE_C, 0.6, true);
+  } else if (t === 'hit' && (n = g[10]) && (ev.attacker === me ? ev.source === 'barge' : !ev.down && !ev.launched)) {
+    puff(fx, ev.x, ev.z, 2 + n, fx.earthHex, 1, 2.6, 0.25, 0.65 * (1 + UP * n), 0.42, o);
+  } else if ((t === 'catch' || t === 'save') && ev.gk === me && (n = g[11])) {
+    star(fx, ev.x, ev.y, ev.z, 0.45 * (1 + UP * n), '#FFFFFF', 0.1);
+    sparks(fx, ev.x, ev.y, ev.z, 2 + n, '#E8F4FF', 2, 5, o, 1, 0.24);
+  } else if (t === 'trap' && mine && (n = g[12])) {
+    groundRing(fx, ev.x, ev.z, 0.1, 0.5 * (1 + UP * n), 0.24, '#FFFFFF', 0.4 + UP * n);
+  }
+}
+
 /** 질주 줄기 (F-31): 내가 조종하는 선수 · 공을 가진 선수가 빠르게 달릴 때 등 뒤로 가는 바람 줄 둘. 상태에서 그린다 */
 const BALL_SPRINT = (BALANCE.player && BALANCE.player.speed && BALANCE.player.speed.ballSprintScale) || 0.9;
 export function sprintStreaks(fx, m) {
+  if (late) { const ev = late; if (fx.grow) growTail(fx, ev, fx.grow); late = null; }
   const S = (BALANCE.feel || {}).sprintStreak;
   if (!S || !m.players) return;
-  const lines = fx.scaleK < 0.5 ? 1 : 2;                         // 낮은 품질: 한 줄만 (선 몇 개라 값은 거의 들지 않는다)
+  const base = fx.scaleK < 0.5 ? 1 : 2;                         // 낮은 품질: 한 줄만 (선 몇 개라 값은 거의 들지 않는다)
   const a = fx.alpha, cam = fx._cam;
   for (let i = 0; i < m.players.length; i++) {
     const p = m.players[i];
@@ -316,12 +384,13 @@ export function sprintStreaks(fx, m) {
     const x = (p.px ?? p.x) + (p.x - (p.px ?? p.x)) * a, z = (p.pz ?? p.z) + (p.z - (p.pz ?? p.z)) * a;
     const k = Math.min(1, 0.5 + (v - 5) * 0.12) * (S.alpha || 0.55);
     const ph = (fx.wtime * 9 + i * 0.37) % 1;                    // 줄이 뒤로 흘러 빠진다
-    for (let j = 0; j < lines; j++) {
-      const side = j ? 0.34 : -0.3, y = j ? 0.75 : 1.25;
+    const mine = fx.grow && i === fx.growSlot, more = mine ? fx.grow[7] : 0, blue = mine ? fx.grow[8] * UP : 0;      // 속도의 마디 = 줄의 수, 지구력의 마디 = 줄에 도는 푸른빛
+    for (let j = 0, lines = base + (base > 1 ? more : more >> 1); j < lines; j++) {
+      const side = j > 1 ? STREAK_AT[j - 2] : j ? 0.34 : -0.3, y = j > 1 ? 0.45 + ((j * 0.37) % 1) : j ? 0.75 : 1.25;
       const b0 = 0.35 + ph * 0.5, b1 = b0 + S.len * (0.6 + 0.4 * (1 - ph));
       const ox = -uz * side, oz = ux * side;
       const f = k * (1 - ph);
-      fx.streak.segment(x - ux * b0 + ox, y, z - uz * b0 + oz, x - ux * b1 + ox, y, z - uz * b1 + oz, S.width || 0.05, f, f, f, cam);
+      fx.streak.segment(x - ux * b0 + ox, y, z - uz * b0 + oz, x - ux * b1 + ox, y, z - uz * b1 + oz, S.width || 0.05, f * (1 - blue), f * (1 - blue * 0.35), f, cam);
     }
   }
 }

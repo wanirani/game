@@ -345,8 +345,13 @@ class Walk {
   cur() { return this.p.evaluate(() => { const u = window.__hk && window.__hk.ctx && window.__hk.ctx.ui; return u && u.cur ? u.cur.name : null; }); }
   async until(name, rest = 0, ms = 90000) {
     const list = Array.isArray(name) ? name : [name];
-    await this.p.waitForFunction((l) => { const u = window.__hk && window.__hk.ctx && window.__hk.ctx.ui; return !!(u && u.cur && l.includes(u.cur.name)); }, list, { timeout: ms }).catch(async () => { throw new Error(`${list.join('|')} 화면이 오지 않는다 (지금 ${await this.cur()})`); });
-    if (rest) await wait(rest);
+    // 시험판 11 의 소식 한 장(career_up)은 기다리는 화면 위에 뜬다: 단추 하나로 닫는다. 몇 장이 이어질 수 있다
+    for (let i = 0; i < 9; i++) {
+      await this.p.waitForFunction((l) => { const u = window.__hk && window.__hk.ctx && window.__hk.ctx.ui; return !!(u && u.cur && l.includes(u.cur.name)); }, [...list, 'career_up'], { timeout: ms }).catch(async () => { throw new Error(`${list.join('|')} 화면이 오지 않는다 (지금 ${await this.cur()})`); });
+      if (rest) await wait(rest);
+      if ((await this.cur()) !== 'career_up') return;
+      await this.tap('ok', 400);
+    }
   }
   /** 지금 화면의 칸을 손가락으로 누른다: 이름(key) 또는 값(value) 또는 보이는 글 */
   async tap(want2, rest = 500) {

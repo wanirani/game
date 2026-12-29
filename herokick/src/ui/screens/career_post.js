@@ -1,10 +1,6 @@
 // src/ui/screens/career_post.js — 경기 뒤 (docs/CAREER_SPEC.md 14장). 담당 ui.
 //# allFunctionsCalledOnLoad
-// 결과는 이미 저장돼 있다: 여기는 보여 주기만 한다. 왼쪽에 점수와 내 기록, 오른쪽에 자란 것들이 하나씩 차오른다. 레벨이 오르면 한 방이 지나간다.
-// 숫자가 다 올라가기를 기다리지 않아도 결정 한 번에 다음 경기 전 화면으로 간다. 빈 곳을 누르면 숫자가 바로 끝까지 간다.
-// 왼쪽 가운데에 다음 날 한 줄과 지금 걸린 것 한 줄. 컵의 날에는 순위와 다른 운동장 대신 대진표가 0.9초 동안 채워지고 내 문장이 다음 칸으로 옮겨 간다 (TOP_SPEC 11.6).
-// 처음 0.4초의 누름은 흘린다(경기 끝에 연타하던 손). params = { state(적용 뒤), report, level(난이도의 칸) → 새 state,
-//   coach() → { text, drill } | null 진 까닭 한 줄, again: 해 보기에서 돌아와 다시 여는가(숫자를 세지 않는다) } → 'next' | 'hub' | 'end' | 'spend'(포인트 쓰러 가기) | 'news'(스페셜 미션의 기사) | 'abil'(배운 기술을 보러 상점으로) | { act: 'drill', id }(30초 해 보기)
+// 자세한 말: docs/career/WHY.md 77
 
 import { t } from '../text.js';
 import { el, careerBar, crest, cupMark, cupRound, stakeText, say, tint, groundOf, fig, pf, game, reel, pop, strike, gate, cue, num, softTip, clubName, anim, stillMode, calmMode } from './career_parts.js';
@@ -24,13 +20,13 @@ import { slotOpen } from '../../career/ability.js';
 import { SHIP } from '../../data/career/loop.js';
 import { abilityOf } from '../../data/abilities.js';
 import { gearOf, gearName, brandOf } from '../../data/career/gear.js';
-import { wantInfo, abilMark, brandMark } from './career_shop.js';
+import { wantInfo, abilMark, brandMark, bestOf } from './career_shop.js';
 import { styleOf } from '../../data/career/styles.js';
 import { rareFont } from '../rarefont.js';
 import { attrName, popText } from '../career_view.js';
 import { prizeTexts, missionCue } from '../missionkit.js';
 
-// 레벨과 능력치는 화면에 크게 보인다. 그 밖의 쪽지는 이 넷만, 아래 줄의 왼쪽 빈자리에 하나를 처음부터 보인다 (footLine)
+// 쪽지는 이 넷만, 아래 줄의 왼쪽 빈자리에 하나 (footLine)
 const SAY = ['career.note.easier', 'career.note.harder', 'career.note.first', 'career.note.cap'];
 /** 쓰지 않은 포인트가 이만큼 쌓였는데 레벨이 또 오르면 '포인트 쓰기' 에 초점을 둔다 */
 const HEAP = CB.xp.ap * 2;
@@ -46,14 +42,15 @@ function cupFoe(st, stage) {
   return id ? say('career.cup.foe', { round: cupRound(stage), club: clubName(getClub(id)) }) : '';
 }
 
-/** 오늘 가장 크게 말할 하나 (SHOP_SPEC 7.6) → [갈래, 큰 글, 작은 글, 위의 글] | null: 컵 승리 → 리그 우승 → 배운 기술 → 열린 칸 → 받은 물건 → 해낸 스페셜 → 전체 세트 → 오른 레벨. 컵에서 진 날의 물건과 스페셜과 세트는 아래 한 줄에 */
+/** 오늘 가장 크게 말할 하나 (SHOP_SPEC 7.6) → [갈래 … (WHY kcyt) */
 function bigOf(st, r) {
   const c = r.cup;
   if (c && c.won) return ['cup', c.stage === 2 ? t('career.cup.win') : t('career.cup.in', { round: cupRound(c.stage + 1) }), c.stage === 2 ? `${t('career.pay.cup')} ${t('career.hub.coin', { n: num(c.coin) })}` : cupFoe(st, c.stage + 1), c.how === 'golden' ? t('career.pay.golden') + '!' : ''];
   if (!c && r.ended && st.season.end && st.season.end.champ) return ['title', t('career.end.champ'), '', leagueTag(myLeague(st))];
   const T = r.teach, A = r.abil || { open: [] }, G = r.gear || { gift: [], set: [] }, full = (G.set || []).find((x) => x.kind === 'l');
   if (T && T.done) return ['teach', abilityOf(T.done).name, t(`career.teach.${T.id}.win`)];
-  if ((A.open || []).length) { const k = A.open.includes('sp') ? 'sp' : A.open[0], name = t('career.abil.slot.' + k); return ['open', name, k === 'sp' ? t('career.post.big.sp') : t('career.abil.open', { name })]; }
+  if (T && T.sp) return ['teach', t('career.sp.kind.' + T.sp), t(`career.teach.${T.id}.win`)];
+  if ((A.open || []).length) { const k = ['sp3', 'sp2', 'sp'].find((x) => A.open.includes(x)) || A.open[0], sp = k.startsWith('sp'), name = t('career.abil.slot.' + (sp ? 'sp' : k)); return ['open', name, sp && k !== 'sp' ? t(st.me.role === 'GK' ? 'career.sp.gk.more' : 'career.sp.open' + k[2]) : sp ? t('career.post.big.sp') : t('career.abil.open', { name })]; }
   if (!c && (G.gift || []).length) return ['gift', gearName(gearOf(G.gift[0])), t('career.post.big.gift')];
   if (!c && r.special && r.special.state === 'done') return ['special'];
   if (full && !c) return ['set', brandOf(full.brand).name, setText(full)];
@@ -65,10 +62,7 @@ const setText = (x) => t(x.kind === 'l' ? 'career.gear.set.done' : 'career.gear.
 /** 수업의 형편 한 줄: '사라지는 공 수업 13 / 20' */
 const teachText = (T) => t('career.teach.hub', { title: t(`career.teach.${T.id}.t`), a: Math.min(T.a, T.b), b: T.b });
 
-/**
- * 아래 한 줄 → [글, 눈에 띄게, 연습할 과제의 id]. 받은 것 → 감독님의 말씀 → 진 까닭(ui/coach.js) → 오늘뿐인 소식(기술의 단계 · 칭호 · 세트 · 값이 모인 목표) → 오늘의 장면(book.js 의 storyOf) → 가까운 목표 → 경험치 → 열린 것 → 본 것 → 목표의 형편.
- * 크게 말한 것(big)은 다시 적지 않는다. 남은 포인트는 옆 단추에 적혀 있다
- */
+/** 아래 한 줄 → [글, 눈에 띄게, 연습할 과제의 id]. (WHY 78) */
 function footLine(st, r, said, big, coach) {
   const S = r.style || { gift: [], open: [], seen: [] }, G = { gift: [], open: [], seen: [], set: [], ...r.gear }, A = { up: [], ...r.abil }, want = wantInfo(st), name = (id) => styleOf(id).name, goods = (id) => gearName(gearOf(id));
   const gifts = big === 'gift' ? G.gift.slice(1) : G.gift, small = G.set.find((x) => x.kind === 's' || big !== 'set');
@@ -77,7 +71,7 @@ function footLine(st, r, said, big, coach) {
   if (said) return [said, true];
   const why = coach && r.res !== 'W' && !r.forfeit ? coach() : null;
   if (why) return [why.text, true, why.drill];
-  if (r.teach && r.special && !r.teach.done) return [teachText(r.teach), false];                 // 스페셜의 날에는 수업의 줄이 없다
+  if (r.teach && r.special && !r.teach.done && !r.teach.sp) return [teachText(r.teach), false];                 // 스페셜의 날에는 수업의 줄이 없다
   if (A.up.length) return [t('career.abil.up', { name: abilityOf(A.up[0][0]).name, n: A.up[0][1] }), true];
   if (r.title) return [t('career.title.new', { title: t(r.title) }), true];
   if (small) return [setText(small), true];
@@ -94,7 +88,7 @@ function footLine(st, r, said, big, coach) {
   return [want && want.left ? t('career.style.post.toGo', { name: want.name, n: num(want.left) }) : '', false];
 }
 
-/** 다른 운동장: 구단이 열둘인 리그에서는 내 순위에 가까운 세 경기만. 모두는 리그 탭에 있다 */
+/** 다른 운동장: 구단이 열둘인 리그에서는 내 순위에 가까운 셋만 */
 function nearGames(st, list) {
   if (list.length <= 3) return list;
   const at = new Map(standings(st).map((x) => [x.club, x.rank])), me = at.get(st.club.id), far = (g) => Math.min(Math.abs(at.get(g.home) - me), Math.abs(at.get(g.away) - me));
@@ -102,7 +96,7 @@ function nearGames(st, list) {
   return list.filter((g) => top.includes(g));
 }
 
-/** 다음 날 한 줄: 다음은 골이야컵 4강입니다. · 다음에는 {구단}과 만납니다. 컵을 뛴 날에는 리그의 경기라고 말한다 */
+/** 다음 날 한 줄: 다음은 골이야컵 4강입니다. (WHY sqzd) */
 function nextText(st, cup) {
   const d = dayOf(st);
   if (!d) return '';
@@ -110,9 +104,7 @@ function nextText(st, cup) {
 }
 
 const HOW = { golden: 'g', on: 'on', shots: 'sh', poss: 'po' };
-/**
- * 작은 대진표: 문장과 점수뿐이다(이름은 대진표 화면에). 처음에는 이 경기 앞의 모습이고, fill() 이 0.9초 동안 점수를 채우고 이긴 문장을 다음 칸에 앉힌다.
- */
+/** 작은 대진표: 문장과 점수뿐이다 … (WHY mqfc) */
 export function cupTree(kit, parent, st, c, rl) {
   const board = cupBoard(st), me = st.club.id;
   if (!board) return () => {};
@@ -169,8 +161,8 @@ function missText(sp, line, forfeit) {
 export default function careerPost(ui, { state: st, report: r, level = null, coach = null, again = false }) {
   const me = getClub(st.club.id), opp = getClub(r.opp);
   const open = gate(400);
-  const ap = st.me.ap, X = r.xp, big = bigOf(st, r), kind = big ? big[0] : '', got = (r.teach && r.teach.done) || '', T = r.special || got ? null : r.teach || null;
-  // 처음 레벨이 오른 날, 그리고 쌓아 두기만 할 때는 포인트 쓰기가 먼저다. 그 밖에는 결정 한 번에 다음 경기로 (2.6)
+  const ap = st.me.ap, X = r.xp, big = bigOf(st, r), kind = big ? big[0] : '', got = (r.teach && (r.teach.done || r.teach.sp)) || '', T = r.special || got ? null : r.teach || null;
+  // 처음 레벨이 오른 날과 쌓아 두기만 할 때는 … (WHY czyn)
   const cup = r.cup || null;
   const nudge = ap > 0 && X.levels.length > 0 && !r.ended && (X.from.lv === 1 || ap >= HEAP);
   return ui.screen({
@@ -192,7 +184,7 @@ export default function careerPost(ui, { state: st, report: r, level = null, coa
       const w = el('div', 'cr-post-word', L);
       el('b', 'k2-cut', w, t(r.forfeit ? 'career.post.forfeit' : WORD[r.res]));
       const mvp = r.mvp ? el('span', 'k2-cut cr-mvp cr-wait', w, t('career.post.mvp')) : null;
-      const figs = el('div', 'cr-post-figs' + (cup ? ' cr-figs-one' : kit.phone && st.club.tier >= SB.cup.from ? ' cr-figs-one cr-figs-six' : ''), L), over = r.fresh || [], word = t(st.book && st.book.late ? 'career.book.season' : 'career.book.new'), best = (b, k) => { if (over.includes(k)) { b.parentNode.classList.add('cr-fig-new'); b.after(el('i', null, null, word)); } return b; };      // 내 최고를 넘은 숫자 옆에 작은 '신기록'. 옛 경기를 다 알지는 못하는 책이면 '시즌 최고' (career/book.js 의 late)
+      const figs = el('div', 'cr-post-figs' + (cup ? ' cr-figs-one' : kit.phone && st.club.tier >= SB.cup.from ? ' cr-figs-one cr-figs-six' : ''), L), over = r.fresh || [], word = t(st.book && st.book.late ? 'career.book.season' : 'career.book.new'), best = (b, k) => { if (over.includes(k)) { b.parentNode.classList.add('cr-fig-new'); b.after(el('i', null, null, word)); } return b; };      // 내 최고를 넘은 숫자 옆에 '신기록'. 옛 경기를 다 모르는 책이면 '시즌 최고' (book.js 의 late)
       const rate = best(fig(figs, '0.0', t('career.post.rate'), r.rate >= 7.5 ? 'cr-rate-hi' : r.rate < 5.5 ? 'cr-rate-lo' : ''), 'rt');
       for (const [k, l] of REC[st.me.role]) best(fig(figs, r.rec[k], t('career.post.' + l)), k);
       const move = !cup && r.rank.from ? r.rank.from - r.rank.to : 0;
@@ -224,7 +216,7 @@ export default function careerPost(ui, { state: st, report: r, level = null, coa
       if (figs.classList.contains('cr-figs-one') && figs.querySelector('.cr-fig-new')) L.classList.add('cr-post-fresh');      // 한 줄로 선 숫자 위에 '신기록' 이 설 자리
 
       // 자란 것들: 하나에 한 줄
-      const R = el('div', 'cr-post-r' + (r.special || T || got ? ' cr-post-snug' : ''), s);      // 스페셜 미션이 있는 날은 한 줄이 더 들어간다
+      const R = el('div', 'cr-post-r' + (r.special || T || got ? ' cr-post-snug' : '') + (r.special && got ? ' cr-post-full' : ''), s);      // 스페셜 미션이 있는 날은 한 줄이 더 들어간다
       let at = 620;
       // 진출과 우승은 맨 먼저다. 비켜 주면 막대가 찬다
       const early = kind === 'cup' || kind === 'title', punch = (ms, x, stay = 1500) => rl.at(ms, (fast) => { if (!fast) { missionCue(ui.ctx, 'mission.special'); strike(kit, x[1], x[2], stay, x[3] || ''); } });
@@ -313,17 +305,17 @@ export default function careerPost(ui, { state: st, report: r, level = null, coa
       if (T) {
         row(teachText(T), `+${T.add}`, { v: Math.max(0, T.a - T.add) / T.b, add: Math.min(T.add, T.b) / T.b, cls: 'cr-grow-teach' });
       }
-      // 배운 기술은 그날의 가장 큰 소식이다: 스페셜의 날에도 한 줄이 남고, 벌써 칸에 들어 있는지 말한다
+      // 배운 기술은 스페셜의 날에도 한 줄이 남고, 벌써 칸에 들어 있는지 말한다
       if (got) {
-        const x = abilityOf(got), on = st.me.abil.wear[x.cat] === got && slotOpen(st, x.cat);
-        const m = row(t('career.post.learned'), x.name, { cls: 'cr-grow-mis cr-grow-got cr-mis-done' });
-        el('p', 'cr-pay', m.e, t(on ? 'career.post.learned.on' : 'career.post.learned.off', { slot: t('career.abil.slot.' + x.cat) }));
-        abilMark(got, m.b.row, 'cr-got-mark'); m.b.row.prepend(m.b.row.lastChild);
+        const x = abilityOf(got), on = x && st.me.abil.wear[x.cat] === got && slotOpen(st, x.cat);      // 필살기 수업이면 종류만 정해졌다: 무엇을 배울지는 기술 화면에서 고른다
+        const m = row(x ? t('career.post.learned') : t(`career.teach.${r.teach.id}.t`), x ? x.name : t('career.sp.kind.' + got), { cls: 'cr-grow-mis cr-grow-got cr-mis-done' });
+        el('p', 'cr-pay', m.e, x ? t(on ? 'career.post.learned.on' : 'career.post.learned.off', { slot: t('career.abil.slot.' + x.cat) }) : t('career.sp.pick3'));
+        abilMark(x ? got : bestOf(st, got), m.b.row, 'cr-got-mark'); m.b.row.prepend(m.b.row.lastChild);
         rl.at(at, (fast) => { m.e.classList.add('cr-grow-on'); if (!fast) { cue(kit, 'stamp'); pop(m.b, 1.8); } });
         at += 240;
       }
       // 오늘의 한 방: 배운 기술 · 열린 칸 · 받은 물건 · 전체 세트
-      if (!early && big && big[1]) { punch(at, kind === 'teach' ? [...big, t('career.post.learned')] : big, kind === 'teach' ? 2300 : 1500); at += 520; }
+      if (!early && big && big[1]) { punch(at, kind === 'teach' && abilityOf(got) ? [...big, t('career.post.learned')] : big, kind === 'teach' ? 2300 : 1500); at += 520; }
       if (move) rl.at(at, (fast) => { rank.textContent = t('career.post.rank', { n: r.rank.to }); if (!fast) { cue(kit, move > 0 ? 'good' : 'move'); pop(rank, 1.6); } });
 
       // 처음에: 점수, 평점, 오늘의 선수
@@ -345,7 +337,7 @@ export default function careerPost(ui, { state: st, report: r, level = null, coa
       const list = [];
       if (!r.ended && !(got && ap > 0 && r.special && r.special.state === 'done')) list.push({ label: t('career.post.hub'), key: 'hub', press: go('hub') });
       if (r.news || (r.special && r.special.state === 'done')) list.push({ label: t('career.special.news'), key: 'news', press: go('news') });
-      if (got) list.push({ label: t('career.teach.back'), key: 'abil', press: go('abil') });
+      if (got) list.push({ label: t(abilityOf(got) ? 'career.teach.back' : 'career.abil.slot.sp'), key: 'abil', press: go('abil') });
       if (ap > 0) list.push({ label: t('career.me.spend'), key: 'spend', press: go('spend') });
       const subs = kit.subs(list);
       if (list.length > 2) foot.classList.add('cr-foot-3');
@@ -355,7 +347,7 @@ export default function careerPost(ui, { state: st, report: r, level = null, coa
   });
 }
 
-/** 결과만 본 경기의 한 장 (TOP_SPEC 4.5). params = { state(적용 뒤), report: match.js 의 skipRound 가 준 것 } → 'hub'. 저장은 이미 끝나 있다 */
+/** 결과만 본 경기의 한 장 (TOP_SPEC 4.5): 점수 … (WHY ddrs) */
 export async function careerSkip(ui, { state: st, report: r }) {
   const me = getClub(st.club.id), opp = getClub(r.opp), move = r.rank.from ? r.rank.from - r.rank.to : 0;
   await ui.screen({

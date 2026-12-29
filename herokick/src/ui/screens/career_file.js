@@ -1,9 +1,6 @@
 // src/ui/screens/career_file.js — 저장하기와 불러오기의 화면 (docs/CAREER_SPEC.md 13.8). 담당 ui. 파일의 모양과 놓는 규칙은 core/store_file.js, 쓰기는 core/store_wire.js 다.
 //# allFunctionsCalledOnLoad
-//   keepFile(ui, box, { slot, doc, err })     저장하기: 지금 쓰고(쓰인 것을 보고서야 '저장했습니다'), 저장 파일을 내준다. 파일을 만들 수 없으면 코드를 복사하는 화면이 저절로 뜬다
-//   loadFile(ui, box, { slot })               불러오기: 파일 고르기 · 코드 붙여 넣기 → 무엇이 들어 있고 어떻게 되는지 → 넣기 → { n } | null(아무것도 바뀌지 않았다)
-//   ask · desk · parts · briefLine · whenText   저장 칸 돌보기(career_save.js)와 막혔을 때의 창(../career.js)도 같은 것을 쓴다
-// 파일을 받는 길: 앱 안에서는 호스트의 내려받기(claude.use('downloads'))를 미리 물어 두고 누른 그 자리에서 부른다. 그 밖에서는 내려받기 링크다. 이때는 받았는지 알 길이 없어 확인해 달라고 말한다.
+// 자세한 말: docs/career/WHY.md 71
 
 import { t } from '../text.js';
 import { slotSummary } from '../../core/store_migrate.js';
@@ -18,7 +15,7 @@ export const parts = async () => (P ||= Object.assign({}, ...await Promise.all([
 export const briefLine = (b) => (b ? t('career.save.brief', { name: b.name || '', season: b.season || 1, lv: b.lv || 1 }) : t('career.slot.empty'));
 
 const clock = (d) => { const h = d.getHours(), m = d.getMinutes(); return t(m ? 'career.when.hm' : 'career.when.h', { ap: t(h < 12 ? 'career.when.am' : 'career.when.pm'), h: h % 12 || 12, m }); };
-/** 초 → '오늘 오후 3시 12분'. full = 언제 읽어도 되게 날짜까지 (저장 파일의 첫머리) */
+/** 초 → '오늘 오후 3시 12분'. (WHY hmhd) */
 export function whenText(sec, full = false, now = new Date()) {
   if (!sec) return t('career.when.none');
   const d = new Date(sec * 1000), day = (x) => Math.round(new Date(x.getFullYear(), x.getMonth(), x.getDate()) / 864e5);
@@ -27,7 +24,7 @@ export function whenText(sec, full = false, now = new Date()) {
   return t(ago === 0 ? 'career.when.today' : ago === 1 ? 'career.when.yesterday' : at.y === now.getFullYear() ? 'career.when.day' : 'career.when.full', at);
 }
 
-/** 고를 것 몇 개로 묻는 창 → 고른 값. 방금 닫은 화면이 아직 떠 있으면 그 위에서 묻는다. rows = [[값, 글의 열쇠, 처음 고른 칸]]. 뒤로는 back 값(없으면 뒤로가 없다) */
+/** 고를 것 몇 개로 묻는 창 → 고른 값. (WHY rfbj) */
 export function ask(ui, { title, body, rows, back = null }) {
   if (ui.cur) ui._close(null);
   const held = ui.bl.hold();
@@ -62,7 +59,7 @@ function say(node, text, tone = '') {
 // ── 저장하기 ──
 
 let host = null;                                   // 앱의 내려받기: { state: 'none'(앱 밖) | 'asking' | 'ready' | 'no', api, wait }
-/** 앱에게 내려받기를 미리 물어 둔다. 기다리지 않는다. 안 된다던 것은 다음에 다시 묻는다 */
+/** 앱에게 내려받기를 미리 물어 둔다. (WHY mpwf) */
 export function askHost() {
   if (host && host.state !== 'no') return host;
   const app = globalThis.HK_HOST, c = globalThis.claude;
@@ -85,7 +82,7 @@ function linkSave(name, text) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);      // 안드로이드의 내려받기는 늦게 읽어 가기도 한다
 }
 
-/** 저장 파일의 글: 사람이 읽는 몇 줄과 코드들. 파일에 정말 든 선수만 센다: 칸 요약은 지금 읽히지 않는 선수도 알고 있다 */
+/** 저장 파일의 글: 사람이 읽는 몇 줄과 코드들. (WHY emdv) */
 async function fileOf(box, extra) {
   await box.store.survey();
   const codes = await box.pack(extra);
@@ -103,7 +100,7 @@ async function fileOf(box, extra) {
   return { text: packSave(lines, codes), who, docs, miss };
 }
 
-/** slot · doc = 지금 하고 있는 선수(허브에서). err = 방금 막힌 저장(다시 쓰지 않고 파일만 내준다) */
+/** slot · doc = 지금 하고 있는 선수(허브에서). (WHY qkaz) */
 export async function keepFile(ui, box, { slot = 0, doc = null, err = null } = {}) {
   await parts();
   askHost();
@@ -168,7 +165,7 @@ function keepScreen(ui, { store, work, first }) {
           if (h.state === 'ready') hand(h.api); else kit.close({ act: 'copy', why: 'nofile' });
         });
       }
-      /** 앱에 파일을 건넨다. 사람이 그만두면(declined) 아무 말도 하지 않는다 */
+      /** 앱에 파일을 건넨다. (WHY avvy) */
       function hand(api, name = got.name) {
         lock(true);
         tell('');
@@ -212,7 +209,7 @@ function keepScreen(ui, { store, work, first }) {
   });
 }
 
-/** 코드를 글 상자에 보인다: 복사하기 · 뒤로. why 'nofile' = 파일을 만들 수 없어 저절로 온 것 */
+/** 코드를 글 상자에 보인다: 복사하기 · 뒤로. (WHY nunr) */
 export function codeScreen(ui, text, sum = null, why = '') {
   return ui.screen({
     k2: 'dense', name: 'career_code', cls: 'cr-codes', back: 'close', focusKey: 'copy',
@@ -249,7 +246,7 @@ async function readText(text) {
   return { ...got, gone: got.ok && got.lost ? goneOf(text, got) : [] };
 }
 
-/** 파일에 있었는데 읽지 못한 선수들 → [이름 | '']. 첫머리의 줄('1번 칸: 이름, …')과, 코드가 깨진 칸의 번호로 안다 */
+/** 파일에 있었는데 읽지 못한 선수들 → [이름 | '']. (WHY vmmb) */
 function goneOf(text, { slots, torn }) {
   const names = [1, 2, 3].map((n) => (new RegExp(t('career.save.slot', { n }) + ': ([^,\\n]{1,20}),').exec(text) || [])[1] || '');
   return [1, 2, 3].filter((n) => !slots.includes(n) && (names[n - 1] || torn.includes(n))).map((n) => names[n - 1].trim());
@@ -271,7 +268,7 @@ export async function loadFile(ui, box, { slot = 0 } = {}) {
     for (const n of [1, 2, 3]) seen[n] = look(seen[n]);
     let rows = planLoad(file.careers, seen, { prefer: slot }), said = '', done = [], r;
     while ((r = await placeScreen(ui, box, { file, rows, plan, seen, said, way, into: done.map((d) => d.n) })) && !r.ok) {
-      // 가운데서 막혔다: 들어간 칸과 막힌 칸을 지금 모습대로 다시 놓고, 남은 선수만 다시 넣게 한다
+      // 가운데서 막혔다: 들어간 칸과 막힌 칸을 지금 … (WHY jzec)
       done = done.concat(r.done); all.push(...r.done);
       for (const x of rows) if (x.done) seen[x.done.n] = { doc: x.doc, sum: x.sum, err: null };
       if (r.at && !['write', 'space', 'timeout'].includes(r.err)) { const x = await box.store.read('career.' + r.at); seen[r.at] = look({ doc: x.doc || null, sum: x.doc ? slotSummary(x.doc) : seen[r.at].sum, err: x.err || null }); }
@@ -371,8 +368,7 @@ function pasteScreen(ui) {
   });
 }
 
-/** 파일에 든 선수마다 한 줄: 왼쪽에 그 선수, 오른쪽에 갈 곳. 고를 것이 있으면 나란히 놓고 하얀 칸이 고른 것이다 → { done } | null */
-/** said = 방금 막힌 까닭 (한 칸도 못 바꿨거나, 몇 명만 들어갔다). into = 이미 들어간 칸들. way = 'file' | 'paste' */
+/** 파일에 든 선수마다 한 줄: 왼쪽에 그 선수 … (WHY symf) */
 function placeScreen(ui, box, { file, rows, plan, seen, said, into, way }) {
   let busy = false, act = null;
   const { gone } = file;

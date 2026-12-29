@@ -1,8 +1,6 @@
 // src/ui/screens/career_gear.js — 상점의 꾸미기 탭: 머리 · 유니폼 · 팔 · 문신 · 양말 · 신발을 입어 보고, 사고, 입는다 (docs/SHOP_SPEC.md 5.3). 담당 ui.
 //# allFunctionsCalledOnLoad
-// 줄을 고르면 오른쪽의 내 선수가 그 자리에서 입는다(사지 않은 것도). 아래의 결정 판 하나가 사기 · 입기 · 벗기 · 목표로 삼기다. 규칙은 career/gear.js, 물건은 data/career/gear.js.
-// 화면은 닫히지 않는다: 바뀔 때마다 새 문서를 save(state) 로 넘기고 그 자리에서 다시 그린다. 처음 온 날에는 모자 셋 가운데 하나를 고른다.
-// params = { state, save(state), focus(먼저 보일 물건) } → 'back' | 'shop.abil' | 'shop.style' | 'shop.spon'
+// 자세한 말: docs/career/WHY.md 72
 
 import { t } from '../text.js';
 import { el, num, tint, reel, pop, cue } from './career_parts.js';

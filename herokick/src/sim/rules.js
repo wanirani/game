@@ -552,7 +552,7 @@ function passiveKi(match) {
 export function rulesPost(match) {
   if (match.phase === 'play') {
     const b = match.ball;
-    if ((b.mode === 'free' || b.mode === 'special') && inGoalMouth(b)) scoreGoal(match);
+    if ((b.mode === 'free' || b.mode === 'special') && inGoalMouth(b) && !(match.cfg.practice && match.cfg.practice.noGoal)) scoreGoal(match);      // noGoal 훈련장: 골 단계를 열지 않는다. 공은 골망에 남는다
   }
   if (match.phase === 'play') {
     for (let i_ = 0, l_ = match.teams; i_ < l_.length; i_++) { const T = l_[i_]; if (T.lastHadBall) T.stats.possessionTicks += 1; }
@@ -632,6 +632,7 @@ function hintFor(match, team, T, hint) {
   hint.sw = T.switchCd <= 0;
   if (match.prompt && match.prompt.team === team && match.prompt.pressed === -1) hint.s = 'gkSave';
   if (gk.state === 'gkHold') { hint.a = 'gkThrow'; hint.b = 'gkPunt'; return; }
+  if (p.isGK && match.core.mineGK === true && !p.hasBall) { hint.a = 'gkOut'; if (match.ball.mode !== 'special') hint.b = 'gkDive'; return; }          // 골키퍼를 쥐고 있다 (GROW_SPEC 5.10)
   if (p.state === 'down' || (p.state === 'stun' && p.sub === 'freeze')) { hint.a = 'mash'; hint.s = 'mash'; return; }
   if (p.state === 'launched') { hint.c = 'tech'; return; }
   const sp = modsOf(match).specials;

@@ -103,6 +103,7 @@ class MatchFx {
     const seed = (match && match.cfg && match.cfg.seed) | 0;
     this.stands = this.crowd.stands = new this._Stands(this, this._stand, match);
     this.calls = this._stand.career ? new this._Calls(this, seed) : null;
+    if (this.calls) this.calls.wind = 2.6 * (1 + this._up(8, this.growSlot));      // 지구력의 마디: 거친 숨이 늦게 시작한다 (calls.js 가 읽는다)
   }
 
   /** 응원석이 물러난다. soft = 경기가 끝까지 갔다: 이긴 환호와 끝인사는 경기 장면이 닫히고도 TAIL 초 더 난다 (장면은 종료 휘슬 2초 뒤에 닫힌다) */
@@ -448,6 +449,8 @@ class MatchFx {
     c.done = true;
     const mine = this._humanCtrl(by);
     this.play('charge_ching', { ui: true, gain: mine ? 1 : dB(BALANCE.feel.audio.chargeOtherDb - BALANCE.feel.audio.chargeDb) });
+    const tail = this._up(4, by);
+    if (tail) this.play('prompt_perfect', { ui: true, delay: 0.09, gain: 0.5 * tail, pitch: 1.5 });      // 슛 정확도의 마디: 금색에 맞춘 소리의 끝이 길게 남는다
   }
 
   /** 정지 · 연출 중의 누름에 딸깍 (F-37): 사람이 조종하는 선수의 선입력(p.buf)이 차오른 프레임 */
@@ -588,6 +591,12 @@ class MatchFx {
     return p ? p.team : -1;
   }
 
+  /**
+   * 내 선수의 마디 (GROW_SPEC 2.4): 능력치가 50 · 60 · 70 · 80 · 90 을 넘을 때마다 그 능력치의 소리가 한 단계(12%) 커지거나 두꺼워진다.
+   * i = ATTRS 의 차례, id = 소리를 낸 선수. 내 선수가 아니거나 도전 모드가 아니면 0: 소리는 예전 그대로다
+   */
+  _up(i, id) { return this.grow && id === this.growSlot ? (this.grow[i] || 0) * 0.12 : 0; }
+
   _feel(ev) {
     const c = BALANCE.feel.classes[ev.cls];
     if (!c || !c.sound) return;
@@ -631,10 +640,19 @@ class MatchFx {
     // 키보드에는 진동이 없다 — 사람이 낀 B 등급 이상의 타격에 50 Hz 낮은 층 (F-28)
     const rank = TIER_RANK[tier] || 0;
     const low = rank >= TIER_RANK[A.kbSub.from] && this._kb() && (c.scope === 'global' || this._humanIn(ev)) ? 0.35 * dB(A.kbSub.db) : 0;
+    // 내 선수의 마디: 발등과 이마와 몸의 두께(낮은 층), 패스와 손과 발의 크기
+    let deep = 0;
+    if (this.grow) {
+      const shot = /^(shot_|kick_(perfect|volley|overhead|shot))/.test(name);
+      if (ev.type === 'kick') { const foot = this._up(ev.foot === 'head' ? 5 : ev.foot === 'L' ? 1 : 0, ev.by); gain *= 1 + 0.4 * (shot || ev.foot === 'head' ? foot : this._up(6, ev.by)); deep = 0.35 * foot + (shot ? 0.6 * this._up(3, ev.by) : 0); }
+      else if (ev.type === 'hit') deep = 0.6 * Math.max(this._up(10, ev.attacker), this._up(10, ev.victim));
+      else if (ev.type === 'trap') gain *= 1 + 0.7 * this._up(12, ev.by);
+      else if (ev.gk !== undefined) { const hand = this._up(11, ev.gk); gain *= 1 + 0.4 * hand; deep = 0.4 * hand; }
+    }
     const over = this._stack(name);
     if (over) gain *= dB(!STACK.test(name) ? (name === 'hit_mid' && over === 1 ? -1.5 : 0) : over > 1 ? -6 : -4);
     if (name === 'hit_light') gain *= dB(-1.2);
-    this.play(name, { ...at, gain, pitch, tier, power, body, low, delay: STACK.test(name) && over > 1 ? 0.04 : 0 });
+    this.play(name, { ...at, gain, pitch, tier, power, body, low: low + deep, delay: STACK.test(name) && over > 1 ? 0.04 : 0 });
     // 강한 타격이 닿는 순간 음악과 관중과 울리던 대사가 비켜서고, 0.3초는 아무도 새 말을 꺼내지 않는다
     const front = (rank >= TIER_RANK.B || name === 'hit_mid') && !SOFT.has(ev.cls) && !/^shot_(tap|half)$/.test(name);
     if ((front || rank >= TIER_RANK.A) && this.voice.dip) this.voice.dip();
@@ -744,7 +762,7 @@ class MatchFx {
         break;
       case 'kickoff': this._kickoff(ev); break;
       case 'golden': this._golden(ev); break;
-      case 'swing': this.play(SWING[ev.kind] || 'swing_light', { ...at(), gain: BALANCE.feel.audio.swingGain }); if (ev.kind === 'slide') this.play('swing_slide', { ...at(), delay: 0.09, gain: BALANCE.feel.audio.slideHiss, pitch: 0.7 }); break;
+      case 'swing': this.play(SWING[ev.kind] || 'swing_light', { ...at(), gain: BALANCE.feel.audio.swingGain }); if (ev.kind === 'slide') this.play('swing_slide', { ...at(), delay: 0.09, gain: BALANCE.feel.audio.slideHiss * (1 + this._up(9, ev.by)), pitch: 0.7 }); break;
       case 'whiff': this.play('whiff', { ...at(), gain: 0.8 }); break;
       case 'step': this._step(ev); break;
       case 'cutback': this.play('cutback', { ...at(), gain: 0.6 }); break;
@@ -786,7 +804,7 @@ class MatchFx {
       case 'getup': this.play('getup', { ...at(), gain: 0.6, pitch: ev.mashed ? 1.12 : 1 }); break;
       case 'curve': if (!this._abilityNow(ev.by, 'start')) this.play('curve_whistle', { ...at(), gain: 0.6 + 0.4 * clamp(Math.abs(ev.top || 0), 0, 1) }); break;
       case 'loose': this.play('loose_pop', at()); this.crowd.react('loose'); break;
-      case 'touch': this.play('touch', { x: ev.x, z: ev.z, gain: (this._humanCtrl(ev.by) ? 1 : 0.5) * (ev.sprint ? 1.2 : 1) }); break;
+      case 'touch': this.play('touch', { x: ev.x, z: ev.z, gain: (this._humanCtrl(ev.by) ? 1 : 0.5) * (ev.sprint ? 1.2 : 1) * (1 + this._up(2, ev.by)) }); break;
       case 'edge': this.play('edge_riser', { ...at(), tier: 'A' }); break;
       case 'passAim': if (this._humanCtrl(ev.by) || this._humanSide() < 0) this.play('pass_aim', { ui: true, gain: this._humanCtrl(ev.by) ? 1 : 0.5 }); break;
       case 'oneTwo': this._oneTwoTick = ev.tick ?? (this.match ? this.match.tick : 0); this.play('one_two', { ui: true }); this.stinger('oneTwo'); break;
@@ -824,7 +842,7 @@ class MatchFx {
     if (S.length >= (ctrl || owner ? 9 : 6)) return;
     S.push(now);
     const name = surfaceName('step', ev.surface || (this.pitch && this.pitch.look && this.pitch.look.surfaceSound));
-    this.play(name, { x: ev.x, z: ev.z, gain: ev.sprint ? 0.55 : 0.35 });
+    this.play(name, { x: ev.x, z: ev.z, gain: (ev.sprint ? 0.55 : 0.35) * (1 + 0.5 * this._up(7, ev.by)), pitch: 1 + 0.15 * this._up(7, ev.by) });
   }
 
   /** 공 4 m 안에서 공을 쫓는 가장 가까운 상대인가: 따라붙는 발소리가 들려야 급하다 */

@@ -134,7 +134,7 @@
 .cr-hub-bg::after { background: linear-gradient(90deg, rgba(11, 12, 16, .82) 0%, rgba(11, 12, 16, .3) 34%, rgba(11, 12, 16, .12) 60%, rgba(11, 12, 16, .5) 100%), linear-gradient(180deg, rgba(11, 12, 16, .7) 0%, rgba(11, 12, 16, 0) 22%, rgba(11, 12, 16, 0) 70%, rgba(11, 12, 16, .8) 100%); }
 .cr-foe { position: absolute; left: var(--edge); top: calc(var(--top) + 24 * var(--u)); bottom: calc(14 * var(--u)); width: calc(390 * var(--u)); }
 .cr-foe-eye { display: flex; gap: calc(12 * var(--u)); color: var(--soft); font-size: var(--t5); margin-bottom: calc(8 * var(--u)); white-space: nowrap; }
-.cr-big { display: block; font-size: calc(58 * var(--u)); line-height: 1.06; white-space: nowrap; text-shadow: 0 1px 14px rgba(11, 12, 16, .7); }
+.cr-big { display: block; font-size: calc(58 * var(--u)); line-height: 1.06; white-space: nowrap; text-shadow: 0 1px 14px rgba(11, 12, 16, .7); } .cr-foe-one { font-size: calc(52 * var(--u)); }
 .cr-foe-row { display: flex; align-items: center; gap: calc(12 * var(--u)); margin-top: calc(14 * var(--u)); white-space: nowrap; }
 .cr-foe-crest { height: calc(64 * var(--u)); width: auto; }
 .cr-foe-row b { display: block; font-size: max(14px, calc(18 * var(--u))); }
@@ -151,6 +151,7 @@
 .cr-cd-now :is(span, b) { color: var(--ink); }
 .cr-hub-me { position: absolute; left: calc(400 * var(--u)); top: calc(var(--top) + 58 * var(--u)); text-align: center; }
 .cr-hub-me canvas { filter: drop-shadow(0 calc(14 * var(--u)) calc(20 * var(--u)) rgba(0, 0, 0, .6)); }
+.k2-sub.cr-hub-yard:not(.k2-on, :active) { color: var(--gold); }      /* 훈련장으로 바로 가는 길 (GROW_SPEC 4.4) */
 .cr-hub-shop { position: absolute; left: calc(448 * var(--u)); bottom: calc(var(--acth) + 8 * var(--u)); display: flex; align-items: center; gap: calc(12 * var(--u)); width: calc(262 * var(--u)); height: max(50px, calc(62 * var(--u))); padding: 0 calc(14 * var(--u)) 0 calc(12 * var(--u)); background: rgba(38, 42, 53, .9); color: #fff; text-align: left; white-space: nowrap; }
 .cr-hub-shop-hot { box-shadow: inset calc(4 * var(--u)) 0 0 var(--gold); } .cr-hub-shop > .cr-mark { width: calc(42 * var(--u)); height: calc(42 * var(--u)); } .cr-hub-shop b { display: block; font-weight: 400; font-size: max(17px, calc(23 * var(--u))); line-height: 1.15; } .cr-hub-shop i { display: block; margin-top: 2px; font-style: normal; font-size: max(13px, calc(15 * var(--u))); line-height: 1.2; color: var(--soft); } .cr-hub-shop-hot i { color: var(--gold); }
 @media (min-width: 900px) and (max-aspect-ratio: 7/5) { .cr-hub-shop { height: calc(92 * var(--u)); width: calc(290 * var(--u)); } .cr-hub-shop > .cr-gp { width: calc(76 * var(--u)); height: calc(76 * var(--u)); } .cr-hub-shop b { font-size: calc(28 * var(--u)); } .cr-hub-shop i { font-size: calc(17 * var(--u)); } }
@@ -194,7 +195,9 @@
 
 /* ── 선수 ── */
 .cr-room::after { background: linear-gradient(90deg, rgba(11, 12, 16, .9) 0%, rgba(11, 12, 16, .86) 62%, rgba(11, 12, 16, .5) 84%, rgba(11, 12, 16, .62) 100%), linear-gradient(180deg, rgba(11, 12, 16, .45) 0%, rgba(11, 12, 16, 0) 30%, rgba(11, 12, 16, 0) 74%, rgba(11, 12, 16, .7) 100%); }
-.cr-me .cr-at-grid { position: absolute; left: var(--edge); top: calc(var(--top) + 8 * var(--u)); width: calc(660 * var(--u)); display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(7, calc(66 * var(--u))); column-gap: calc(22 * var(--u)); }
+.cr-me .cr-at-grid { position: absolute; left: var(--edge); top: calc(var(--top) + 8 * var(--u)); width: calc(660 * var(--u)); display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(7, max(48px, calc(57 * var(--u)))); column-gap: calc(22 * var(--u)); }
+.cr-at-g { position: absolute; left: calc(14 * var(--u)); right: 0; bottom: 0; height: 2px; background: var(--gold); opacity: .75; transform: scaleX(0); transform-origin: 0 50%; }      /* 훈련 막대 (GROW_SPEC 4.6) */
+@media (min-height: 481px) { .cr-me .cr-stat-locked > .cr-at-v { margin-bottom: calc(8 * var(--u)); } }      /* 줄이 66 → 57 로 낮아져, 잠긴 줄(11.0)의 숫자가 '체격대로' 에 닿지 않게 */
 .cr-me-r { position: absolute; right: var(--edger); top: calc(var(--top) + 8 * var(--u)); width: calc(230 * var(--u)); }
 .cr-me-r > .cr-shirt { margin: 0 auto calc(8 * var(--u)); }
 .cr-figs { display: flex; justify-content: space-between; }
@@ -207,7 +210,9 @@
 .cr-me-facts { margin-top: calc(8 * var(--u)); font-size: max(13px, calc(14 * var(--u))); line-height: 1.35; color: var(--dim); }
 .cr-me-facts p { white-space: nowrap; }
 .cr-tobook.k2-item { margin-top: calc(8 * var(--u)); height: calc(40 * var(--u)); } @media (max-height: 680px), (min-aspect-ratio: 3/2) { .cr-gains ~ .cr-me-facts > p { display: none; } }      /* 오른 만큼을 보이는 동안 낮거나 옆으로 넓은 화면에서는 신상 세 줄을 접고 단추만 둔다 */
-.cr-me-note { position: absolute; left: var(--edge); bottom: calc(var(--acth) / 2); transform: translateY(50%); width: calc(270 * var(--u)); font-size: max(13px, calc(15 * var(--u))); line-height: 1.3; color: var(--soft); }
+.cr-me-note { position: absolute; left: calc(var(--edge) + 14 * var(--u)); top: calc(var(--top) + 8 * var(--u) + 7 * max(48px, 57 * var(--u)) + 10 * var(--u)); width: calc(646 * var(--u)); font-size: max(13px, calc(16 * var(--u))); line-height: 1.35; color: var(--soft); }      /* 고른 줄의 뜻과 숫자 (8.2): 표 바로 아래의 두 줄. 곁 단추와 만나지 않는다 */
+.cr-me-note > p { min-height: 1.35em; } .cr-me-note > p:first-child { padding-right: calc(96 * var(--u)); } .cr-me-note > p + i + p { color: #fff; }
+.cr-me-note > i { position: absolute; right: 0; top: 0; font-style: normal; color: var(--gold); white-space: nowrap; }
 .k2-sub.cr-sub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(3 * var(--u)); padding: 0 calc(12 * var(--u)); font-size: max(13px, calc(17 * var(--u))); }
 .cr-sub > i { font-size: 13px; line-height: 1; color: var(--dim); }
 .cr-sub.cr-free > i, .cr-sub > i.cr-hot { color: var(--gold); }
@@ -220,6 +225,11 @@
 .cr-gains-r .cr-pf { min-height: calc(34 * var(--u)); }
 .cr-gains-r .cr-pf > span { flex: 1; color: var(--soft); }
 .cr-gains-r .cr-pf > b { font-family: var(--cut); font-weight: 400; font-size: max(14px, calc(20 * var(--u))); }
+.cr-gains-f .cr-pf > b { white-space: nowrap; font-family: inherit; font-size: max(13px, calc(15 * var(--u))); color: var(--soft); } .cr-gains-f .cr-pf > b > span { color: var(--dim); } .cr-gains-f .cr-pf > b > em { display: inline-block; font-style: normal; font-size: max(15px, calc(19 * var(--u))); color: #fff; }
+.cr-gains-f .cr-pf { min-height: calc(26 * var(--u)); } .cr-gains-f .cr-pf > span { color: #fff; white-space: nowrap; } .cr-gains-f > p { font-size: max(13px, calc(13 * var(--u))); line-height: 1.15; color: var(--dim); }
+.cr-gains-go .cr-pf > b > em { color: var(--good); } .cr-gains-mark .cr-pf > span, .cr-gains-go.cr-gains-mark .cr-pf > b > em { color: var(--gold); }
+.cr-gains-many > .cr-gains-o > b { font-size: calc(40 * var(--u)); } .cr-gains-many .cr-gains-r { padding-bottom: calc(3 * var(--u)); }
+.cr-gains-many ~ .cr-me-facts { display: none; }
 .cr-gains-r .cr-pf > i { min-width: calc(30 * var(--u)); text-align: right; color: var(--good); font-size: max(14px, calc(18 * var(--u))); }
 
 /* ── 외형: 왼쪽에서 고르고 오른쪽의 몸이 바로 바뀐다 ── */
@@ -233,6 +243,15 @@
 .cr-look-list .k2-cell.cr-sw-cell.k2-on { background: var(--plate3); } .cr-look-list .k2-line.k2-on .cr-sw-cell.k2-on { background: #fff; }
 .cr-look-note { position: absolute; left: calc(var(--edge) + 14 * var(--u)); top: calc(var(--top) + 28 * var(--u) + max(240px, 370 * var(--u)) + 12 * var(--u)); font-size: max(13px, calc(16 * var(--u))); color: var(--dim); }
 .cr-bad.cr-look-note { color: var(--bad); }
+/* 이름표 둘로 나눈 외형 방 (GROW_SPEC 6.10, career_parts.js 의 lookTabs): '얼굴' 여섯 줄 · '차림' 세 줄. 머리 색 줄은 염색까지 열한 칸이라 두 줄로 접힌다. --rows = 줄들의 높이 (글이 그 아래에 선다) */
+.cr-look2 { --cell: max(44px, calc(47 * var(--u))); --rows: calc(5 * max(48px, 56 * var(--u)) + 2 * var(--cell) + 10px); } .cr-look2.cr-look2-wear { --rows: calc(3 * max(48px, 66 * var(--u))); }
+.cr-look2 .cr-look-list > [hidden] { display: none; }
+.cr-look2 .k2-list.cr-look-list .k2-line { height: max(48px, calc(56 * var(--u))); } .cr-look2-wear .k2-list.cr-look-list .k2-line { height: max(48px, calc(66 * var(--u))); }
+.cr-look2 .k2-list.cr-look-list .k2-line.cr-sw-hairCol { height: auto; padding-top: 3px; padding-bottom: 3px; } .cr-look2 .cr-look-list .k2-cell.cr-sw-cell { width: var(--cell); } .cr-sw-hairCol .k2-cells { flex-wrap: wrap; width: calc(6 * var(--cell) + 12px); }
+.cr-look2 .cr-look-list .k2-line:not(.cr-sw) > .k2-cells { width: calc(394 * var(--u)); } .cr-look2.cr-make .cr-look-list .k2-line:not(.cr-sw) > .k2-cells { width: calc(378 * var(--u)); } .cr-look2 .k2-line:not(.cr-sw) > .k2-cells > .k2-cell { flex: 1; min-width: 0; padding: 0 calc(4 * var(--u)); }
+.cr-look-list .k2-cell.k2-off { opacity: .38; }
+.cr-look2 .cr-look-note { top: calc(var(--top) + 28 * var(--u) + var(--rows) + 10 * var(--u)); } .cr-look2 .cr-make-note { margin-top: calc(var(--rows) + 10 * var(--u)); }
+.cr-look-why { position: absolute; left: calc(var(--edge) + 14 * var(--u)); top: calc(var(--top) + 28 * var(--u) + var(--rows) + 38 * var(--u)); font-size: max(13px, calc(16 * var(--u))); color: var(--soft); } .cr-make .cr-look-why { left: calc(14 * var(--u)); top: calc(var(--rows) + 38 * var(--u)); }
 .cr-coin.k2-coin { flex-direction: row-reverse; }
 .cr-body { position: absolute; right: calc(60 * var(--u)); top: calc(var(--top) + 6 * var(--u)); bottom: calc(var(--acth) + 12 * var(--u)); width: calc(300 * var(--u)); display: flex; align-items: flex-end; justify-content: center; }
 .cr-body > .cr-room3d { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - max(16px, 20 * var(--u))); }
@@ -267,7 +286,7 @@
 .cr-rd-now > .cr-lg-h::before { content: ""; display: inline-block; width: calc(8 * var(--u)); height: calc(8 * var(--u)); margin-right: calc(7 * var(--u)); background: var(--c); }
 .cr-page-goals { display: grid; grid-template-columns: 1fr 1fr; gap: calc(40 * var(--u)); }
 .cr-ld-big { height: calc(52 * var(--u)); } .cr-ld-big > .k2-sm { color: inherit; opacity: .8; }
-.cr-ld-big .cr-ld-crest { height: calc(30 * var(--u)); } .cr-ld-n { width: calc(18 * var(--u)); text-align: right; font-size: max(13px, calc(18 * var(--u))); }
+.cr-ld-big .cr-ld-crest { height: calc(30 * var(--u)); } .cr-ld-n { min-width: max(calc(18 * var(--u)), 2.1ch); flex: none; text-align: right; font-size: max(13px, calc(18 * var(--u))); }
 .cr-ld-big > b { font-size: max(14px, calc(18 * var(--u))); } .cr-ld-big > .cr-ld-v { width: calc(30 * var(--u)); margin: 0; text-align: right; font-size: calc(24 * var(--u)); }
 .cr-ld-m { width: calc(110 * var(--u)); margin-left: auto; } .cr-ld-me .cr-ld-m i { background: currentColor; }
 .cr-sc-l { position: absolute; left: 0; top: calc(16 * var(--u)); width: calc(500 * var(--u)); }
@@ -617,7 +636,7 @@
   .cr-toasts { top: 4px; right: calc(170 * var(--u)); }
   .cr-foe { top: 58px; bottom: 6px; }
   .cr-foe-eye { margin-bottom: 2px; }
-  .cr-big { font-size: calc(44 * var(--u)); }
+  .cr-big { font-size: calc(44 * var(--u)); } .cr-foe-one { font-size: calc(42 * var(--u)); }
   .cr-foe-row { margin-top: 6px; } .cr-foe-crest { height: calc(48 * var(--u)); }
   .cr-aim { margin-top: 8px; padding-top: 5px; line-height: 1.25; }
   .cr-cd { height: calc(84 * var(--u)); }
@@ -643,13 +662,13 @@
   .cr-at.k2-on.cr-at-can:not(.cr-stat-locked) .cr-at-m { display: none; } .cr-at.k2-on.cr-at-can:not(.cr-stat-locked) .cr-at-v { flex: 1; width: 0; }
   .cr-drill .k2-stepper { margin: 0; }
   .cr-me-r { top: 50px; width: calc(204 * var(--u)); } .cr-me-r > .cr-shirt { margin-bottom: 2px; } .cr-fig b { font-size: calc(25 * var(--u)); } .cr-me-xp.cr-pf { margin: 4px 0 3px; } .cr-left { height: calc(42 * var(--u)); margin-top: 6px; } .cr-left > b { font-size: calc(28 * var(--u)); } .cr-me-facts { margin-top: 4px; line-height: 1.2; }
-  .cr-me-note { width: calc(200 * var(--u)); line-height: 1.2; }
+  .cr-me-note { top: 289px; width: calc(676 * var(--u)); line-height: 1.2; } .cr-me-note > p { min-height: 1.2em; } .cr-gains-f > p { display: none; } .cr-gains-f .cr-pf { min-height: 21px; }
   .cr-tobook.k2-item { position: absolute; right: calc(100% + 20 * var(--u)); top: 192px; margin: 0; height: 40px; }      /* 능력치 표의 빈 칸 (셋째 줄 맨 아래): 오른쪽 기둥의 밑은 결정 판의 자리다 */
   .cr-at > .cr-tag { right: auto; left: calc(77 * var(--u)); bottom: 1px; } .cr-at > .cr-at-up { right: calc(48 * var(--u)); top: 1px; }
   .cr-me .cr-room::after { background: rgba(11, 12, 16, .88); }
   .cr-hub .k2-bar, .cr-league .k2-bar, .cr-end .k2-bar { background: rgba(11, 12, 16, .5); }
   .k2-sub.cr-sub { padding: 0 calc(9 * var(--u)); }
-  .cr-gains { margin-bottom: 0; } .cr-gains-o > b { font-size: calc(36 * var(--u)); } .cr-gains-r { padding-bottom: 3px; } .cr-gains-r .cr-pf { min-height: 22px; }
+  .cr-gains { margin-bottom: 0; } .cr-gains-many .cr-gains-h { margin: 0 0 2px; } .cr-gains-many .cr-gains-r { padding-bottom: 2px; } .cr-gains-o > b { font-size: calc(36 * var(--u)); } .cr-gains-r { padding-bottom: 3px; } .cr-gains-r .cr-pf { min-height: 22px; }
   .cr-look-list { top: 54px; } .cr-look-list .k2-line { height: 52px; } .cr-look-list .k2-lb { width: calc(64 * var(--u)); }
   .cr-look-note { top: 318px; } .cr-body { top: 48px; bottom: 10px; right: calc(236 * var(--u)); width: calc(200 * var(--u)); }
   .cr-page { top: 50px; bottom: calc(var(--acth) + 2px); }
@@ -657,7 +676,7 @@
   .cr-lg-h { height: 19px; line-height: 19px; } .cr-ld + .cr-lg-h { margin-top: 3px; } .cr-ld, .cr-lg-r .cr-game { height: 22px; min-height: 0; } .cr-ld-crest { height: 17px; }
   .cr-page-fixtures { padding-top: 2px; gap: 10px 10px; } .cr-page-fixtures .cr-game { height: 26px; min-height: 0; gap: 3px; } .cr-page-fixtures .cr-game b { min-width: 30px; } .cr-page-fixtures .cr-game-crest { height: 16px; }
   .cr-ld-big { height: 31px; } .cr-ld-big .cr-ld-crest { height: 22px; }
-  .cr-sc-l, .cr-sc-r { top: 4px; } .cr-sc-lead { margin-bottom: 6px; } .cr-sc-row { padding: 2px 0 10px; } .cr-sc-h { height: 34px; } .cr-sc-tip { margin-top: 2px; } .cr-sc-crest { height: calc(52 * var(--u)); } .cr-sc-clubs { gap: 10px 0; padding-top: 8px; }
+  .cr-sc-l, .cr-sc-r { top: 4px; } .cr-sc-lead { margin-bottom: 6px; } .cr-sc-row { padding: 2px 0 10px; } .cr-sc-h { height: 34px; } .cr-sc-tip { margin-top: 2px; } .cr-sc-crest { height: calc(52 * var(--u)); } .cr-sc-clubs { gap: 10px 0; padding-top: 8px; } .cr-sc-12 { grid-template-columns: repeat(6, 1fr); }
   .cr-pre-l { top: 54px; } .cr-pre-l .cr-foe-eye { margin-bottom: 0; } .cr-pre-crest { height: calc(66 * var(--u)); } .cr-pre-foe b { font-size: calc(32 * var(--u)); } .cr-pre-sub { margin-top: 3px; }
   .cr-cmp { margin-top: 5px; padding-top: 2px; } .cr-cmp-r { height: calc(27 * var(--u)); }
   .cr-cmp-r { grid-template-columns: calc(60 * var(--u)) 1fr calc(48 * var(--u)) 1fr calc(34 * var(--u)); } .cr-cmp-r > .cr-cmp-up { left: calc(30 * var(--u)); top: 50%; transform: translateY(-50%); }
@@ -670,7 +689,7 @@
   .cr-post-l { top: 56px; } .cr-score-crest { height: calc(58 * var(--u)); } .cr-score b { font-size: calc(68 * var(--u)); } .cr-post-word { margin-top: 5px; } .cr-post-word > b { font-size: calc(36 * var(--u)); } .cr-mvp { font-size: calc(24 * var(--u)); }
   .cr-post-figs { margin-top: 8px; gap: 5px 6px; } .cr-post-figs .cr-fig span { margin-top: 4px; }
   .cr-post-oth { bottom: calc(var(--acth) + 1px); } .cr-post-oth .cr-lg-h { display: none; } .cr-post-oth .cr-game { min-height: 0; height: 21px; } .cr-post-oth .cr-game-crest { height: 15px; }
-  .cr-post-r { top: 50px; } .cr-grow { padding: 0 0 5px; } .cr-post-snug .cr-grow { padding: 0 0 3px; } .cr-post-snug .cr-grow .cr-pf { min-height: calc(27 * var(--u)); } .cr-post-r > .cr-grow-sp { margin-top: 1px; padding: 1px 8px 3px; } .cr-post-snug .cr-grow-mis:not(.cr-grow-sp):not(.cr-grow-got) > .cr-pay, .cr-grow-sp ~ .cr-grow-got > .cr-pay { display: none; } .cr-grow .cr-pf { min-height: calc(29 * var(--u)); } .cr-grow-xp .k2-meter { height: 7px; } .cr-pay { line-height: 1.2; }
+  .cr-post-r { top: 50px; } .cr-grow { padding: 0 0 5px; } .cr-post-snug .cr-grow { padding: 0 0 3px; } .cr-post-snug .cr-grow .cr-pf { min-height: calc(27 * var(--u)); } .cr-post-r > .cr-grow-sp { margin-top: 1px; padding: 1px 8px 3px; } .cr-post-full > :is(.cr-grow-coin, .cr-grow-sp) > .cr-pay, .cr-post-snug .cr-grow-mis:not(.cr-grow-sp):not(.cr-grow-got) > .cr-pay, .cr-grow-sp ~ .cr-grow-got > .cr-pay { display: none; } .cr-grow .cr-pf { min-height: calc(29 * var(--u)); } .cr-grow-xp .k2-meter { height: 7px; } .cr-pay { line-height: 1.2; }
   .cr-foot-l { max-width: calc(400 * var(--u)); } .cr-foot-3 ~ .k2-subs > .k2-sub { padding: 0 calc(11 * var(--u)); }
   .cr-end-l { top: 44px; width: calc(292 * var(--u)); } .cr-end-rank { height: calc(96 * var(--u)); } .cr-end-rank > b { font-size: calc(104 * var(--u)); } .cr-end-rank span { font-size: calc(34 * var(--u)); } .cr-end-rank em { margin-top: calc(8 * var(--u)); }
   .cr-end-l .cr-post-figs { margin-top: 12px; gap: 3px 6px; } .cr-end-moves { margin-top: 5px; } .cr-end-moves > div { height: 23px; }
@@ -692,6 +711,10 @@
   .cr-slide > .cr-pm { width: 47px; }
   .cr-body-lists { margin-top: 10px; gap: 6px 18px; } .cr-body-lists .cr-pf { min-height: 23px; } .cr-tall { top: 44px; bottom: calc(var(--acth) + 2px); right: calc(20 * var(--u)); }
   .cr-make .cr-look-list { top: 0; } .cr-make-s5 .cr-mk { width: calc(500 * var(--u)); } .cr-make .cr-look-list .k2-line { height: 48px; } .cr-make .cr-look-list .k2-lb { width: calc(66 * var(--u)); } .cr-make .cr-look-list .k2-stepper { width: calc(404 * var(--u)); } .cr-make-note { margin-top: 247px; } .cr-make .cr-body { right: calc(8 * var(--u)); width: calc(210 * var(--u)); top: 50px; bottom: calc(var(--acth) + 4px); }
+  .cr-look2 { --cell: 48px; --rows: 296px; } .cr-look2 .k2-st { min-width: 48px; min-height: 48px; } .cr-look2 > .k2-subs { height: 48px; } .cr-look2.cr-look2-wear { --rows: 158px; } .cr-look2 .k2-list.cr-look-list .k2-line { height: 48px; } .cr-look2-wear .k2-list.cr-look-list .k2-line { height: 52px; }      /* 휴대폰: 목록을 넓혀 열한 칸을 한 줄에 놓고, 선수는 오른쪽 끝으로 */
+  .cr-look2 .cr-look-list, .cr-look2.cr-make-s5 .cr-mk { width: calc(706 * var(--u)); } .cr-look2 .k2-list.cr-look-list .k2-line.cr-sw-hairCol { height: 48px; padding-top: 0; padding-bottom: 0; } .cr-look2 .cr-look-list .k2-cell.cr-sw-cell { height: 48px; } .cr-look2 .cr-sw-hairCol .k2-cells { flex-wrap: nowrap; width: auto; }
+  .cr-look2 .k2-list.cr-look-list .k2-line > .k2-stepper, .cr-look2 .k2-list.cr-look-list .k2-line:not(.cr-sw) > .k2-cells { width: calc(616 * var(--u)); } .cr-look2 .cr-look-note { top: calc(54px + var(--rows)); } .cr-look-why { top: calc(76px + var(--rows)); } .cr-make .cr-look-why { top: calc(22px + var(--rows)); }
+  .cr-look2 .cr-body { right: calc(10 * var(--u)); width: calc(200 * var(--u)); bottom: calc(var(--acth) + 8px); } .cr-look2.cr-make-s5 .cr-rail { display: none; } .cr-look2.cr-make-s5 .cr-mk { left: var(--edge); } .cr-look2 .cr-make-note { margin-top: var(--rows); }
   .cr-make-s6 .cr-rail { display: none; } .cr-make-s6 .cr-mk { left: var(--edge); top: 52px; width: calc(700 * var(--u)); } .cr-make .cr-at-grid { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(5, 50px); column-gap: calc(12 * var(--u)); }
   .cr-pts-r { top: 48px; width: calc(120 * var(--u)); } .cr-pts-left { font-size: calc(80 * var(--u)); } .cr-pts-l { margin-bottom: 10px; } .cr-pts-ovr { padding-top: 8px; } .cr-pts-ovr b { font-size: calc(40 * var(--u)); } .cr-pts-r > .k2-sm { margin-top: 8px; }
   .cr-card-ovr { min-width: calc(100 * var(--u)); font-size: calc(92 * var(--u)); } .cr-card-names > b { font-size: calc(34 * var(--u)); } .cr-card-names > span { margin-top: 1px; } .cr-card-stats { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(5, auto); column-gap: calc(18 * var(--u)); margin-top: 6px; } .cr-card-stats .cr-pf { min-height: 32px; }
@@ -817,7 +840,7 @@
   .cr-gr-isfirst .cr-gr-hello { left: calc(16px + var(--safe-l)); top: 56px; width: 380px; font-size: 17px; } .cr-gr-isfirst .cr-gr-list { left: calc(16px + var(--safe-l)); top: 114px; width: 380px; bottom: 46px; } .cr-gr-isfirst .cr-gr-list .cr-st-row { height: 64px; } .cr-gr-isfirst .cr-gr-list .cr-gp { width: 58px; height: 58px; }
   .cr-ab-cells { left: calc(16px + var(--safe-l)); top: 52px; width: 392px; height: 46px; } .cr-ab-list { left: calc(16px + var(--safe-l)); top: 104px; width: 392px; height: 146px; } .cr-ab-list .cr-st-row.k2-line { height: 48px; }
   .cr-ab-teach { left: calc(16px + var(--safe-l)); top: 256px; width: 392px; height: 90px; padding-top: 5px; } .cr-ab-th { display: none; } .cr-ab-teach > b { margin-top: 0; font-size: 18px; } .cr-ab-teach > p { margin-top: 2px; padding-right: 100px; } .cr-ab-none > p { margin-top: 12px; } .cr-ab-meter { bottom: 6px; right: 60px; } .cr-ab-teach > em { bottom: 0; } .cr-ab-swap { top: 6px; }
-  .cr-abil .cr-st-text { min-height: 96px; } .cr-abil .cr-st-note { display: none; }
+  .cr-abil .cr-st-view > .cr-shirt { scale: .8; } .cr-abil .cr-st-text { min-height: 96px; } .cr-abil .cr-st-note { display: none; }
   .cr-sp-head { left: calc(16px + var(--safe-l)); top: 52px; width: 392px; } .cr-sp-list { left: calc(16px + var(--safe-l)); top: 76px; width: 392px; height: 288px; } .cr-sp-row.k2-line { height: auto; min-height: 66px; padding-top: 3px; padding-bottom: 4px; } .cr-sp-row .cr-st-l > i { line-height: 1.2; } .cr-sp-row .cr-st-l > .cr-sp-pay { margin-top: 1px; } .cr-sp-row .cr-mark { width: 44px; height: 44px; } .cr-spon .cr-st-r { left: calc(424px + var(--safe-l)); } .cr-spon .cr-st-note { display: none; } .cr-spon .cr-st-text { min-height: 96px; }
 }
 
@@ -881,6 +904,8 @@
 
 /* 리그 탭: 열두 구단의 표와 일정, 컵의 칸 */
 .cr-lg-12 > .cr-lg-l { bottom: 0; overflow-y: auto; scrollbar-width: none; } .cr-lg-12 .cr-table-full.k2-tb td { height: calc(37 * var(--u)); font-size: max(13px, calc(16 * var(--u))); } .cr-lg-12 .cr-table-full .cr-tc-crest { height: calc(26 * var(--u)); } .cr-lg-12 .cr-lg-r .cr-game { height: calc(29 * var(--u)); }
+/* 약속이 두 줄인 날에도 이번 라운드의 다섯 경기가 단추 위에서 끝난다 */
+.cr-lg-12 .cr-wishrow ~ .cr-ld { height: calc(29 * var(--u)); } .cr-lg-12 .cr-wishrow ~ .cr-game { height: calc(27 * var(--u)); } .cr-lg-12 .cr-wishrow ~ .cr-lg-h { height: calc(24 * var(--u)); line-height: calc(24 * var(--u)); }
 .cr-page-fixtures { overflow-y: auto; scrollbar-width: none; } .cr-rd-cup > .cr-lg-h { color: var(--gold); } .cr-rd-stage { margin-top: calc(5 * var(--u)); font-size: 13px; line-height: 1.3; color: var(--soft); white-space: nowrap; } .cr-page-fixtures .cr-rd-cup .cr-game { height: calc(27 * var(--u)); min-height: 0; border-top: 0; }
 .k2-sub.cr-rd-board { width: 100%; height: 44px; min-height: 0; margin-top: calc(6 * var(--u)); padding: 0; justify-content: center; text-align: center; background: rgba(38, 42, 53, .92); font-size: max(13px, calc(16 * var(--u))); }
 .cr-fx-12.cr-page-fixtures { padding-bottom: calc(16 * var(--u)); gap: calc(18 * var(--u)) calc(14 * var(--u)); grid-template-rows: repeat(3, auto); } .cr-fx-12 .cr-game { height: calc(30 * var(--u)); min-height: 0; }
@@ -950,10 +975,10 @@
 }
 
 @media (max-height: 480px) {
-  .cr-cal { width: calc(386 * var(--u)); } .cr-aim > .cr-stake { line-height: 1.2; } .cr-aim > p + .cr-call { margin-top: 4px; }
+  .cr-cal { width: calc(386 * var(--u)); } .cr-aim { margin-top: 5px; padding-top: 3px; } .cr-aim-sp { padding-top: 0; } .cr-aim > .cr-stake { font-size: 13px; line-height: 1.15; } .cr-aim > .cr-spday + .cr-stake { margin-top: 2px; } .cr-aim > p + .cr-call { margin-top: 4px; }
   .cr-hub-news > .cr-hub-rec, .cr-hub-r > .cr-wishrow { display: none; } .cr-hub-news .k2-tb td { height: calc(28.5 * var(--u)); } .cr-hub-news .k2-tb th { height: calc(20 * var(--u)); } .cr-hub-paper { margin-top: 3px; padding: 5px 9px 4px; } .cr-hub-paper > b { font-size: 13px; line-height: 1.2; } .cr-hub-paper > span { margin-top: 0; line-height: 1.15; }
   .cr-hub-home { margin-top: 2px; } .cr-aim-first > .cr-spday > span { display: none; } .cr-aim-first { margin-top: 4px; padding-top: 3px; } .cr-aim-first > .cr-stake { font-size: 13px; line-height: 1.15; } .cr-aim-first > .cr-call { min-height: 44px; }
-  .cr-pre-ko { margin-top: 3px; } .cr-pre-ko + .cr-pre-sub { margin-top: 2px; } .cr-cupday .cr-cmp-r { grid-template-columns: calc(60 * var(--u)) 1fr calc(48 * var(--u)) 1fr calc(60 * var(--u)); } .cr-cmp-r > .cr-cmp-foe { right: calc(30 * var(--u)); }
+  .cr-pre-ko { margin-top: 3px; } .cr-pre-ko + .cr-pre-sub { margin-top: 2px; } .cr-cupday .cr-cmp-r { height: calc(24 * var(--u)); grid-template-columns: calc(60 * var(--u)) 1fr calc(48 * var(--u)) 1fr calc(60 * var(--u)); } .cr-cmp-r > .cr-cmp-foe { right: calc(30 * var(--u)); }
   .cr-sp.cr-sp-cup { left: calc(412 * var(--u)); top: 54px; width: calc(322 * var(--u)); height: auto; min-height: calc(196 * var(--u)); padding: 9px 12px 8px; } .cr-sp-mark { height: calc(76 * var(--u)); right: 8px; top: 7px; } .cr-sp-cup .cr-sp-t { margin-top: 8px; max-width: calc(210 * var(--u)); font-size: calc(26 * var(--u)); } .cr-sp-cup .cr-sp-story { margin-top: 22px; }
   .cr-cupday-say { top: auto; bottom: calc(var(--acth) + 6px); width: calc(322 * var(--u)); line-height: 1.25; } .cr-cupday-say > p { padding: 3px 0; } .cr-pre-mate { display: none; }
   .cr-lg-12 .cr-table-full.k2-tb td { height: 22px; font-size: 13px; } .cr-lg-12 .cr-table-full.k2-tb th { height: 18px; } .cr-lg-12 .cr-table-full .cr-tc-crest { height: 18px; } .cr-lg-12 .cr-lg-r :is(.cr-game, .cr-ld) { height: 20px; } .cr-lg-12 .cr-lg-r .cr-lg-h { height: 16px; line-height: 16px; }
@@ -968,4 +993,45 @@
   .cr-book-high > .cr-book-list { flex: none; height: 132px; max-height: none; margin-bottom: 4px; } .cr-book-high > .cr-book-list > .k2-line { height: 44px; }
   .cr-book-cup { margin-bottom: 2px; line-height: 1.2; } .cr-book-mark { height: 34px; } .cr-goal { min-height: 0; padding: 2px 0; line-height: 1.15; }
   .k2-half-other { bottom: calc(10 * var(--u)); max-width: calc(440 * var(--u)); line-height: 1.2; }
+}
+
+/* ── 시험판 11: 소식 한 장 (GROW_SPEC 8.7) ── */
+.cr-upcard { width: calc(500 * var(--u)); }
+.cr-upcard > p { margin-top: calc(12 * var(--u)); line-height: 1.45; color: #fff; }
+.cr-upcard > p + p { color: var(--soft); }
+.cr-arw { display: inline-block; width: 0; height: 0; margin: 0 .42em; border: solid transparent; border-width: .28em 0 .28em .42em; border-left-color: currentColor; opacity: .7; vertical-align: .06em; }
+
+/* ── 시험판 11: 필살기의 칸 셋 (GROW_SPEC 8.3) ── */
+.cr-sp-bare .cr-st-l > b { font-size: max(14px, calc(17 * var(--u))); }
+.cr-st-shut.cr-sp-bare:not(.k2-on) .cr-st-l > b { color: var(--dim); }
+.cr-st-row > .cr-sp-nth { flex: none; width: calc(40 * var(--u)); height: calc(40 * var(--u)); line-height: calc(40 * var(--u)); text-align: center; font-family: var(--cut); font-weight: 400; font-size: calc(20 * var(--u)); color: var(--dim); box-shadow: inset 0 0 0 2px var(--rule); }
+.cr-st-row.k2-on > .cr-sp-nth { box-shadow: inset 0 0 0 2px #3b404d; }
+.cr-st-s > .cr-ab-dots { margin: calc(5 * var(--u)) 0 0; display: flex; justify-content: flex-end; } .cr-st-s > .cr-ab-dots[hidden] { display: none; }
+.cr-st-text > .cr-sp-told { margin: 0 0 calc(3 * var(--u)); font-size: max(14px, calc(17 * var(--u))); }
+/* 구호 고르기 */
+.cr-crybox .k2-dlg { width: calc(640 * var(--u)); padding-top: calc(26 * var(--u)); padding-bottom: calc(20 * var(--u)); }
+.cr-cries { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-top: calc(16 * var(--u)); }
+.cr-cries > .k2-cell { height: max(48px, calc(54 * var(--u))); padding: 0 4px; font-size: max(14px, calc(17 * var(--u))); white-space: nowrap; } .cr-cries > .k2-cell.k2-focus { background: #fff; color: var(--ink); }
+.cr-cries > .cr-cry-on { box-shadow: inset 0 calc(-4 * var(--u)) 0 var(--c); color: var(--gold); } .cr-cries > .cr-cry-on.k2-focus { color: var(--ink); }
+.cr-crybox .k2-dlg-row { margin-top: calc(14 * var(--u)); }
+
+/* ── 시험판 11: 몸 다시 정하기 (GROW_SPEC 7.4) ── */
+.cr-rb .cr-feet { margin-top: calc(12 * var(--u)); } .cr-rb .cr-feet > .k2-cell { height: max(48px, calc(50 * var(--u))); padding: 0; }
+.cr-rb .cr-pts-r > .k2-sm { color: #fff; }
+.cr-rb .cr-body-lists { margin-top: calc(18 * var(--u)); } .cr-rb-even { grid-column: 1 / 3; color: var(--soft); }
+.cr-make-cmp .cr-rail { display: none; }
+.cr-make-cmp .cr-mk { left: calc(500 * var(--u)); right: var(--edger); width: auto; top: calc(var(--top) + 8 * var(--u)); }
+.cr-rb-side { position: absolute; top: calc(var(--top) + 12 * var(--u)); bottom: calc(var(--acth) + 8 * var(--u)); width: calc(214 * var(--u)); } .cr-rb-was { left: var(--edge); } .cr-rb-now { left: calc(var(--edge) + 226 * var(--u)); }
+.cr-rb-word { display: block; font-family: var(--cut); font-weight: 400; font-size: calc(24 * var(--u)); line-height: 1.2; color: var(--soft); } .cr-rb-now > .cr-rb-word { color: var(--gold); }
+.cr-rb-side > .k2-sm { display: block; margin-top: calc(2 * var(--u)); white-space: nowrap; color: var(--soft); }
+.cr-rb-ovr { position: absolute; right: calc(8 * var(--u)); top: calc(-4 * var(--u)); text-align: right; } .cr-rb-ovr b { font-size: calc(34 * var(--u)); line-height: 1; }
+.cr-rb .cr-rb-side > .cr-body { left: 0; right: 0; width: auto; top: calc(62 * var(--u)); bottom: 0; } .cr-rb-was .cr-body-turn { display: none; }
+.cr-rb-r { display: flex; align-items: center; height: calc(35 * var(--u)); border-top: 1px solid var(--rule); font-size: max(13px, calc(17 * var(--u))); color: var(--dim); }
+.cr-rb-r > span { flex: 1; white-space: nowrap; } .cr-rb-r > :is(i, b) { width: calc(44 * var(--u)); text-align: right; font-style: normal; font-size: max(14px, calc(20 * var(--u))); } .cr-rb-r > .cr-arw { margin: 0 calc(6 * var(--u)) 0 calc(18 * var(--u)); }
+.cr-rb-r:is(.cr-rb-up, .cr-rb-down) { color: #fff; } .cr-rb-up > :is(b, u) { color: var(--good); } .cr-rb-down > :is(b, u) { color: var(--bad); }
+@media (max-height: 480px) {
+  .cr-st-row > .cr-sp-nth { width: 34px; height: 34px; line-height: 34px; } .cr-st-s > .cr-ab-dots { margin-top: 3px; }
+  .cr-rb .cr-feet { margin-top: 6px; } .cr-rb .cr-body-lists { margin-top: 8px; } .cr-rb .cr-body-lists .cr-lg-h { height: 17px; line-height: 17px; } .cr-rb .cr-body-lists .cr-pf { min-height: 21px; }
+  .cr-make-cmp .cr-mk { top: 52px; left: calc(430 * var(--u)); } .cr-rb-side { top: 52px; bottom: calc(var(--acth) + 4px); width: calc(186 * var(--u)); } .cr-rb-now { left: calc(var(--edge) + 194 * var(--u)); } .cr-rb .cr-rb-side > .cr-body { top: 50px; }
+  .cr-rb-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(7, 38px); grid-auto-flow: column; column-gap: 16px; } .cr-rb-r { height: 38px; } .cr-rb-r > :is(i, b) { width: 26px; } .cr-rb-r > .cr-arw { margin: 0 2px 0 7px; }
 }

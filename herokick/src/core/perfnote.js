@@ -14,7 +14,7 @@
 // 어디로도 보내지 않는다. 사람을 알아볼 것은 적지 않는다 (이름 · 팀 · 점수 · 날짜 없음).
 
 export const PERF_DOC = 'perf';
-export const PERF_APP = '10.0';                     // 이 기록을 남긴 판 (시험판의 번호)
+export const PERF_APP = '11.0';                     // 이 기록을 남긴 판 (시험판의 번호)
 export const KEEP_MATCHES = 6;
 export const MAX_BYTES = 8 * 1024;
 export const LATE = 1.8;                         // 박자의 이 배를 넘으면 늦은 그림이다

@@ -77,7 +77,7 @@ part('draw', '대진: 여덟 구단, 자리의 수, 두 번 뽑아도 같다, �
       const rest = c.field.slice(2).map((id) => G.clubOvr(s, id));
       if (rest[2] < Math.max(...rest)) t.bad('가장 강한 구단이 내 반대쪽 줄에 없다', J(rest));
       if (!SPECIALS.some((m) => m.id === c.sp && m.when === 'cup')) t.bad('컵의 스페셜', c.sp);
-      const [lo, hi] = CB.tiers[f.tier].crowd, real = G.clubOvr(s, f.opp) + f.boost, ours = G.clubOvr(s, s.club.id), [a, b] = FB.cup.band[0];
+      const [lo, hi] = CB.tiers[f.tier].crowd, real = G.clubOvr(s, f.opp) + f.boost, ours = G.clubOvr(s, s.club.id), [a, b] = G.cupForce(tier, 0).band;
       if (!(f.crowd >= lo && f.crowd <= hi) || !f.venue) t.bad('관중과 구장', J(f));
       if (real < ours + a - 0.02 || real > ours + b + 0.02) t.bad('상대의 띠', J([real, ours]));
       if (f.home !== (tiers[1] === tier ? f.home : tier < tiers[1])) t.bad('낮은 리그의 홈이 아니다', J([tier, tiers[1], f.home]));

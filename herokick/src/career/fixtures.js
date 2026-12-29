@@ -3,10 +3,7 @@
 
 import { hashRng, shuffled, chance } from './rng.js';
 
-/**
- * n 구단(짝수)의 한 번 돌아가기 일정 → rounds[라운드][경기] = [홈 칸, 원정 칸] (칸 = 구단 순서의 번호).
- * 같은 key 면 언제나 같은 일정. 홈 · 원정은 구단마다 되도록 번갈아 온다.
- */
+/** n 구단(짝수)의 한 번 돌아가기 일정 … (WHY nrar) */
 export function roundRobin(n, ...key) {
   const r = hashRng('fixtures', ...key);
   const order = shuffled(r, Array.from({ length: n }, (_, i) => i));

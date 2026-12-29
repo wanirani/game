@@ -24,6 +24,7 @@
 //   gift   기술은 없고 첫 필살기(힘 62)만: 아무것도 사지 않은 사람이 레벨 5 부터 받는 것. 상대 에이스는 그대로다
 //   light  기술 셋, 단계는 1 · 1 · 2          play  light 에 첫 필살기(힘 62)까지          full  기술 셋 모두 3단계와 다 키운 필살기
 //   견주기  node tools/career/real_sim.mjs --abil-table a.jsonl … [--save]      단계마다 네 묶음을 나란히 놓고 G9 를 본다. --save 는 measured.json 의 abil 칸에만 쓴다
+//   two · three  산 기술 없이 필살기만 둘이나 셋 (시험판 11, 문 G10). --body · --build · --hand 와 함께 grown.mjs 의 머리글에 있다
 // --drama 0|1 은 골문 앞과 막판의 규칙(options.drama, docs/POLISH_SPEC.md 2.1)을 모두 끄거나 모두 켠다. 적지 않으면 게임이 도전 모드에 주는 처음 값이다. 기록의 첫 줄에 적히고, 서로 다른 기록은 합치지 않는다
 // --spend no 는 포인트를 하나도 쓰지 않은 선수(만들 때의 60점까지)로 뛴다. 쓴 선수와의 승률 차이가 '크면 이긴다' 의 잣대다. --save 할 값에는 쓰지 않는다.
 // 선수 정의를 싣는 S-1 이 없어도 돈다: 자리만 잡아 둔 영웅 열 명의 능력치를 이 과정 안에서 판마다 바꿔 끼운다(파일은 고치지 않는다).
@@ -32,6 +33,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { simPrint, tierPrinter, openCache, keyOf, setNumbers } from './match_cache.mjs';
+import { branches, prepare, growth, SP3 } from './grown.mjs';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i < 0 ? def : process.argv[i + 1]; };
 const has = (name) => process.argv.includes('--' + name);
@@ -45,7 +47,7 @@ const ROLES = ['FW', 'MF', 'DF', 'GK'];
 const DRAMA = arg('drama', null);                                               // null = 게임의 처음 값
 if (![null, '0', '1'].includes(DRAMA)) { console.error('--drama 는 0 이나 1 이다'); process.exit(2); }
 
-const { CB, FB } = await setNumbers(load, arg('set', ''));                           // 숫자를 바꿔 보며 고를 때: --set tiers.0.ai=normal,FB.cup.band.2.0=3
+const GROW = branches(arg), { CB, FB } = await setNumbers(load, [arg('set', ''), prepare(GROW, ROOT)].filter(Boolean).join(','));      // 숫자를 바꿔 보며 고를 때: --set tiers.0.ai=normal,FB.cup.band.2.0=3
 // --foe-style press: 그 리그의 상대가 모두 그 색깔이다 (문 K6: 같은 구단 · 같은 씨앗에서 색깔만 바꾸어 견준다. 구단의 세기와 섞인 몫이 색깔에 섞이지 않는다)
 const FOE = arg('foe-style', ''), { CLUB_STYLE } = await (async () => { const freeze = Object.freeze; if (FOE) Object.freeze = (o) => o; try { return await load('src/data/career/club_style.js'); } finally { Object.freeze = freeze; } })(), OWN_STYLE = { ...CLUB_STYLE };
 const { BALANCE } = await load('src/data/balance.js');
@@ -92,7 +94,7 @@ const CATS = ['drib', 'shot', 'play'];
 function armed(cfg, state, ctx, k, mode, AB, abilitiesOf) {
   const bare = (d) => { const { abil, abilHand, spPow, ...o } = d; return spPow ? { ...o, specials: Object.fromEntries(Object.entries(o.specials).map(([x, v]) => [x, x in spPow ? null : v])) } : o; };
   const home = cfg.home.lineup.map(bare), away = cfg.away.lineup.map(bare), me = ctx.mySlot, ace = ctx.ace - 5;
-  if (mode === 'gift') { const s = structuredClone(state); s.me.lv = Math.max(6, s.me.lv); const sp = AB.spDef(s); if (sp) home[me] = { ...home[me], specials: { ...home[me].specials, ...sp.specials }, spPow: sp.spPow }; } else if (mode !== 'none') {
+  if (SP3.includes(mode)) { const sp = AB.G.armSp(state, GROW.sp, k); home[me] = { ...home[me], specials: { ...home[me].specials, ...sp.specials }, spPow: { ...home[me].spPow, ...sp.spPow } }; } else if (mode === 'gift') { const s = structuredClone(state); s.me.lv = Math.max(6, s.me.lv); const sp = AB.spDef(s); if (sp) home[me] = { ...home[me], specials: { ...home[me].specials, ...sp.specials }, spPow: sp.spPow }; } else if (mode !== 'none') {
     const s = structuredClone(state), a = s.me.abil;
     s.me.lv = Math.max(6, s.me.lv);
     a.own = {};
@@ -119,7 +121,7 @@ async function play({ role, careers, seasons, drive, tier = 0, tape = null, spen
   const [S, T, M, GR, SE, G, R, C] = await Promise.all(['state', 'transfer', 'match', 'growth', 'season', 'gen', 'rng', 'cup'].map((x) => load(`src/career/${x}.js`)));
   const L = await load('src/data/career/leagues.js');
   const { newCounter, feed, countsAt, abAt, spAt } = await load('src/career/counter.js');
-  const AB = await load('src/career/ability.js'), { abilitiesOf, abilityOf } = await load('src/data/abilities.js');
+  const G11 = await growth(load, GROW), AB = { ...await load('src/career/ability.js'), G: G11 }, { abilitiesOf, abilityOf } = await load('src/data/abilities.js');
   const clubs = L.clubsOf('kr_l6');
   const out = [];
 
@@ -145,6 +147,7 @@ async function play({ role, careers, seasons, drive, tier = 0, tape = null, spen
     while (m.phase !== 'ended' && guard++ < 400000) {
       sim.step(m, []); feed(n, m);
       if (hit) for (const e of m.events) if (e.type === 'shot' && e.team === 1 && e.onTarget) hit[e.by - 5] += 1;
+      if (GROW.sp) for (const e of m.events) if (e.type === 'specialResult') { if (g.last !== undefined) g.gap = Math.min(g.gap ?? 1e9, m.tick - g.last); g.last = m.tick; }
       if (abil !== 'none') for (const e of m.events) if (e.type === 'ability' && e.stage === 'end' && e.ok && e.by === ctx.mySlot && abilityOf(e.id).cat === 'drib') { g.drib++; if (e.grade === 'perfect') g.perfect++; }
     }
     const sum = sim.summarize(m);
@@ -159,6 +162,7 @@ async function play({ role, careers, seasons, drive, tier = 0, tape = null, spen
     for (let n = 1; n <= seasons; n++) {
       if (FOE) for (const id of s.leagues[G.leagueOf(s, s.club.id)].clubs) CLUB_STYLE[id] = id === s.club.id ? OWN_STYLE[id] : FOE;
       while (!SE.seasonOver(s)) {
+        if (GROW.hand) { const cup = C.dayOf(s); s = G11.day(cup && cup.kind === 'cup' ? G11.cupDay(s) : s); }
         s = C.restCup(s).state;                                                   // 재는 것은 리그의 경기다. 컵의 날이 아니면 그대로다
         const pre = M.preview(s);
         const ko = M.kickoff(s);
@@ -182,7 +186,7 @@ async function play({ role, careers, seasons, drive, tier = 0, tape = null, spen
           ...(s.club.tier > 3 ? { opp: pre.opp, style: pre.foeStyle, mix: ko.intent.config.options.aiMix || null, star: ko.intent.context.career.star ?? null } : null),      // 컵케이크부터: 구단과 색깔마다의 승률 (K1 · K6). 아래 단계의 줄은 옛 기록과 글자까지 같다
         });
         s = r.state;
-        if (spend && s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
+        if (spend && s.me.ap > 0) s = G11.spend ? G11.spend(s) : GR.spendAp(s, GR.recommendAp(s)).state;
       }
       const e = s.season.end;
       out.push({ t: 's', role, k, n, start: tier, tier: s.club.tier, res: s.season.results, rank: e.rank, rep: e.rep, need: T.repNeed(s), pop: s.me.pop, popNeed: (CB.tiers[s.club.tier + 1] || {}).pneed, up: e.offers.some((o) => o.tier > s.club.tier), lv: s.me.lv, coin: s.wallet.coin, ...(s.club.tier > 3 ? { top: SE.leaders(s, role === 'MF' ? 'a' : 'g')[0]?.me === true } : null) });      // top = 득점(미드필더는 도움) 1위인가: 다른 구단끼리의 골(tiers[].goals)이 알맞은가 (TOP_SPEC 6.6)
@@ -194,16 +198,16 @@ async function play({ role, careers, seasons, drive, tier = 0, tape = null, spen
   /** 커리어 k 를 만들고 잴 단계까지 결과 모델 봇으로 올린다 */
   async function risen(k) {
     const d = S.presetDraft(PRESETS[role][k % PRESETS[role].length]);
-    d.name = '가온'; d.nameEn = 'GAON';
+    G11.draft(d); d.name = '가온'; d.nameEn = 'GAON';
     if (!spend) d.pts = d.pts.map(() => 0);
     let s = T.joinClub(S.createCareer(d, `real.${role}.${k}`), clubs[k % clubs.length]).state;
     for (let g = 0; tier > s.club.tier && g < Math.max(12, 4 * tier); g++) {                       // 위 단계를 잴 때: 거기까지는 결과 모델 봇이 올려 준다
-      s = await playSeason(s, 'good', R.hashRng('real-climb', role, k, g), { spend, goal: tier });
+      s = await playSeason(s, 'good', R.hashRng('real-climb', role, k, g), { spend: spend && (G11.spend || true), goal: tier });
       const e = s.season.end, up = e.offers.filter((o) => o.tier <= tier && o.tier > s.club.tier).sort((a, b) => b.tier - a.tier)[0];      // 두 단계를 건너뛰는 제안이 잴 단계를 지나치지 않게
       s = T.acceptOffer(s, up && e.offers[e.pick].tier !== up.tier ? e.offers.indexOf(up) : e.offers[e.pick].tier > tier ? e.offers.findIndex((o) => o.tier <= tier) : e.pick).state;
     }
     if (s.club.tier !== tier) throw new Error(`${role}.${k}: ${tier}단계에 닿지 못했다`);
-    return s;
+    return G11.entered(s);
   }
   /** 컵: 커리어마다 단계 셋을 한 판씩 (bot.mjs 의 cupDays). 이긴 것은 골든골과 판정까지 본 것이다: summary.winner */
   async function cupRun() {
@@ -341,7 +345,7 @@ function abilRows(files) {
   const res = {};
   for (const [t, by] of Object.entries(out)) {
     res[t] = {};
-    for (const a of ABIL.filter((x) => by[x])) {
+    for (const a of [...ABIL, ...SP3].filter((x) => by[x])) {
       const l = by[a], dif = l.map((m) => m.s[0] - m.s[1]), k = 60 / l[0].half, tr = l.filter((m) => m.tr);
       res[t][a] = { n: l.length, win: pct(dif.filter((x) => x > 0).length, l.length), draw: pct(dif.filter((x) => !x).length, l.length), goals: [f2(mean(l.map((m) => m.s[0])) * k), f2(mean(l.map((m) => m.s[1])) * k)], ...(tr.length ? { drib: f2(mean(tr.map((m) => m.tr.drib))), perfect: pct(tr.reduce((q, m) => q + m.tr.perfect, 0), tr.reduce((q, m) => q + m.tr.drib, 0)), sp: f2(mean(tr.map((m) => m.tr.sp))) } : null) };
     }
@@ -465,6 +469,14 @@ export function judge(x) {
       add('G9', within(b.goals[0] + b.goals[1], LIMITS.goals) && b.draw <= LIMITS.draw, `T${t} ${a} 한 판 골 ${f2(b.goals[0] + b.goals[1])}, 무승부 ${b.draw}%`);
     }
   }
+  // G10 (GROW_SPEC 12.5): 필살기 둘 · 셋을 낀 묶음. 잰 리그가 있을 때만 본다. +3%p 는 모은 값으로, 80% 는 리그마다
+  for (const a of SP3) {
+    const rows = Object.entries(x.abil || {}).filter(([, by]) => by[a]);
+    if (!rows.length) continue;
+    for (const [t, by] of rows) { add('G10', by[a].win <= 80, `T${t} 필살기 ${a} 승률 ${by[a].win}% (80% 이하)`); add('G10', (by[a].sp ?? 0) <= 2, `T${t} 필살기 ${a} 한 경기에 ${by[a].sp ?? 0}번 (2번까지)`); }
+    const both = rows.filter(([, by]) => by.gift), all = (k) => both.reduce((q, [, by]) => q + by[k].win * by[k].n, 0) / (both.reduce((q, [, by]) => q + by[k].n, 0) || 1), up = f2(all(a) - all('gift'));
+    add('G10', both.length === rows.length && up <= 3, `필살기 ${a} 는 첫 필살기만 낀 묶음보다 ${up >= 0 ? '+' : ''}${up}%p (리그 ${both.map(([t]) => 'T' + t).join(' ')}, +3 까지)`);
+  }
   return out;
 }
 
@@ -531,17 +543,18 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const drive = arg('drive', 'normal');
   const spend = arg('spend', 'yes') !== 'no';
   const abil = arg('abil', 'none');
-  if (!ABIL.includes(abil)) { console.error(`--abil 은 ${ABIL.join(' · ')} 가운데 하나다`); process.exit(2); }
+  if (![...ABIL, ...SP3].includes(abil)) { console.error(`--abil 은 ${[...ABIL, ...SP3].join(' · ')} 가운데 하나다`); process.exit(2); }
   if (has('abil-table')) {
     const files = [];
     for (let i = process.argv.indexOf('--abil-table') + 1; i < process.argv.length && !process.argv[i].startsWith('--'); i++) files.push(process.argv[i]);
     const t = abilRows(files);
     showAbil(t);
     const data = JSON.parse(fs.readFileSync(FILE, 'utf8'));
-    printGates(judge({ ...data, abil: t }).filter((c) => c[0] === 'G9'));
+    printGates(judge({ ...data, abil: t }).filter((c) => c[0] === 'G9' || c[0] === 'G10'));
     if (has('save')) { fs.writeFileSync(FILE, JSON.stringify({ ...data, abil: laid(data.abil, t), abilPrint: laid(data.abilPrint, Object.fromEntries(Object.keys(t).map((k) => [k, { sim: SIM, cfg: printOf(k).cfg }]))) }, null, 1) + '\n'); console.log('썼다: ' + FILE); }
     process.exit(0);
   }
+  if (has('print-now')) { for (const [t, x] of Object.entries(tiersNow())) console.log(`T${t} cfg ${x.cfg} rule ${x.rule}`); process.exit(0); }      // 지금의 규칙과 --set 의 지문 (재지 않는다)
   if (has('plan')) { plan(Number(arg('plan'))); process.exit(0); }
   const list = (name) => { const out = []; for (let i = process.argv.indexOf('--' + name) + 1; i && i < process.argv.length && !process.argv[i].startsWith('--'); i++) out.push(process.argv[i]); return out; };
   if (has('style-table')) {
@@ -576,6 +589,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (from.length) [simNow] = from;
     if (old.some((x) => x.t === 'h' && (x.drama ?? null) !== DRAMA)) { console.error('--drama 가 다른 기록이다: 잴 때와 같은 값을 적어 준다'); process.exit(2); }
     if (old.some((x) => x.t === 'h' && (x.abil || 'none') !== 'none')) { console.error('기술을 들고 뛴 기록은 합치지 않는다: --abil-table 로 본다'); process.exit(2); }
+    if (new Set([...old.filter((x) => x.t === 'h').map((x) => JSON.stringify(x.grow || null)), JSON.stringify(GROW.tag)]).size > 1) { console.error('--body · --build · --hand 가 다른 기록이다: 잴 때와 같은 갈래를 적어 준다'); process.exit(2); }
     rows = [];
     for (const tier of [0, 1, 2, 3, 4, 5, 6, 7, 8]) for (const role of ROLES) {
       const mine = old.filter((x) => x.t === 's' && x.role === role && x.start === tier);
@@ -585,12 +599,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   } else {
     const from = Number(arg('from', 0));
     rows = await play({ role: arg('role', 'FW'), careers: Array.from({ length: Number(arg('careers', 8)) }, (_, i) => from + i), seasons: Number(arg('seasons', 1)), drive, tier: Number(arg('tier', 0)), spend, abil });
-    if (arg('out', null)) fs.writeFileSync(arg('out'), [{ t: 'h', sim: simNow, drive, abil, ...(FOE ? { foe: FOE } : null), ...(DRAMA === null ? null : { drama: DRAMA }) }, ...rows].map((x) => JSON.stringify(x)).join('\n') + '\n');
+    if (arg('out', null)) fs.writeFileSync(arg('out'), [{ t: 'h', sim: simNow, drive, abil, ...(FOE ? { foe: FOE } : null), ...(GROW.tag ? { grow: GROW.tag } : null), ...(DRAMA === null ? null : { drama: DRAMA }) }, ...rows].map((x) => JSON.stringify(x)).join('\n') + '\n');
   }
   const x = tally(rows);
   show(x);
   if (has('fit')) fit(rows);
   if (has('gate-now')) printGates(judge(x));
+  if (has('save') && GROW.any) { console.error('시험판 11 의 갈래로 잰 값은 저장하지 않는다: measured.json 은 게임이 주는 그대로 잰 것이다'); process.exit(2); }
   if (has('save') && DRAMA !== null) { console.error('--drama 로 잰 값은 저장하지 않는다: measured.json 은 게임의 처음 값으로 잰 것이다'); process.exit(2); }
   if (has('save')) {
     const was = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {}, tiers = Object.fromEntries(Object.entries(x.tiers).map(([t, box]) => [t, { print: { ...printOf(t), sim: simNow }, ...box }]));

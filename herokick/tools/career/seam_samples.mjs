@@ -30,6 +30,7 @@ const STAGE = { sky: 'dusk', air: 'petals', voice: { beat: 'run', call: 2, horn:
 export const SEAMS = {
   /** season.cup (15.2) */
   cup: CUP,
+  cupRaw: { m: 2, g: 1, a: 1, st: 3, sv: 0 },
   /** S-1 dayOf: 셋 가운데 하나. 시즌이 끝났으면 null */
   day: [{ kind: 'cup', stage: 1, opp: 'kr3_pocheon', lid: 'kr_l3', home: true }, { kind: 'cup', stage: 2, opp: 'kr3_siheung', lid: 'kr_l3', home: null }, { kind: 'league', round: 3 }],
   /** S-2 preview 에 더하는 두 칸. cup 은 컵의 날에만, stage 는 컵케이크 리그의 구장부터(값이 있을 때만) */
@@ -93,21 +94,23 @@ async function main() {
   const st = await src('career/state.js'), cup = await src('career/cup.js'), match = await src('career/match.js'), stake = await src('career/stake.js'), tr = await src('career/transfer.js'), gen = await src('career/gen.js'), se = await src('career/season.js'), news = await src('career/news.js'), loop = await src('career/loop.js');
   const bad = new Map(), seen = {};
   const see = (name, sample, value) => { if (value === null || value === undefined || value === '' || (typeof value === 'object' && !Object.keys(value).length)) return; seen[name] = (seen[name] || 0) + 1; const list = Array.isArray(sample) && !Array.isArray(value) ? sample.map((x) => shapeDiff(x, value)).sort((a, b) => a.length - b.length)[0] : shapeDiff(sample, value); for (const x of list) bad.set(`${name} ${x}`, (bad.get(`${name} ${x}`) || 0) + 1); };
+  const derby = (x) => (x.voice && x.voice.rival === true ? { ...x, voice: (({ rival, ...v }) => v)(x.voice) } : x);      // voice.rival 은 맞수의 날에만 붙는 표다 (9.4: 원정 응원석이 더 자주 되받는다). 다른 날에는 칸이 없다
   const pick = (o, keys) => Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]));
   let n = 0;
   for (const f of fs.readdirSync(path.join(HERE, 'saves')).filter((x) => /^t\d+\.json$/.test(x)).sort()) for (const doc of Object.values(JSON.parse(fs.readFileSync(path.join(HERE, 'saves', f), 'utf8')))) {
     const m = st.migrate(JSON.parse(JSON.stringify(doc))), s = m.doc; n += 1;
     if (!m.ok || !s.club || !s.season) continue;
-    see('cup', SEAMS.cup, s.season.cup); see('dayOf', SEAMS.day, cup.dayOf(s)); see('cupBoard', SEAMS.board, cup.cupBoard(s)); see('calendarOf', SEAMS.calendar, cup.calendarOf(s));
+    const { raw: mine, ...bracket } = s.season.cup || {};      // raw = 이번 시즌의 컵에서 뛴 내 기록 (book.js 의 bookCup). 컵의 경기를 한 번이라도 뛴 뒤에만 있고, 0 인 칸은 적지 않는다
+    see('cup', SEAMS.cup, bracket); see('cup.raw', pick(SEAMS.cupRaw, Object.keys(mine || {})), mine); see('dayOf', SEAMS.day, cup.dayOf(s)); see('cupBoard', SEAMS.board, cup.cupBoard(s)); see('calendarOf', SEAMS.calendar, cup.calendarOf(s));
     see('skipOf', SEAMS.skip, match.skipOf(s)); see('stakeOf', SEAMS.stake, stake.stakeOf(s)); see('otherOf', SEAMS.other, stake.otherOf(s)); see('wishOf', SEAMS.wish, tr.wishOf(s)); see('awardsOf', SEAMS.awards, se.awardsOf(s)); see('lineOf', SEAMS.line, news.lineOf(s)); see('settleMedals', { ...SEAMS.medals, state: s }, loop.settleMedals(s, {}));
     if (s.season.end) { for (const o of s.season.end.offers) { see('wishesOf', SEAMS.wishes, tr.wishesOf(s, o)); see('cardsOf', SEAMS.cards, tr.cardsOf(o)); } continue; }
     const p = match.preview(s), k = match.kickoff(s).intent, c = k.context.career;
     if (p.cup) see('preview.cup', SEAMS.preview.cup, p.cup);
-    if (p.stage) see('preview.stage', SEAMS.stage, p.stage);
+    if (p.stage) see('preview.stage', SEAMS.stage, derby(p.stage));
     see('starOf', SEAMS.star, gen.starOf(s, p.opp)); see('mixOf', SEAMS.mix, gen.mixOf(s, p.opp, cup.dayOf(s)));
     see('options', pick(SEAMS.options, Object.keys(k.config.options)), pick(k.config.options, Object.keys(SEAMS.options)));
     see('context.career', pick(SEAMS.career, Object.keys(c)), pick(c, Object.keys(SEAMS.career)));
-    see('context.venue', pick(SEAMS.venue, Object.keys(k.context.venue)), k.context.venue);
+    see('context.venue', pick(SEAMS.venue, Object.keys(k.context.venue)), derby(k.context.venue));
     const r = match.skipRound(s); if (r.ok) see('skipRound', SEAMS.skipReport, r.report);
   }
   console.log(`표본 ${n}개. 값이 나온 이음새: ${Object.entries(seen).map(([k, v]) => `${k} ${v}`).join(' · ')}`);

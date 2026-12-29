@@ -9,12 +9,13 @@
 
 import { BALANCE, getSpecial } from '../data/index.js';
 import { hashSeed } from '../core/rng.js';
-import { clamp, hyp2 } from '../core/math.js';
+import { clamp, hyp2, approachAngle } from '../core/math.js';
 import { setState, knockdown, allowedTransition } from './players.js';
 import { ballGive, ballFree, ballRadius } from './physics.js';
 import { buildDebugHit } from './combat.js';
 import { forceShot } from './actions.js';
 import { forceHazardWarn } from './hazards.js';
+import { switchControl } from './input.js';
 import { forcePhase, setSecondsLeft } from './rules.js';
 import { emit } from './events.js';
 
@@ -23,7 +24,7 @@ const PR = BALANCE.player.radius;
 const KI_MAX = BALANCE.ki.max;
 const STRIKES = ['jab', 'hook', 'roundhouse', 'barge', 'slide'];
 const PHASES = ['halftime', 'fulltime', 'golden'];
-const NEEDS_PLAY = ['special', 'ball', 'give', 'place', 'hit', 'knockdown', 'shot', 'goal'];
+const NEEDS_PLAY = ['special', 'ball', 'give', 'place', 'hit', 'knockdown', 'shot', 'goal', 'drive', 'emote', 'ctrl'];
 
 // ── 해시 ───────────────────────────────────────────────────────────────────────
 
@@ -84,6 +85,9 @@ function validate(match, sc) {
     case 'ball': return sc.pass === undefined || stagedCrossOk(match, sc.pass);
     case 'give': case 'knockdown': return isPid(sc.player) && match.players[sc.player].state !== 'out';
     case 'place': return isPid(sc.player) && Number.isFinite(sc.x) && Number.isFinite(sc.z);
+    case 'drive': return isPid(sc.player) && (sc.off === true || sc.hold === true || (Number.isFinite(sc.x) && Number.isFinite(sc.z)));
+    case 'ctrl': return isPid(sc.player) && match.teams[match.players[sc.player].team].human >= 0;
+    case 'emote': return isPid(sc.player) && match.players[sc.player].state !== 'out' && (sc.sub === undefined || typeof sc.sub === 'string');
     case 'hit': return isPid(sc.attacker) && isPid(sc.victim) && sc.attacker !== sc.victim && STRIKES.includes(sc.kind || 'jab');
     case 'shot': return isPid(sc.player) && match.players[sc.player].state !== 'out';
     case 'goal': return sc.team === 0 || sc.team === 1;
@@ -97,9 +101,9 @@ function validate(match, sc) {
   }
 }
 
-/** { type:'ball', pass } 의 pass: 같은 팀의 from · to, 떨어질 자리 tx · tz, 닿기까지의 틱 ticks (연습이 동료의 크로스를 흉내 낸다) */
+/** { type:'ball', pass } 의 pass: 같은 팀의 from · to, 떨어질 자리 tx · tz, 닿기까지의 틱 ticks (연습이 동료의 크로스를 흉내 낸다). kind 'ground' = 벽에서 돌아오는 땅볼 (훈련장) */
 function stagedCrossOk(match, q) {
-  return !!q && q.kind === 'cross' && isPid(q.from) && isPid(q.to) && q.from !== q.to
+  return !!q && (q.kind === 'cross' || q.kind === 'ground') && isPid(q.from) && isPid(q.to) && q.from !== q.to
     && match.players[q.from].team === match.players[q.to].team
     && Number.isFinite(q.tx) && Number.isFinite(q.tz) && Number.isFinite(q.ticks) && q.ticks > 0;
 }
@@ -219,9 +223,83 @@ function stageGoal(match, sc) {
   b.pass = null; b.shot = null;
 }
 
+// ── 이끌기 (GROW_SPEC 4.9): 훈련장의 선수를 자리에 세우거나, 흔들거나, 한 점으로 달리게 한다 ──────────────────
+//
+// { type:'drive', player, x, z, yaw, speed, amp, every, phase, grow, sx, sz, trap }   다른 선수. speed 0 이면 그 자리에 서고, 아니면 지금 자리에서 (x, z) 로 그 빠르기로 달린다.
+//      amp m · every 틱의 물결로 흔들린다(grow 틱에 걸쳐 커진다). 물결의 방향은 달리면 길의 옆, 서면 (sx, sz)(없으면 z). 서 있는 동안 scripted 라 생각도 받기도 하지 않는다.
+//      trap 이면 제게 온 패스가 낮게 닿을 때만 scripted 를 풀어 발밑에 받는다.
+// { type:'drive', player, x, z, slow, pull }   사람의 선수: 달리기를 slow 배로 줄인다(스틱은 겨냥만 한다). 공이 떠나 있는 동안 pull m/s 로 (x, z) 에 걸어 돌아온다.
+// { type:'drive', player, hold: true }  지금 보는 쪽 그대로 그 자리에 붙잡는다 (준비, 시작!의 사이).
+// { type:'drive', player, off: true }   그만둔다.
+// 쓰는 경기(훈련장)에만 core.drv 가 생기고, 다른 경기의 한 틱은 비교 한 번이다. 시간이 멈춘 선수(히트스톱)는 물결도 멈춘다.
+
+const TOUCH = 21;            // 이끄는 선수가 공을 치는 사이 (틱)
+const RUN_BACK = 7.5;        // 밀려난 선수가 제자리로 돌아가는 빠르기 m/s
+
+function stageDrive(match, sc) {
+  const core = match.core;
+  if (!core.drv) core.drv = new Array(10).fill(null);
+  const p = match.players[sc.player];
+  if (sc.off === true) { if (core.drv[p.id]) { core.drv[p.id] = null; p.scripted = false; } return; }
+  if (sc.hold === true) sc = { ...sc, x: p.x, z: p.z, yaw: p.yaw };
+  const dx = sc.x - p.x; const dz = sc.z - p.z; const len = hyp2(dx, dz); const speed = num(sc.speed, 0); const run = speed > 0 && len > 0.01;
+  core.drv[p.id] = {
+    x: run ? p.x : sc.x, z: run ? p.z : sc.z, ux: run ? dx / len : 0, uz: run ? dz / len : 0, len: run ? len : 0, speed,
+    sx: run ? -dz / len : num(sc.sx, 0), sz: run ? dx / len : num(sc.sz, sc.sx === undefined ? 1 : 0),
+    amp: num(sc.amp, 0), every: Math.max(1, num(sc.every, 120)), phase: num(sc.phase, 0), grow: Math.max(1, num(sc.grow, 1)),
+    yaw: num(sc.yaw, NaN), trap: sc.trap === true, slow: num(sc.slow, 0), pull: num(sc.pull, 0), k: 0, tb: 0,
+  };
+}
+
+function driveAll(match) {
+  const D = match.core.drv; const b = match.ball;
+  for (let i = 0; i < 10; i++) {
+    const d = D[i];
+    if (!d) continue;
+    const p = match.players[i];
+    if (d.slow > 0) {
+      const pl = match.core.pl[i];
+      if (!(pl.slow2T > 3)) { pl.slow2T = 3; pl.slow2 = d.slow; }
+      const hx = d.x - p.x; const hz = d.z - p.z; const hd = hyp2(hx, hz);
+      if (d.pull > 0 && hd > 0.25 && !p.hasBall && p.ts > 0 && p.grounded && (p.state === 'idle' || p.state === 'move')) { p.vx = hx / hd * d.pull; p.vz = hz / hd * d.pull; }
+      continue;
+    }
+    const mine = d.trap && b.mode === 'free' && b.pass !== null && b.pass.to === i && b.y < 1.2 && hyp2(b.x - p.x, b.z - p.z) < 3;
+    p.scripted = !mine;
+    if ((p.state !== 'idle' && p.state !== 'move') || !(p.ts > 0) || !p.grounded) continue;
+    d.k += p.ts;
+    const far = Math.min(d.len, d.speed * d.k / 60);
+    const w = d.amp > 0 ? d.amp * Math.min(1, d.k / d.grow) * Math.sin(2 * Math.PI * d.k / d.every + d.phase) : 0;
+    const dx = d.x + d.ux * far + d.sx * w - p.x; const dz = d.z + d.uz * far + d.sz * w - p.z;
+    const m = hyp2(dx, dz) * 60; const top = Math.max(RUN_BACK, d.speed * 1.6); const k = m > top ? top / m : 1;
+    p.vx = dx * 60 * k; p.vz = dz * 60 * k;
+    const go = m * k > 0.6;
+    if (go || Number.isFinite(d.yaw)) {
+      const want = go && !(d.len === 0 && Number.isFinite(d.yaw) && m < 2.4) ? Math.atan2(dx, dz) : d.yaw;
+      if (Number.isFinite(want)) p.yaw = approachAngle(p.yaw, want, 0.16);
+    }
+    if (p.hasBall && b.mode === 'owned' && b.y < 0.2 && go) {
+      // 몰고 가는 공: 경기의 드리블은 스틱에서 나오는데 이 선수는 스틱이 없다. TOUCH 틱마다 한 번 치고 그 사이 공이 발 앞에서 멀어졌다 돌아온다
+      const c = match.core; const q = (d.tb % TOUCH) / TOUCH; const gap = 0.5 + 0.45 * Math.sin(Math.PI * q); const ux = Math.sin(p.yaw); const uz = Math.cos(p.yaw);
+      if (d.tb % TOUCH === 0) emit(match, 'touch', { by: i, x: b.x, z: b.z, sprint: false });
+      d.tb += 1; c.touch = 0; c.touchPush = 999; c.gather = Math.max(c.gather, 2);
+      const vx = (p.x + p.vx / 60 + ux * gap - b.x) * 60; const vz = (p.z + p.vz / 60 + uz * gap - b.z) * 60; const v = hyp2(vx, vz); const lim = v > 12 ? 12 / v : 1;
+      b.vx = vx * lim; b.vz = vz * lim;
+    }
+  }
+}
+
 function applyOne(match, sc) {
   const P = match.players;
   switch (sc.type) {
+    case 'drive': stageDrive(match, sc); break;
+    case 'ctrl': switchControl(match, P[sc.player].team, sc.player, false, 'button'); break;
+    case 'emote': {                                  // 구경하는 동료의 몸짓 (sub 가 없으면 그만둔다)
+      const p = P[sc.player];
+      if (sc.swing > 0) { setState(match, p, 'kick', { sub: 'lob', len: sc.swing + 16, act: { contact: sc.swing, done: true, foot: 'R', to: -1 } }); break; }      // 공 없이 차는 몸짓: 공은 'ball' 장면이 보낸다
+      if (sc.sub === undefined) { if (p.state === 'emote') setState(match, p, 'idle'); } else setState(match, p, 'emote', { sub: sc.sub, act: { lead: sc.lead === true } });
+      break;
+    }
     case 'special': stageSpecial(match, sc); break;
     case 'ki':
       for (const p of P) if (sc.team === undefined || p.team === sc.team) p.ki = clamp(sc.value, 0, KI_MAX);
@@ -234,9 +312,9 @@ function applyOne(match, sc) {
       if (sc.pass) {
         // 동료가 올린 크로스와 같은 값 (actions.js 의 크로스를 찬 틱): 헤딩 고리(hint.hd) · 받기 도움 · 누르는 창이 경기와 똑같이 돈다
         const q = sc.pass; const now = match.simTick; const ticks = Math.round(q.ticks);
-        b.pass = { from: q.from, to: q.to, kind: 'cross', tick: now, oneTouch: false, tx: q.tx, tz: q.tz, ty: num(q.ty, BALANCE.aerial.header.yMin), arrive: now + ticks, kickX: b.x, kickZ: b.z, kickTick: now, near: 0 };
+        b.pass = { from: q.from, to: q.to, kind: q.kind, tick: now, oneTouch: false, tx: q.tx, tz: q.tz, ty: num(q.ty, BALANCE.aerial.header.yMin), arrive: now + ticks, kickX: b.x, kickZ: b.z, kickTick: now, near: 0 };
         b.lastTouch = q.from; b.lastTouchTeam = P[q.from].team; b.lastTouchTick = now;
-        emit(match, 'crossAim', { by: q.from, to: q.to, x: q.tx, z: q.tz, ticks });
+        if (q.kind === 'cross') emit(match, 'crossAim', { by: q.from, to: q.to, x: q.tx, z: q.tz, ticks });
       }
       break;
     }
@@ -245,6 +323,10 @@ function applyOne(match, sc) {
       const p = P[sc.player];
       const hadBall = p.hasBall;
       const x0 = p.x; const z0 = p.z; const yaw0 = p.yaw;
+      if (sc.fresh === true && p.state !== 'out') {          // 훈련장의 새 판: 하던 몸짓을 끊고 숨을 채운다
+        if (p.state !== 'idle' && p.state !== 'move') setState(match, p, 'idle');
+        p.stamina = BALANCE.player.stamina.max; p.exhausted = false; p.poise = p.d.poiseMax; p.hitStop = 0; p.reacq = 0;
+      }
       teleport(p, sc.x, sc.z, sc.yaw);
       if (sc.glide === true) {                       // 순간이동이 아니라 미끄러져 옮김: 그림이 앞 틱에서 이어지고 달리는 몸짓이 나온다 (연습의 물러서기)
         p.px = x0; p.pz = z0; p.pyaw = yaw0; p.tp = false;
@@ -263,7 +345,7 @@ function applyOne(match, sc) {
     case 'shot': {
       const p = P[sc.player];
       if (!p.hasBall) giveTo(match, p);
-      forceShot(match, p, num(sc.charge, 1));
+      forceShot(match, p, num(sc.charge, 1), sc.tz);
       break;
     }
     case 'goal': stageGoal(match, sc); break;
@@ -277,6 +359,7 @@ function applyOne(match, sc) {
 /** step 0단계 (스냅숏 뒤). 선수 · 공을 다루는 장면은 play 일 때만 적용하고, 아니면 다음 틱까지 남겨 둔다. */
 export function applyDebug(match) {
   const q = match.core.dbg;
+  if (match.core.drv && match.phase === 'play') driveAll(match);
   if (!q.length) return;
   const keep = [];
   for (const sc of q) {

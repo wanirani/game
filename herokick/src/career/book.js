@@ -1,16 +1,6 @@
 // src/career/book.js — 기록장: 상대와의 전적 · 한 경기 최고 · 시즌마다 한 줄 (POLISH_SPEC 6.2 · 6.5). 담당 career.
 //# allFunctionsCalledOnLoad
-//
-//   state.book = { best: { g, a, st, sv, rt }, big?: { last, line, lone, re }, vs: { 구단: [이김, 비김, 짐, 넣은 골, 내준 골, 마지막 경기('L1-2')] }, seasons: [{ s, tier, rank, champ, mvp, scorer, cup? 1 8강 · 2 4강 · 3 준우승 · 4 우승 }],
-//     cup: { w 우승, f 준우승, s 4강의 수, last 마지막 우승 시즌, raw: { m, g, a, st, sv } 컵에서 뛴 기록의 합 }, stars: [이긴 별의 구단], awards: { 상: [받은 시즌] }, top: { unbeaten, double, season: [골, 도움, 선방] } }   (TOP_SPEC 15.2. 0 인 칸은 적지 않는다)
-//   없어도 되는 칸이다. 뒤의 넷은 저장 버전 3 에서 생겼고, 이 판이 모르는 칸은 남긴다.
-//   late: true = 이미 경기를 뛴 저장에 나중에 만들어 준 책. 적혀 있지 않은 것(뺏기와 선방, 지난 시즌의 한 경기 최고)은 0 이 아니라 null(모름)이고,
-//   모르는 칸이 있으면 다음 한 경기가 조용히 채운다. 그 뒤로도 이 책으로는 '신기록' 을 말하지 않는다 (옛 경기가 더 나았을 수 있다): 골 · 도움 · 평점은 이번 시즌의 경기가 모두 적혀 있으니 '시즌 최고' 라 하고, 뺏기와 선방은 말하지 않는다. 채울 때 옛 기록이 말해 주는 가장 낮은 값(7경기 19골이면 한 경기 3골)보다 낮추지 않는다
-//
-//   freshBook() · repairBook(doc) → 고쳤는가   새 저장 · 읽은 저장 (제자리에서. state.js 의 repair 가 다른 칸들과 함께 부른다). 칸이 없으면 저장에 이미 적혀 있는 것(지난 시즌의 순위, 이번 시즌에 뛴 경기)만 채우고, 나머지는 0 에서 시작한다
-//   bookMatch(doc, summary, foe, cup) → 이번에 넘은 최고 ['g', 'rt', …] (late 인 책에서는 이번 시즌의 최고)      뛴 경기마다 한 번 (제자리에서. match.js 의 finish, season.log 에 그 경기를 적은 뒤). foe = 상대 구단의 id. summary 가 없으면 기권: 0 대 3 으로 진 경기로 센다. 뛰지 않고 어림으로 마친 라운드는 부르지 않는다. cup = { res: 'W2-1g', rate } 는 컵 경기: 결과와 평점을 season.results · log 대신 여기서 읽는다
-//   bookSeason(doc)                    시즌을 닫을 때 한 번 (제자리에서. transfer.js 의 _closeSeason, season.end 를 적은 뒤)
-//   bookOf(doc) → 읽는 모습 | null      { best, seasons, games 센 경기 수, whole 뛴 경기를 모두 아는가 (옛 저장은 지난 시즌의 상대를 모른다), vs(구단) → { w, d, l, gf, ga, last: { res, gf, ga } } | null, late 옛 경기를 다 알지는 못하는 책인가, won · lost: 가장 많이 이긴 · 진 상대 { club, n } | null, awards: { champ, mvp, scorer } }
+// 자세한 말: docs/career/WHY.md 2
 
 import { CB } from '../data/career/career_balance.js';
 import { MY_SLOT } from './gen.js';
@@ -24,11 +14,7 @@ const count = (x) => (Number.isInteger(x) && x >= 0 ? x : 0);
 const same = (a, b) => (isObj(a) && isObj(b) ? Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => same(a[k], b[k])) : Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((v, i) => same(v, b[i])) : a === b);      // 칸의 차례는 보지 않는다
 const RES = /^([WDL])(\d+)-(\d+)$/;
 
-/**
- * 기억에 남는 장면 [칸, 셈의 이름(counter.js)]: 드물고 큰 것부터. 우리 팀이 마지막 공격에서 넣은 골 last · 내가 골라인에서 걷어낸 공 line · 내가 막은 1대1 lone · 내가 다시 차 넣은 튀어나온 공 re.
- * book.big 은 처음 해낸 날에 생긴다. 이번 시즌의 것은 season.big 에 같은 모양으로 적는다 (시즌이 끝날 때의 기사가 읽는다).
- *   bigOf(doc) → { last, line, lone, re } | null      storyOf(mis) → { key, n } | null 오늘의 장면 하나: 경기 기록의 아래 한 줄      sceneOf(season) → ['last' | 'line' | 'lone' | 're', 수] | null 기사로 쓸 장면 하나
- */
+/** 기억에 남는 장면 [칸, 셈의 이름(counter.js)]: 드물고 큰 것부터. (WHY 3) */
 export const SCENES = [['last', 't.g.last'], ['line', 'line'], ['lone', 'sv.lone'], ['re', 'g.re']];
 export const bigOf = (doc) => (doc && isObj(doc.book) && isObj(doc.book.big) ? doc.book.big : null);
 
@@ -58,10 +44,10 @@ function add(b, foe, result) {
   v[3] += Number(m[2]); v[4] += Number(m[3]); v[5] = result;
 }
 
-/** 지난 시즌 한 줄. 옛 저장은 우승만 안다 (최우수 선수와 득점왕은 적혀 있지 않다) */
+/** 지난 시즌 한 줄. (WHY zbqy) */
 const seasonLine = (h) => ({ s: h.s, tier: h.tier, rank: h.rank, champ: h.rank === 1, mvp: false, scorer: false });
 
-/** 저장에 남은 것으로 알 수 있는 한 경기 최고의 가장 낮은 값: 이번 시즌의 경기마다 적힌 골 · 도움 · 평점, 그리고 시즌의 합을 경기 수로 나눈 것 */
+/** 저장에 남은 것으로 알 수 있는 한 경기 최고의 … (WHY gdhv) */
 function lowest(doc) {
   const low = { g: 0, a: 0, st: 0, sv: 0, rt: 0 }, S = isObj(doc.season) ? doc.season : {}, raw = isObj(S.my) && isObj(S.my.raw) ? S.my.raw : null;
   const up = (k, v) => { if (Number.isFinite(v) && v > low[k]) low[k] = v; }, share = (k, sum, m) => { if (m > 0) up(k, Math.ceil(sum / m)); };
@@ -123,20 +109,20 @@ export function bookMatch(doc, summary, foe, cup = null) {
   return first ? [] : b.late ? over.filter((k) => LOGGED.includes(k)) : over;      // 처음 적는 경기는 견줄 것이 없다
 }
 
-/** 그 경기의 장면을 센다 (book.big · season.big. 해낸 것이 없으면 만들지 않는다) */
+/** 그 경기의 장면을 센다 … (WHY mnna) */
 function seen(x, mis) {
   if (!mis || !SCENES.some(([, of]) => mis[of] > 0)) return;
   const was = isObj(x.big) ? x.big : {};
   x.big = Object.fromEntries(SCENES.map(([k, of]) => [k, count(was[k]) + count(mis[of])]));
 }
 
-/** 오늘의 장면: 큰 것부터 하나. 내가 한 것이 먼저, 그다음이 동료의 것이다. 코치가 할 말(아깝게 빗나간 까닭)은 ui/coach.js 가 진 날에 한다 */
+/** 오늘의 장면: 큰 것부터 하나. (WHY ezcz) */
 const STORY = [['t.g.last', 'last'], ['line', 'line'], ['sv.lone', 'lone'], ['g.re', 're'], ['sv.twice', 'twice'], ['t.line', 'tline'], ['t.g.re', 'tre']];
 export function storyOf(mis) {
   const x = mis && STORY.find(([k]) => mis[k] > 0), early = x && x[1] === 'last' && mis['t.g.last.h1'] >= mis['t.g.last'] ? '.h1' : '';      // 마지막 공격의 골이 전반에만 있었으면 전반이라고 말한다
   return x ? { key: 'career.story.' + x[1] + early, n: mis[x[0]] } : mis && mis.near > 1 ? { key: 'career.story.near', n: mis.near } : null;
 }
-/** 기사가 떠올릴 그 시즌의 것 → [news_text.js 의 SCENE 의 열쇠, 수, 상의 id] | null. 마친 시즌은 우승과 상이 먼저다. 세는 장면은 두 번부터 */
+/** 기사가 떠올릴 그 시즌의 것 → [news_text.js 의 SCENE … (WHY gkve) */
 export function sceneOf(season) {
   const g = season && isObj(season.big) ? season.big : null, e = (season && season.end) || {}, x = g && SCENES.find(([k]) => count(g[k]) > 1);
   const top = e.cup === 'win' ? (e.champ ? 'both' : 'cup') : e.champ ? 'title' : '', award = (e.awards || [])[0];
@@ -147,7 +133,7 @@ export function sceneOf(season) {
 const bookIn = (doc) => { const b = isObj(doc.book) ? doc.book : (doc.book = freshBook()); for (const [k, v] of Object.entries(freshSides())) if (!b[k]) b[k] = v; return b; };
 const plus = (o, k, n) => { if (n > 0) o[k] = (o[k] | 0) + n; };
 
-/** 컵의 경기 하나 (제자리에서. match.js, 진행을 적은 뒤): 내 기록 raw 를 더한다. 컵이 끝난 경기면 mark = 1 8강 · 2 4강 · 3 준우승 · 4 우승, 아니면 0 */
+/** 컵의 경기 하나 (제자리에서. (WHY ygux) */
 export function bookCup(doc, raw, mark) {
   const c = bookIn(doc).cup, S = doc.season.cup;
   for (const r of [c.raw || (c.raw = {}), isObj(S.raw) ? S.raw : (S.raw = {})]) { plus(r, 'm', 1); for (const k of ['g', 'a', 'st', 'sv']) plus(r, k, raw[k]); }      // S.raw 이번 시즌의 컵

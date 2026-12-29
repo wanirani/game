@@ -1,6 +1,6 @@
 // tools/career/store_proof.mjs — 저장(src/core/store.js)의 증명 (docs/CAREER_SPEC.md 13장 · 15.5). 담당 tools.
 //   node tools/career/store_proof.mjs            전부 (몇 초)
-//   node tools/career/store_proof.mjs rules      묶음 하나: code · backends · rules · conflict · recover · upgrade · migrate · wire · lost · fuzz
+//   node tools/career/store_proof.mjs rules      묶음 하나: code · backends · rules · conflict · recover · upgrade · sent10 · migrate · wire · lost · fuzz
 // 호스트 db 는 가짜다. 진짜 호스트가 돌려주는 모양은 배포 담당이 확인해야 한다 (docs/career/HOOKUP.md 의 저장 절).
 
 import { openStore } from '../../src/core/store.js';
@@ -532,6 +532,26 @@ const parts = {
       const o = await openStore({ now, storage: l, claude: null, schema: V2 }), ro = await o.read('career.1'), before = l.getItem('herokick.doc.career.1'), wo = await o.write('career.1', cp(doc));
       check(`upgrade: ${name} 을 시험판 9 의 앱이 열면 읽기만 된다`, ro.err === 'newer' && !!ro.doc && !wo.ok && wo.err === 'newer' && l.getItem('herokick.doc.career.1') === before);
     }
+    // 버전은 3 그대로이고 단계(need)만 오르는 판 (GROW_SPEC 9장): 앞의 앱이 쓴 저장 위에 새 단계를 쓰다가 끊겨도 선수가 남고, 앞의 앱은 읽기만 한다. SHIP_ALL=grow 로 돌리면 시험판 11 의 단계로 본다
+    const next2 = JSON.parse(fs.readFileSync(new URL('./saves/next2.json', import.meta.url), 'utf8')), LV = SCHEMA.career.level, V1 = { ...SCHEMA, career: { ...SCHEMA.career, level: 1 } };
+    for (const [name, raw] of [['T2_r4_kickoff', docs.T2_r4_kickoff], ['next2 FW_three', next2.FW_three], ['next2 FW_kickoff', next2.FW_kickoff]]) {
+      const doc = { ...cp(raw), v: 3, need: 1 };
+      for (const how of ['write fails', 'no answer', 'account full', 'device only', 'torn']) {
+        const db = how !== 'device only' && how !== 'torn', h = db ? fakeHost() : null, ls = memStorage(), claude = h ? h.claude : null;
+        const old = await openStore({ now, storage: ls, claude, schema: V1, readMs: 60 });
+        await old.read('career.1'); await old.writeSeason('career.1', cp(doc)); await old.idle();
+        const s = await openStore({ now, storage: ls, claude, readMs: 60 }), r = await s.read('career.1'), m = S.migrate(r.doc);
+        if (how === 'write fails') h.failSet = new Error('503'); else if (how === 'no answer') h.lateSet = true; else if (how === 'account full') { h.failSet = Object.assign(new Error('x'), { code: 'resource-exhausted' }); ls.full = true; } else if (how === 'device only') ls.full = true;
+        const w = await s.write('career.1', m.doc); await s.idle();
+        if (h) { h.failSet = null; h.lateSet = false; } ls.full = false;
+        if (how === 'torn') { const k = 'herokick.doc.career.1', v = ls.getItem(k); ls.setItem(k, v.slice(0, Math.floor(v.length * 0.6))); }
+        const n = await openStore({ now, storage: ls, claude, readMs: 60 }), x = await n.read('career.1'), y = x.ok && x.doc ? S.migrate(x.doc) : { ok: false };
+        check(`upgrade: ${name}, 단계 ${LV}, ${how} → 선수가 남는다`, r.ok && r.doc.need === 1 && m.ok && m.doc.need === LV && (how === 'torn' || !w.ok) && y.ok && same(y.doc.me, m.doc.me) && same(y.doc.train, m.doc.train) && same(y.doc.gear, m.doc.gear), JSON.stringify([w.err, x.err, x.recovered]));
+        const again = await n.write('career.1', y.doc), z = await (await openStore({ now, storage: ls, claude, readMs: 60 })).read('career.1');
+        check(`upgrade: ${name}, 단계 ${LV}, ${how} → 다음에는 이 판의 단계로 저장되고 두 번 옮기지 않는다`, again.ok && z.ok && z.doc.need === LV && same(S.migrate(z.doc).doc, z.doc), JSON.stringify([again.err, z.err]));
+        if (LV > 1 && how === 'torn') { const o = await openStore({ now, storage: ls, claude: null, schema: V1 }), ro = await o.read('career.1'), before = ls.getItem('herokick.doc.career.1'), wo = await o.write('career.1', cp(doc)); check(`upgrade: ${name} 을 앞의 단계의 앱이 열면 읽기만 된다`, ro.err === 'newer' && !!ro.doc && !wo.ok && wo.err === 'newer' && ls.getItem('herokick.doc.career.1') === before); }
+      }
+    }
     // 확인 값은 맞는데 규칙이 물리치는 문서: 시즌 시작의 사본으로 돌아가고, 사본도 없으면 지우지 않고 막는다
     for (const db of [true, false]) {
       const tag = db ? '계정' : '이 기기', good = S.migrate(cp(docs.T2_r0)).doc, bad = S.migrate(cp(docs.T2_r4)).doc; bad.me.attr = [1, 2, 3];
@@ -554,6 +574,28 @@ const parts = {
       check(`salvage(${tag}): 막힌 칸도 코드로 꺼낼 수 있다`, decodeText(v.exportText('career.2')).ok);
       check(`salvage(${tag}): 사람이 비우기를 고르면 새로 시작한다`, (await v.remove('career.2')).ok && (await v.write('career.2', good)).ok);
       check(`salvage(${tag}): 읽지 않은 칸 · 새 버전의 칸에는 아무 일도 하지 않는다`, !(await (await open()).salvage('career.1', fits)).ok);
+    }
+  },
+
+  /** 시험판 10.0 의 앱이 적은 저장 (saves/t10.json: 버전 3, 단계 1) 위에 이 판이 쓰다가 끊겨도 선수가 남는다. 단계가 오른 판의 저장은 10.0 의 앱이 읽기만 하고, 단계가 같으면 그대로 연다 */
+  async sent10() {
+    const S = await import('../../src/career/state.js'), docs = JSON.parse(fs.readFileSync(new URL('./saves/t10.json', import.meta.url), 'utf8')), LV = SCHEMA.career.level, cp = (x) => JSON.parse(JSON.stringify(x));
+    const APP10 = { ...SCHEMA, career: { ...SCHEMA.career, v: 3, level: 1 } }, bare = (d) => ({ ...d, rev: 0, updatedAt: 0, sum: '' });
+    for (const name of ['FW_new', 'T2_r4_kickoff', 'T2_cup_kickoff', 'T2_cup_won', 'T3_shop_end', 'GK_T2']) for (const how of ['write fails', 'no answer', 'account full', 'device only', 'torn']) {
+      const doc = docs[name], db = how !== 'device only' && how !== 'torn', h = db ? fakeHost() : null, ls = memStorage(), claude = h ? h.claude : null, tag = `sent10: ${name}, ${how}`;
+      const app10 = await openStore({ now, storage: ls, claude, schema: APP10, readMs: 60 });
+      await app10.read('career.1'); await app10.writeSeason('career.1', cp(doc)); await app10.idle();
+      const s = await openStore({ now, storage: ls, claude, readMs: 60 }), r = await s.read('career.1'), m = S.migrate(r.doc);
+      if (how === 'write fails') h.failSet = new Error('503'); else if (how === 'no answer') h.lateSet = true; else if (how === 'account full') { h.failSet = Object.assign(new Error('x'), { code: 'resource-exhausted' }); ls.full = true; } else if (how === 'device only') ls.full = true;
+      const w = await s.write('career.1', m.doc); await s.idle();
+      if (h) { h.failSet = null; h.lateSet = false; } ls.full = false;
+      if (how === 'torn') { const k = 'herokick.doc.career.1', v = ls.getItem(k); ls.setItem(k, v.slice(0, Math.floor(v.length * 0.6))); }
+      const n = await openStore({ now, storage: ls, claude, readMs: 60 }), x = await n.read('career.1'), y = x.ok && x.doc ? S.migrate(x.doc) : { ok: false };
+      check(`${tag} → 고친 칸 없이 열리고 선수가 남는다`, r.ok && r.doc.v === 3 && r.doc.need === 1 && !r.from && m.ok && !m.fixed.length && m.doc.need === LV && (how === 'torn' || !w.ok) && y.ok && !y.fixed.length && same(bare(y.doc), bare(m.doc)), JSON.stringify([m.fixed, w.err, x.err, x.recovered]));
+      const again = await n.write('career.1', y.doc), z = await (await openStore({ now, storage: ls, claude, readMs: 60 })).read('career.1');
+      check(`${tag} → 다음에는 이 판의 단계로 저장되고 두 번 옮기지 않는다`, again.ok && z.ok && z.doc.need === LV && same(S.migrate(z.doc).doc, z.doc), JSON.stringify([again.err, z.err]));
+      const o = await openStore({ now, storage: ls, claude, schema: APP10, readMs: 60 }), ro = await o.read('career.1'), raw = () => (h ? h.data.get(h.at('career.1')) : ls.getItem('herokick.doc.career.1')), before = raw(), wo = LV > 1 ? await o.write('career.1', cp(doc)) : null;
+      check(`${tag} → 10.0 의 앱으로 돌아가면 ${LV > 1 ? '읽기만 된다' : '그대로 열린다'}`, LV > 1 ? ro.err === 'newer' && !!ro.doc && !wo.ok && wo.err === 'newer' && raw() === before : ro.ok && same(ro.doc, z.doc), JSON.stringify([ro.err, wo && wo.err]));
     }
   },
 

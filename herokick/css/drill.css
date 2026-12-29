@@ -1,0 +1,101 @@
+/* css/drill.css: 훈련장의 카드 화면, 뛰는 동안의 판, 결과 판 (src/ui/screens/drill.js). 주인: 다. 규칙은 docs/UI_KIT.md, 모양은 docs/GROW_SPEC.md 8.1.
+   여기의 클래스는 dr- 로 시작하고, k2- 는 고쳐 쓰기만 한다. 훈련장을 누를 때 css/career_front.css 다음에 온다 (src/core/sheets.js 의 묶음 drill). 글자를 줄이지 않고 자리를 늘린다: 기기의 글자 크기 1.3 까지 넘치지 않는다. */
+
+/* ── 메달: 색과 글자를 함께. 빈 자리는 테두리뿐이다 ── */
+.dr-medal { --m: rgba(255, 255, 255, .34); display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: max(22px, calc(24 * var(--u))); height: max(22px, calc(24 * var(--u))); border-radius: 50%; border: calc(2 * var(--u)) solid var(--m); color: var(--m); font: 400 max(13px, calc(14 * var(--u)))/1 var(--cut); letter-spacing: 0; }
+.dr-medal.dr-m1 { --m: #d98a4e; } .dr-medal.dr-m2 { --m: #d5dbe6; } .dr-medal.dr-m3 { --m: var(--gold); }
+.dr-medal:is(.dr-m1, .dr-m2, .dr-m3) { background: var(--m); color: var(--ink); }
+
+/* ── 카드 화면: 여섯이면 한 줄에 셋, 여덟이면 넷. 두 줄이다 ── */
+.dr-yard .dr-left { position: absolute; right: var(--edger); top: 0; height: var(--top); display: flex; align-items: center; z-index: 5; color: var(--gold); font-size: max(13px, calc(17 * var(--u))); white-space: nowrap; }
+.dr-cards { position: absolute; left: var(--edge); right: var(--edger); top: calc(var(--top) + 8 * var(--u)); bottom: calc(50 * var(--u)); display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: calc(50% - 6 * var(--u)); gap: calc(12 * var(--u)); overflow: hidden auto; scrollbar-width: none; }
+.dr-eight .dr-cards { grid-template-columns: repeat(4, 1fr); }
+.dr-cards, .dr-cards * { touch-action: pan-y; }
+.dr-cards::-webkit-scrollbar { display: none; }
+.dr-card { position: relative; display: flex; flex-direction: column; min-width: 0; padding: calc(12 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u)) !important; background: rgba(38, 42, 53, .92); overflow: hidden; }
+.dr-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(5 * var(--u)); background: var(--c); }
+.dr-card:is(:active, .k2-down) { background: var(--c); color: var(--on); }
+.dr-card:is(:active, .k2-down) > span { color: var(--on); }
+.dr-art { display: block; width: 100%; flex: 1 1 0; min-height: 0; margin-bottom: calc(6 * var(--u)) !important; }
+.dr-line { fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: .8; }
+.dr-line.dr-gold { stroke: var(--gold); stroke-width: 2.4; stroke-dasharray: 5 4; opacity: 1; }
+.dr-fill { fill: var(--gold); }
+.dr-card > b { font-size: calc(26 * var(--u)); white-space: nowrap; }
+.dr-card > span { display: block; font-size: max(14px, calc(17 * var(--u))); line-height: 1.3; word-break: keep-all; }
+.dr-card .dr-say { color: var(--soft); margin-top: calc(4 * var(--u)); }
+.dr-card .dr-up { color: var(--gold); }
+.dr-card .dr-best { display: flex; align-items: center; gap: calc(6 * var(--u)); margin-top: calc(7 * var(--u)); }
+.dr-card .dr-best em { margin-left: auto; font-style: normal; font-size: max(14px, calc(18 * var(--u))); color: #fff; }
+.dr-card .dr-best em:not(.k2-num) { font-size: max(13px, calc(15 * var(--u))); color: var(--dim); }
+.dr-yard .dr-auto { position: absolute; left: var(--edge); bottom: calc(14 * var(--u)); }
+.dr-eight .dr-card { padding: calc(10 * var(--u)) calc(12 * var(--u)) !important; }
+.dr-eight .dr-card > b { font-size: calc(25 * var(--u)); }
+.dr-eight .dr-card > span { font-size: max(14px, calc(16 * var(--u))); }
+
+/* ── 뛰는 동안 쉬는 것: 얼굴 줄, 작은 지도, 연습의 알림 ── */
+.dr-on :is(.hud-panel, .hud-radar, .nt-pop, .nt-alert, .nt-comm, .nt-chain) { display: none !important; }
+
+/* ── 뛰는 동안의 판: 위 가운데. 점수 | 남은 시간 | 연속, 그 밑에 메달 줄 ── */
+.dr-board .dr-box { width: calc(330 * var(--u)); align-items: stretch; gap: 0; }
+.dr-head { display: grid; grid-template-columns: 1fr calc(66 * var(--u)) 1fr; height: max(34px, calc(42 * var(--u))); background: rgba(11, 12, 16, .78); }
+.dr-head > * { display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.dr-head .dr-score { font-size: calc(32 * var(--u)); color: #fff; }
+.dr-head .dr-time { background: #fff; color: var(--ink); font-size: calc(30 * var(--u)); }
+.dr-head .dr-streak { font-size: max(14px, calc(18 * var(--u))); color: var(--soft); }
+.dr-hot .dr-streak { color: var(--gold); }
+.dr-rush .dr-time { background: var(--bad); color: #fff; }
+.dr-bar { position: relative; height: calc(6 * var(--u)); margin-bottom: calc(15 * var(--u)); background: rgba(11, 12, 16, .78); }
+.dr-bar > i:first-child { position: absolute; inset: 0; background: var(--gold); transform: scaleX(var(--v, 0)); transform-origin: 0 50%; }
+.dr-bar .dr-medal { position: absolute; left: var(--at); top: 50%; margin: calc(-1 * max(11px, 12 * var(--u))) 0 0 calc(-1 * max(11px, 12 * var(--u))); font-style: normal; }
+.dr-bar .dr-medal:not(.dr-m1, .dr-m2, .dr-m3) { background: #2a2e39; --m: #c3c8d4; }
+.dr-short { align-self: center; width: calc(150 * var(--u)); height: calc(7 * var(--u)); background: rgba(11, 12, 16, .7); }
+.dr-short > i { display: block; height: 100%; background: #fff; transform: scaleX(var(--v, 0)); transform-origin: 0 50%; }
+.dr-board .dr-tip { align-self: center; margin-top: calc(3 * var(--u)); padding: calc(4 * var(--u)) calc(12 * var(--u)); background: rgba(11, 12, 16, .7); white-space: nowrap; font-size: max(13px, calc(16 * var(--u))); }
+.dr-tip.dr-off { visibility: hidden; }
+.dr-word { position: absolute; left: 0; right: 0; top: calc(112 * var(--u)); text-align: center; opacity: 0; color: #fff; font-size: calc(54 * var(--u)); text-shadow: 0 calc(3 * var(--u)) 0 rgba(11, 12, 16, .7), 0 0 calc(14 * var(--u)) rgba(11, 12, 16, .5); }
+.dr-rush .dr-word, .dr-word.dr-au { color: var(--gold); }
+.dr-pop { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; white-space: nowrap; color: #fff; text-shadow: 0 calc(2 * var(--u)) 0 rgba(11, 12, 16, .85), 0 0 calc(8 * var(--u)) rgba(11, 12, 16, .6); }
+.dr-pop > b { font-size: calc(34 * var(--u)); }
+.dr-pop > span { font-size: max(15px, calc(22 * var(--u))); line-height: 1.1; }
+.dr-pop > span:empty { display: none; }
+.dr-pop.dr-big { color: var(--gold); } .dr-pop.dr-big > b { font-size: calc(42 * var(--u)); }
+.dr-ask { position: absolute; left: 0; top: 0; padding: calc(2 * var(--u)) calc(11 * var(--u)); background: #fff; color: var(--ink); font-size: max(16px, calc(23 * var(--u))); font-weight: 400; line-height: 1.25; white-space: nowrap; }
+.dr-ask.dr-long { background: var(--gold); }
+.dr-ask::after { content: ""; display: block; width: 25%; height: calc(4 * var(--u)); margin: 0 auto calc(3 * var(--u)); background: var(--ink); } .dr-ask.dr-long::after { width: 100%; }
+.dr-board [hidden] { display: none; }
+
+/* ── 결과 판: 왼쪽에 점수와 메달, 멈춘 운동장이 오른쪽에 보인다. '한 번 더' 가 엄지 자리의 가장 큰 단추 ── */
+.dr-end { --acth: max(64px, calc(92 * var(--u))); --actw: calc(230 * var(--u)); }
+.dr-end::before { content: ""; position: absolute; inset: 0 45% 0 0; background: linear-gradient(90deg, rgba(11, 12, 16, .92) 55%, rgba(11, 12, 16, 0)); }
+.dr-end .k2-act > span { font-size: calc(38 * var(--u)); }
+.dr-end .k2-subs { height: calc(var(--acth) * .7); } .dr-end .k2-sub { padding: 0 calc(26 * var(--u)); font-size: max(15px, calc(21 * var(--u))); color: #fff; background: rgba(11, 12, 16, .8); }
+.dr-res { position: absolute; left: var(--edge); top: 50%; width: calc(430 * var(--u)); transform: translateY(-54%); display: flex; flex-direction: column; }
+.dr-res .dr-name { font-size: max(15px, calc(21 * var(--u))); color: var(--soft); }
+.dr-res .dr-total { display: flex; align-items: baseline; gap: calc(18 * var(--u)); }
+.dr-res .dr-total > strong { font-size: calc(92 * var(--u)); font-weight: 400; }
+.dr-res .dr-total > em { font-style: normal; font-size: calc(28 * var(--u)); color: var(--gold); white-space: nowrap; }
+.dr-res .dr-medals { display: flex; gap: calc(26 * var(--u)); margin-top: calc(10 * var(--u)); }
+.dr-res .dr-win { display: flex; align-items: center; gap: calc(9 * var(--u)); color: var(--mute); }
+.dr-res .dr-win.dr-got { color: #fff; }
+.dr-res .dr-win > span { font-size: calc(24 * var(--u)); }
+.dr-res .dr-win > .dr-medal { width: max(34px, calc(50 * var(--u))); height: max(34px, calc(50 * var(--u))); font-size: max(17px, calc(26 * var(--u))); font-style: normal; border-width: calc(3 * var(--u)); }
+.dr-res .dr-to { margin-top: calc(12 * var(--u)); font-size: max(15px, calc(21 * var(--u))); color: var(--gold); }
+.dr-res .dr-ups { margin-top: calc(14 * var(--u)); border-top: 1px solid var(--rule); padding-top: calc(8 * var(--u)); }
+.dr-res .dr-bars { display: grid; grid-template-columns: calc(112 * var(--u)) 1fr calc(142 * var(--u)); align-items: center; gap: calc(12 * var(--u)); min-height: calc(34 * var(--u)); font-size: max(14px, calc(17 * var(--u))); white-space: nowrap; }
+.dr-res .dr-bars > b { color: var(--soft); } .dr-res .dr-bars > b.dr-plus { color: var(--good); }
+.dr-res .dr-coin { margin-top: calc(6 * var(--u)); font-size: max(14px, calc(17 * var(--u))); color: var(--soft); }
+
+/* 첫 금메달: 오른쪽 가운데에 크게 떴다 물러난다 */
+.dr-first { position: absolute; left: 72%; top: 38%; margin: calc(-150 * var(--u)) 0 0 calc(-170 * var(--u)); width: calc(340 * var(--u)); height: calc(300 * var(--u)); display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; background: radial-gradient(closest-side, rgba(255, 210, 60, .6), rgba(255, 210, 60, 0)); }
+.dr-first > .dr-medal { width: calc(170 * var(--u)); height: calc(170 * var(--u)); border: calc(9 * var(--u)) solid #fff3c2; font-size: calc(96 * var(--u)); font-style: normal; }
+.dr-first > b { margin-top: calc(8 * var(--u)); font-size: calc(56 * var(--u)); color: var(--gold); text-shadow: 0 calc(3 * var(--u)) 0 rgba(11, 12, 16, .85); }
+
+/* ── 휴대폰: 한 줄에 셋, 여덟이면 손가락으로 민다 ── */
+@media (max-height: 480px) {
+  .dr-cards { bottom: calc(34 * var(--u)); } .dr-yard .dr-auto { bottom: calc(8 * var(--u)); }
+  .dr-cards, .dr-eight .dr-cards { grid-template-columns: repeat(3, 1fr); }
+  .dr-eight .dr-cards { grid-auto-rows: calc(47% - 6 * var(--u)); }
+  .dr-card, .dr-eight .dr-card { padding: calc(8 * var(--u)) calc(14 * var(--u)) !important; }
+  .dr-word { top: calc(92 * var(--u)); font-size: calc(44 * var(--u)); }
+  .dr-res .dr-total > strong { font-size: calc(70 * var(--u)); }
+}

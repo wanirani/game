@@ -18,6 +18,8 @@ import { seal, encodeText, canonical, sumOf } from '../../src/core/store_code.js
 import { SCHEMA, slotSummary, profileFromSave } from '../../src/core/store_migrate.js';
 import { FILE_MAX, packSave, readSave, textOf, fileName, planLoad, pickPlace, keepPicks, ahead, sameDoc, samePlayer, mergeProfile, applyProfile } from '../../src/core/store_file.js';
 import * as ST from '../../src/career/state.js';
+import { swaps } from '../../src/career/season.js';
+import { getLeague } from '../../src/data/career/leagues.js';
 import { recordDrill, loadPracticeRecords, medalOf, getDrill } from '../../src/ui/practice.js';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'saves');
@@ -366,7 +368,7 @@ const parts = {
     check('versions: 두 사슬이 나란하다 (store_migrate.js 의 career 와 career/state.js)', SCHEMA.career.v === ST.VERSION, `${SCHEMA.career.v} · ${ST.VERSION}`);
     for (const [k, S] of Object.entries(SCHEMA)) check(`versions: ${k} 의 1판부터 ${S.v}판까지 올리는 함수가 모두 있다`, Array.from({ length: S.v - 1 }, (_, i) => S.steps[i + 1]).every((f) => typeof f === 'function'));
     const files = fs.readdirSync(DIR).filter((x) => /^file_.*\.txt$/.test(x)).sort();
-    check('versions: 시험판 6 · 7 · 8 · 9 의 저장 파일이 있다', ['file_t6.txt', 'file_t7.txt', 'file_t8.txt', 'file_t9.txt'].every((f) => files.includes(f)), files.join());
+    check('versions: 시험판 6 · 7 · 8 · 9 · 10 의 저장 파일이 있다', ['file_t6.txt', 'file_t7.txt', 'file_t8.txt', 'file_t9.txt', 'file_t90.txt', 'file_t10.txt'].every((f) => files.includes(f)), files.join());
     for (const f of files) {
       const text = fs.readFileSync(path.join(DIR, f), 'utf8'), tag = 'versions: ' + f;
       // 게임의 코드를 쓰지 않고 적힌 그대로 꺼낸다
@@ -378,23 +380,36 @@ const parts = {
       check(`${tag} 을 빈 기기에 넣는다`, w.ok && w.done.length === r.careers.length);
       /** 옛 문서의 잎(값) 하나하나가 새 문서의 같은 자리에 같은 값으로 있는가. 겉봉은 뺀다 */
       const lost = (a, c, at = '') => (a && typeof a === 'object' ? Object.keys(a).flatMap((k) => (at === '' && ['v', 'rev', 'updatedAt', 'sum', 'fmt', 'slots'].includes(k) ? [] : lost(a[k], c == null ? undefined : c[k], at + '.' + k))) : Object.is(a, c) ? [] : [at]);
+      // 새 리그가 열린 판: 아는 리그의 수(need)가 오르고, 시즌이 끝난 화면의 제안 가운데 그 리그로 자리를 바꿔 갈 구단의 것만 다른 구단이 대신한다 (transfer.js 의 _reseat)
+      const moved = (d, b) => { const o = (d.season && d.season.end && d.season.end.offers) || [], go = o.length ? swaps(b).flatMap((m) => [[m.up, m.to], [m.down, m.from]]) : []; return o.flatMap((x, i) => (go.some(([c, l]) => c === x.club && getLeague(l).tier !== x.tier) ? ['id', 'club', 'rank'].map((k) => `.season.end.offers.${i}.${k}`) : [])); };
       for (const [id, d] of raw) {
         if (id === 'profile') {
           const p = profileFromSave(b.save), out = lost({ ...d, autoTier: null, migratedFrom: undefined }, { ...p, autoTier: null, migratedFrom: undefined });
           check(`${tag} profile: 기록 · 드림팀 · 연습 · 설정이 모두 그대로`, !out.length, out.slice(0, 6).join());
           continue;
         }
-        // 시험판 6 의 저장이 아직 뛰지 않은 라운드에 있으면 미션 셋만 새것으로 바뀐다 (CAREER_SPEC 6.5 저장, compat_proof 가 본다). 그 세 값 말고는 하나도 달라지면 안 된다
+        // 시험판 6 의 저장이 아직 뛰지 않은 라운드에 있으면 미션 셋만 새것으로 바뀐다 (CAREER_SPEC 6.5 저장, compat_proof 가 본다). 그 세 값 말고는 하나도 달라지면 안 된다. 11.1 부터는 몸을 다시 정할 권리(me.rebuild)도 0 에서 1 이 된다 (GROW_SPEC 9.4). 아는 단계(need)는 이 앱의 단계로 오른다
         const turn = d.quest === undefined && d.season && !d.season.end && d.season.tries === 0;
-        const n = Number(id.slice(-1)), all = lost(d, seen[n].doc), out = turn ? all.filter((at) => !/^\.season\.missions\.(match\.[012]|pick)$/.test(at)) : all;
+        const n = Number(id.slice(-1)), all = lost(d, seen[n].doc).filter((at) => !(at === '.need' && d.need < ST.LEVEL && seen[n].doc.need === ST.LEVEL) && !(moved(d, seen[n].doc).includes(at))).filter((at) => !(ST.LEVEL >= 5 && at === '.me.rebuild')), out = turn ? all.filter((at) => !/^\.season\.missions\.(match\.[012]|pick)$/.test(at)) : all;
         check(`${tag} ${id} (${d.me.name}): 적힌 값 ${JSON.stringify(d).length} 자가 ${turn ? '이번 라운드의 미션 셋 말고는 ' : ''}모두 그대로`, !out.length && (!turn || seen[n].doc.season.missions.match.every((x) => /^N/.test(x))), out.slice(0, 6).join());
         check(`${tag} ${id}: 규칙에 맞는 선수다`, ST.validateCareer(seen[n].doc).ok);
       }
     }
     // 앞날의 저장 (15.5): 시험판 11 · 12 의 칸도 파일과 코드를 지나 글자까지 그대로다 (바로 연 것과 견준다: 새 리그가 열린 판에서는 그 리그의 칸만 더해진다)
-    for (const [k, d] of Object.entries(JSON.parse(fs.readFileSync(path.join(DIR, 'next.json'), 'utf8')))) {
+    for (const [k, d] of ['next.json', 'next2.json'].flatMap((f) => Object.entries(JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'))))) {
       const r = readSave(pack({ 'career.1': seal('career.1', d, 1, 7, AT) }), { schema: SCHEMA, career: ST.migrate });
       check(`versions: 앞날의 저장 ${k} 이 파일을 지나도 그대로`, r.ok && !r.lost && same({ ...r.careers[0].doc, rev: d.rev, updatedAt: d.updatedAt, sum: d.sum }, ST.migrate(d).doc), JSON.stringify([r.err, r.lost]));
+    }
+    // 시험판 11 의 칸을 모두 채운 저장 (GROW_SPEC 9장): 파일과 코드를 지나도 글자까지 같고, 다시 열어도 고칠 것이 없다. SHIP_ALL=grow 로 돌리면 그 판의 규칙으로 본다
+    for (const [k, d0] of Object.entries(JSON.parse(fs.readFileSync(path.join(DIR, 'next2.json'), 'utf8')))) {
+      const d = migrate(d0).doc; Object.assign(d.train, { hand: 30, rec: { d_aim: 9999, d_wall: 0 } }); Object.assign(d.me.look, { brow: 2, tint: 3, sock: 1, beard: 3, acc: 9 }); d.me.sp.cry = 12; if (ST.LEVEL >= 5) d.me.body = { at: d.me.attr.slice() };
+      const r = read(pack({ 'career.2': seal('career.2', d, 1, 7, AT) })), x = r.ok && r.careers[0].doc, b = await device(), w = x && await b.box.bring(planLoad(r.careers, await survey(b.store)), r, null), y = w && w.ok && (await survey(b.store))[2];
+      check(`versions: 새 칸을 모두 채운 저장 ${k} 이 파일과 빈 기기를 지나도 그대로`, x && [x, y && y.doc].every((z) => z && same({ ...z, rev: 0, updatedAt: 0, sum: '' }, { ...d, rev: 0, updatedAt: 0, sum: '' })) && !migrate(x).fixed.length, JSON.stringify([r.err, r.lost, w && w.err, y && y.err]));
+    }
+    // 앞의 앱은 이 판의 파일을 통째로 돌려보낸다: 다른 칸의 옛 저장이 함께 있어도 그렇다 (9.5)
+    for (let level = 1; level < SCHEMA.career.level; level++) {
+      const S1 = { ...SCHEMA, career: { ...SCHEMA.career, level } }, now = doc('FW_season2'), old = { ...T6.DF_round3 };
+      check(`versions: 단계 ${level} 의 앱은 이 판의 파일을 newer 로 돌려보낸다`, readSave(pack({ 'career.1': now, 'career.2': seal('career.2', old, 1, 5, AT) }), { schema: S1 }).err === 'newer');
     }
     // 단계가 낮은 앱 (TOP_SPEC 15.4): 버전이 같아도 모르는 리그가 든 파일은 통째로 돌려보낸다. 저장을 쓰는 판은 언제나 제 단계를 적는다
     const now3 = readSave(fs.readFileSync(path.join(DIR, 'file_t9.txt'), 'utf8'), { schema: SCHEMA, career: ST.migrate });

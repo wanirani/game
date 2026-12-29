@@ -122,6 +122,20 @@
 .ci-f-quote::before { content: ''; position: absolute; left: 0; top: 12%; bottom: 12%; width: calc(10 * var(--ci-u)); background: var(--ci-c1); clip-path: polygon(50% 0, 100% 0, 50% 100%, 0 100%); }
 .ci-f-flip .ci-f-quote { padding-left: 0; padding-right: calc(16 * var(--ci-u)); }
 .ci-f-flip .ci-f-quote::before { left: auto; right: 0; }
+/* 내 필살기의 표: 띠의 아래 테에 매달린다 (이름의 자리를 빼앗지 않는다) */
+.ci-f-note {
+  position: absolute; left: 0; top: calc(100% + 6 * var(--ci-u)); padding: calc(3 * var(--ci-u)) calc(16 * var(--ci-u)) calc(4 * var(--ci-u)); white-space: nowrap; z-index: 2;
+  font-family: var(--font-title); font-size: max(15px, calc(26 * var(--ci-u))); line-height: 1.25; letter-spacing: -0.02em; color: #07060a; background: linear-gradient(90deg, #f6dc8a, #fff4c2 55%, #f1d27c); opacity: 0; will-change: transform, opacity;
+}
+.ci-f-note:empty { display: none; }
+.ci-f-flip .ci-f-note { left: auto; right: 0; }
+/* 끝까지 익힌 필살기 (숙련 5): 굵고 밝은 금빛 테와 금빛 이름 */
+.ci-f-master .ci-f-edge::before { height: calc(13 * var(--ci-u)); box-shadow: 0 0 calc(30 * var(--ci-u)) rgba(255, 210, 74, 0.95); }
+.ci-f-master .ci-f-edge::after { display: block; height: max(2px, calc(3 * var(--ci-u))); opacity: 1; }
+.ci-f-master .ci-f-edge-t::before { top: calc(-9 * var(--ci-u)); }
+.ci-f-master .ci-f-edge-b::before { bottom: calc(-9 * var(--ci-u)); }
+.ci-f-master .ci-f-name { color: #ffd23c; -webkit-text-stroke-color: #ffd23c; }
+.ci-f-master .ci-f-hero { color: #fff4c2; -webkit-text-stroke-color: #fff4c2; }
 
 /* 넘겨주는 빛: 띠가 닫혀 가는 곳(시전자)에서 한 번 */
 .ci-f-flare {
@@ -147,8 +161,8 @@ html.ci-dim #hk-touch { opacity: 0.2; }
 .ci-f-v-strip .ci-f-text { flex-direction: row; align-items: center; justify-content: flex-start; gap: calc(14 * var(--ci-u)); }
 .ci-f-v-strip .ci-f-flip .ci-f-text { flex-direction: row-reverse; }
 .ci-f-v-strip .ci-f-hero { font-size: max(18px, calc(22 * var(--ci-u))); order: 2; }
-.ci-f-v-band .ci-f-edge::after, .ci-f-v-strip .ci-f-edge::after { display: none; }
-.ci-f-v-band .ci-f-edge::before, .ci-f-v-strip .ci-f-edge::before { height: calc(4 * var(--ci-u)); }
+.ci-f-v-band .ci-f-slot:not(.ci-f-master) .ci-f-edge::after, .ci-f-v-strip .ci-f-slot:not(.ci-f-master) .ci-f-edge::after { display: none; }
+.ci-f-v-band .ci-f-slot:not(.ci-f-master) .ci-f-edge::before, .ci-f-v-strip .ci-f-slot:not(.ci-f-master) .ci-f-edge::before { height: calc(4 * var(--ci-u)); }
 
 /* 격돌: 띠 둘이 금빛 이음매에서 맞부딪는다 */
 .ci-f-v-clash .ci-f-hero { font-size: max(20px, calc(32 * var(--ci-u))); }

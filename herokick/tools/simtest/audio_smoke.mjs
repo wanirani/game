@@ -467,6 +467,29 @@ for (const [label, match, muted] of [['풀림 · 관전', matchAI, false], ['풀
   });
 }
 
+// 내 선수의 마디 (GROW_SPEC 2.4): 마디가 없거나 남의 선수의 일이면 소리가 예전 그대로이고, 마디마다 커지거나 두꺼워지고, 어떤 사건에도 던지지 않는다
+await guard('내 선수의 마디', async () => {
+  const audio = new AudioSys(makeCtx()), me = matchHuman.teams[0].ctrl, mate = (me + 1) % 5;
+  await audio.unlock();
+  const play = audio.play; let heard = [];
+  audio.play = function (name, o) { heard.push([name, o && o.gain, o && o.low, o && o.pitch]); return play.call(this, name, o); };
+  const at = (type, more) => ({ ...baseEvent(type, EVENT_TYPES[type], 0), x: 0, z: 0, tick: 500, ...more });
+  const scenes = [[0, 'kick', { by: me, foot: 'R', cls: 'kick_shot', kind: 'shot', mag: 0.8, band: 'full' }], [1, 'kick', { by: me, foot: 'L', cls: 'kick_shot', kind: 'shot', mag: 0.8, band: 'full' }], [3, 'kick', { by: me, foot: 'R', cls: 'kick_shot', kind: 'shot', mag: 0.8, band: 'full' }],
+    [2, 'touch', { by: me }], [4, 'shotCharged', { by: me, stage: 'perfect' }], [5, 'kick', { by: me, foot: 'head', cls: 'header', kind: 'shot', mag: 0.8 }], [6, 'kick', { by: me, foot: 'R', cls: 'kick_pass', kind: 'short', mag: 0.4 }], [7, 'step', { by: me, surface: '', sprint: true }],
+    [9, 'swing', { by: me, kind: 'slide' }], [10, 'hit', { attacker: me, victim: 7, source: 'barge', cls: 'heavy' }], [11, 'catch', { gk: me, cls: 'gk_catch', from: 'shot' }], [12, 'trap', { by: me, cls: 'trap', kind: 'foot' }]];
+  const ring = (grow, type, more) => { audio.setGrow(grow, me); audio.begin(matchHuman); audio._steps = []; heard = []; audio.onEvent(at(type, more), matchHuman); audio.ac.advance(0.6); pumpTimers(); return JSON.stringify(heard.filter((x) => !x[0].startsWith('crowd_'))); };      // 관중은 쉬는 틈이 있어 견주지 않는다
+  for (const [i, type, more] of scenes) {
+    const plain = ring(null, type, more), grow = (n) => Array.from({ length: 13 }, (_, k) => (k === i ? n : 0)), up = [0, 1, 3, 5].map((n) => ring(grow(n), type, more));
+    if (up[0] !== plain) fail(`내 선수의 마디 ${i} ${type}: 마디가 0 인데 소리가 다름`);
+    if (new Set(up).size !== 4) fail(`내 선수의 마디 ${i} ${type}: 마디마다 소리가 커지지 않음 ${up.join(' ')}`);
+    const other = Object.fromEntries(Object.entries(more).map(([k, v]) => [k, v === me ? mate : v]));
+    if (ring(Array(13).fill(5), type, other) !== ring(null, type, other)) fail(`내 선수의 마디 ${i} ${type}: 남의 선수의 소리가 바뀜`);
+  }
+  audio.setGrow(Array(13).fill(5), me); audio.begin(matchHuman);
+  fed += await feedAll('내 선수의 마디', audio, matchHuman);
+  audio.dispose();
+});
+
 // 발소리의 몫: 사람이 모는 선수도 한 초에 아홉 걸음까지만 울린다. 표본 경기에 열 걸음이 한 초에 몰린다는 보장이 없어(sim 을 고치면
 // 표본 경기가 바뀐다) 여기서 한자리에 몰아 흘린다
 await guard('발소리의 몫', async () => {

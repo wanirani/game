@@ -1,16 +1,6 @@
 // src/career/style.js — 스타일 상점의 규칙 (사기 · 쓰기 · 열림 · 선물 · 저장 고치기). 담당 career.
 //# allFunctionsCalledOnLoad
-// 물건과 값은 data/career/styles.js. 스타일은 보이는 동작만 바꾼다: sim 은 def.style 을 읽지 않고, 여기 어느 함수도 난수 흐름(state.rng)을 쓰지 않는다.
-//
-//   state.style = { own, wear: { cele: [셋], shot, drib }, seen, fresh, open, want, n: { st, sv, air, mis, hat, champ } }
-//     own    산 것과 받은 것 (처음부터 가진 다섯은 적지 않는다)      seen  경기에서 본 것        fresh  새로 열렸고 아직 보지 않은 것
-//     open   열렸다고 이미 알린 것      want  목표 하나 ('' 이면 없음. 처음에는 없다: 고른 적 없는 목표를 값이 모였다고 알리지 않는다)      n  닫힌 시즌까지의 공 뺏기 · 선방, 나머지는 통산
-//
-//   freshStyle() · repairStyle(doc) → 고쳤는가          새 저장 · 읽은 저장 (제자리에서)
-//   ownsStyle · deedOf · playedOf · needOf · isOpen · priceOf · canBuy → { ok, code, miss }      code 'unknown' | 'have' | 'need' | 'coin'
-//   buyStyle(st, id, slot) · wearStyle(st, id, slot) · wantStyle(st, id) · sawStyle(st, id) → { ok, code, state }      st 는 바꾸지 않는다
-//   noteSeason(st, champ, raw) · noteMatch(st, report, summary) · giveGifts(st) → 받은 id 들      match.js · transfer.js 가 부른다 (제자리에서)
-//   styleDefOf(st) · starsOf(st) · dressSquads(st, mine, opp, oppId)      경기에 넣는 선수 정의의 style 칸
+// 자세한 말: docs/career/WHY.md 18
 
 import { CB } from '../data/career/career_balance.js';
 import { STYLES, FREE, SHELVES, styleOf } from '../data/career/styles.js';
@@ -40,11 +30,11 @@ export function freshStyle() {
   };
 }
 
-// ── 읽기 ──────────────────────────────────────────────────────────────────────
+// ── 읽기 ──
 
 export const ownsStyle = (st, id) => isFree(id) || st.style.own.includes(id);
 
-/** 이번 시즌의 기록. 닫힌 시즌의 것은 이미 history 에 들어 있으므로 비운 값을 준다 (career_player.js 의 통산과 같은 규칙) */
+/** 이번 시즌의 기록. (WHY vubk) */
 const liveRaw = (st) => (st.season && !st.season.end && isObj(st.season.my) && isObj(st.season.my.raw) ? st.season.my.raw : null);
 const cupOf = (st, k) => (isObj(st.book) && isObj(st.book.cup) && isObj(st.book.cup.raw) ? st.book.cup.raw[k] | 0 : 0);      // 컵에서 뛴 기록은 책에만 있다 (TOP_SPEC 3.6)
 const past = (st, k) => st.history.reduce((a, h) => a + (h[k] | 0), cupOf(st, k));
@@ -52,7 +42,7 @@ const past = (st, k) => st.history.reduce((a, h) => a + (h[k] | 0), cupOf(st, k)
 export const goalsOf = (st) => { const r = liveRaw(st); return past(st, 'g') + (r ? r.g | 0 : 0); };
 /** 뛴 경기 */
 export const playedOf = (st) => { const r = liveRaw(st); return past(st, 'm') + (r ? r.m | 0 : 0); };
-/** 활약: 골 + 도움. 수비수는 공 뺏기, 골키퍼는 선방도 함께 센다 */
+/** 활약: 골 + 도움. (WHY cdpn) */
 export function deedOf(st) {
   const r = liveRaw(st);
   const k = { DF: 'st', GK: 'sv' }[st.me.role];
@@ -76,10 +66,7 @@ export function isOpen(st, id) {
   return ownsStyle(st, id) || !need || need.ok;
 }
 
-/**
- * 스페셜 미션에서 받은 이용권(state.quest.coupons)까지 넣은 값 → { full 원래 값, cut 깎인 코인, price 낼 코인, at 쓸 이용권의 자리 | -1 }. 스타일과 꾸밈의 물건이 함께 쓴다 (셈은 gear.js 의 couponFor)
- * 가장 많이 깎이는 것을 쓰고, 같으면 작은 것부터 쓴다. 이미 가진 물건과 값이 없는 물건에는 쓰지 않는다
- */
+/** 스페셜 미션에서 받은 이용권(state.quest.coupons)까지 … (WHY geus) */
 export function priceOf(st, id) {
   const x = styleOf(id), y = x ? null : gearOf(id), full = (x || y || { price: 0 }).price;
   return (x ? ownsStyle(st, id) : owned(st, id)) ? { full, cut: 0, price: full, at: -1 } : couponFor(st, full);
@@ -101,7 +88,7 @@ export function gamesFor(st, coins) {
   return Math.ceil(coins / (CB.tiers[tier].W * PAY));
 }
 
-/** 허브의 작은 글 · 경기 뒤의 알림: 목표까지 → { id, left 모자란 코인, ready 지금 살 수 있는가 } | null */
+/** 허브의 작은 글 · 경기 뒤의 알림: 목표까지 … (WHY zebh) */
 export function wantOf(st) {
   const id = wantAll(st);
   if (!id || !styleOf(id) || ownsStyle(st, id)) return null;
@@ -116,10 +103,10 @@ export function wornAt(st, id) {
   return s === 'cele' ? w.cele.indexOf(id) : s && w[s] === id ? 0 : -1;
 }
 
-// ── 하기 ──────────────────────────────────────────────────────────────────────
+// ── 하기 ──
 
 
-/** 가진 것을 쓴다. 세리머니는 slot(0 … 2) 자리에 넣고, 이미 다른 자리에 있으면 두 자리를 바꾼다 */
+/** 가진 것을 쓴다. 세리머니는 slot(0 … 2) 자리에 … (WHY yyxg) */
 export function wearStyle(state, id, slot = 0) {
   const x = styleOf(id);
   if (!x) return no(state, 'unknown');
@@ -139,7 +126,7 @@ function put(s, x, slot, at) {
   w.cele[slot] = x.id;
 }
 
-/** 산다: 코인을 빼는 일과 넣는 일이 한 번에 되고, 산 것은 바로 쓴다. 이용권이 있으면 한 장을 쓴다. 안 되면 state 를 그대로 돌려준다 */
+/** 산다: 코인을 빼는 일과 넣는 일이 한 번에 되고 … (WHY auca) */
 export function buyStyle(state, id, slot = 0) {
   const can = canBuy(state, id);
   if (!can.ok) return no(state, can.code);
@@ -159,7 +146,7 @@ function gain(s, id) {
   s.style.fresh = s.style.fresh.filter((k) => k !== id);
 }
 
-/** 목표로 삼는다. 이미 목표거나 가진 것이면 아무 일도 하지 않는다. 목표는 상점을 통틀어 하나라서 물건이나 기술의 목표는 비운다 */
+/** 목표로 삼는다. 이미 목표거나 가진 것이면 아무 … (WHY qzww) */
 export function wantStyle(state, id) {
   if (!styleOf(id)) return no(state, 'unknown');
   if (ownsStyle(state, id)) return no(state, 'have');
@@ -178,7 +165,7 @@ export function sawStyle(state, id) {
   return { ok: true, code: null, state: s };
 }
 
-// ── 경기와 시즌 뒤 (제자리에서) ────────────────────────────────────────────────
+// ── 경기와 시즌 뒤 (제자리에서) ──
 
 /** 조건을 채운 선물을 넣는다 → 이번에 받은 id 들. 이미 가졌으면 아무 일도 없다 */
 export function giveGifts(s) {
@@ -200,7 +187,7 @@ function openNew(s) {
   return out.filter((id) => !ownsStyle(s, id));
 }
 
-/** 이 경기에서 다른 선수가 실제로 보여 준 스타일 → id 들. 세리머니는 골, 슛 폼은 슛, 드리블은 공을 다룬 기록으로 본다 */
+/** 이 경기에서 다른 선수가 실제로 보여 준 스타일 … (WHY qjct) */
 function seenIn(summary) {
   const cele = [], other = [];
   for (const p of (summary && summary.players) || []) {
@@ -214,7 +201,7 @@ function seenIn(summary) {
   return [...new Set([...cele, ...other])].filter((id) => styleOf(id) && !isFree(id));
 }
 
-/** 경기를 넣은 뒤 한 번 (match.js 의 finish, 시즌이 닫힌 뒤). 기권한 경기에는 부르지 않는다: 그때는 giveGifts 만 */
+/** 경기를 넣은 뒤 한 번 … (WHY zuux) */
 export function noteMatch(s, report, summary) {
   const n = s.style.n;
   const goals = (report.goals || []).filter((g) => !g.assist);
@@ -236,7 +223,7 @@ export function noteSeason(s, champ, raw) {
   if (champ) { n.champ += 1; _champ(s); }
 }
 
-// ── 경기에 넣는 것 ────────────────────────────────────────────────────────────
+// ── 경기에 넣는 것 ──
 
 /** 내 선수의 def.style. turn = 경기 전 통산 골: 세리머니 셋이 경기를 넘어 차례로 나온다 */
 export function styleDefOf(st) {
@@ -244,10 +231,7 @@ export function styleDefOf(st) {
   return { cele: w.cele.slice(), shot: w.shot, drib: w.drib, turn: goalsOf(st) };
 }
 
-/**
- * 스타일을 쓰는 다른 선수들 → [{ club, slot, style }]. 내 구단에 한 명, 같은 리그의 다른 구단 네 곳에 한 명씩. 시즌마다 다시 정한다.
- * 씨앗은 따로 만든 hash 라서 얼굴 · 이름 · 능력 · 경기 결과는 스타일이 없을 때와 같다. 한 리그 안에서 같은 세리머니는 나오지 않는다.
- */
+/** 스타일을 쓰는 다른 선수들 → [{ club, slot, style }]. (WHY hqmw) */
 export function starsOf(st) {
   if (!st.club || !st.season) return [];
   const lid = Object.keys(st.leagues).find((l) => st.leagues[l].clubs.includes(st.club.id));
@@ -273,12 +257,12 @@ export function dressSquads(st, mine, opp, oppId) {
   return [put1(mine, st.club.id).map((d, i) => (i === me ? { ...d, style: styleDefOf(st) } : d)), put1(opp, oppId)];
 }
 
-// ── 저장 고치기 ────────────────────────────────────────────────────────────────
+// ── 저장 고치기 ──
 
 const ids = (v, max) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && ID.test(x)))].slice(0, max) : []);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-/** 읽은 문서의 style 칸을 쓸 수 있게 만든다 (제자리에서) → 상한 것을 고쳤으면 true. 칸이 아예 없는 것(시험판 6)은 상한 것이 아니다 */
+/** 읽은 문서의 style 칸을 쓸 수 있게 만든다 … (WHY zace) */
 export function repairStyle(d) {
   if (!isObj(d.me) || !Array.isArray(d.history)) return false;
   if (d.style === undefined) { d.style = upgrade(d); return false; }
@@ -307,7 +291,7 @@ export function repairStyle(d) {
   return bad;
 }
 
-/** 시험판 6 의 저장: 코인은 그대로 두고, 남아 있는 기록에서 셀 수 있는 것만 센다. 이미 채운 조건은 알림 없이 열고 상점의 표시만 켠다 */
+/** 시험판 6 의 저장: 코인은 그대로 두고 … (WHY egkt) */
 function upgrade(d) {
   const s = freshStyle();
   const m = d.history.reduce((a, h) => a + ((h && h.m) | 0), 0);

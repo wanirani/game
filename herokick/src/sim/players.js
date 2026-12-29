@@ -222,10 +222,11 @@ const abRow = (list) => (list && list.length ? Object.fromEntries(list) : null);
 /**
  * ms = 공 무게의 차는 힘 배율 √mass (physics.massScale — 기본 공 1): 땅볼 패스 · 슛 빠르기의 상한을 나눈다 (FOOTBALL2 6.2).
  * ab = 기술이 하나라도 있는 경기(match.core.ab): 열 명에게 ab · abHand · spPow 를 모두 붙인다(없으면 null). 없는 경기에는 칸이 없다.
+ * own = 능력치로 셈한 몸이 있는 경기(match.core.own, GROW_SPEC 10.1): 그 선수의 칸은 정의의 body.d 로 덮고 own 에 새 숫자를 담는다. 나머지 아홉은 null
  */
-function derived(hero, ultimate, ms, ab) {
+function derived(hero, ultimate, ms, ab, own) {
   const s = hero.stats;
-  return {
+  const d = {
     height: hero.height, build: hero.build, atkStyle: hero.atkStyle,
     runSpeed: statLerp(P.speed.run, s.speed), sprintSpeed: statLerp(P.speed.sprint, s.speed),
     sp: {
@@ -247,7 +248,14 @@ function derived(hero, ultimate, ms, ab) {
     ...(ab ? { ab: abRow(hero.abil), abHand: abRow(hero.abilHand), spPow: hero.spPow || null } : null),
     cleanSteal: statLerp(BALANCE.combat.slide.cleanSteal, s.defense),
     ...(hero.ext ? { foot: feet(hero.ext) } : null),
+    ...(own ? { own: null } : null),
   };
+  const B = own ? hero.body : null;
+  if (B) {
+    for (const k of Object.keys(B.d)) d[k] = k === 'foot' ? { ...B.d.foot } : k === 'passMax' || k === 'shotMax' ? B.d[k] / ms : B.d[k];
+    d.own = { ...B.own };
+  }
+  return d;
 }
 
 /** 두 발의 세기 배수와 센 발 (도전 모드의 일반 선수. balance.player.foot) */
@@ -290,15 +298,16 @@ export function makePlayerCore(ab) {
 export function makePlayer(match, team, slotIndex, slot, heroId, isCaptain, ultimate) {
   const hero = defOfSlot(slot);
   const id = team * 5 + slotIndex;
+  const st = match.core.own && hero.body ? { ...hero.stats, ...hero.body.stats } : hero.stats;
   return {
     id, team, slot: slot.slot, role: slot.role, heroId, isGK: slot.slot === 'GK', isCaptain,
-    stats: { speed: hero.stats.speed, power: hero.stats.power, shot: hero.stats.shot, pass: hero.stats.pass, defense: hero.stats.defense, tech: hero.stats.tech },
-    d: derived(hero, isCaptain ? ultimate : null, massScale(match), match.core.ab),
+    stats: { speed: st.speed, power: st.power, shot: st.shot, pass: st.pass, defense: st.defense, tech: st.tech },
+    d: derived(hero, isCaptain ? ultimate : null, massScale(match), match.core.ab, match.core.own),
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, px: 0, py: 0, pz: 0, pyaw: 0, tp: false, grounded: true, speed: 0,
     moveX: 0, moveZ: 0, sprinting: false, stride: 0, cutback: 0, scripted: false,
     state: 'idle', sub: null, stateTick: 0, stateLen: 0, act: null,
     ts: 1, hitStop: 0, inv: false, invuln: 0,
-    poise: statLerp(BALANCE.combat.poise.max, hero.stats.power), poiseDelay: 0,
+    poise: statLerp(BALANCE.combat.poise.max, st.power), poiseDelay: 0,
     chain: 0, chainExpire: 0, combo: 0, comboTarget: -1, comboExpire: 0, juggle: 0, counter: 0, burst: 0,
     cdDodge: 0, cdSpin: 0, lastHitBy: -1, lastHitTick: -1,
     ki: 0, stamina: P.stamina.max, staminaDelay: 0, exhausted: false,
@@ -432,10 +441,10 @@ function friction(p, dt, surf) {
 }
 
 function stamina(match, p, dt) {
-  const S = P.stamina;
+  const S = P.stamina, O = p.d.own;
   const moving = p.speed > 0.5;
   if (p.sprinting && moving && p.grounded) {
-    p.stamina = Math.max(0, p.stamina - (p.hasBall ? S.ballSprintDrainPerSec : S.sprintDrainPerSec) * dt);
+    p.stamina = Math.max(0, p.stamina - (p.hasBall ? S.ballSprintDrainPerSec : S.sprintDrainPerSec) * dt * (O ? O.drain : 1));
     p.staminaDelay = S.regenDelayTicks;
     if (p.stamina <= 0 && !p.exhausted) { p.exhausted = true; p.sprinting = false; emit(match, 'exhausted', { by: p.id }); }
     return;
@@ -443,7 +452,7 @@ function stamina(match, p, dt) {
   if (p.staminaDelay > 0) { p.staminaDelay = Math.max(0, p.staminaDelay - p.ts); return; }
   if (p.stamina < S.max) {
     const rate = p.speed > P.speed.walk + 0.1 ? S.regenRunPerSec : S.regenIdlePerSec;
-    p.stamina = Math.min(S.max, p.stamina + rate * dt);
+    p.stamina = Math.min(S.max, p.stamina + rate * dt * (O ? O.regen : 1));
   }
   if (p.exhausted && p.stamina >= S.exhaustedRecover) p.exhausted = false;
 }

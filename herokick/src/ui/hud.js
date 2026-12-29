@@ -129,6 +129,9 @@ export class Hud {
     this.teamsLook = [info && info.home ? info.home : null, info && info.away ? info.away : null];
     const X = info && info.context;
     this.venue = X && X.mode === 'career' && X.venue && X.venue.name ? X.venue : null;      // 도전 모드의 구장: 이름과 관중, 컵이면 그 단계
+    const C = X && X.mode === 'career' ? X.career : null;
+    this.mast = C ? C.master || null : null;      // 내 필살기의 숙련 { 종류: 1 … 5 } (GROW_SPEC 10.3)
+    this.breath = C && C.grow ? C.grow[8] : 0;                     // 지구력(ATTRS 의 9번째)의 마디: 체력 막대 끝의 푸른 빛 (GROW_SPEC 2.4)
     const faces = this._loadFaces(info && info.heroIds);
     if (this.ui && this.ui.cutin && typeof this.ui.cutin.load === 'function') await this.ui.cutin.load(info);
     await faces;
@@ -278,6 +281,7 @@ export class Hud {
     this._board(match);
     if (this.ui && this.ui.cutin) this.ui.cutin.sync(match, alpha);
     if (this.notices) this.notices.sync(match);
+    if (this.gk) this._gate(match, match.core.gate);      // 알림 뒤에: 때의 말이 같은 틱의 다른 칭찬에 덮이지 않는다
     if (this.help) this.help.sync(match, alpha);          // 알림 뒤에: 이번 프레임에 뜬 글자까지 세어 둘을 넘기지 않는다
     this.radarAcc += frame && frame.rawDt !== undefined ? frame.rawDt : 1 / 60;
     if (this.radarAcc >= 1 / 34) { this.radarAcc = 0; this._radar(match); }      // 초에 서른 번 (60 으로 그리면 두 장에 한 번, 30 이면 장마다)
@@ -453,8 +457,14 @@ export class Hud {
     this.clashFill = el('div', 'hud-clash-fill', this.clashEl);
     el('div', 'hud-clash-mid', this.clashEl);
     this.clashLabel = el('div', 'hud-clash-label', this.clashEl, t('hud.mash'));
+    // 골문의 순간 (골키퍼로 뛰는 경기에만): 예고의 느낌표, 닿을 자리의 고리, 엄지에 가릴 때 공 위에 서는 같은 고리
+    this.gk = null;
+    if (match.core && match.core.gate) {
+      const ring = (cls) => { const box = el('div', 'hud-prompt hud-gk-ring hud-hidden' + cls, R); el('div', 'hud-prompt-target', box); return { box, line: el('div', 'hud-prompt-ring', box) }; };
+      this.gk = { warn: el('div', 'hud-gk-warn hud-hidden', R, '!'), at: ring(''), up: ring(' hud-gk-small'), turn: match.core.gate.turn, by: -1, say: match.core.gate.sayAt };
+    }
     this.arrowEl = el('div', 'hud-arrow', R);
-    if (this.help) this.help.build(R, match);
+    if (this.help) { this.help.build(R, match); if (this.breath) { const S = this.help.staEl; S.classList.add('hud-breath'); S.style.setProperty('--g', this.breath); } }
 
     // 큰 판 (소개 · 하프타임)
     this.boardEl = el('div', 'hud-board', R);
@@ -766,6 +776,46 @@ export class Hud {
     setStyle(this.promptRing, 'transform', `translate(-50%, -50%) scale(${(1 + 1.6 * Math.max(0, k)).toFixed(3)})`);
     setText(this.promptKey, KEY_NAMES[keyDevice(this.ctx)].S);      // 지금 장치에서 누를 단추 (키보드 U · 패드 Y · 터치 S)
     toggle(this.promptEl, 'hud-now', k <= 0.12);
+  }
+
+  /** 모으는 동안 옆으로 밀면 돌파라는 안내를 보일 때인가 (GROW_SPEC 3.2): 슛과 돌파를 함께 끼웠고, 둘 가운데 덜 써 본 것이 아직 다섯 번이 안 됐고(숙련 1), 지금 누르면 슛이다 */
+  spTurn(m, p, s) {
+    const K = this.mast;
+    return !!(K && p && p.hasBall && p.d.own && m.core.own === true && p.d.sp.shot && p.d.sp.dribble && Math.min(K.shot || 1, K.dribble || 1) === 1 && (s === 'spShot' || (p.state === 'charge' && p.sub === 'special')));
+  }
+
+  /** 골문의 순간 (GROW_SPEC 5.2 · 5.5): 예고의 느낌표, 닿을 자리의 고리, 짧은 말. g 의 칸은 sim/human_gk.js 의 머리에 있다. DOM 은 _build 에서 만들고 여기서는 달라진 것만 적는다 */
+  _gate(m, g) {
+    const G = this.gk;
+    if (g.turn !== G.turn) { if (g.turn > G.turn) this._gkSay(g.turn <= 3 ? 'turn' : '', 40, 'duel', 0.5); G.turn = g.turn; }
+    if (g.sayAt !== G.say) { G.say = g.sayAt; if (g.sayAt >= 0 && m.tick - g.sayAt < 30) this._gkSay(g.say, 66); }
+    // 예고: 모으는 상대의 머리 위
+    if (g.warn >= 0 && g.warn !== G.by) this._gkSay('', 0, 'charge_start', 1.1);
+    G.by = g.warn;
+    const q = g.warn >= 0 ? m.players[g.warn] : null, a = q ? this._toScreen(q.x, 2.35, q.z) : null;
+    toggle(G.warn, 'hud-hidden', !(a && a.on));
+    if (a && a.on) setStyle(G.warn, 'transform', `translate(-50%, -100%) translate(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px) scale(${(0.7 + 0.6 * g.warnK).toFixed(2)})`);
+    // 닿을 자리의 고리. 엄지나 단추가 덮는 자리이거나 화면 밖이면 같은 고리를 날아오는 공 위에도 작게
+    const s = g.ring ? this._toScreen(g.x, g.y, g.z) : null, on = !!(s && s.on);
+    let hid = !!s && !on;
+    if (on) for (const z of (this.help && this.help.zones) || []) if (s.x > z.x0 && s.x < z.x1 && s.y > z.y0 && s.y < z.y1) hid = true;
+    this._gkRing(G.at, on ? s : null, g.k);
+    const b = hid ? this._toScreen(m.ball.x, m.ball.y + 0.9, m.ball.z) : null;
+    this._gkRing(G.up, b && b.on ? b : null, g.k);
+  }
+
+  _gkSay(key, ticks, sfx, gain) {
+    const au = this.ctx.audio;
+    if (sfx && au && typeof au.play === 'function') au.play(sfx, { ui: true, gain });
+    if (key) this.popup(t('banner.gk.' + key), { side: 'mine', cls: 'A', mid: true, ticks });
+  }
+
+  _gkRing(o, s, k) {
+    toggle(o.box, 'hud-hidden', !s);
+    if (!s) return;
+    setStyle(o.box, 'transform', `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`);
+    setStyle(o.line, 'transform', `translate(-50%, -50%) scale(${(1 + 1.6 * k).toFixed(3)})`);
+    toggle(o.box, 'hud-now', k <= 0.12);
   }
 
   _clash(m) {

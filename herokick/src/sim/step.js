@@ -8,6 +8,7 @@
 
 import { wire } from './events.js';
 import { routeInputs, latchAI } from './input.js';
+import { keeperTurn } from './human_gk.js';
 import { stepCine, stepTime, finalizeTime } from './time.js';
 import { rulesPre, rulesPost, updateHints } from './rules.js';
 import { stepActions, BALL_HOOKS } from './actions.js';
@@ -57,6 +58,7 @@ export function stepMatch(match, inputs, opts, mods) {
 
   // 1. 입력
   routeInputs(match, Array.isArray(inputs) ? inputs : []);
+  if (match.core.mineGK === true) keeperTurn(match, match.cfg.humans[0].team);          // 골키퍼를 내 손으로 하는 경기만 (GROW_SPEC 5장)
 
   // 2. 연출 정지 · 3. 시간
   if (stepCine(match, mods.specials)) return frozenTick(match);

@@ -1,15 +1,12 @@
 // src/career/names.js — 이름: 만들기, 로마자, 검사, 실존 선수 회피 (CAREER_SPEC 3.2 · 8.3 · 15.3). 담당 career.
 //# allFunctionsCalledOnLoad
-//
-//   romanize(ko) → 'HANGYEOL'            backName(name) → 등 이름 제안(로마자 대문자 10자 이하)
-//   checkName(text) · checkBackName(text) → { ok, code, soft, name }   글자는 text_career.js 의 name.err.<code>
-//   genName(r, opts) → { name, nameEn, tries }                         회피 목록에 걸리면 다시 뽑는다
-//   inAvoid(text)                        블룸 필터 (avoid_hash.js, 평문은 저장소에 없다. tools/career/build_avoid.mjs)
+// 자세한 말: docs/career/WHY.md 11
 
 import { CB } from '../data/career/career_balance.js';
 import { MORE_FAMILY, POOLS } from '../data/career/names.js';
+import { PEOPLE } from '../data/career/people.js';
 import { BAD_KO, BAD_EN } from '../data/career/name_rules.js';
-import { AVOID } from '../data/career/avoid_hash.js';
+import { AVOID, STOP } from '../data/career/avoid_hash.js';
 import { dataReady, listHeroes } from '../data/index.js';
 import { hashSeed } from '../core/rng.js';
 import { rand, weighted } from './rng.js';
@@ -34,7 +31,7 @@ function syllable(ch) {
   return LEAD[Math.floor(n / 588)] + VOWEL[Math.floor((n % 588) / 28)] + TAIL[n % 28];
 }
 
-/** 한글 이름 → { family, given }. 성을 모르면 family 는 ''. 띄어 썼으면 띄어 쓴 대로 나눈다(김 하늘별빛) */
+/** 한글 이름 → { family, given }. (WHY azky) */
 export function splitName(ko) {
   const cut = ko.trim().split(SEP);
   if (cut.length === 2 && FAMILY.has(cut[0])) return { family: cut[0], given: cut[1] };
@@ -56,7 +53,7 @@ export function familyBack(name) {
   return family ? FAMILY.get(family).slice(0, BACK_MAX) : '';
 }
 
-/** 등 이름 제안: 한글은 이름만(두 글자 이하는 전부), 로마자는 마지막 낱말. 10자를 넘으면 음절 사이에서 끊는다 */
+/** 등 이름 제안: 한글은 이름만 … (WHY xvjd) */
 export function backName(name) {
   const text = String(name || '').trim();
   if (!Array.from(text).some(isHangul)) {
@@ -75,7 +72,7 @@ export function backName(name) {
   return out.toUpperCase();
 }
 
-// ── 회피 목록 (15.3) ──────────────────────────────────────────────────────────
+// ── 회피 목록 (15.3) ──
 
 /** 견줄 글자꼴: 공백 · 줄표 · 가운뎃점 · 발음 부호를 없애고 소문자로 */
 export function normalizeName(text) {
@@ -83,14 +80,13 @@ export function normalizeName(text) {
 }
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-let bits = null;
-function avoidBits() {
-  if (bits) return bits;
+const BITS = new Map();
+function bitsOf(T) {
+  let bits = BITS.get(T); if (bits) return bits;
   const map = new Uint8Array(128);
   for (let i = 0; i < 64; i++) map[B64.charCodeAt(i)] = i;
-  const src = AVOID.data;
-  bits = new Uint8Array(Math.ceil(AVOID.m / 6));
-  for (let i = 0; i < src.length; i++) bits[i] = map[src.charCodeAt(i)];
+  BITS.set(T, bits = new Uint8Array(Math.ceil(T.m / 6)));
+  for (let i = 0; i < T.data.length; i++) bits[i] = map[T.data.charCodeAt(i)];
   return bits;
 }
 
@@ -103,15 +99,20 @@ export function avoidSlots(form, m, k) {
   return out.map((v) => ((v % m) + m) % m);
 }
 
-/** 잘 알려진 실존 선수의 이름인가. 성과 이름이 모두 같을 때만 그렇다(민재 · 강인처럼 이름만 같은 것은 아니다). 한 낱말로 통하는 외국 선수 몇은 그 낱말로 본다. 아주 드물게 멀쩡한 이름도 걸린다(0.1%) */
+/** 잘 알려진 실존 선수의 이름인가. (WHY xahz) */
 export function inAvoid(text) {
-  const form = normalizeName(text);
-  if (form.length < 2 || !AVOID.m) return false;
-  const b = avoidBits();
-  return avoidSlots(form, AVOID.m, AVOID.k).every((v) => (b[Math.floor(v / 6)] >> (v % 6)) & 1);
+  return inTable(AVOID, text);
 }
+function inTable(T, text) {
+  const form = normalizeName(text);
+  if (form.length < 2 || !T.m) return false;
+  const b = bitsOf(T);
+  return avoidSlots(form, T.m, T.k).every((v) => (b[Math.floor(v / 6)] >> (v % 6)) & 1);
+}
+/** 새 표의 사람(11.0)만 보는 둘째 목록. 옛 선수단은 보지 않는다: 이름과 능력치가 한 난수 줄기라, 하나를 더 거르면 하던 시즌의 사람이 바뀐다 */
+export const inStop = (text) => inTable(STOP, text);
 
-/** 한 사람의 이름에서 필터에 넣을 꼴들: 성과 이름을 다 쓴 것만 (한글, 게임의 로마자, 흔한 로마자, 이름이 앞인 것) */
+/** 한 사람의 이름에서 필터에 넣을 꼴들 … (WHY vkhu) */
 export function avoidForms(ko, romans = []) {
   const out = new Set();
   const add = (s) => { const f = normalizeName(s); if (f.length >= 2) out.add(f); };
@@ -128,10 +129,10 @@ export function avoidForms(ko, romans = []) {
   return [...out];
 }
 
-// ── 검사 (3.2) ────────────────────────────────────────────────────────────────
+// ── 검사 (3.2) ──
 
 let ksSet = null;
-/** UI 글꼴이 가진 한글 2,350자 (드문 음절은 ui/rarefont.js 가 따로 받는다). 해독기가 없으면 null (그때는 모든 한글을 받는다) */
+/** UI 글꼴이 가진 한글 2,350자 (드문 음절은 ui/rarefont.js). 해독기가 없으면 null: 모든 한글을 받는다 */
 function fontHangul() {
   if (ksSet) return ksSet;
   try {
@@ -155,10 +156,7 @@ export function charOk(ch) {
   return /^[A-Za-z ]$/.test(ch);
 }
 
-/**
- * 화면 이름 검사. code: empty · chars · mixed · short · long · word · hero · real.
- * soft = true 는 한 번 알리고 다시 확인하면 받아 주는 것(실존 선수와 같은 이름).
- */
+/** 화면 이름 검사. code: empty · chars · mixed · short … (WHY fduz) */
 export function checkName(text) {
   const name = String(text || '').normalize('NFC').replace(/\s+/g, ' ').trim();
   if (!name) return bad('empty', name);
@@ -190,7 +188,7 @@ export function checkBackName(text) {
   return { ok: true, code: null, soft: false, name };
 }
 
-// ── 만들기 (8.3) ───────────────────────────────────────────────────────────────
+// ── 만들기 (8.3) ──
 
 const GIVEN = { young: KO.given.young.split(' '), senior: KO.given.senior.split(' ') };
 const WEIGHTS = KO.family.map((f) => f[2]);
@@ -204,24 +202,34 @@ function compose(fam, given) {
 const clean = (n) => !inAvoid(n.name) && !inAvoid(romanize(n.name)) && !inAvoid(n.nameEn) && !hasBadWord(n.name) && checkHero(n.name);
 function checkHero(name) { return !dataReady() || !listHeroes().some((h) => h.name === name); }
 
-/** 이 풀에서 이름을 지을 수 있는가 (CA1 은 한국 풀 하나) */
-export function hasPool(id) { return Object.prototype.hasOwnProperty.call(POOLS, id); }
+/** 이 풀에서 이름을 지을 수 있는가: 한국 … (WHY jxxm) */
+export function hasPool(id) { return Object.prototype.hasOwnProperty.call(POOLS, id) || (PEOPLE.v >= 2 && Object.prototype.hasOwnProperty.call(PEOPLE.names, id)); }
 
-/**
- * 이름 하나. r = 난수 상태, senior = 어른 이름 묶음에서 뽑을 비율, taken = 이미 쓴 이름(Set).
- * 회피 목록에 걸리면 다시 뽑는다(8번까지, 그래도 걸리면 풀을 차례로 훑어 깨끗한 것). tries = 다시 뽑은 수
- */
-export function genName(r, { senior = 0, taken = null } = {}) {
+const PACKS = {}, MANY = 60;
+/** 다른 나라의 묶음 → { order, family: [[로마자, 한글]], given } */
+const packOf = (id) => PACKS[id] || (PACKS[id] = Object.fromEntries(Object.entries(PEOPLE.names[id]).map(([k, x]) => [k, k === 'order' ? x : x.split(' ').map((w) => w.split(':'))])));
+function abroad(r, pack, mine) {
+  const P = packOf(pack), f = P.family[Math.floor(rand(r) * P.family.length)], list = mine(P.given), g = list[Math.floor(rand(r) * list.length)], first = P.order === 'family';
+  const n = { name: (first ? [f, g] : [g, f]).map((x) => x[1]).join(' '), nameEn: f[0] };
+  return { ...n, ok: f[1].length + g[1].length <= PEOPLE.max && !inAvoid(n.name) && !inAvoid(`${f[0]} ${g[0]}`) && !inAvoid(`${g[0]} ${f[0]}`) && !hasBadWord(n.name.replace(' ', '')) && checkHero(n.name) };
+}
+
+/** 이름 하나. r = 난수 상태, senior = 어른 이름 … (WHY zzrz) */
+export function genName(r, { senior = 0, taken = null, pack = 'ko', part = -1, wide = part >= 0 } = {}) {      // wide = 둘째 목록도 본다. 그때 taken 의 이름은 빈칸 없이
+  const mine = part < 0 ? (list) => list : (list) => list.filter((_, i) => i % 10 === part), used = (x) => taken && taken.has(wide ? x.replace(/ /g, '') : x);
+  if (pack !== 'ko') for (let tries = 0; ; tries++) { const { ok, ...n } = abroad(r, pack, mine); if ((ok && !used(n.name)) || tries > MANY) return { ...n, tries }; }
+  const young = mine(GIVEN.young), old = mine(GIVEN.senior);
   let n = null;
-  for (let tries = 0; tries <= CB.gen.redraw; tries++) {
-    const list = rand(r) < senior ? GIVEN.senior : GIVEN.young;
+  const good = () => clean(n) && !(wide && inStop(n.name)) && !used(n.name);
+  for (let tries = 0; tries <= (wide ? MANY : CB.gen.redraw); tries++) {
+    const list = rand(r) < senior ? old : young;
     n = compose(KO.family[weighted(r, WEIGHTS)], list[Math.floor(rand(r) * list.length)]);
-    if (clean(n) && !(taken && taken.has(n.name))) return { ...n, tries };
+    if (good()) return { ...n, tries };
   }
-  const from = Math.floor(rand(r) * GIVEN.young.length);
-  for (let i = 0; i < GIVEN.young.length; i++) {
-    n = compose(KO.family[i % KO.family.length], GIVEN.young[(from + i) % GIVEN.young.length]);
-    if (clean(n) && !(taken && taken.has(n.name))) break;
+  const from = Math.floor(rand(r) * young.length);
+  for (let i = 0; i < young.length; i++) {
+    n = compose(KO.family[i % KO.family.length], young[(from + i) % young.length]);
+    if (good()) break;
   }
-  return { ...n, tries: CB.gen.redraw + 1 };
+  return { ...n, tries: (wide ? MANY : CB.gen.redraw) + 1 };
 }

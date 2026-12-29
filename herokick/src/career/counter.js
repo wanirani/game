@@ -1,24 +1,9 @@
 // src/career/counter.js — 경기 미션을 세는 곳 (CAREER_SPEC 6.5). 담당 career.
 //# allFunctionsCalledOnLoad
-// sim 은 손대지 않는다: sim.step 뒤마다 그 틱의 사건(match.events)을 읽기만 한다. 난수 · 시계 · 화면을 쓰지 않으므로 같은 경기면 같은 수가 나온다.
-//
-//   newCounter({ slot, half, star })   slot 내 선수의 칸(= 번호 0 … 4), half 반 길이(초), star 상대 에이스의 번호 또는 -1. 경기를 다시 시작하면 새로 만든다
-//   feed(c, match)                     sim.step 바로 뒤에 한 번. 같은 틱을 두 번 넣어도 한 번만 센다
-//   countsAt(c)                        지금까지의 수 (요약에 mis 로 붙는 값). 아래 KEYS 의 칸이 늘 모두 있다
-//   abAt(c)                            성공한 기술의 수 { ab_phantom: 2, … } (요약에 ab 로 붙는 값, SHOP_SPEC 4.8 · 8.5). 내 선수와 사람이 조종한 동료의 것을 함께 센다. 쓴 것이 없으면 {}
-//   spAt(c)                            내 선수가 필살기를 쓴 횟수 (요약에 sp 로 붙는 값: 첫 필살기의 단계가 이 수로 오른다, SHOP_SPEC 4.10)
-//   liveOf(c, 칸)                     이어진 패스(t.run · p.run)가 지금 몇 번째인가: 공을 잃으면 0 이다. 수(countsAt)에는 가장 길게 이은 것이 남는다. 다른 칸이면 null
-//   countsFrom(summary, slot)          센 것이 없는 요약(결과 모델 · 옛 기록)에서 알 수 있는 칸만. 나머지는 0
-//
-// 세는 말: 앞 글자 없음 = 내 선수, t. = 우리 팀, o. = 상대 팀.
-//   골의 종류는 sim 의 골 기록(core.goals)과 같다. 자책골은 누구의 골도 아니고, 남의 몸에 맞고 들어간 공은 마지막에 닿은 사람의 골이다.
-//   kd(내 선수가 넘어뜨림)는 태클과 몸싸움만이다: 필살기 하나가 여럿을 날려 '넘어뜨리기' 를 한 번에 끝내지 않게 (시험판 8). 모자(cap)와 우리 팀의 수(t.kd · t.cap)는 필살기도 센다.
-//   골든골(period 3)은 전반도 후반도 아니다: 후반과 '막판' 의 칸은 오르지 않는다 (TOP_SPEC 12.3)
-//   패스는 동료가 받은 것만 센다(p.try 만 찬 것 모두). 크로스는 동료가 받거나 바로 슛으로 이은 것.
-//   골문 앞과 막판의 장면(POLISH_SPEC 2장 · 3장): line 골라인에서 걷어냄 · sv.lone 1대1을 막음 · sv.twice 연속 선방 · g.re 튀어나온 공을 다시 차 넣음 · t.g.last / o.g.last 시계가 0 이 된 뒤의 골 (.h1 = 그 가운데 전반의 것).
-//   near 와 near.<까닭> 만은 내 선수가 아니라 사람의 손을 센다: 사람이 조종해 찬 슛이 까닭 있게 골대에 맞거나 아깝게 빗나간 수. 코치의 한마디(ui/coach.js)가 읽는다.
+// 자세한 말: docs/career/WHY.md 4
 
 import { MISSION_RULE as R } from '../data/career/missions.js';
+import { SHIP } from '../data/career/loop.js';
 
 const TICKS = 60;
 const FIELD = ['sh', 'sh.on', 'sh.air', 'sh.head', 'sh.perf', 'sh.curl', 'sh.far', 'sh.one', 'sh.low',
@@ -28,12 +13,13 @@ const FIELD = ['sh', 'sh.on', 'sh.air', 'sh.head', 'sh.perf', 'sh.curl', 'sh.far
   'sv', 'sv.catch', 'sv.h1', 'sv.h2', 'sv.super', 'ball', 'line', 'sv.lone', 'sv.twice', 'g.re', 'near', 'near.over', 'near.tap', 'near.press', 'near.far', 'near.late'];
 const TEAM = ['t.g', 't.g.h1', 't.g.h2', 't.g.first', 't.g.answer', 't.g.late', 't.g.air', 't.g.pass', 't.men', 't.a', 't.sh', 't.p', 't.run', 't.st', 't.kd', 't.cap', 't.lead1', 't.behind', 't.poss', 't.best', 't.st.star', 't.line', 't.g.re', 't.g.last', 't.g.last.h1',
   'o.g', 'o.g.h1', 'o.g.h2', 'o.g.late', 'o.sh', 'o.sh.h1', 'o.sh.on', 'o.star.sh', 'o.star.g', 'o.g.re', 'o.g.last', 'o.g.last.h1'];
-export const KEYS = Object.freeze([...FIELD, ...TEAM]);
+const HAND = SHIP.gk ? ['sv.fine', 'sv.out', 'sv.start'] : [];          // 골키퍼의 손 (GROW_SPEC 5.8): 딱 맞는 때에 던진 몸 · 나가서 덮침 · 내 손에서 시작된 골. sim 의 human_gk.js 가 센다
+export const KEYS = Object.freeze([...FIELD, ...TEAM, ...HAND]);
 
 export function newCounter({ slot, half, star = -1 }) {
   const n = {};
   for (const k of KEYS) n[k] = 0;
-  return { slot, half, star, tick: -1, n, shot: null, pass: null, last: null, chain: 0, mine: 0, men: 0, period: 1, base: 0, clock: 0, down: -1, stole: -1, out: false, kind: '', shots: 0, seen: 0, ab: {}, sp: 0 };
+  return { slot, half, star, tick: -1, n, shot: null, pass: null, last: null, chain: 0, mine: 0, men: 0, period: 1, base: 0, clock: 0, down: -1, stole: -1, out: false, kind: '', shots: 0, seen: 0, ab: {}, sp: 0, spBy: { shot: 0, dribble: 0, defense: 0, save: 0 } };
 }
 
 /** 경기 시계(초)로 지금: 앞 반의 길이까지 더한다. 멈춘 시계는 세지 않는다 */
@@ -48,9 +34,10 @@ export function feed(c, match) {
   c.clock = match.clock.ticks;
   for (const e of match.events) { const f = ON[e.type]; if (f) f(c, e, match); }
   if (match.ball.shot === null) c.shot = null;                          // 막혔거나 굴러가다 선 공은 더는 그 슛이 아니다 (sim 의 골 기록과 같은 규칙)
+  if (SHIP.gk && match.core && match.core.gkh) { const h = match.core.gkh.n; c.n['sv.fine'] = h.fine; c.n['sv.out'] = h.out; c.n['sv.start'] = h.start; }
   const me = match.players[c.slot];
   if (match.phase === 'play' && me.hasBall) c.n.ball += 1;
-  // 슛의 수는 sim 의 기록 그대로다: 필살 슛 · 되받아친 공 · 밀어 넣은 골은 'shot' 사건 없이 기록에만 오른다. sim 은 그런 슛을 모두 유효 슛으로 센다
+  // 슛의 수는 sim 의 기록 그대로다: 필살 슛 … (WHY amga)
   const extra = me.rec.shots - c.shots - c.seen;
   if (extra > 0) c.n['sh.on'] += extra;
   c.shots = me.rec.shots; c.seen = 0; c.n.sh = c.shots;
@@ -124,7 +111,7 @@ const ON = {
   beat(c, e) { if (e.by !== c.slot) return; c.n.beat += 1; add(c, 'beat.spin', e.how === 'spin' || e.how === 'dodge'); },
   kick(c, e) { add(c, 'head', e.by === c.slot && e.foot === 'head'); },
   ability(c, e) { if (e.stage === 'end' && e.ok && e.hum && e.by < 5) c.ab[e.id] = (c.ab[e.id] || 0) + 1; },
-  specialResult(c, e) { if (e.by === c.slot) c.sp += 1; },                // 필살기 하나에 정확히 한 번 나는 사건이다
+  specialResult(c, e) { if (e.by === c.slot) { c.sp += 1; if (c.spBy[e.kind] !== undefined) c.spBy[e.kind] += 1; } },                // 필살기 하나에 정확히 한 번 나는 사건이다
   perfectDodge(c, e) { add(c, 'dodge', e.by === c.slot); },
   combo(c, e) { if (e.by === c.slot) top(c, 'combo', e.count); },
   goal(c, e, m) {
@@ -184,6 +171,7 @@ function onTarget(c) { if (c.shot && !c.shot.on) { c.shot.on = true; c.n['sh.on'
 export const countsAt = (c) => ({ ...c.n });
 export const abAt = (c) => ({ ...c.ab });
 export const spAt = (c) => c.sp;
+export const spByAt = (c) => ({ ...c.spBy });
 export const liveOf = (c, k) => (k === 't.run' ? c.chain : k === 'p.run' ? c.mine : null);
 
 /** 센 것이 없는 요약: 기록과 골 목록에서 아는 것만 채운다 (결과 모델의 봇, 시험의 가짜 요약) */

@@ -1,10 +1,6 @@
 // src/ui/screens/career_news.js — 기사 (docs/CAREER_SPEC.md 6.8). 담당 ui.
 //# allFunctionsCalledOnLoad
-// 그 리그의 운동장 앞에 새 유니폼과 큰 제목. 동네 게시판(N0)은 게시판의 이름과 총무의 인사, 주간지(N1)는 호수와 선수 정보가 함께 있다.
-// 지방 일간지(N2)는 컵케이크 리그에서 큰 판이 된다: 옷과 제목이 커지고 구단의 두 색 띠와 둘째 문단이 붙는다 (cr-news-big).
-// 전국 신문(N3)은 1면 한 장이다 (TOP_SPEC 10.3): 크림색 종이에 사진 칸, 큰 제목, 내 대답, 숫자, 옆 칸 소식. 케이크 리그의 기사와 어느 리그든 컵 우승 · 2관왕. 처음 볼 때 한 바퀴 돌며 놓인다.
-// 누를 때까지 그대로 있다. 처음 0.6초의 누름만 흘린다. 리그 탭에서 다시 볼 때(view)는 단추가 '뒤로' 다.
-// params = { article, me, view, next: 단추 글의 열쇠, spon: 지금 내 후원 상표의 id(없으면 사진의 뒤 벽이 빈다) } → 'ok'
+// 자세한 말: docs/career/WHY.md 75
 
 import { t, clean } from '../text.js';
 import { el, clubName, crest, tint, pf, shirtOf, gate, groundOf, cue, anim, calmMode } from './career_parts.js';

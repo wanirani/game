@@ -1,10 +1,6 @@
 // src/career/cup.js — 골이야컵: 어느 날인가, 대진, 날마다의 진행, 상 (docs/TOP_SPEC.md 3장). 담당 가(시즌과 컵의 규칙).
 //# allFunctionsCalledOnLoad
-// 숫자는 season_balance.js 의 SB.cup(규칙)과 foe_balance.js 의 FB.cup(상대의 세기)에 있다. 난수는 hashRng 만 쓴다: 저장의 난수 흐름은 한 번도 더 뽑지 않는다.
-// 부르는 차례(16.2): season · quest · gen 은 이 파일을 부르지 않는다. 이 파일은 그 셋과 quicksim 을 부르고, transfer · match · state · news 가 이 파일을 부른다.
-//
-//   season.cup = null | { id: 'kr_cup', field: 구단 여덟(0번은 내 구단), due: [끝난 라운드 셋], at: 다음 단계 0 … 3, tries, res: 골 수 14개까지, win: 이긴 자리 7개까지, my: ['W2-1' | 'L0-1g' | 'W1-1j'], sp: 오늘의 스페셜 | '', end: null | 'win' | 'out' | 'rest', coin }
-//     8강 넷의 자리 0–1 2–3 4–5 6–7, 4강 둘, 결승 하나. win 은 그 차례로 이긴 구단의 자리(0 … 7)다: win[0 … 3] 8강 · win[4 … 5] 4강 · win[6] 결승. 내 경기는 언제나 단계마다 첫 경기다
+// 자세한 말: docs/career/WHY.md 5
 
 import { CB } from '../data/career/career_balance.js';
 import { FB } from '../data/career/foe_balance.js';
@@ -14,7 +10,7 @@ import { venueName } from '../data/career/venues.js';
 import { hashRng, rand, weighted } from './rng.js';
 import { clamp, isObj } from './attrs.js';
 import { roundCount, seasonOver } from './season.js';
-import { clubOvr, leagueOf } from './gen.js';
+import { clubOvr, cupForce, leagueOf } from './gen.js';
 import { quickResult, tieWinner } from './quicksim.js';
 import { cupSpecial } from './quest.js';
 import { clone } from './growth.js';
@@ -22,24 +18,21 @@ import { clone } from './growth.js';
 export const CUP_ID = 'kr_cup';
 const C = SB.cup;
 
-// ── 어느 날인가 ───────────────────────────────────────────────────────────────
+// ── 어느 날인가 ──
 
-/** 이번 단계에서 만나는 구단의 자리: 8강은 1번, 4강은 둘째 경기의 이긴 쪽, 결승은 다른 쪽 4강의 이긴 쪽 */
+/** 이번 단계에서 만나는 구단의 자리: 8강은 1번 … (WHY fefp) */
 const foeSeat = (cup, stage) => (stage === 0 ? 1 : cup.win[stage === 1 ? 1 : 5]);
 
 const tierOf = (state, id) => getLeague(leagueOf(state, id)).tier;
 
-/** 이 짝에서 구단 a 의 홈인가 (3.4): 낮은 리그 구단의 홈, 같은 리그면 씨앗이 정한다. 결승은 중립이라 null. pair 0 은 언제나 내 경기의 짝이다 */
+/** 이 짝에서 구단 a 의 홈인가 (3.4) … (WHY hwrb) */
 function atHome(state, stage, a, b, pair = 0) {
   if (stage === 2) return null;
   const x = tierOf(state, a), y = tierOf(state, b);
   return x !== y ? x < y : rand(hashRng('cuph', state.seed, state.season.n, stage, ...(pair ? [pair] : []))) < 0.5;
 }
 
-/**
- * 오늘은 무슨 날인가 → null 시즌이 끝났거나 없음 | { kind: 'cup', stage: 0 | 1 | 2, opp 구단 id, lid 그 구단의 리그 id, home: true | false | null } | { kind: 'league', round }
- * 어느 날인지는 이 함수 하나만 정한다. 화면과 흐름은 season.cup 을 바로 읽지 않는다 (S-1)
- */
+/** 오늘은 무슨 날인가 → null 시즌이 끝났거나 없음 | … (WHY jzwa) */
 export function dayOf(state) {
   if (!state || !state.club || !state.season || seasonOver(state)) return null;
   const S = state.season, c = S.cup;
@@ -48,18 +41,18 @@ export function dayOf(state) {
   return { kind: 'cup', stage: c.at, opp, lid, home: atHome(state, c.at, state.club.id, opp) };
 }
 
-// ── 대진 (3.2) ────────────────────────────────────────────────────────────────
+// ── 대진 (3.2) ──
 
-/** 그 단계의 짝들 → [[자리, 자리] …]. 앞 단계의 이긴 자리가 다 적혀 있어야 한다 */
+/** 그 단계의 짝들 → [[자리, 자리] …]. (WHY kcza) */
 const pairsOf = (c, stage) => (stage === 0 ? [[0, 1], [2, 3], [4, 5], [6, 7]] : stage === 1 ? [[c.win[0], c.win[1]], [c.win[2], c.win[3]]] : [[c.win[4], c.win[5]]]);
 
-/** 그 단계가 열렸다: 오늘의 스페셜을 정해 적는다. 뒤의 판에서 표가 바뀌어도 킥오프한 경기의 약속은 그대로다 (12.3) */
+/** 그 단계가 열렸다: 오늘의 스페셜을 정해 적는다. (WHY svjk) */
 function _openStage(s) {
   const c = s.season.cup;
   c.sp = cupSpecial(s, { stage: c.at, up: tierOf(s, c.field[foeSeat(c, c.at)]) > s.club.tier });
 }
 
-/** 대진을 뽑아 s.season.cup 에 넣는다 (제자리에서). due = 몇 라운드를 마친 뒤인가 셋. 단계가 SB.cup.from 보다 낮으면 null. 두 번 불러도 같다. 부르는 자리는 _openRound(s) 의 바로 앞이다: _startSeason 안에서는 s.club 이 아직 옛 구단이다 */
+/** 대진을 뽑아 s.season.cup 에 넣는다 (제자리에서). (WHY uneq) */
 export function _drawCup(s, due) {
   const tier = s.club ? s.club.tier : 0, seats = C.seats[OPEN_TIER];
   s.season.cup = null;
@@ -77,12 +70,12 @@ export function _drawCup(s, due) {
   _openStage(s);
 }
 
-/** 오늘의 컵 경기 → null | { stage, opp, lid, home, tier 구장의 리그 단계, venue 구장 이름, crowd, boost 상대에게 더할 세기, up 윗리그 구단인가, say '' | 'big' | 'small' | 'final', sp 스페셜 id } (match.js 의 preview 와 kickoff) */
+/** 오늘의 컵 경기 → null | { stage, opp, lid, home … (WHY tmvt) */
 export function cupFixture(state) {
   const d = dayOf(state);
   if (!d || d.kind !== 'cup') return null;
   const { stage, opp, lid, home } = d, me = state.club.id, foe = getLeague(lid).tier, tier = home === null ? Math.max(...LEAGUES.filter((l) => state.leagues[l.id]).map((l) => l.tier)) : home ? state.club.tier : foe;
-  const ours = clubOvr(state, me), real = clubOvr(state, opp, lid), [lo, hi] = FB.cup.band[stage];        // 띠 (3.3): 우리와 견주어 너무 세지도 너무 약하지도 않게
+  const ours = clubOvr(state, me), real = clubOvr(state, opp, lid), [lo, hi] = cupForce(state.club.tier, stage).band;        // 띠 (3.3): 우리와 견주어 너무 세지도 너무 약하지도 않게
   const [low, high] = CB.tiers[tier].crowd, base = (getClub(me).base + getClub(opp).base) / 2;
   const mix = home === null ? C.final : CB.crowd.pull * base + CB.crowd.wobble * rand(hashRng('cupcrowd', state.seed, state.season.n, stage)) + C.crowd[stage];
   return {
@@ -91,9 +84,9 @@ export function cupFixture(state) {
   };
 }
 
-// ── 진행 ──────────────────────────────────────────────────────────────────────
+// ── 진행 ──
 
-/** 내가 뛰지 않는 짝 하나를 정해 적는다. 비기면 골든골 하나를 더한다: 대진표에 점수가 같은 채로 이긴 구단이 생기지 않는다 */
+/** 내가 뛰지 않는 짝 하나를 정해 적는다. (WHY krqx) */
 function _play(s, c, stage, pair, [a, b]) {
   const A = c.field[a], B = c.field[b], home = atHome(s, stage, A, B, pair), first = home !== false, r = hashRng('cupr', s.seed, s.season.n, stage, pair);
   const x = clubOvr(s, first ? A : B), y = clubOvr(s, first ? B : A), g = quickResult(r, x, y, CB.tiers[s.club.tier].half, { ai: 'normal', goals: FB.cup.goals }, home === null);
@@ -107,7 +100,7 @@ const _settle = (s, c, stage, from) => pairsOf(c, stage).forEach((two, k) => { i
 /** 이 단계의 구단이 컵을 들면 받는 상금(W) */
 export const cupWinOf = (tier) => SX.cupWin[tier] || C.pay.win;
 
-/** 내 결과 { gf, ga, win, how } 를 적고 같은 단계의 나머지를 정한 뒤 다음 단계로 (제자리에서) → 상금(코인). 상금은 컵이 끝난 경기에서 하나만 준다 (3.6) */
+/** 내 결과 { gf, ga, win, how } 를 적고 같은 단계의 … (WHY pzrb) */
 export function _cupTurn(s, mine) {
   const c = s.season.cup, stage = c.at, foe = foeSeat(c, stage), W = CB.tiers[s.club.tier].W, P = C.pay;
   c.my.push(`${mine.win ? 'W' : 'L'}${mine.gf}-${mine.ga}${mine.how === 'golden' ? 'g' : mine.how ? 'j' : ''}`);
@@ -123,7 +116,7 @@ export function _cupTurn(s, mine) {
   return coin;
 }
 
-/** 남은 컵을 모두 정하고 닫는다 (제자리에서). how = 'out' 졌다 | 'rest' 쉰다 · 시즌을 일찍 마친다. 쉬면 그 단계의 상대가 뛰지 않고 올라간다 */
+/** 남은 컵을 모두 정하고 닫는다 (제자리에서). (WHY gkwj) */
 export function _restCup(s, how) {
   const c = s.season && s.season.cup;
   if (!c || c.end !== null) return;
@@ -149,12 +142,12 @@ export function restCup(state) {
   return { ok: true, state: s };
 }
 
-// ── 화면이 읽는 것 ─────────────────────────────────────────────────────────────
+// ── 화면이 읽는 것 ──
 
 /** 그 단계의 결과를 보여도 되는가: 정해져 있고, 그 컵의 날이 왔다 (3.2 의 5) */
 const openAt = (state, c, stage) => c.win.length >= [4, 6, 7][stage] && state.season.round >= c.due[stage];
 
-/** 화면이 그릴 대진표 → null 컵이 없는 시즌 | { cols: [8강 넷, 4강 둘, 결승 하나], my 내 구단이 선 칸 [열, 줄], next 다음에 결과가 열리는 날(끝난 라운드 수) | null }. 칸 = { home, away 구단 id | null, score: [골, 골] | null, win 구단 id | null, open 결과를 보여도 되는가, how: null | 'golden' | 'on' 판정 } (S-4). 뛰지 않고 넘긴 내 칸은 score 가 null 이다 */
+/** 화면이 그릴 대진표 → null 컵이 없는 시즌 | { cols … (WHY jczw) */
 export function cupBoard(state) {
   const c = state.season && state.season.cup;
   if (!c) return null;
@@ -169,7 +162,7 @@ export function cupBoard(state) {
   return { cols, my: [c.end === null ? c.at : Math.min(2, c.my.length - (c.end === 'rest' ? 0 : 1)), 0], next: shut < 0 ? null : c.due[shut] };
 }
 
-/** 시즌의 날을 차례대로 → [{ kind: 'league', round, skip 결과만 보았는가 } | { kind: 'cup', stage, res 내 결과 글자 | null, rest 뛰지 않고 닫힌 날인가 }] (S-5) */
+/** 시즌의 날을 차례대로 → [{ kind: 'league', round … (WHY jhbq) */
 export function calendarOf(state) {
   const S = state.season, c = S.cup, skips = S.skips || [], out = [];
   for (let round = 0; round < roundCount(state); round++) {
@@ -180,12 +173,12 @@ export function calendarOf(state) {
   return out;
 }
 
-// ── 저장 고치기 ───────────────────────────────────────────────────────────────
+// ── 저장 고치기 ──
 
 const ints = (a, max, lo, hi) => Array.isArray(a) && a.length <= max && a.every((v) => Number.isInteger(v) && v >= lo && v <= hi);
 const RES = /^[WDL]\d+-\d+[gj]?$/;
 
-/** 읽은 문서의 컵이 상했으면 null 로 (제자리에서) → 고쳤는가. 칸이 없는 것(undefined)은 상한 것이 아니다: state.js 의 _cupNow 가 정한다 */
+/** 읽은 문서의 컵이 상했으면 null 로 (제자리에서) … (WHY kxxn) */
 export function repairCup(d) {
   const s = d.season;
   if (!isObj(s) || s.cup === undefined || s.cup === null) return false;

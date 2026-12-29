@@ -153,7 +153,7 @@ export class UI {
   }
 
   /** → 'resume' | 'restart' | 'quit'. 단추 소리를 내지 않는다 (20.8절) */
-  pauseMenu() { return this.show('pause', { drill: this.drill }); }
+  pauseMenu() { const d = this.drill, over = d && d.menu ? d.menu() : null; return over || this.show('pause', { drill: d }); }      // 끝난 훈련 판의 일시정지는 그 결과 판이다 (screens/drill.js)
 
   banner(textValue, opts = {}) { if (this.hud) this.hud.banner(textValue, { color: opts.color, ticks: opts.ticks, rank: opts.rank || 'normal', sub: opts.sub }); }
 
@@ -167,6 +167,7 @@ export class UI {
     this.mission = null;
     if (mode === 'career') return again(() => import('./misline.js')).then((m) => m.missionSession(this, intent), (err) => { console.warn('[hk:ui] missions:', err); return null; });
     if (mode !== 'practice') return null;
+    if (intent.context.drill) return again(() => import('./screens/drill.js')).then((m) => m.yardSession(this, intent, sim));      // 훈련장 (GROW_SPEC 4.10)
     const mod = await modeModule('practice');
     return mod.drillSession(this, intent, sim);
   }

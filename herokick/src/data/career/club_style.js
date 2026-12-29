@@ -1,8 +1,6 @@
 // src/data/career/club_style.js — 구단과 색깔의 짝 (POLISH_SPEC 6.3). 담당 career.
 //# allFunctionsCalledOnLoad
-// 색깔 = 컴퓨터가 모는 상대 팀의 버릇: press 들이대기 · counter 잠그고 역습 · short 짧은 패스 · long 먼 슛 · body 몸싸움 · trick 재주꾼 (enums.js 의 FOE_STYLES).
-// 숫자는 sim 의 것(balance_ai.js)이고 여기는 짝만 있다. 경기 앞의 한 줄은 text_screens.js 의 'career.foe.<색깔>'. 한 리그 안에 같은 색깔은 둘까지다.
-// 동네와 권역의 구단은 색깔이 없다: 첫 두 무대는 지금 그대로다. 표에 없는 구단은 null 이고, 경기 설정에 options.foeStyle 을 넣지 않는 것과 같다.
+// 자세한 말: docs/career/WHY.md 27
 
 import { TOP_CLUBS } from './clubs_top.js';
 

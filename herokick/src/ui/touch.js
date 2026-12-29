@@ -115,7 +115,7 @@ export function touchContext(m, ti) {
   const T = m && m.teams && ti >= 0 ? m.teams[ti] : null;
   if (!T) return '';
   const h = T.hint;
-  if (h && (h.a === 'mash' || h.s === 'mash')) return 'raw';
+  if (h && (h.a === 'mash' || h.s === 'mash' || h.a === 'gkOut' || h.b === 'gkDive')) return 'raw';      // 골키퍼의 손 (GROW_SPEC 5.10): 길게 눌러도 로빙이 아니다
   const p = T.ctrl >= 0 ? m.players[T.ctrl] : null;
   if (!p || m.phase !== 'play') return '';
   if (h && h.a === 'gkThrow') return 'gk';
@@ -272,6 +272,8 @@ export class Touch {
       if (B.key === 's') {
         const dots = el('div', 'tp-ki', face);
         entry.dots = [0, 1, 2].map(() => { const d = el('i', 'tp-ki-dot', dots); el('i', 'tp-ki-fill', d); return d; });
+        entry.up = el('div', 'tp-btn-up tp-btn-side', b, t('hint.spTurn'));      // 옆으로 밀면 돌파 (처음 몇 번만, hud.spTurn)
+        entry.up.hidden = true;
         entry.ring = el('div', 'tp-ring tp-off', b);
         entry.ringWin = el('div', 'tp-ring-win', entry.ring);
         entry.ringLine = el('div', 'tp-ring-line', entry.ring);
@@ -450,7 +452,7 @@ export class Touch {
       if (rec.tap && Math.hypot(ev.clientX - rec.x0, ev.clientY - rec.y0) > TAP_PX) rec.tap = false;
       this._stickMove(ev.clientX, ev.clientY); this._push(); return;
     }
-    if (rec.kind === 'btn' && (rec.key === 'b' || rec.mode === 'defer' || rec.mode === 'done')) { this._swipe(rec, ev.clientX, ev.clientY); this._push(); return; }
+    if (rec.kind === 'btn' && (rec.key === 'b' || rec.mode === 'defer' || rec.mode === 'done' || (rec.key === 's' && this._spTurn()))) { this._swipe(rec, ev.clientX, ev.clientY); this._push(); return; }
     if (rec.kind === 'btn' || rec.kind === 'none') {
       this._measure();
       const key = hitButton(this.rects, ev.clientX, ev.clientY);
@@ -497,7 +499,7 @@ export class Touch {
       const ti = this._team(m), at = touchContext(m, ti);
       const p = ti >= 0 ? m.players[m.teams[ti].ctrl] : null;
       if (at === 'expect' || (at === 'ball' && !charging(p))) rec.mode = 'defer';   // 슛을 모으는 중의 A 는 바로 (칩슛)
-      else if (at === 'def' && this._football(m)) rec.slot = 'lob';
+      else if (at === 'def' && this._football(m) && !this._own()) rec.slot = 'lob';      // 훈련장의 단추는 적힌 이름대로다: '패스' 가 슬라이딩이 되지 않는다
     }
     if (rec.mode === 'hold') this.holds[rec.slot] += 1;
     const e = this.btn[key];
@@ -546,7 +548,13 @@ export class Touch {
     if (rec.key === 'b' && !this.state.shotMod && Math.hypot(dx, dy) >= TIN.swipePx * k) {
       if (-dy > Math.abs(dx)) this.state.shotMod = 'chip';
       else if (Math.abs(dx) > Math.abs(dy)) this.state.shotMod = 'curl';
-    }
+    } else if (rec.key === 's' && !this.state.shotMod && Math.abs(dx) >= TIN.swipePx * k && Math.abs(dx) > Math.abs(dy)) this.state.shotMod = 'curl';      // 필살 슛 대신 필살 돌파
+  }
+
+  /** 필살기 단추를 옆으로 미는 손짓을 읽는가 (GROW_SPEC 3.2): 내 선수를 잡았고 슛과 돌파를 함께 가졌다. 다른 경기의 필살기 단추는 지금과 같다 */
+  _spTurn() {
+    const m = this.ctx.match, ti = m && m.core && m.core.own === true ? this._team(m) : -1, p = ti >= 0 && m.teams[ti].ctrl >= 0 ? m.players[m.teams[ti].ctrl] : null;
+    return !!(p && p.d.own && p.d.sp && p.d.sp.shot && p.d.sp.dribble);
   }
 
   /** 패드 배율 (CSS 의 --tp-k 와 같은 값: 720 기준 배율, 바닥 SCALE_FLOOR) — 밀기 거리를 화면 크기에 맞춘다 */
@@ -636,7 +644,7 @@ export class Touch {
     s.sprint = this.holds.sprint > 0;
     s.lob = this.holds.lob > 0;
     s.through = false;
-    if (!s.b) s.shotMod = null;
+    if (!s.b && !(s.s && s.shotMod === 'curl' && this._spTurn())) s.shotMod = null;
     const input = this.ctx.input;
     const P = this.pulse;
     if (!(input && typeof input.setTouch === 'function' && (this.visible || force))) { P.a = false; P.lob = false; P.through = false; return; }
@@ -702,7 +710,7 @@ export class Touch {
     const wait = m.phase === 'intro' || m.phase === 'kickoff';      // 시작을 기다리는 동안: 아직 듣지 않아도 흐리게 하지 않고 공을 가진 이름을 보인다 (첫 순간부터 또렷하게)
     const at = touchContext(m, ti);
     this.counterKey = '';
-    const act = hint ? this._acts(m, at, hint, ctrl) : null;
+    const act = hint ? this._acts(m, at, hint, ctrl) : null, own = this._own();
     for (const B of TOUCH_BUTTONS) {
       const e = this.btn[B.key];
       if (!e) continue;
@@ -731,6 +739,7 @@ export class Touch {
       } else {
         label = t(B.fallback);
       }
+      if (own && own[B.key]) { label = t(own[B.key]); if (B.key !== 's') off = false; }
       if (!(B.key === 'a' && this._sent())) this._label(e, label);      // 나간 로빙의 이름은 _passA 가 적는다
       toggle(e.el, 'tp-off', off || (!play && !wait && !mash && !!hint));
       toggle(e.el, 'tp-dim', mash && !isOn(e.el, 'tp-mash'));
@@ -772,20 +781,22 @@ export class Touch {
   }
 
   /** 공을 가진 A: 작은 글자로 '길게 로빙' · '길게 크로스', 누르는 동안 차오르는 고리(로빙이 나가는 때), 나간 뒤 손을 떼기 전에는 그 이름 */
+  /** 훈련장: 단추의 이름은 뛰는 동안 바뀌지 않는다 { a, b, c, s, sub } (ui/screens/drill.js 의 pad) */
+  _own() { const d = this.ctx.ui && this.ctx.ui.drill; return (d && d.pad) || null; }
   _passA(m, at, p) {
     const e = this.btn.a;
     if (!e || !e.sub) return;
-    const feet = (at === 'ball' && !charging(p)) || at === 'expect';
+    const own = this._own(), feet = !own && ((at === 'ball' && !charging(p)) || at === 'expect');
     let k = 0, sent = '';
     for (const rec of this.pointers.values()) {
       if (rec.key !== 'a') continue;
       if (rec.mode === 'defer') k = clamp((m.tick - rec.k0) / TIN.lobHoldTicks, 0, 1);
       if (rec.lob) sent = rec.lob;
     }
-    if (sent) this._label(e, t(hintKey(sent)));
-    setText(e.sub, feet && !sent ? t(this._crossSpot(m, p) ? 'touch.holdCross' : 'touch.holdLob') : '');
+    if (sent && !own) this._label(e, t(hintKey(sent)));
+    setText(e.sub, own ? (own.sub ? t(own.sub) : '') : feet && !sent ? t(this._crossSpot(m, p) ? 'touch.holdCross' : 'touch.holdLob') : '');
     if (e.up.hidden === feet) e.up.hidden = !feet;                       // 위로 밀면 스루
-    toggle(e.el, 'tp-two', feet && !sent);
+    toggle(e.el, 'tp-two', own ? !!own.sub : feet && !sent);
     toggle(e.el, 'tp-filling', k > 0);
     if (k > 0) setVar(e.fill, '--tp-fill', k.toFixed(2));
   }
@@ -822,6 +833,8 @@ export class Touch {
     toggle(e.el, 'tp-ready', ready);
     // 기력은 있는데 상대가 멀어 못 쓰는 필살 수비: 흐리게 하지 않고 빛만 끈다 (이유는 HUD 가 말한다)
     toggle(e.el, 'tp-far', !!hint && hint.s === 'none' && hint.dWhy === 'range');
+    const H = this.ui && this.ui.hud, on = !!(H && hint && H.spTurn && H.spTurn(m, ctrl, hint.s));
+    if (e.up.hidden === on) e.up.hidden = !on;
   }
 
   /** 사람 팀 골키퍼의 타이밍 고리를 S 단추 위에 겹친다 (20.12절). 크기는 (prompt.ideal − simTick) 에서 */

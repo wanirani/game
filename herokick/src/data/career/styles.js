@@ -1,14 +1,6 @@
 // src/data/career/styles.js — 스타일 상점의 물건 35개 (세리머니 17 · 슛 폼 9 · 드리블 9). 담당 career.
 //# allFunctionsCalledOnLoad
-//
-// 스타일은 보이는 동작만 바꾼다. 능력치 · 판정 · 골이 들어갈 확률은 하나도 바꾸지 않는다: src/sim 은 이 파일을 모른다.
-// 그림에 대한 것도 여기 적지 않는다. 동작은 src/gfx/chars/stylemove.js 가 같은 id 로 찾고, 그 파일은 이 파일을 들이지 않는다.
-// 둘이 맞는지는 tools/career/style_proof.mjs 가 본다. 값은 이 파일에만 있다 (게임 안의 코인. 진짜 돈 · 무작위 상자 · 기간 한정은 없다).
-//
-//   한 줄: { id, shelf, name, desc, star, price, need, gift }
-//   star  동작의 주인: 이름은 wordplay.js 의 wpStar(star).name
-//   need  살 수 있는 조건 null | ['lv' 레벨 | 'pop' 인기도 | 'deed' 활약 | 'm' 뛴 경기, 수]
-//   gift  해내면 값 없이 받는 일 null | ['champ' 우승 | 'hat' 한 경기 3골 | 'air' 머리 · 발리 골 | 'mis' 경기 미션, 수]
+// 자세한 말: docs/career/WHY.md 53
 
 export const SHELVES = Object.freeze(['cele', 'shot', 'drib']);
 

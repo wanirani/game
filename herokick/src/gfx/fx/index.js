@@ -22,7 +22,7 @@ const RELEASE_SCALE = 0.42;                  // 발사의 큰 연출은 이만�
 /** 만남의 한 방 (_meetWatch): 흔들림 px · 초, 카메라 밀림 px, 줌(도), 화면 번쩍임 */
 const MEET = Object.freeze({ clear: 0.18, px: 20, sec: 0.42, kick: 8, zoom: -5, flash: 0.22 });
 let IMPACT_PRESETS = null, impactPoint = null;
-let sprintStreaks = null;                    // 질주 줄기 (shotfx.js — load 에서 받는다)
+let sprintStreaks = null, growFx = null;     // 질주 줄기 · 내 선수의 마디 (shotfx.js — load 에서 받는다)
 import { HAZARD_PRESETS, HazardFx, hazardEvent } from './hazardfx.js';
 import { auraFrame } from './archetypes.js';
 import { BallFx } from './ballfx.js';
@@ -243,6 +243,8 @@ export class Fx {
     this._cam = new THREE.Vector3(0, 20, 30);
     this._at = { x: 0, z: 0 };
     this._warned = new Set();
+    this.grow = null;                          // 내 선수의 마디와 칸 (setGrow)
+    this.growSlot = -1;
     this._flashAt = [-9, -9, -9];              // 최근 전체 화면 섬광의 시각 (초당 횟수 상한)
     this._speedOff = () => this.speedLines(false);
     this.scaleK = 1;
@@ -265,7 +267,7 @@ export class Fx {
       for (const k in shots.SHOT_PRESETS) PRESETS[k] = shots.SHOT_PRESETS[k];
       for (const k in imp.IMPACT_PRESETS) PRESETS[k] = imp.IMPACT_PRESETS[k];
       IMPACT_PRESETS = imp.IMPACT_PRESETS; impactPoint = imp.impactPoint;
-      sprintStreaks = shots.sprintStreaks || null;
+      sprintStreaks = shots.sprintStreaks || null; growFx = shots.growFx;
       const views = new ents.EntViews();
       views.templates = this.entViews.templates;
       this.root.remove(this.entViews.group); this.root.add(views.group, views.shelf);
@@ -310,6 +312,9 @@ export class Fx {
       if (this.entViews) await this.entViews.prepare(this.ctx.stage, this._ctx.quality);
     } catch (err) { this._warnOnce('prepare', err); }
   }
+
+  /** 내 선수의 마디 (GROW_SPEC 2.4): grow = 능력치 차례(ATTRS)의 정수 13개 0 … 5, slot = 우리 팀에서 내 선수의 칸(= match.players 의 번호). begin 바로 앞에 경기마다 한 번. 도전 모드가 아니면 (null, -1). 그림은 shotfx.js 의 growFx */
+  setGrow(grow, slot) { this.grow = grow && grow.some((n) => n > 0) ? grow : null; this.growSlot = slot; }
 
   begin(match) {
     this.match = match;
@@ -357,6 +362,7 @@ export class Fx {
       if (ev.type === 'clash' && ev.stage === 'result') { this.rings.hurry(MEET.clear); this.glow.hurry(MEET.clear); this.streak.hurry(MEET.clear); }
       this.feel.onEvent(ev, match);
       this._event(ev, match);
+      if (this.grow && growFx) growFx(this, ev, match);
       if (this.defense) this.defense.onEvent(ev, match);
       if (this.replay) this.replay.onEvent(ev, match);
       if (this.backNet) this.backNet.onEvent(ev);

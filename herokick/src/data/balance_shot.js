@@ -200,6 +200,7 @@ export const BALANCE_SHOT = {
   // ───────────────────────────────────────────────────────── 발리·헤딩 (자동 문맥)
   aerial: {
     reach: 1.8, // 수평 접근 한계
+    jumpCap: 5.70, // 내 몸(p.d.own)과 기술의 뛰는 힘을 더한 값의 위 한계 m/s (GROW_SPEC 2.3)
     lungeSpeed: 8, // 만나는 자리로 몸을 옮기는 빠르기의 위 한계 (m/s)
     windowTicks: 20, // 이 시간 안에 닿을 공만
     minBallY: 0.4,

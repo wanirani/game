@@ -1,16 +1,10 @@
 // src/data/career/wordplay.js — 말장난 이름의 표: 리그 · 구단 · 별 같은 선수 · 대회 · 상 · 신문 · 상표. 담당 career. 순수 자료 (아무것도 들이지 않는다).
 //# allFunctionsCalledOnLoad
-// 이름을 바꾸려면 이 파일만 고친다. 고친 뒤에는 tools/career/wordplay_check.mjs 를 돌린다 (진짜 이름과 겹침 · 길이 · 글꼴 · 색 · 맞수).
-// 무엇을 떠올리게 하는 이름인지는 여기에 적지 않는다 (진짜 이름의 평문은 저장소에 넣지 않는다. build_avoid.mjs 와 같은 규칙).
-// 동네 조기축구(kr_l6)와 생활축구 권역 리그(kr_l5)는 leagues.js 의 이름 그대로다.
-//
-//   trick  말장난의 갈래. 화면에는 쓰지 않고 검사가 한 갈래로 쏠리지 않았는지 본다
-//          food 먹을거리 · talk 입말 한마디 · word 다른 낱말로 바꿔치기 · dial 사투리 · mime 흉내말 · ball 축구말 · ab 로마자나 외국말로 읽기 · mix 두 낱말 겹치기
+// 자세한 말: docs/career/WHY.md 64
 
 const by = (list) => new Map(list.map((x) => [x.id, x]));
 
-// ── 리그 14 ───────────────────────────────────────────────────────────────────
-//   place  무대를 알려 주는 평이한 말. 이름만으로 어느 단계인지 모르는 화면에서 곁에 적는다
+// ── 리그 14 ── (WHY 65)
 
 const l = (id, name, short, place, trick) => ({ id, name, short, place, trick });
 
@@ -31,8 +25,7 @@ export const WP_LEAGUES = [
   l('en_l1', '빨리미어 리그', '빨리미어', '잉글랜드 1부', 'ball'),
 ];
 
-// ── 구단 120 ──────────────────────────────────────────────────────────────────
-// 칸의 뜻은 docs/career/TABLES.md 에 있다.
+// ── 구단 120 ── (WHY 66)
 
 const c = (id, name, short, code, nick, town, c1, c2, pattern, shape, icon, base, rival, trick) => ({
   id, league: id.split('_')[0].replace(/^kr(\d)$/, 'kr_l$1').replace(/^([a-z]{2})$/, '$1_l1'),
@@ -160,7 +153,7 @@ export const WP_CLUBS = [
   c('kr2_bucheon', '부추전 FC', '부추전', 'BCJ', '지글지글단', '부천', '#8E2B2B', '#BFE08A', 0, 1, 'pan', 0.86, 'kr2_gimpo', 'food'),
   c('kr2_anyang', 'FC 안녕', '안녕', 'HEY', '인사성 대장', '안양', '#5E3AA1', '#F7D774', 0, 0, 'sunrise', 1, 'kr2_seongnam', 'talk'),
   c('kr2_gimpo', '김폴폴 FC', '김폴폴', 'GPP', '모락모락단', '김포', '#F2F1EC', '#1B4F63', 0, 5, 'steam', 0.66, 'kr2_bucheon', 'mime'),
-  c('kr2_cheonan', '편안 시티', '편안', 'CZY', '소파 부대', '천안', '#8CCBEA', '#34507A', 0, 2, 'wave', 0.44, 'kr2_asan', 'word'),
+  c('kr2_cheonan', '편안 시티', '편안', 'CZY', '소파 부대', '천안', '#94CFEC', '#34507A', 0, 2, 'wave', 0.44, 'kr2_asan', 'word'),
   c('kr2_cheongju', '충분청춘', '충분청춘', 'YNG', '영원한 청춘', '청주', '#2B3C6B', '#FF9FA0', 0, 1, 'tree', 0.5, 'kr2_gwangyang', 'talk'),
   c('kr2_asan', '아삭 FC', '아삭', 'CRP', '아삭아삭단', '아산', '#F4E04D', '#1C4A33', 0, 3, 'camellia', 0.56, 'kr2_cheonan', 'mime'),
   c('kr2_ansan', '안사요 FC', '안사요', 'NTX', '지갑 지킴이', '안산', '#EE8FB4', '#23302A', 0, 4, 'shield', 0.32, 'kr2_yongin', 'talk'),
@@ -189,8 +182,7 @@ export const WP_CLUBS = [
   c('kr4_goyang', '고향 앞으로', '고향앞으로', 'HOM', '고향 가는 버스', '고양', '#5B7FC7', '#FFF6D8', 0, 0, 'hill', 0.3, 'kr4_yeoju', 'talk'),
 ];
 
-// ── 별 같은 선수 36 ────────────────────────────────────────────────────────────
-// 살빛 · 머리 · 얼굴은 적지 않는다. 생성기가 나라와 id 의 씨앗으로 고르는 평범한 얼굴을 쓴다 (누구의 얼굴도 흉내 내지 않는다).
+// ── 별 같은 선수 36 ── (WHY 67)
 
 const s = (id, name, call, back, nation, role, h, body, no, trick, ...moves) => ({ id, name, call, back, nation, role, h, body, no, women: false, trick, moves });
 const w = (...a) => ({ ...s(...a), women: true });
@@ -241,7 +233,7 @@ export const WP_STARS = [
   s('wall', '버틸 반다막크', '다막크', 'VANBLOCK', 'ned', 'DF', 194, 'big', 45, 'ball', ['defend', '서두르지 않고 길을 막아 세웁니다'], ['shot', '코너킥 때 높이 떠서 머리로 꽂습니다']),
 ];
 
-// ── 벤치 12: 상점에 물건이 늘거나 상대 팀에 별을 더 세울 때 쓴다. 모양은 WP_STARS 와 같다 ──────────────
+// ── 벤치 12: 상점에 물건이 늘거나 상대 팀에 별을 더 세울 때 쓴다. 모양은 WP_STARS 와 같다 ──
 
 export const WP_BENCH = [
   s('outside', '모두제쳐', '모두제쳐', 'ALLPASSED', 'cro', 'MF', 172, 'slim', 46, 'ball', ['drib', '바깥발로 휘어 주는 패스를 찔러 넣습니다']),
@@ -258,8 +250,7 @@ export const WP_BENCH = [
   w('bothfeet', '햄이 미안해', '미안해', 'SORRYHAM', 'usa', 'FW', 166, 'slim', 57, 'food', ['drib', '두 발을 고루 쓰며 빠르게 파고듭니다']),
 ];
 
-// ── 대회 · 상 · 신문 · 축구화 ─────────────────────────────────────────────────────
-//   세계 대회(world)는 말장난을 하지 않는다. 나라의 이름도 그대로다.
+// ── 대회 · 상 · 신문 · 축구화 ── (WHY 68)
 
 const n = (id, name, short, what, trick) => ({ id, name, short, what, trick });
 
@@ -283,14 +274,14 @@ export const WP_AWARDS = [
   n('young_player', '영차플레이어상', '영차상', '가장 빛난 어린 선수', 'mime'),
 ];
 
-/** 신문 이름. 칸은 news_text.js 의 PAPERS 와 같고 N0 · N1 은 거기에 있다. {city} 에는 구단의 town 을 넣는다 */
+/** 신문 이름. 칸은 news_text.js 의 PAPERS 와 같고 N0 … (WHY hweq) */
 export const WP_PAPERS = {
   N2: ['{city} 매일매일', '새벽 일보'],
   N3: ['일간 스포일러', '스포츠 종아리'],
   N4: ['마를까말까', '스카이 스포이트', '빌드업 신문'],
 };
 
-/** 옷과 신발의 상표 (꾸미기 상점 · 후원). 농담 · 구호 · 색 · 로고는 gear.js 의 BRANDS 에 있다. id 는 저장에 남으므로 바꾸지 않고, 새 상표는 뒤에 더한다 */
+/** 옷과 신발의 상표 (꾸미기 상점 · 후원). (WHY gfwz) */
 export const WP_BOOTS = [
   n('boot_a', '어디다쏴', '어디다쏴', '기술 상표', 'talk'),
   n('boot_b', '나이슛', '나이슛', '가장 큰 상표', 'ball'),
@@ -301,7 +292,7 @@ export const WP_BOOTS = [
   n('boot_g', '큰버스', '큰버스', '옛 멋 상표', 'word'),
 ];
 
-// ── 찾기 ──────────────────────────────────────────────────────────────────────
+// ── 찾기 ── (WHY 69)
 
 const LEAGUE_BY = by(WP_LEAGUES), CLUB_BY = by(WP_CLUBS), STAR_BY = by([...WP_STARS, ...WP_BENCH]), COMP_BY = by([...WP_COMPS, ...WP_AWARDS, ...WP_BOOTS]);
 

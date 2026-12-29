@@ -59,7 +59,7 @@ function diffOf(match, team) {
  */
 function tackleOutcome(match, a, v, th) {
   if (!v.hasBall || (v.protect > 0 && th > PRT.frontArc)) return '';
-  if (a.ctrl >= 0) return th <= DL.winArc || rand(match.rng.sim) < DL.backWin ? 'win' : 'loose';
+  if (a.ctrl >= 0) return th <= DL.winArc || rand(match.rng.sim) < (a.d.own ? a.d.own.back : DL.backWin) ? 'win' : 'loose';
   if (v.ctrl < 0 || th > DL.winArc) return '';
   return rand(match.rng.sim) < diffOf(match, a.team).tackle.aiWin ? 'win' : '';
 }
@@ -253,7 +253,7 @@ export function applyHit(match, hit) {
     const sub = back && running && !hard ? 'stumble' : hit.hitstun >= 20 || hard ? 'heavy' : 'light';
     const side = hit.dir.x * Math.cos(v.yaw) - hit.dir.z * Math.sin(v.yaw);      // + = 오른쪽에서 맞아 왼쪽으로 밀린다
     const from = hard && side > 0.4 ? 'right' : hard && side < -0.4 ? 'left' : back ? 'back' : 'front';
-    stagger(match, v, { ticks: hit.hitstun, kx, kz, by, sub, from });
+    stagger(match, v, { ticks: v.d.own ? Math.round(hit.hitstun * v.d.own.stag) : hit.hitstun, kx, kz, by, sub, from });
   }
 
   // 기력 · 기록 · 타격감
@@ -323,7 +323,7 @@ function bargeHit(a, v, geo) {
     if (th <= ST.frontArc) sc = BG.angleScale.front; else if (th <= Math.PI - SHD.arc / 2) sc = BG.angleScale.side;
     if (v.shield === 1) ps = SHD.bargeScale;
   }
-  const kb = (BG.knockback + BG.knockbackPerPower * dp) * sc;
+  const kb = (BG.knockback + BG.knockbackPerPower * dp) * sc * (a.d.own ? a.d.own.push : 1);
   return {
     attacker: a.id, victim: v.id, source: 'barge', kind: 'barge', cls: BG.feel,
     poise: (BG.poise + BG.poisePerPower * dp) * sc * ps, hitstun: BG.hitstun,
@@ -475,7 +475,7 @@ function slideBall(match, a) {
   const S = C.slide;
   const fx = a.x + act.dx * S.length * 0.6; const fz = a.z + act.dz * S.length * 0.6;
   const cl = abLevel(a, 'ab_clean');                            // 깨끗한 태클 (SHOP_SPEC 4.5): 발이 더 멀리 닿는다
-  let reach = a.ctrl >= 0 ? DL.ballReach : S.ballReach;
+  let reach = a.ctrl >= 0 ? (a.d.own ? a.d.own.reach : DL.ballReach) : S.ballReach;
   if (cl > 0) reach += atLevel(CLEAN.reach, cl);
   if (hyp2(b.x - fx, b.z - fz) > reach) return;
   const victim = b.mode === 'owned' ? b.owner : -1;
@@ -578,7 +578,7 @@ function pokes(match) {
       if (pl.contest >= ST.contestIntervalTicks) {
         pl.contest -= ST.contestIntervalTicks;
         if (!blocked) {
-          let P = clamp(ST.contestBase + ST.contestPerStat * (d.stats.defense - carrier.stats.tech), ST.contestMin, ST.contestMax);
+          let P = clamp(ST.contestBase + ST.contestPerStat * (d.stats.defense - (carrier.d.own ? carrier.d.own.guard : carrier.stats.tech)), ST.contestMin, ST.contestMax);
           if (th > ST.frontArc) P *= ST.sideScale * (stance ? SHD.stanceContestScale : 1);
           if (!stance && th > Math.PI / 2) P *= SHD.contestScale;
           wins = rand(match.rng.sim) < P;
@@ -661,7 +661,7 @@ export function bodyContest(match, c, d) {
     return 'carrier';
   }
   if (diff <= -BC.powerDiff) {
-    match.core.pl[c.id].slowT = BC.carrierSlowTicks;
+    match.core.pl[c.id].slowT = c.d.own ? c.d.own.slow : BC.carrierSlowTicks;
     return 'defender';
   }
   return 'even';

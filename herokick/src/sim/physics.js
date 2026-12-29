@@ -868,7 +868,7 @@ export function ballCushion(match, p, rel, dx, dz, heavy, inX = 0, inZ = 0, ft =
 function cushionNow(match, p, b, rel, dx, dz, heavy) {
   const core = match.core;
   const C = TR.cushion;
-  let s = clamp(C.k * rel, C.min, C.max) * (heavy ? C.heavyScale : 1);
+  let s = clamp(C.k * rel, C.min, C.max) * (heavy ? (p.d.own ? p.d.own.heavy : C.heavyScale) : 1);
   const ft = core.recvFt || 0;
   const ox = p.x - b.x; const oz = p.z - b.z;
   const d = hyp2(ox, oz);

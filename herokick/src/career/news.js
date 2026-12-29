@@ -1,9 +1,6 @@
 // src/career/news.js — 기사 (CAREER_SPEC 6.8). 담당 career.
 //# allFunctionsCalledOnLoad
-// 기사는 값으로 저장한다: { fmt, kind, tpl, body, paper, side, s, issue(없어도 되는 칸), slots }. 글자는 renderArticle 이 news_text.js 의 틀로 그때그때 만든다.
-// slots 에는 구단 id 를 넣는다 — 편집으로 구단 이름이 바뀌면 옛 기사에도 새 이름이 보인다(의도한 것).
-// 큰 무대의 칸 넷은 없어도 된다 (TOP_SPEC 10.4): foe 상대 구단 · foeL 그날의 상대 단계 · award 상의 id · say 회견장의 대답 0 … 2. 모르는 값이면 기사를 버리지 않고 그 칸만 쓰지 않는다.
-// 맨 아래의 lineOf 는 구단 화면의 오늘의 한 줄이다: 저장하지 않고, 순위표와 기록에서 그때그때 다시 만든다.
+// 자세한 말: docs/career/WHY.md 12
 
 import { CB } from '../data/career/career_balance.js';
 import { HEADLINES, BODIES, MORE, JOSA, PAPERS, SIDES, SIDE_WHEN, STATS, SCENE, TALLY, EVE, POS, CALL } from '../data/career/news_text.js';
@@ -22,7 +19,7 @@ import { dayOf, CUP_ID } from './cup.js';
 
 // ── 조사 ──
 
-/** 마지막 글자의 받침: 0 없음 · 1 있음 · 2 ㄹ. 로마자는 소리로 어림한다: l · m · n · ng, 그리고 홀소리 뒤의 k · p · b · t · c */
+/** 마지막 글자의 받침: 0 없음 · 1 있음 · 2 ㄹ. (WHY svxr) */
 function tailOf(word) {
   const w = String(word).replace(/[\s"'.)\]]+$/, '');
   const ch = w[w.length - 1] || '';
@@ -41,7 +38,7 @@ export function josa(word, kind) {
   return t === 1 || (t === 2 && !p[2]) ? p[0] : p[1];
 }
 
-/** '{name|을} …' 채우기. 이름이 '선수단' 으로 끝나는 구단 뒤에는 '구단' 을 겹쳐 쓰지 않는다 */
+/** '{name|을} …' 채우기. (WHY kzgu) */
 export function fill(text, vars) {
   return text.replace(/\{(\w+)(?:\|([^}]+))?\}/g, (_, k, j) => {
     const v = vars[k] === undefined || vars[k] === null ? '' : String(vars[k]);
@@ -52,45 +49,38 @@ export function fill(text, vars) {
 
 // ── 만들기 ──
 
-/** 신문의 호수: 첫 시즌이 시작할 때 19호, 라운드가 하나 지날 때마다 한 호 (E-1). 옛 기사에는 적혀 있지 않다: renderArticle 이 그때의 셈(시즌 × 7 + 12)으로 보인다. 일곱 라운드짜리 시즌에서는 두 셈이 같다 */
+/** 신문의 호수: 첫 시즌이 시작할 때 19호 … (WHY pdtr) */
 export function issueNow(state) {
   let n = 19 + state.season.round;
   for (const h of state.history) if (h.s < state.season.n) { const l = leagueOfTier(h.tier)[0]; if (l && state.leagues[l.id]) n += state.leagues[l.id].clubs.length - 1; }
   return n;
 }
 
-/** 쓰는 기사 틀: 동네 N0 · 권역 N1 · 떡케이크부터 컵케이크까지 N2 · 케이크 N3. 컵 우승과 2관왕은 어느 리그에서나 전국 신문(N3)의 1면이다 */
+/** 쓰는 기사 틀: 동네 N0 · 권역 N1 … (WHY tadw) */
 export const formatOf = (tier, kind = '') => (kind === 'cupwin' || kind === 'double' || tier >= 5 ? 'N3' : tier <= 0 ? 'N0' : tier === 1 ? 'N1' : 'N2');
 
 const AWARD = Object.fromEntries(WP_AWARDS.map((x) => [x.id, x.name]));
 const CUP_NAME = (WP_COMPS.find((x) => x.id === CUP_ID) || { name: '' }).name;
-/** 상마다 기사에 적는 수: 득점 1위의 기사에 도움의 수가 나오지 않게 한다. 없는 상은 내 포지션의 수다 */
+/** 상마다 기사에 적는 수: 득점 1위의 기사에 도움의 … (WHY dsgy) */
 const AWARD_STAT = { top_scorer: 'FW', best_goal: 'FW', best_assist: 'MF', best_defender: 'DF', best_keeper: 'GK' };
 
 /** 낱말로 된 이름('두 팔 벌려' · '나만빼고')은 따옴표를 둘러야 이름으로 읽힌다 */
 const named = (x) => (x ? `'${x}'` : '');
 const starOfClub = (id) => { const T = topClub(id), k = T && T.star; return k ? { name: k.name || (wpStar(k.id) || { name: '' }).name, role: k.role } : null; };
-/** 큰 무대의 자리 { ground, fans, cup, award, foe, foeLeague, star, vs 상대 별의 포지션 }. 쓸 수 없는 값은 빈 글이다 */
+/** 큰 무대의 자리 { ground, fans, cup, award, foe, foeLeague … (WHY gycr) */
 function bigVars(o) {
   const T = topClub(o.club), f = typeof o.foe === 'string' ? getClub(o.foe) : null, l = f && Number.isInteger(o.foeL) ? leagueOfTier(o.foeL)[0] : null, k = f ? starOfClub(f.id) : null;
   return { ground: T ? T.ground : '', fans: T ? named(T.fans[0]) : '', cup: CUP_NAME, award: Object.hasOwn(AWARD, o.award) ? AWARD[o.award] : '', foe: clubName(f), foeLeague: l ? l.ko : '', star: k ? named(k.name) : '', vs: k ? k.role : '', ace: !!T && !T.star };
 }
-/** 큰 무대의 자리가 모두 찼는가. 옛 자리({from} · {stat} …)는 만들 때 이미 걸렀으므로 묻지 않는다 */
+/** 큰 무대의 자리가 모두 찼는가. (WHY fwmm) */
 const filled = (x, big) => (!x.vs || x.vs.includes(big.vs)) && [...x.t.matchAll(/\{(ground|fans|cup|award|foe|foeLeague|star)\b/g)].every((m) => big[m[1]]);
 
-/** 이 때에 쓸 수 있는 줄의 번호들. big = bigVars 의 값(없으면 큰 무대의 자리가 든 줄은 쓰지 않는다) */
+/** 이 때에 쓸 수 있는 줄의 번호들. (WHY wmtf) */
 export const usable = (list, { role, home, kind, from, stat, climb, aka, award = null, scene = null, big = {} }) => list.map((x, i) => [x, i]).filter(([x]) => (x.kind || 'join') === kind
   && (!x.roles || x.roles.includes(role)) && (!x.kin || (x.kin === 'home') === home) && (!x.climb || climb) && (!x.award || x.award === award) && filled(x, big)
   && (from || !x.t.includes('{from')) && (aka || !x.t.includes('{aka')) && (stat || !x.t.includes('{stat')) && (scene || !x.t.includes('{scene')) && (!stat || stat[0] !== 'none' || !x.t.includes('{stat|'))).map(([, i]) => i);
 
-/**
- * 기사 하나를 뽑는다 (news 흐름). state.club 은 이미 새 구단이어야 한다.
- * @param {'join'|'up'|'stay'|'champ'|'special'|'cupwin'|'double'|'award'|'upset'|'starcatch'|'cupfinal'} kind @param {{ from: string|null, stat: [string, number, number] | null }} info stat = [통계 열쇠, 경기 수, 횟수], climb = 윗단계로 옮겼다, sp = 해낸 스페셜 미션의 id, scene = 그 시즌의 장면 [이름, 수, 상의 id] (book.js 의 sceneOf), tally = 지난 시즌의 기록 (서명의 기사에만)
- *   foe 상대 구단 · foeL 그 구단의 단계 0 … 5 · award 받은 상의 id(wordplay.js): 컵과 시상식의 기사(TOP_SPEC 10장)에만. slots 에 그대로 적는다 (S-18)
- *   cup 컵의 날의 스페셜 기사다: 저장된 흐름을 뽑지 않는다
- *   시즌 상의 기사는 stat 을 주지 않아도 이번 시즌의 기록에서 그 상에 맞는 수를 고른다: 새 시즌을 열기 전에 불러야 한다
- * @returns 만든 기사 | null 이 신문에 그 갈래의 틀이 없다: 흐름도 뽑지 않고 아무것도 적지 않는다
- */
+/** 기사 하나를 뽑는다 (news 흐름). state.club 은 이미 새 구단이어야 한다. (WHY 13) */
 export function _makeArticle(state, kind, { from = null, stat = null, climb = false, sp = null, foe = null, foeL = null, award = null, scene = null, tally = null, cup = false } = {}) {
   const fmt = formatOf(state.club.tier, kind);
   const home = state.me.nation === 'kor', raw = state.season && state.season.my ? state.season.my.raw : null;
@@ -105,11 +95,14 @@ export function _makeArticle(state, kind, { from = null, stat = null, climb = fa
   const recent = mine.slice(-CB.news.avoid).map((x) => x.tpl), used = mine.filter((x) => x.s === state.season.n).map((x) => x.tpl);
   const fresh = heads.filter((i) => !recent.includes(i)), first = heads.filter((i) => !used.includes(i));
   const pick = (r, list) => list[Math.floor(rand(r) * list.length)];
-  // 저장된 흐름은 시험판 9 가 뽑던 자리에서만 뽑는다(더 올라갈 곳이 없는 리그의 2관왕은 그때의 우승 기사 자리다). 시험판 10 의 새 기사는 씨앗에서 만든다: 옛 저장의 뒤의 기사가 달라지지 않는다
+  // 저장된 흐름은 시험판 9 가 뽑던 자리에서만 … (WHY eumm)
   const old = !cup && (FIRST.includes(kind) || (kind === 'double' && myLeague(state).up === null));
   return (old ? (fn) => draw(state, 'news', fn) : (fn) => fn(hashRng('paper', state.seed, state.season.n, issueNow(state), kind, foe || award)))((r) => {
     let tpl = pick(r, fresh.length ? fresh : heads);
-    if (first.length && used.includes(tpl)) tpl = first[tpl % first.length];                    // 한 시즌에 같은 제목이 두 번 나오지 않는다. 흐름은 한 번만 뽑는다
+    if (used.includes(tpl)) {                                                                   // 한 시즌에 같은 제목이 두 번 나오지 않는다. 흐름은 한 번만 뽑는다
+      const left = first.length ? first : heads.filter((i) => /\{(who|title)\b/.test(HEADLINES[fmt][i].t));      // 틀을 다 쓴 긴 시즌: 부탁한 사람과 미션의 이름이 들어가 글이 달라지는 틀만
+      if (left.length) tpl = left[tpl % left.length];
+    }
     const body = pick(r, bodies);
     const paper = Math.floor(rand(r) * PAPERS[fmt].length);
     const side = sideOf(fmt, kind, Math.floor(rand(r) * SIDES[fmt].length), mine.filter((x) => x.s === state.season.n));
@@ -125,7 +118,7 @@ export function _makeArticle(state, kind, { from = null, stat = null, climb = fa
 
 const FIRST = ['join', 'up', 'stay', 'champ', 'special'];
 
-/** 옆 칸의 두 소식(이 번호와 다음 번호): 뽑은 자리부터, 오늘에 맞고 이번 시즌에 가장 덜 쓴 둘 */
+/** 옆 칸의 두 소식(이 번호와 다음 번호) … (WHY hhuw) */
 function sideOf(fmt, kind, from, old) {
   const N = SIDES[fmt].length, day = SAYS.includes(kind) ? 'open' : ['double', 'champ', 'award'].includes(kind) ? 'end' : 'run', when = SIDE_WHEN[fmt] || {};
   const bad = (i) => (when[i] && when[i] !== day ? 9 : 0) + old.filter((x) => x.side === i || (x.side + 1) % N === i).length;
@@ -154,7 +147,7 @@ export function statOf(role, raw) {
 const tellOf = (id) => { const T = (k) => TEXT_MISSIONS[`career.special.${id}.${k}`] || TEXT_LOOP[`career.special.${id}.${k}`]; return typeof id === 'string' && T('t') ? { who: T('who'), title: T('t'), win: T('win') } : null; };
 
 const whole = (x) => Number.isInteger(x) && x >= 0;
-/** 시즌이나 호수가 상한 기사는 버리지 않고 그 칸만 고친다(n = 지금의 시즌) → 고쳤는가 (state.js 의 고치기가 쓴다) */
+/** 시즌이나 호수가 상한 기사는 버리지 않고 그 칸만 … (WHY akeu) */
 export function mendArticle(a, n) {
   const s = whole(a.s), issue = a.issue === undefined || whole(a.issue);
   if (!s) a.s = n;
@@ -178,17 +171,14 @@ const FAR = Object.fromEntries([...WP_LEAGUES, ...WP_CLUBS, ...WP_STARS, ...WP_C
 
 export const statText = (stat) => (stat ? fill(STATS[stat[0]], { m: stat[1], n: stat[2] }) : '');
 
-/** 저장된 번호의 줄. 큰 무대의 칸이 상해서 빈자리가 남을 줄이면, 같은 갈래에서 빈자리가 없는 줄로 바꾼다. 옛 기사는 언제나 제 줄이다 */
+/** 저장된 번호의 줄. (WHY zwtp) */
 function rowOf(list, i, kind, big, spare = []) {
   if (filled(list[i], big)) return list[i].t;
   return (list.find((x) => x.kind === kind && !x.award && !x.roles && filled(x, big)) || spare.map((t) => ({ t })).find((x) => filled(x, big)) || list[i]).t;
 }
 const SAYS = ['join', 'up', 'stay'];
 
-/**
- * 기사 → 화면 글자 { fmt, kind, paper, head, body, side: [둘], club: 구단 id, season, issue 호수,
- *   more 둘째 문단 | '' (구장과 서포터스가 든 줄은 그것이 있는 구단에만), sub 회견장의 대답으로 만든 작은 제목 | '', stat 기록 한 줄 | '', ground 구장 | '', tally · cup 1면의 숫자 칸 | '' }
- */
+/** 기사 → 화면 글자 { fmt, kind, paper, head, body, side … (WHY wqjy) */
 export function renderArticle(a) {
   const c = getClub(a.slots.club);
   const f = a.slots.from ? getClub(a.slots.from) : null;
@@ -212,10 +202,10 @@ export function renderArticle(a) {
 
 /** 두 줄에 들어가는 글자 수 */
 const LINE_MAX = 34;
-/** 맞수의 소식: 승점 차이가 이만큼 안이고, 사흘에 한 번까지. 맞수는 거의 언제나 같은 리그에 있어서 이 문턱이 없으면 다른 소식이 나올 날이 없다 */
+/** 맞수의 소식: 승점 차이가 이만큼 안이고 … (WHY wzdz) */
 const RIVAL = { gap: 4, every: 3 };
 
-/** 시즌에 지나온 날들 → [{ r 마친 라운드 수, cup 컵의 단계 | -1, res 내 컵 결과의 글자 }]. 뛰지 않은 컵의 날은 없다 */
+/** 시즌에 지나온 날들 → [{ r 마친 라운드 수 … (WHY gzsv) */
 function daysOf(S) {
   const c = S.cup, my = c && Array.isArray(c.my) ? c.my : [], out = [];
   let i = 0;
@@ -223,10 +213,7 @@ function daysOf(S) {
   return out;
 }
 
-/**
- * 구단 화면의 오늘의 한 줄 → { id, text } | null 적을 것이 없다: 시즌의 첫 경기 전 · 컵 결승의 날 (S-19, TOP_SPEC 10.5). 글은 text_cup.js 의 career.daily.<id>.<0 … 3>. 저장하지 않는다.
- * 줄의 차례는 시즌과 갈래마다 씨앗이 정하고 날마다 한 칸씩 돈다. 첫날부터 다시 만들어 오므로 저장된 것이 없어도 앞의 세 날이 쓴 줄을 피한다
- */
+/** 구단 화면의 오늘의 한 줄 → { id, text } | null 적을 … (WHY ryxs) */
 export function lineOf(state) {
   const S = state && state.season;
   if (!S || !state.club || !(S.round > 0)) return null;

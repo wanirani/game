@@ -2,7 +2,7 @@
 //# allFunctionsCalledOnLoad
 //
 //   initAI(match)                  createMatch 의 끝에 한 번. teams[t].ai · players[i].ai 를 채운다
-//   thinkAI(match)                 세계 틱마다 한 번 (7장 5단계, play 에서만). ctrl === −1 인 모든 선수의 cmd 를 매 틱 완전히 채운다
+//   thinkAI(match)                 세계 틱마다 한 번 (7장 5단계, play 에서만). ctrl === −1 인 모든 선수의 cmd 를 매 틱 완전히 채운다 (넘겨받은 골키퍼도: human_gk.js)
 //   aiClashMash(match, team)       격돌이 시작될 때 AI 팀의 연타 수 = round(mashMax × 난이도 연타값 ± 0.8)
 //   aiGkSpecial(match, gkId, ctx)  골키퍼 필살 세이브를 쓸지와 타이밍 등급 (GDD 9.9)
 //
@@ -15,6 +15,7 @@ import { analyzeTeam, computeEtas, initTeamMemory, prepTeams, ROLE_OF, NOPP } fr
 import { thinkField } from './field.js';
 import { thinkGK, gkSpecialDecision } from './gk.js';
 import { hyp2 } from '../../core/math.js';
+import { driveKeeper } from '../human_gk.js';
 
 /** players[i].ai 의 모양 (모두 수 · 문자열 — 직렬화에 그대로). */
 function playerMemory() {
@@ -49,7 +50,8 @@ export function thinkAI(match) {
   // 킥오프 직후 첫 틱: 골 · 하프타임 전에 예약해 둔 누름(슛 충전 등)과 계획을 버린다 — 센터 서클에서 묵은 슛이 나가지 않게
   const fresh = match.phaseTick === 0;
   for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_];
-    if (p.ctrl !== -1) continue;
+    const mine = p.ctrl !== -1;
+    if (mine && !(p.isGK && match.core.mineGK === true)) continue;          // 사람이 쥔 골키퍼는 AI 가 먼저 정하고 그 위에 손을 얹는다 (GROW_SPEC 5.3)
     if (fresh) { p.ai.hold = 0; p.ai.btn = ''; p.ai.plan = 0; p.ai.otDo = 0; }
     neutral(p.cmd);
     if (p.state === 'out') { p.ai.hold = 0; continue; }
@@ -57,7 +59,7 @@ export function thinkAI(match) {
     if (dummy === 'still') { p.ai.hold = 0; continue; }
     const C = p.team === 0 ? C0 : C1;
     const D = diffOf(match, p.team);
-    if (p.isGK) thinkGK(match, p, C, D, n);
+    if (p.isGK) { thinkGK(match, p, C, D, n); if (mine) driveKeeper(match, p); }
     else thinkField(match, p, C, D, n, dummy);
     driveButtons(p);
   }

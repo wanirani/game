@@ -287,7 +287,7 @@ const pl = (m, id) => m.players[id];
 const dist = (a, x, z) => Math.hypot(a.x - x, a.z - z);
 const ballSpeed = (b) => Math.hypot(b.vx, b.vz);
 
-function ready(m) {
+export function ready(m) {
   return m.phase === 'play' && !m.cine && !m.clash && !m.prompt && m.ball.mode !== 'special';
 }
 
@@ -298,7 +298,7 @@ function ownerTeam(m) {
 }
 
 /** 공을 다루는 시도가 끝났는가: 골 · 골키퍼가 잡음 · 상대가 가짐 · 멈춘 공 */
-function attemptOver(m, run) {
+export function attemptOver(m, run) {
   if (m.phase !== 'play') return true;
   const b = m.ball;
   if (b.mode === 'held') return true;
@@ -312,7 +312,7 @@ function mates(m, actor) {
 }
 
 /** 쓰러지지 않은 팀 1 필드 선수 가운데 차례(run.mem.victim)로 다음 사람 */
-function nextOpponent(m, run, prefer = [9, 8, 7, 6]) {
+export function nextOpponent(m, run, prefer = [9, 8, 7, 6]) {
   const free = prefer.filter((id) => { const s = pl(m, id).state; return s === 'idle' || s === 'move'; });
   if (!free.length) return NONE;
   const k = free.indexOf(run.mem.victim);
@@ -321,8 +321,8 @@ function nextOpponent(m, run, prefer = [9, 8, 7, 6]) {
 
 // ── 장면 만들기 (debugScenario 에 줄 것들) ───────────────────────────────────────
 
-const place = (id, x, z, yaw) => ({ type: 'place', player: id, x, z, yaw });
-const give = (id) => ({ type: 'give', player: id });
+export const place = (id, x, z, yaw) => ({ type: 'place', player: id, x, z, yaw });
+export const give = (id) => ({ type: 'give', player: id });
 
 /** ⑧ 상대가 앞으로 DODGE_GAP 만큼 미끄러져 물러선다 (한 틱에 한 걸음, 끝이 느리다). 마지막 걸음에 공을 돌려준다 */
 function backOff(run, m, actor) {
@@ -339,7 +339,7 @@ function backOff(run, m, actor) {
  * 띄워 주는 공 (⑤): from {x, y, z} 에서 to {x, z} 쪽으로 수평 speed m/s 로 떠나 to 위를 높이 h m 로 지나가는 'ball' 장면.
  * 위쪽 빠르기는 그 경기장의 중력 · 공기 저항으로 푼다 — 값이 바뀌어도 발리 · 헤딩 높이가 그대로다.
  */
-function toss(m, from, to, h, speed) {
+export function toss(m, from, to, h, speed) {
   const ph = getPitch(m.cfg.pitch).physics;
   const dx = to.x - from.x; const dz = to.z - from.z; const d = Math.hypot(dx, dz) || 1;
   let ticks = 0;                                             // to 위를 지나기까지의 틱
@@ -362,7 +362,7 @@ function toss(m, from, to, h, speed) {
 }
 
 /** 과제에 끼지 않는 선수를 비켜 세운다. keep = 그대로 둘 id 들 */
-function parkAll(m, keep) {
+export function parkAll(m, keep) {
   const out = [];
   if (!keep.includes(0)) out.push(place(0, GK0[0], GK0[1], PI2));
   if (!keep.includes(5)) out.push(place(5, GK1[0], GK1[1], -PI2));
@@ -377,7 +377,7 @@ function parkAll(m, keep) {
  * 격투 과제(⑥ ⑦ ⑧)에서 우리 팀 AI 동료가 상대의 공을 빼앗으면 조종이 그 동료로 넘어가 과제가 흐트러진다.
  * 공 가까이(9 m) 다가온 동료를 제자리로 비켜 세우는 장면 → Scenario[]
  */
-function keepAway(m, actor) {
+export function keepAway(m, actor) {
   const out = [];
   let i = 0;
   for (const id of [1, 2, 3, 4]) {

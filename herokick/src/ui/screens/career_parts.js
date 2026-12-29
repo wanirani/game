@@ -1,6 +1,6 @@
-// src/ui/screens/career_parts.js — 도전 모드 화면들이 함께 쓰는 부품: 구단의 위 띠, 진짜 무늬의 유니폼, 순위표, 숫자 칸, 세어 올리는 숫자, 꾹 누르는 결정 판, 레벨이 오르는 한 방. 담당 ui.
+// src/ui/screens/career_parts.js — 도전 모드 화면들이 함께 쓰는 부품. 담당 ui.
 //# allFunctionsCalledOnLoad
-// 틀과 고르기는 ../stagekit.js 의 것이고(docs/UI_KIT.md), 모양은 css/career.css 다. 여기의 클래스는 cr- 로 시작한다.
+// WHY cpnq
 
 import { t } from '../text.js';
 import { el } from '../hud.js';
@@ -14,6 +14,7 @@ import { breathe } from '../../core/slice.js';
 import { again } from '../../core/retry.js';
 import { s as svg, crest, cupMark, kitOf, dressShirt, shirtInk, swatch } from '../career_art.js';
 import { CB } from '../../data/career/career_balance.js';
+import { SHIP } from '../../data/career/loop.js';
 import { getClub, getLeague, clubShort, leagueTag } from '../../data/career/leagues.js';
 import { num, clubName, signed, around, rankText } from '../career_view.js';
 import { buildOf } from '../../career/attrs.js';
@@ -30,14 +31,14 @@ const CUES = {
 };
 export const cue = (kit, name) => kit.sfx(CUES[name] || name);
 
-// ── 색 · 바탕 ───────────────────────────────────────────────────────────────────
+// ── 색 · 바탕 ──
 
 const lin = (v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const lum = (h) => { const [r, g, b] = rgb(h).map((v) => lin(v / 255)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 const INK = '#0b0c10';
-/** 구단의 한 색과 그 위의 글자색. 흰 팀 · 검은 팀은 둘째 색을 쓰고(흰 판은 '지금 누를 것' 하나뿐이다), 글자가 4.6 배로 읽히지 않는 색은 조금 어둡게 한다 */
+/** 구단의 한 색과 그 위의 글자색. (WHY bxuh) */
 export function tintOf(club) {
   if (!club) return ['#ff7043', INK];
   let c = club.colors.find((x) => lum(x) < 0.8 && lum(x) > 0.02) || club.colors.find((x) => { const v = rgb(x); return Math.max(...v) - Math.min(...v) > 90; }) || '#8e94a3';      // 흰색 · 검은색은 강조색이 못 되지만 밝은 노랑은 된다
@@ -46,10 +47,10 @@ export function tintOf(club) {
   return [c, '#ffffff'];
 }
 export function tint(node, club, a = '--c', b = '--on') { const [c, on] = tintOf(club); node.style.setProperty(a, c); node.style.setProperty(b, on); return c; }
-/** 리그가 오르면 뒤 그림도 자란다: 새벽의 흙 운동장(동네) → 언덕 아래의 작은 경기장(권역 · 떡케이크) → 밤의 큰 경기장(핫케이크 · 컵케이크) → 불 켜진 경기장으로 나가는 입장 통로(케이크부터) */
+/** 리그가 오르면 뒤 그림도 자란다 … (WHY rumm) */
 export const groundOf = (tier) => ['dawn', 'town', 'town', 'night', 'night'][tier] || 'tunnel';
 
-// ── 시즌과 컵의 글 (TOP_SPEC 2 · 3 · 11장) ───────────────────────────────────────────────
+// ── 시즌과 컵의 글 (TOP_SPEC 2 · 3 · 11장) ──
 
 /** 조사가 붙은 글({club|이})까지 채운다 */
 export const say = (key, vars) => fill(t(key), vars || {});
@@ -59,7 +60,7 @@ export const cupRound = (stage) => t('career.cup.r.' + stage);
 export const cupScore = (res) => String(res).slice(1).replace(/[gj]$/, '').replace('-', ':');
 /** 하늘의 말: 낮 경기 · 노을 경기 · 저녁 경기 (구장의 stage.sky 는 낮이면 false) */
 export const skyText = (sky) => t('career.sky.' + (sky || 'day'));
-/** 지금 걸린 것 한 줄 (S-8) → 글 | ''. 떡케이크 앞의 리그에서는 우승이 걸린 날에만 */
+/** 지금 걸린 것 한 줄 (S-8) → 글 | ''. (WHY uepj) */
 export function stakeText(st) {
   const x = stakeOf(st);
   return x && (st.club.tier >= 2 || String(x.id).startsWith('title')) ? say('career.stake.' + x.id, x.vars) : '';
@@ -74,13 +75,13 @@ export async function openBoard(ui, state) {
   if (m) await m.careerCup(ui, { state });
 }
 
-// ── 유니폼 ─────────────────────────────────────────────────────────────────────
+// ── 유니폼 ──
 
 const worn = new Map();                    // 구단 id + 산 유니폼의 id → 칠해 둔 캔버스
 let cloth = null;
 const loadCloth = (ctx) => (cloth ||= fetchBits(ctx, menuPath('shirt.webp')).then((m) => { if (m) return m; cloth = null; throw new Error('shirt'); }));      // 다 풀어 둔 그림: 칠하는 순간에 풀지 않는다
 
-/** 등판. o = { club(없으면 흰 연습복), gear(입은 산 유니폼의 id), name, no, w(u) } → { el, set({ club, gear, name, no, w }) }. 옷의 무늬는 그 구단의 것이고, 산 유니폼을 입었으면 그 무늬다 */
+/** 등판. o = { club(없으면 흰 연습복) … (WHY crad) */
 export function shirtOf(kit, parent, o) {
   const b = el('div', 'cr-shirt' + (o.cls ? ' ' + o.cls : ''), parent), cv = el('canvas', null, b);
   // 등의 글씨는 그림이다: 옷과 같은 눈금(616 x 760) 위에 얹어 크기를 따로 셈하지 않는다
@@ -128,10 +129,10 @@ export function shirtPic(kit, parent, club, gear) {
   return cv;
 }
 
-// ── 위 띠 ──────────────────────────────────────────────────────────────────────
+// ── 위 띠 ──
 
 export const TABS = ['home', 'player', 'league'];
-/** 구단의 위 띠: 문장 · 구단 이름 · 이름표 셋(또는 덧말) · 레벨과 코인. o = { tab, note, memory, keep(저장하기 단추), back } → { bar, coin, lv } */
+/** 구단의 위 띠: 문장 · 구단 이름 … (WHY upbc) */
 export function careerBar(kit, st, o = {}) {
   const club = getClub(st.club.id);
   const bar = kit.bar(clubName(club), { note: o.note || '', back: o.back });
@@ -152,16 +153,16 @@ export function careerBar(kit, st, o = {}) {
   return { bar, lv, coin };
 }
 
-// ── 표 · 숫자 칸 · 줄 ───────────────────────────────────────────────────────────
+// ── 표 · 숫자 칸 · 줄 ──
 
-/** 구단 화면의 순위표에 보일 줄 → [줄들, 건너뛴 자리의 번호 | -1]. 열두 구단이어도 여덟 줄: 1위와, 내 줄을 낀 일곱 줄 */
+/** 구단 화면의 순위표에 보일 줄 → [줄들 … (WHY ccns) */
 export function tableRows(st, n = 8) {
   const all = standings(st);
   if (all.length <= n) return [all, -1];
   const mid = around(st, n - 1);
   return mid[0].rank <= 2 ? [all.slice(0, n), -1] : [[all[0], ...mid], 1];
 }
-/** 순위표. 우리 팀 줄만 구단 색이고, 팀 이름 위의 머리글이 리그의 이름이다. full = 승 무 패까지 */
+/** 순위표. 우리 팀 줄만 구단 색이고 … (WHY vnma) */
 export function leagueTable(kit, parent, st, rows, full) {
   const begun = st.season.round > 0;                         // 아직 한 경기도 없으면 순위가 없다
   const cols = [{ w: 30 }, { label: leagueTag(myLeague(st)), left: true }, { label: t('career.table.p') }, ...(full ? ['w', 'd', 'l'].map((k) => ({ label: t('career.table.' + k) })) : []), { label: t('career.table.gd') }, { label: t('career.table.pts') }];
@@ -192,10 +193,7 @@ export function game(parent, f, mine) {
 }
 
 
-/**
- * 난이도의 제안 (POLISH_SPEC 6.1): 글과 단추 하나. 경기 기록 · 운동장 · 경기 앞이 함께 쓴다. 누르면 그 자리에서 '조금 쉬워집니다' 와 '되돌리기' 로 바뀌고, 초점은 결정 판에 남는다.
- * o = { say 글의 열쇠, was 지금의 난이도 칸, set(칸) → 새 state, open() 누름을 받을 때인가, changed(새 state) }
- */
+/** 난이도의 제안 (POLISH_SPEC 6.1): 글과 단추 하나. (WHY tahx) */
 export function softTip(kit, parent, { say, was, set, open = () => true, changed = null }) {
   const p = el('p', 'cr-tip-t', parent), b = el('button', 'k2-item cr-link cr-soft', parent);
   const up = say === 'career.note.harder', to = !up ? 'soft' : was === 0 ? 1 : was === 'soft' ? 0 : 'soft';
@@ -219,12 +217,9 @@ export function softTip(kit, parent, { say, was, set, open = () => true, changed
   } });
 }
 
-// ── 받는 맛: 하나씩 세어 올린다 ────────────────────────────────────────────────────
+// ── 받는 맛: 하나씩 세어 올린다 ──
 
-/**
- * 차례로 터지는 장면들. at(ms, fn(fast)) 로 걸고 skip() 이면 남은 것을 한꺼번에 끝까지 (fast = true).
- * count(요소, 처음, 끝, ms, { fmt, tick }) 는 도는 숫자, sweep(ms, fn(0 … 1)) 은 차오르는 막대다. 둘 다 skip 이면 바로 끝에 선다.
- */
+/** 차례로 터지는 장면들. (WHY abcn) */
 export function reel(kit) {
   const jobs = [], runs = new Set();
   let fast = stillMode(), last = 0;
@@ -264,7 +259,7 @@ export function reel(kit) {
 /** 도장처럼 한 번 튀어 오른다 */
 export const pop = (node, from = 1.5, ms = 200) => anim(node, [{ scale: String(from), opacity: 0.2 }, { scale: '1', opacity: 1 }], { duration: ms });
 
-/** 한 방: 화면을 가로지르는 색 띠에 큰 글. 레벨이 오르거나 새 옷을 받을 때. 눌러도 뒤 화면이 받는다. 움직임 줄이기면 잠깐 떴다 사라진다. top = 큰 글 위의 작은 글(무엇을 축하하는가) */
+/** 한 방: 화면을 가로지르는 색 띠에 큰 글. (WHY qusz) */
 export function strike(kit, big, small, ms = 620, top = '') {
   const s = el('div', 'cr-strike', kit.root);
   const band = el('div', 'cr-strike-band', s);
@@ -283,10 +278,7 @@ export function strike(kit, big, small, ms = 620, top = '') {
 /** 처음 ms 동안의 누름은 흘린다 (경기 끝에 연타하던 손) */
 export function gate(ms) { const t0 = performance.now(); return () => performance.now() - t0 >= ms; }
 
-/**
- * 결정 판을 꾹 누르는 판으로 만든다: ms 동안 눌러야 끝난다. 놓으면 네 배로 빨리 되돌아간다. 손가락 · Enter · 패드 A 모두.
- * o = { ms, ready() → 지금 누를 수 있는가, start(), step(0 … 1), done(), tap(): 짧게 눌렀다 뗐다 }. 판의 press 에 돌려주는 함수를 건다
- */
+/** 결정 판을 꾹 누르는 판으로 만든다 … (WHY wmer) */
 export function holdOn(kit, node, o) {
   const fill = el('i', 'cr-fill', null);
   node.insertBefore(fill, node.children[1] || null);
@@ -324,12 +316,9 @@ export function holdOn(kit, node, o) {
   return () => { if (performance.now() - upAt > 350) down(padDown()); return undefined; };      // 손가락을 뗀 뒤의 click 은 누름이 아니다
 }
 
-// ── 능력치 줄 (선수 · 포인트 나누기) ─────────────────────────────────────────────────
+// ── 능력치 줄 (선수 · 포인트 나누기) ──
 
-/**
- * 능력치 하나: 이름 · 막대 · 값. 고른 줄에서만 − + 가 나온다. o = { key, label, value, max, cap, locked, tag, step(±1) → 바뀌었는가 | null, onFocus }
- * → { it, set(값, 늘어난 몫) }
- */
+/** 능력치 하나: 이름 · 막대 · 값. (WHY gdzc) */
 export function attrRow(kit, group, o) {
   const n = el('div', 'cr-at' + (o.step ? ' cr-at-can' : '') + (o.locked ? ' cr-stat-locked' : ''), group.el);
   el('span', 'cr-at-l', n, o.label);
@@ -356,11 +345,11 @@ export function attrRow(kit, group, o) {
 
 export { crest, kitOf, onColor, anim, stillMode, calmMode };
 
-// ── 외형을 고르는 다섯 줄 (만들기 · 외형 바꾸기) ─────────────────────────────────────────
+// ── 외형을 고르는 다섯 줄 (만들기 · 외형 바꾸기) ──
 
-/** own = 가진 축구화 색: 스페셜 미션으로만 받는 색은 받은 것만 보인다 */
-/** look 을 그 자리에서 바꾸고 onChange(열쇠) 를, 줄을 고르면 onView(열쇠) 를 부른다. 색은 칸에서, 얼굴과 머리 모양은 화살표로 → 다시 그리는 함수(무작위로 바꾼 뒤) */
+/** own = 가진 축구화 색: 스페셜 미션으로만 받는 색은 … (WHY hbcs) */
 export function lookRows(kit, list, look, onChange, onView, own = []) {
+  if (SHIP.names) return lookTabs(kit, list, look, onChange, onView, own);
   const n = (k, from = 0) => Array.from({ length: k }, (_, i) => i + from);
   const all = {};
   const row = (key, vals, label, color) => {
@@ -379,10 +368,50 @@ export function lookRows(kit, list, look, onChange, onView, own = []) {
   return () => { for (const [key, [it, vals]] of Object.entries(all)) it.choice.set(vals.indexOf(look[key])); };
 }
 
-/** 외형의 줄 → 선수를 보는 자리: 얼굴과 머리는 가까이에서, 축구화는 발 앞에서 */
-export const lookView = (key) => (key === 'face' || key === 'hair' || key === 'hairCol' ? 'head' : key === 'boots' ? 'feet' : 'body');
+/** 외형 방의 이름표 둘과 줄 (GROW_SPEC 6.10). (WHY xmgm) */
+const LOOK_TABS = [['face', ['skin', 'face', 'brow', 'hair', 'hairCol', 'beard']], ['wear', ['acc', 'sock', 'boots']]];
+function lookTabs(kit, list, look, onChange, onView, own) {
+  const L = CB.create.look, n = (k, from = 0) => Array.from({ length: k }, (_, i) => i + from), rows = {}, BAND = 1, BRAID = 10;
+  const vals = { skin: n(5, 1), hairCol: n(8 + L.tint - 1), boots: [...n(L.boots), ...own.filter((i) => i >= L.boots).sort((a, b) => a - b)] };
+  const label = { skin: (i) => t('career.look.skin.n', { n: i }), face: (i) => t('career.look.face.n', { n: i + 1 }), hairCol: (i) => (i < 8 ? t('career.look.col.' + i) : t('career.look.tint.' + (i - 7))) };
+  const now = (key) => (key === 'hairCol' && look.tint ? 7 + look.tint : look[key]);
+  const why = el('p', 'cr-look-why', list.el.parentNode), veil = () => { const off = look.hair === BRAID; rows.acc.el.querySelectorAll('.k2-cell')[BAND].classList.toggle('k2-off', off); why.textContent = off && list.wear ? t('career.look.acc.braid') : ''; };
+  const put = (key, v) => {
+    if (key === 'acc' && v === BAND && look.hair === BRAID) { rows.acc.choice.set(look.acc === BAND ? 0 : look.acc, true); kit.refuse(rows.acc.el); return; }
+    if (key === 'hairCol') { if (v > 7) look.tint = v - 7; else { look.tint = 0; look.hairCol = v; } } else look[key] = v;
+    veil(); onChange(key);
+  };
+  for (const key of LOOK_TABS.flatMap((x) => x[1])) {
+    const list1 = vals[key] || n(L[key]), text = label[key] || ((i) => t(`career.look.${key}.${i}`)), color = swatch[key];
+    const it = rows[key] = kit.row(list, { key, label: t('career.look.' + key), onFocus: onView ? () => onView(key) : undefined, choice: { as: color || L[key] < 5 && key !== 'beard' ? 'cells' : 'step', at: Math.max(0, list1.indexOf(now(key))), options: list1.map((v) => ({ value: v, label: text(v) })), onChange: (v) => put(key, v) } });
+    it.vals = list1;
+    if (color) {
+      it.el.classList.add('cr-sw', 'cr-sw-' + key);
+      [...it.el.querySelectorAll('.k2-cell')].forEach((c, i) => { c.setAttribute('aria-label', c.textContent); c.textContent = ''; c.classList.add('cr-sw-cell'); el('i', null, c).style.setProperty('background', color(list1[i])); });
+    }
+  }
+  const A = rows.acc.choice, m = L.acc;
+  rows.acc.change = (d) => { let k = (A.at + d + m) % m; if (k === BAND && look.hair === BRAID) k = (k + d + m) % m; A.set(k); }; // 글쇠는 흐린 칸을 건너뛴다
+  const show = (at) => {
+    list.wear = at === 1;
+    kit.root.classList.toggle('cr-look2-wear', list.wear);
+    for (const [i, [, keys]] of LOOK_TABS.entries()) for (const k of keys) rows[k].el.hidden = rows[k].hidden = i !== at;
+    veil();
+    if (kit.at && kit.at.hidden) kit.focusOn(rows[LOOK_TABS[at][1][0]], true);
+    if (list.relay) list.relay();
+  };
+  const bar = kit.root.querySelector('.k2-bar'), tabs = kit.tabs(bar, LOOK_TABS.map(([id]) => t('career.look.tab.' + id)), 0, show, { swipe: false });
+  bar.insertBefore(tabs.el, bar.querySelector('.k2-bar-end'));
+  tabs.el.classList.add('cr-look-tabs');
+  kit.root.classList.add('cr-look2');
+  show(0);
+  return () => { for (const key of Object.keys(rows)) rows[key].choice.set(rows[key].vals.indexOf(now(key))); };
+}
 
-/** 옆으로 밀면 방의 선수가 돌고, 튕기듯 놓으면 조금 더 돈다. of() → 방(아직 없으면 null), turned() 는 돌 때마다 */
+/** 외형의 줄 → 선수를 보는 자리 … (WHY cmsf) */
+export const lookView = (key) => (['face', 'hair', 'hairCol', 'brow', 'beard'].includes(key) ? 'head' : key === 'boots' || key === 'sock' ? 'feet' : 'body');
+
+/** 옆으로 밀면 방의 선수가 돌고 … (WHY uvqr) */
 export function spinRoom(kit, box, of, turned) {
   let x = 0, on = false, v = 0, at = 0;
   box.addEventListener('pointerdown', (ev) => { if (ev.button > 0 || !kit.alive()) return; on = true; x = ev.clientX; v = 0; at = ev.timeStamp; try { box.setPointerCapture(ev.pointerId); } catch { /* 합성한 누름 */ } });
@@ -397,10 +426,7 @@ export function spinRoom(kit, box, of, turned) {
   for (const k of ['pointerup', 'pointercancel']) box.addEventListener(k, up);
 }
 
-/**
- * 오른쪽에 선 진짜 선수 (gfx/lookroom.js — 경기의 그 몸). of() → 지금의 선수. 돌려주는 함수에 보는 자리('body' · 'head' · 'feet' · 'tall')를 준다. 옆으로 밀면 돈다.
- * 3D 가 없는 실행(시험대)에서는 빈 자리다. o = { ruler: 키 눈금, cls }
- */
+/** 오른쪽에 선 진짜 선수 (gfx/lookroom.js — 경기의 그 몸). (WHY hcgq) */
 export function bodyOf(ui, kit, parent, of, club, { ruler = false, cls = '' } = {}) {
   const box = kit.enter(el('div', 'cr-body k2-noswipe ' + cls, parent), 'fade');
   const P = ui.ctx.portraits;

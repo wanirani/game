@@ -32,6 +32,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { register } from 'node:module';
+import { keeperHand } from './gk_hand.mjs';
 
 const argv = process.argv.slice(2);
 const argOf = (k, d = null) => { const i = argv.indexOf(`--${k}`); return i >= 0 && i + 1 < argv.length ? argv[i + 1] : d; };
@@ -1149,6 +1150,7 @@ function forkShot(json, k, hold) {
 function playMatch(r, { half = HALF, through = null, cams = null, home, away, idle = false, fork = false } = {}) {
   HANDS.reset();
   const m = newMatch(r, { half, home, away, cine: CINE }); const log = newLog(); const H = new Player(m, r, log, { through });
+  const KH = m.core.mineGK ? keeperHand(m, HANDS, r, argOf('model') || 'plain') : null;       // 골키퍼를 내 손으로 모는 경기 (GROW_SPEC 5장): 골키퍼를 잡은 틱은 이 손이 맡는다
   const A = { spGoal: [0, 0], pass: [], poss: [[], []], own: [0, 0], play: 0, shots: [[], []], goals: [0, 0], crosses: [], specials: [{}, {}], sup: { n: 0, one: 0, two: 0, marked: 0, dist: 0, pickable: 0 }, cam: {}, def: { ticks: 0, avail: 0, now: 0, ki: 0, near: 0, nearAvail: 0 }, rob: { ticks: 0, why: {} }, time: { all: 0, cine: 0, stop: 0, slow: 0, tags: {} }, atk: { ticks: 0, avail: 0 }, winBack: [], lose: {}, denied: {}, saves: 0, gkFire: 0, taken: { pressedByAI: 0 }, fork: [], through: [0, 0], ab: [], perf: [0, 0], beat: [0, 0], last: 0 };
   const SW = STYLE ? styleWatch(1) : null;
   if (cams) for (const v of Object.keys(cams)) { cams[v].resync(m); A.cam[v] = { n: 0, intended: 0, any: 0, all: 0 }; }
@@ -1157,7 +1159,7 @@ function playMatch(r, { half = HALF, through = null, cams = null, home, away, id
   const done = (o) => { if (pend) { pend.out = o; A.pass.push(pend); pend = null; } };
   for (let n = 0; n < 60 * (half * 2 + (CINE ? 700 : 240)) && m.phase !== 'ended'; n++) {
     const ctrl0 = m.teams[0].ctrl; const had = m.players[ctrl0] && m.players[ctrl0].hasBall;
-    const st0 = m.phase === 'play' && !m.cine; if (!idle) H.tick();
+    const st0 = m.phase === 'play' && !m.cine; if (!idle && !(KH && KH())) H.tick();
     if (log.fork) { if (fork) { const json = SIM.serialize(m); const o = { dG: log.fork.dG, press: log.fork.press, ahead: log.fork.ahead }; for (const [b, h] of Object.entries(FORK_HOLD)) o[b] = forkShot(json, log.fork.k, h); A.fork.push(o); } log.fork = null; }
     const evs = tick(m); if (SETUP) SETUP.watch(m, evs); if (SW) SW.watch(m, evs);
     // 우리가 공을 잃게 한 사건 (우리 선수가 당한 것만). steal 은 possession 뒤에 나오므로 같은 틱의 사건을 먼저 훑는다

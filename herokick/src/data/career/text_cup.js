@@ -1,7 +1,6 @@
 // src/data/career/text_cup.js — 골이야컵 · 결과만 보기 · 걸린 것 · 계약 카드와 약속 · 시상식 · 정상의 목표 · 오늘의 한 줄의 글자 (docs/TOP_SPEC.md 14.2 · 14.3). 담당 마.
 //# allFunctionsCalledOnLoad
-// 규칙은 열쇠를 돌려주고 화면이 여기의 글을 읽는다. 타이틀은 이 파일을 받지 않는다 (ui/career.js 의 open 이 addText 로 넣는다).
-// 조사가 붙는 자리({club|이})가 있는 글은 career/news.js 의 fill(t(key), vars) 으로 채운다. 오늘의 한 줄은 text.js 의 clean 을 거친다.
+// 자세한 말: docs/career/WHY.md 55
 
 export const TEXT_CUP = {
   // 골이야컵
@@ -48,9 +47,9 @@ export const TEXT_CUP = {
   'career.award.why.best_assist': '도움 {n}개로 도움 1위', 'career.award.why.best_defender': '수비수 가운데 가장 높은 평점', 'career.award.why.best_keeper': '리그에서 골을 가장 적게 내준 골키퍼',
   'career.award.why.best_player': '시즌에서 가장 빛난 선수', 'career.award.why.young_player': '이 리그의 첫 시즌을 훌륭하게 보낸 선수', 'career.award.why.best_goal': '한 시즌에 세 가지 멋진 골을 넣은 선수',
   'career.award.next': '두드려서 넘기기',
-  // 별 잡기 · 강한 곳과 빈 곳
-  'career.star.catch': '별 잡기 {n} / 11', 'career.foe.strong': '강한 곳', 'career.foe.weak': '빈 곳', 'career.foe.strong.press': '가운데에서 둘이 함께 달려듭니다.',
-  'career.foe.weak.press': '측면이 비어 있습니다. 공을 빨리 내주고 옆으로 도세요.', 'career.foe.strong.counter': '앞의 한 명이 빠르고 강합니다.', 'career.foe.weak.counter': '가운데가 얇습니다. 뒤를 비우지 말고 천천히 올라가세요.',
+  // 별 잡기 · 강한 곳과 빈 곳. press 는 재 보니 참이 아니어서 없다(문 K7): career.foe.press 한 줄이 나온다
+  'career.star.catch': '별 잡기 {n} / 11', 'career.foe.strong': '강한 곳', 'career.foe.weak': '빈 곳',
+  'career.foe.strong.counter': '앞의 한 명이 빠르고 강합니다.', 'career.foe.weak.counter': '가운데가 얇습니다. 뒤를 비우지 말고 천천히 올라가세요.',
   'career.foe.strong.short': '다섯 명의 실력이 고르고 공을 오래 가집니다.', 'career.foe.weak.short': '힘으로 버티는 선수가 없습니다. 받는 순간에 붙으세요.', 'career.foe.strong.long': '앞의 두 명이 멀리서도 찹니다.',
   'career.foe.weak.long': '가운데가 비어 있습니다. 그 자리에서 공을 받으세요.', 'career.foe.strong.body': '뒷문이 단단하고 몸싸움이 강합니다.', 'career.foe.weak.body': '앞이 약합니다. 정면을 피하고 멀리서 차 보세요.',
   'career.foe.strong.trick': '앞의 세 명이 화려합니다.', 'career.foe.weak.trick': '뒷문이 열려 있습니다. 공을 뺏으면 바로 앞으로 보내세요.',

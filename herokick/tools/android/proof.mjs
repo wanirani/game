@@ -123,7 +123,12 @@ class Phone {
   cur() { return this.pg.evaluate(() => { const c = window.__hk && __hk.ctx && __hk.ctx.ui && __hk.ctx.ui.cur; return c ? c.name : null; }); }
   async until(name, ms = 60000) {
     const names = [].concat(name), t = Date.now();
-    for (;;) { const c = await this.cur().catch(() => undefined); if (names.includes(c)) { await sleep(350); return c; } if (Date.now() - t > ms) throw new Error(`${names.join('|')} 화면이 오지 않는다 (지금 ${c})`); await sleep(100); }
+    for (;;) {
+      const c = await this.cur().catch(() => undefined); if (Date.now() - t > ms) throw new Error(`${names.join('|')} 화면이 오지 않는다 (지금 ${c})`);
+      if (c === 'career_up' && !names.includes(c)) { await this.tap('ok'); await sleep(400); continue; }                                  // 시험판 11 의 소식 한 장: 닫고 다시 기다린다
+      if (names.includes(c)) { await sleep(c === 'career_hub' ? 900 : 350); if (c !== 'career_hub' || (await this.cur()) !== 'career_up') return c; continue; }      // 소식은 구단 화면이 선 지 0.42초 뒤에 온다
+      await sleep(100);
+    }
   }
   items() { return this.pg.evaluate(() => __hk.ctx.ui.cur.items.map((i) => ({ key: i.key, off: !!i.disabled, text: ((i.el || i.node || {}).textContent || '').trim().slice(0, 30) }))); }
   /** 열쇠나 글로 찾은 단추를 누른다 */

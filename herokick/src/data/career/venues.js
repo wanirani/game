@@ -1,9 +1,6 @@
 // src/data/career/venues.js — 도전 모드의 구장 표 (CAREER_SPEC 11장). 담당 career-venue. 순수 자료: three · DOM 을 들이지 않는다.
 //# allFunctionsCalledOnLoad
-// 줄 하나 = 단계 하나. V0(학교 운동장) · V1(지역 구장) · V2(시민 운동장 보조구장)이 있다. 나머지는 이 표에 줄을 더하면 되고,
-// 줄이 없는 단계는 resolveVenue 가 null 을 돌려줘 지금의 경기장이 그대로 나온다.
-// 칸의 뜻은 docs/career/TABLES.md 에 있다.
-// 좌표: 카메라는 +z 쪽 위에서 −z 를 본다. 먼 줄 z = −15, 끝줄 x = ±24. 돌림각 0 은 +z(경기장 쪽)를 본다.
+// 자세한 말: docs/career/WHY.md 58
 
 import { topClub } from './clubs_top.js';
 
@@ -23,7 +20,7 @@ export const SHOPS = Object.freeze([
   ['햇살 꽃집', '#F7E3E6', '#A8325C', '#6DA35A', '축하 꽃다발'],
 ]);
 
-/** 구경꾼의 옷과 머리 색. 살색은 선수와 같은 다섯 가지(look_paint.js 의 SKIN)를 쓴다 */
+/** 구경꾼의 옷과 머리 색. (WHY ttqx) */
 export const CROWD_PALETTE = Object.freeze({
   skin: [[1, 24], [2, 48], [3, 18], [4, 6], [5, 4]],                       // [살색 번호, 몫] — 선수 생성기의 비율과 같다
   hair: ['#1E1B1A', '#2A2320', '#3B2A20', '#241F26', '#5A3D28'],
@@ -35,7 +32,7 @@ export const CROWD_PALETTE = Object.freeze({
   eyes: '#241E1C',
 });
 
-/** 카메라 쪽 울타리 (z 21.6, 드나드는 자리 하나를 비운다)와 두 끝의 모서리 */
+/** 카메라 쪽 울타리 … (WHY btek) */
 const NEAR_HEDGE = [-27, -19, -11, -3, 9, 17, 25].map((x, i) => ['venue_hedge', x, 21.6 + (i % 2) * 0.12, (i % 3 - 1) * 0.012, { g: 'theme' }]);
 
 const V0 = {
@@ -87,8 +84,7 @@ const V0 = {
     ['grass_bush', 29.2, -19.6, 0.9, { g: 'theme' }],
     ['grass_bush', -31, 10, 0.7, { g: 'theme' }],
     ['grass_bush', 31.4, 11.5, 2.1, { g: 'theme' }],
-    // 카메라 쪽(+z)과 두 끝: 낮은 울타리, 길 건너 나무와 마을. 축하 · 컷인 · 다시 보기의 카메라가 어느 쪽을 봐도 빈 땅이 아니다.
-    // 울타리는 넘어다볼 만큼 낮고, 나무는 경기 카메라(z 33 m 까지)보다 뒤에 있어 경기 화면에는 들지 않는다
+    // 카메라 쪽(+z)과 두 끝: 낮은 울타리, 길 건너 나무와 마을. 축하 · 컷인 · 다시 보기의 카메라가 어느 쪽을 봐도 빈 땅이 아니다. (WHY 59)
     ...NEAR_HEDGE,
     ['venue_town', -6, 92, Math.PI, { g: 'backdrop', s: 1.25 }],
     ['grass_tree_b', -35.5, 15.5, 2.6, { g: 'theme', s: 1.15 }],
@@ -201,8 +197,7 @@ const V1 = {
   ],
 };
 
-// 시민 운동장의 보조구장 (떡케이크 리그). 소품은 모두 앞의 두 구장의 것이다: 관중석이 먼 쪽을 끝에서 끝까지 두 단으로 채우고 두 골문 뒤에도 하나씩 선다.
-// 늦은 오후의 낮은 햇빛, 결이 보이는 잔디(골문 앞은 흙), 광고판 여섯, 조명탑 넷. 뒤의 네 칸은 앞 단의 등 뒤에 올려 앉힌다(y): 밑은 앞 단이 가린다
+// 시민 운동장의 보조구장 (떡케이크 리그). (WHY 60)
 const V2 = {
   tier: 2, id: 'civic', name: '{city} 시민 운동장 보조구장',
   crowd: { max: 900, exact: false, home: 0.56, away: 0.2, wear: 0.55, kids: 0.12 },
@@ -289,22 +284,22 @@ export const venueRow = (tier) => BY_TIER.get(tier) || null;
 /** 줄이 없는 단계 가운데 여기부터(핫케이크 리그)는 조명을 켠 저녁 경기다: gfx/stage/venue.js 의 skyOf */
 export const LIT_FROM = 3;
 
-/** 줄이 없는 단계(핫케이크 리그부터)의 이름. 모습은 지금의 큰 경기장이고, 이름만 홈 구단의 도시를 단다 */
+/** 줄이 없는 단계(핫케이크 리그부터)의 이름. (WHY avsr) */
 const BIG_NAME = '{city} 종합 운동장';
 
-/** 구장의 이름: '상계동 학교 운동장'. 큰 구장이면 구단이 지은 이름이 먼저다(clubs_top.js). club = 구장 주인 { city, dong }. 동네가 없는 구단(실업 리그부터)이 동네 리그까지 내려오면 도시를 적는다 */
+/** 구장의 이름: '상계동 학교 운동장'. (WHY 61) */
 export function venueName(tier, club) {
   const row = venueRow(tier), own = !row && club && topClub(club.id);
   return own ? own.ground : (row ? row.name : BIG_NAME).replace(/\{(\w+)\}/g, (m, k) => (club && (club[k] || club.city)) || '').trim();
 }
 
-/** 관중 수 → 함성의 크기 0 … 1 (12명 0.17 · 30명 0.27 · 150명 0.49 · 300명 0.6 · 3천 명 1). 0명이면 0 */
+/** 관중 수 → 함성의 크기 0 … 1 … (WHY gbcv) */
 export function crowdLoudness(n) {
   if (!(n > 0)) return 0;
   return Math.min(1, Math.pow(Math.log10(1 + n) / 3.5, 1.6) * 1.04);
 }
 
-/** 경기의 맥락 → 관중 소리 { n, loud, bed, beat, who { 이웃: [x, z] }, speaker [x, z] } | null. audio/index.js 가 load 에서 읽는다. 구장의 줄이 없으면 null (지금 소리 그대로) */
+/** 경기의 맥락 → 관중 소리 { n, loud, bed, beat, who { 이웃: [x, z] }, speaker [x … (WHY 62) */
 export function soundOf(context) {
   const v = context && context.venue, row = v ? venueRow(v.tier) : null;
   if (!row) return null;
@@ -313,11 +308,7 @@ export function soundOf(context) {
   return { n, loud: crowdLoudness(n), bed, beat, who: at, speaker: horn };
 }
 
-/**
- * 오늘 홈 구장의 하늘 · 날씨 · 북 → { sky: false 낮 | 'dusk' 노을 | 'lit' 조명을 켠 저녁, air: null | 날씨의 갈래, voice: { beat, call, horn } } | {} 핫케이크 리그까지 (S-16). career/match.js 의 preview 가 stage 칸으로 내고 kickoff 가 context.venue 에 펼쳐 넣는다
- * club = 홈 구단(leagues.js 의 줄) | null 중립(컵의 결승), tier = 그 구장의 리그 단계, round 0 … rounds - 1, rival 맞수전, last 마지막 라운드, cup = 컵의 단계 0 … 2 | null
- * 맞수전 · 마지막 라운드 · 컵의 날은 언제나 조명을 켠 저녁이다. 날씨는 보이기만 한다: 열한 라운드 리그의 꽃잎 → 낙엽 → 첫눈
- */
+/** 오늘 홈 구장의 하늘 · 날씨 · 북 → { sky: false 낮 | 'dusk' 노을 | 'lit' 조명을 켠 저녁, air … (WHY 63) */
 export function stageOf(club, { tier, round, rounds, rival, last, cup }) {
   if (!(tier > LIT_FROM)) return {};
   const T = club && topClub(club.id), day = !(cup >= 0 && cup !== null), r = round + 1;

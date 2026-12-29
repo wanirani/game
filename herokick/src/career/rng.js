@@ -1,9 +1,6 @@
 // src/career/rng.js — 도전 모드의 메타 난수 (docs/CAREER_SPEC.md 15.3). 담당 career.
 //# allFunctionsCalledOnLoad
-//
-// 흐름 다섯(gen · sim · shop · offer · news)의 상태는 정수 하나씩이고 저장의 state.rng 에 들어 있다. 뽑으면 state 의 정수가 바뀐다.
-// "다시 만들 수 있어야 하는 것"(선수단, 일정, 관중 수 …)은 흐름을 쓰지 않고 hash(...) 로 그때그때 만든다.
-// 규칙: 뽑기 → 저장 → 보여 주기.
+// WHY sbhq
 
 import { hashSeed, makeRng, rand, randInt, randPick, chance } from '../core/rng.js';
 
@@ -51,14 +48,14 @@ export function shuffled(r, list) {
   return a;
 }
 
-/** 표준 정규 난수 (합 12개 방식: 삼각 함수를 쓰지 않아 어디서나 같은 값) */
+/** 표준 정규 난수 … (WHY evvt) */
 export function gauss(r) {
   let s = -6;
   for (let i = 0; i < 12; i++) s += rand(r);
   return s;
 }
 
-/** Poisson (Knuth: 곱해 내려가기). exp 는 표준이 정밀도를 못박지 않아 아래에서 소수 12자리로 맞춘다 */
+/** Poisson (Knuth: 곱해 내려가기). (WHY jekr) */
 export function poisson(r, lambda) {
   if (!(lambda > 0)) return 0;
   const limit = Math.round(Math.exp(-lambda) * 1e12) / 1e12;

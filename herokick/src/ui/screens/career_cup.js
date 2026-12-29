@@ -1,7 +1,6 @@
 // src/ui/screens/career_cup.js — 골이야컵의 대진표와 우승 장면 (docs/TOP_SPEC.md 3.8 · 11.4 · 16.4). 담당 라(화면).
 //# allFunctionsCalledOnLoad
-// 이 파일은 늦게 받는다: 흐름은 src/ui/career.js 의 cupScreens, 구단 화면과 리그 탭은 career_parts.js 의 openBoard 가 처음 열 때 받는다. 바로 들이는 화면은 없다.
-// 왼쪽에서 오른쪽으로 8강 넷 · 4강 둘 · 결승 하나. 진 구단은 색이 빠지고 이긴 구단만 색이 남는다. 아직 오지 않은 날의 칸은 비어 있고 언제 열리는지만 적는다.
+// WHY vpfb
 
 import { t } from '../text.js';
 import { el, careerBar, crest, tint, groundOf, cupMark, cupRound, shirtOf, gate, cue, pop, reel, anim, stillMode, calmMode, say } from './career_parts.js';
@@ -12,7 +11,7 @@ import { cardOf, wornKit } from '../career_view.js';
 import { rareFont } from '../rarefont.js';
 import { prizeText } from './career_prematch.js';
 
-/** 대진표를 그린다. league(id) → 다른 리그에서 온 구단의 리그 이름 | '' → { el, cols: 줄마다의 상자 } */
+/** 대진표를 그린다. league(id) … (WHY mtgz) */
 function drawBoard(kit, parent, board, me, league) {
   const B = el('div', 'cr-cup', parent);
   const cols = board.cols.map((col, c) => {
@@ -70,10 +69,7 @@ export async function careerCup(ui, { state: st }) {
 }
 export default careerCup;
 
-/**
- * 컵 우승의 장면: 우리 유니폼 앞에 우승컵(ui/trophy.webp)이 0.26초에 내려앉고 이긴 글이 지나간다. params = { state(적용 뒤), report } → 'next'.
- * 저장은 이미 끝나 있다. 두드리면 넘어가고, 1면은 부른 쪽이 이어서 연다. 처음 0.5초의 누름은 흘린다
- */
+/** 컵 우승의 장면: 우리 유니폼 앞에 … (WHY zdax) */
 export async function careerCupWin(ui, { state: st, report }) {
   const me = getClub(st.club.id), open = gate(500);
   await ui.screen({

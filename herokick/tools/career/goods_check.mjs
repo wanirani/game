@@ -62,7 +62,8 @@ ok('세트 13개, 상의 합 1,740', [is('수', SETS.length, 13), is('합', sum(
 
 // ── 2. id 와 가리키는 것 ─────────────────────────────────────────────────────
 
-const ids = [...GEAR, ...ABILITIES, ...SETS, ...LESSONS, ...TITLES, ...STYLES, ...SPECIALS, ...(SPECIALS.includes(L.HUNT) ? [] : [L.HUNT]), ...BRANDS].map((x) => x.id);
+const EVERY = [...LESSONS, ...L.SP_LESSONS];                    // 기술의 수업과 필살기의 수업 (GROW_SPEC 3.3)
+const ids = [...GEAR, ...ABILITIES, ...SETS, ...EVERY, ...TITLES, ...STYLES, ...SPECIALS, ...(SPECIALS.includes(L.HUNT) ? [] : [L.HUNT]), ...BRANDS].map((x) => x.id);
 ok('id 가 모두 하나뿐이다 (물건 · 기술 · 세트 · 수업 · 칭호 · 상표 · 스타일 · 스페셜)', twice(ids), `${ids.length}개`);
 ok('버린 id 가 없다', ['kt_tiger', 'bt_tiger', 'tt_stripe'].filter((id) => ids.includes(id) || Object.keys(NEW).some((k) => k.includes(id))));
 ok('이름이 모두 다르다', twice([...GEAR.map(G.gearName), ...ABILITIES.map((x) => x.name), ...BRANDS.map((x) => x.name), ...STYLES.map((x) => x.name)]));
@@ -85,12 +86,16 @@ ok('기술: 갈래 · 칸이 열리는 레벨 · 조건 · 색', ABILITIES.flatM
 ok('수업 ↔ 기술: 서로 가리키고, 세는 칸이 있고, 살 수만 있는 기술은 둘', [
   ...LESSONS.map((x) => (A.abilityOf(x.abil) && A.abilityOf(x.abil).lesson === x.id ? null : x.id)), ...ABILITIES.filter((a) => a.lesson && !LESSONS.some((x) => x.id === a.lesson && x.abil === a.id)).map((a) => a.id),
   is('수업 없는 기술', ABILITIES.filter((a) => !a.lesson).map((a) => a.id), ['ab_step', 'ab_long']),
-  ...LESSONS.flatMap((x) => [x.key, ...Object.values(x.keyOf || {})].filter((k) => ![...KEYS, ...L.NEW_KEYS].includes(k)).map((k) => `${x.id} ${k}`)),
-  ...LESSONS.flatMap((x) => Object.entries(x.n).filter(([r, n]) => !['FW', 'MF', 'DF'].includes(r) || !(n > 1)).map(([r]) => `${x.id} ${r}`)),
+  ...EVERY.flatMap((x) => [x.key, ...Object.values(x.keyOf || {})].filter((k) => ![...KEYS, ...L.NEW_KEYS].includes(k)).map((k) => `${x.id} ${k}`)),
+  ...EVERY.flatMap((x) => Object.entries(x.n).filter(([r, n]) => !['FW', 'MF', 'DF'].includes(r) || !(n > 1)).map(([r]) => `${x.id} ${r}`)),
   ...Object.values(L.LESSON_RULE.best).flat().filter((id) => !LESSONS.some((x) => x.id === id)), ...[L.LESSON_RULE.hint.curl, L.LESSON_RULE.hint.far].filter(([t, a]) => !LESSONS.some((x) => x.id === t) || !A.abilityOf(a)).map(String),
   ...L.NEW_KEYS.filter((k) => KEYS.includes(k) && !('' + SHIP.lessons + SHIP.hunt).includes('true')).map((k) => `${k} 는 이미 있음`)]);
 ok('후원: 상표와 그 상표의 팔 물건, 세는 칸, 글', SPONSORS.flatMap((s) => { const x = G.gearOf(s.gift); return [G.brandOf(s.id) && x && x.brand === s.id && x.slot === 'ar' && (x.gift || []).some(([k]) => k === 'spon') ? null : s.id, ...['FW', 'MF', 'DF', 'GK'].map((r) => { const p = s.pay[r]; return p === null || (p && KEYS.includes(p.key) && p.mul > 0 && p.mul < L.SPON_RULE.cap && NEW['career.spon.pay.' + p.txt] && NEW['career.spon.pre.' + p.txt]) ? null : `${s.id} ${r}`; })]; }).concat(L.SPON_RULE.half.filter((k) => !KEYS.includes(k))));
 ok('포지션마다 고를 후원이 둘 이상', ['FW', 'MF', 'DF', 'GK'].filter((r) => SPONSORS.filter((s) => s.pay[r]).length < 2));
+ok('필살기 수업 셋과 표: 포지션의 첫째 종류가 아닌 둘씩, 종류마다 배우는 셋과 파는 둘, 값, 이름', [
+  ...['FW', 'MF', 'DF'].map((r) => is(r, L.SP_LESSONS.filter((x) => x.n[r]).map((x) => x.sp).sort(), ['shot', 'dribble', 'defense'].filter((k) => k !== L.FIRST_SP.of[r][0].split('_')[1]).sort())),
+  ...Object.entries(L.SP_KINDS).flatMap(([k, x]) => [is(k, [x.learn.length, x.shop.length, new Set([...x.learn, ...x.shop]).size], k === 'save' ? [3, 0, 3] : [3, 2, 5]), ...[...x.learn, ...x.shop].filter((id) => { const p = PD.parseCommonId(id + '@fire'); return !p || p.kind !== k || !PD.commonSpecial(id + '@fire').name; }), ...Object.values(x.best).filter((id) => !x.learn.includes(id))]),
+  is('팔지 않는 셋', ['c_shot_drop', 'c_shot_giant', 'c_shot_vanish'].filter((id) => Object.values(L.SP_KINDS).some((x) => [...x.learn, ...x.shop].includes(id))), []), is('값', L.SP_PRICE, 1800), is('칸', L.SP_OPEN, [A.AB_SLOT.sp, 15, 28]), is('힘', L.SP_POW23, [62, 66, 70]), is('숙련', L.SP_MASTER, [0, 5, 15, 30, 50])]);
 const spBad = Object.entries(L.FIRST_SP.of).flatMap(([r, list]) => list.map((id) => { let x = null; try { x = PD.resolveSpecial(id + '@fire'); } catch { x = null; } return x && x.kind === id.split('_')[1] ? null : `${r} ${id}`; }));
 ok('첫 필살기: 포지션마다 셋이고 playerdef.js 에 있다', [...spBad, ...Object.values(L.FIRST_SP.of).map((x) => is('수', x.length, 3)), is('힘', L.FIRST_SP.pow, [1, 3, 5].map((m) => 60 + 2 * m)), is('단계', L.FIRST_SP.at, A.AB_GROW.at)]);
 ok('스타일의 선물 · 모자 사냥 · 상대의 기술', [STYLES.some((x) => x.id === L.STYLE_GIFT.style) && A.abilityOf(L.STYLE_GIFT.abil) ? null : 'STYLE_GIFT', G.gearOf(L.HUNT.prize.gear) && G.gearOf(L.HUNT.prize.gear).gift.some(([k]) => k === 'S21') ? null : 'HUNT 의 상', ...L.FOE_ABIL.filter((f) => f.max < Math.min(...ABILITIES.map((a) => a.price)) || !f.ace.flat().every((c) => A.AB_CATS.includes(c)) || !(f.level >= 1 && f.level <= 3)).map(() => 'FOE_ABIL')]);
@@ -125,10 +130,10 @@ ok('글 열쇠가 있던 글과 겹치지 않는다', [...Object.keys(NEW).filte
 const caps = Object.keys(capTable('classic', 'kb'));
 ok('단추 이름이 든 글: .h 와 .k 가 짝이고, .h 에는 자리표가 없고, .k 의 자리표는 배치표에 있다', Object.keys(NEW).filter((k) => /\.[hk]$/.test(k)).flatMap((k) => [k.replace(/[hk]$/, k.endsWith('h') ? 'k' : 'h') in NEW ? null : k, ...[...NEW[k].matchAll(/\{(\w+)\}/g)].filter((m) => k.endsWith('.h') || !caps.includes(m[1])).map((m) => k + m[0])]));
 ok('딸린 글: 기술의 쓰는 법, 수업의 다섯, 칭호, 세는 것의 이름, 이름표', [
-  ...ABILITIES.flatMap((a) => [`career.abil.how.${a.id}.h`, ...(a.tag ? ['hint.ab.' + a.id] : [])]), ...LESSONS.flatMap((x) => ['who', 't', 'story', 'g', 'win'].map((k) => `career.teach.${x.id}.${k}`)),
-  ...TITLES.map((x) => 'career.title.' + x.id), ...LESSONS.flatMap((x) => [x.key, ...Object.values(x.keyOf || {})]).map((k) => 'career.near.what.' + k), ...GEAR_SLOTS.map((s) => 'career.gear.slot.' + s), ...TATTOO_KEYS.map((s) => 'career.gear.at.' + s),
+  ...ABILITIES.flatMap((a) => [`career.abil.how.${a.id}.h`, ...(a.tag ? ['hint.ab.' + a.id] : [])]), ...EVERY.flatMap((x) => ['who', 't', 'story', 'g', 'win'].map((k) => `career.teach.${x.id}.${k}`)),
+  ...TITLES.map((x) => 'career.title.' + x.id), ...EVERY.flatMap((x) => [x.key, ...Object.values(x.keyOf || {})]).map((k) => 'career.near.what.' + k), ...GEAR_SLOTS.map((s) => 'career.gear.slot.' + s), ...TATTOO_KEYS.map((s) => 'career.gear.at.' + s),
   ...['who', 't', 'story', 'win', 'g.me', 's.me', 'g.team', 's.team'].map((k) => 'career.special.S21.' + k)].filter((k) => !(k in NEW) && !(k in TEXT_CUP)));
-ok('수업의 할 일에는 세는 수의 자리표가 하나 있다', LESSONS.map((x) => `career.teach.${x.id}.g`).concat('career.teach.T08.g.DF').filter((k) => (NEW[k].match(/\{n\}/g) || []).length !== 1));
+ok('수업의 할 일에는 세는 수의 자리표가 하나 있다', EVERY.map((x) => `career.teach.${x.id}.g`).concat('career.teach.T08.g.DF', 'career.teach.T22.g.DF').filter((k) => (NEW[k].match(/\{n\}/g) || []).length !== 1));
 
 // ── 5. 내보내는 것과 껍데기 ──────────────────────────────────────────────────
 
@@ -140,7 +145,7 @@ const TABLES = ['src/data/abilities.js', 'src/data/career/gear.js', 'src/data/ca
 for (const f of SHELLS) shell[f] = (await use(f)).SHELL === true;
 const NEEDS = { 'src/career/gear.js': ['gear', 'hats', 'kits', 'sets'], 'src/gfx/chars/gear.js': ['gear', 'hats', 'kits'], 'src/ui/screens/career_gear.js': ['gear', 'hats', 'kits', 'sets', 'sponsor'], 'src/career/ability.js': ['abil', 'special'], 'src/sim/ability.js': ['abil'], 'src/ui/screens/career_abil.js': ['abil', 'special', 'lessons'], 'src/career/loop.js': ['lessons', 'sponsor', 'titles', 'nearest'] };
 const on = (k) => (Array.isArray(SHIP[k]) ? SHIP[k].length > 0 : SHIP[k] === true), live = Object.keys(SHIP).filter(on);
-ok('SHIP: 아는 이름만 있고, 켠 기술과 자리는 표에 있다', [is('이름', Object.keys(SHIP).sort(), ['leagues', 'abil', 'gear', 'hats', 'kits', 'lessons', 'special', 'sponsor', 'sets', 'hunt', 'titles', 'nearest'].sort()), ...SHIP.abil.filter((id) => !A.abilityOf(id)), ...SHIP.gear.filter((s) => !['bt', 'ar', 'tt', 'sk'].includes(s))], '켜진 것: ' + live.join(' '));
+ok('SHIP: 아는 이름만 있고, 켠 기술과 자리는 표에 있다', [is('이름', Object.keys(SHIP).sort(), ['leagues', 'abil', 'gear', 'hats', 'kits', 'lessons', 'special', 'sponsor', 'sets', 'hunt', 'titles', 'nearest', 'yard', 'names', 'body', 'sp3', 'gk'].sort()), ...SHIP.abil.filter((id) => !A.abilityOf(id)), ...SHIP.gear.filter((s) => !['bt', 'ar', 'tt', 'sk'].includes(s))], '켜진 것: ' + live.join(' '));
 ok('껍데기뿐인 파일의 것은 켜지 않았다', SHELLS.filter((f) => shell[f]).flatMap((f) => NEEDS[f].filter(on).map((k) => `${k} (${f})`)));
 ok('모자 사냥은 표에 들어간 뒤에만 켠다', SHIP.hunt === SPECIALS.some((x) => x.id === 'S21') ? [] : ['hunt']);
 ok('껍데기는 아무 파일도 들이지 않는다 (화면에 흔적이 없다)', [...src.keys()].flatMap((f) => links(f).filter((x) => shell[x.to] && !SHELLS.includes(f)).map((x) => `${f} → ${x.to}`)));

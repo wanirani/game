@@ -1,15 +1,11 @@
 // src/data/career/leagues.js — 리그와 구단 (CAREER_SPEC 10장). 담당 career. 지금 열린 것은 넷이다: 동네 · 권역(여기 적힌 16구단), 떡케이크 · 핫케이크(leagues_later.js 의 16구단).
 //# allFunctionsCalledOnLoad
-// 리그를 하나 더 열 때: OPEN_TIER 를 올리고 career_balance.js 의 tiers[단계] 에 opp 를 맞춘다. 옛 저장에는 season.js 의 repairLeagues 가 빠진 리그를 채워 넣는다.
-// 구단 = 연고 도시(또는 동네) + 지어낸 별명. 실제 구단의 이름 · 별명 · 문장 · 모기업과 겹치지 않는다(10.2).
-// 숫자(수당 · 반 길이 · 상대 AI · OVR 범위)는 career_balance.js 의 tiers[tier] 가 정본이다.
-//   base  리그 안의 기본 세기 0 … 1    pattern 0 민무늬 · 1 세로 줄 · 2 가로 줄 · 3 어깨띠    crest.shape 0 … 5
-//   dong  전단에 쓰는 동네 이름         rival   맞수 구단 id
+// 자세한 말: docs/career/WHY.md 36
 
 import { openLeagues } from './leagues_later.js';
 
 /** 지금 갈 수 있는 가장 높은 단계 */
-export const OPEN_TIER = 3;
+export const OPEN_TIER = 4;
 const LATER = openLeagues(OPEN_TIER);
 
 export const LEAGUES = [
@@ -52,13 +48,13 @@ export const getClub = (id) => CLUB_BY.get(id) || null;
 export const leagueOfTier = (tier) => LEAGUES.filter((l) => l.tier === tier);
 /** 온 이름. 뒤의 리그(leagues_later.js)의 구단은 이름이 한 덩이라 name 이 있다 */
 export const clubName = (c) => (c ? c.name || `${c.city} ${c.nick}` : '');
-/** 기사의 {team}: 여쭤봐요 구단 · 계주 선수단 · 새총 FC. 이미 팀이라는 말로 끝나는 이름에는 덧붙이지 않는다 */
+/** 기사의 {team}: 여쭤봐요 구단 · 계주 선수단 … (WHY jsgr) */
 export const teamName = (c) => (/(선수단|비빔단|구단|FC)$/.test(clubName(c)) ? clubName(c) : `${clubName(c)} 구단`);
 /** 두 줄로 크게 쓸 때 [윗줄, 아랫줄]. 한 낱말이면 아랫줄은 빈 글 */
 export const clubLines = (c) => { if (!c.name) return [c.city, c.nick]; const i = c.name.indexOf(' '); return i < 0 ? [c.name, ''] : [c.name.slice(0, i), c.name.slice(i + 1)]; };
 /** 좁은 칸의 이름 */
 export const clubShort = (c) => c.label || c.nick;
-/** 화면의 눈썹글 · 표 머리 · 제안 칸에 쓰는 리그 이름: '권역 리그' · '떡케이크 리그'. 뒤의 리그(place 가 있다)의 short 에는 '리그' 가 빠져 있어 온 이름을 쓴다 */
+/** 화면의 눈썹글 · 표 머리 · 제안 칸에 쓰는 리그 … (WHY eqyd) */
 export const leagueTag = (l) => (!l ? '' : l.place ? l.ko : l.short);
 /** 처음 데이터의 구단 id 목록 (시즌이 지나면 저장의 leagues[id].clubs 가 정본) */
 export const clubsOf = (leagueId) => CLUBS.filter((x) => x.league === leagueId).map((x) => x.id);

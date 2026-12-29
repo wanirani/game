@@ -63,8 +63,11 @@ const boot = async (query) => {
 };
 const name = () => page.evaluate(() => { const c = window.__hk.ctx.ui.cur; return c ? c.name : ''; });
 const until = async (want, rest = 500, ms = 25000) => {
-  await page.waitForFunction((n) => { const c = window.__hk.ctx.ui.cur; return c && c.name === n; }, want, { timeout: ms }).catch(async () => { throw new Error(`${want} 화면이 오지 않는다 (지금 ${await name()})`); });
-  await page.waitForTimeout(rest);
+  for (let i = 0; i < 9; i++) {      // 시험판 11 의 소식 한 장(career_up)은 기다리는 화면 위에 뜬다: 단추 하나로 닫고 다시 기다린다
+    await page.waitForFunction((n) => { const c = window.__hk.ctx.ui.cur; return c && (c.name === n || c.name === 'career_up'); }, want, { timeout: ms }).catch(async () => { throw new Error(`${want} 화면이 오지 않는다 (지금 ${await name()})`); });
+    await page.waitForTimeout(rest); if (want === 'career_up' || (await name()) !== 'career_up') return;
+    await page.keyboard.press('Enter'); await page.waitForTimeout(400);
+  }
 };
 const key = async (k, rest = 120) => { await page.keyboard.press(k); await page.waitForTimeout(rest); };
 const focus = (k) => page.evaluate((x) => { const u = window.__hk.ctx.ui; const i = u.cur.items.findIndex((it) => it.key === x); if (i >= 0) u._focus(i, true); return i; }, k);

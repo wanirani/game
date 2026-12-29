@@ -1,9 +1,11 @@
 // src/career/growth.js — 경험치 · 레벨 · 포인트(AP) · 자동 훈련 · 코인 쓰기 (CAREER_SPEC 4.3 – 4.7). 담당 career.
 //# allFunctionsCalledOnLoad
-// 이 파일에서 이름이 _ 로 시작하는 함수는 주어진 state 를 고친다(안에서만 쓴다). 나머지는 새 state 를 돌려준다.
+// WHY rqzf
 
 import { CB } from '../data/career/career_balance.js';
+import { SHIP } from '../data/career/loop.js';
 import { ATTRS, attrIndex, spreadPoints, isLocked, zeros } from './attrs.js';
+import { hitOf } from './body.js';
 
 export const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -53,7 +55,7 @@ export function _releaseBank(state) {
   return b > 0 ? _addXp(state, b) : null;
 }
 
-// ── 포인트 (AP) ───────────────────────────────────────────────────────────────
+// ── 포인트 (AP) ──
 
 /** 추천 배분 13칸 (포지션 가중치대로, 상한까지) */
 export function recommendAp(state) {
@@ -75,12 +77,38 @@ export function canSpend(state, pts) {
 
 function _spend(state, pts) {
   const m = state.me;
+  if (SHIP.body) _askFeel(state, pts);
   for (let i = 0; i < ATTRS.length; i++) {
     const v = pts[i] | 0;
     m.attr[i] += v;
     m.apUsed[i] += v;
     m.ap -= v;
   }
+}
+
+// 꼬리표를 기다리는 능력치 (GROW_SPEC 2.4) … (WHY jnkv)
+const FEEL = /^body\.([A-Za-z]+)_(\d{1,2})(_2)?$/;
+/** 손으로 넣은 능력치마다 하나, 자동 … (WHY wuau) */
+function _askFeel(state, pts) {
+  const g = state.gear;
+  if (!g) return;
+  let list = ATTRS.map((id, i) => ({ id, up: pts[i] | 0, was: state.me.attr[i] })).filter((x) => x.up > 0);
+  if (state.opts.autoAp) list = list.sort((a, b) => b.up - a.up).slice(0, 1);
+  for (const x of list) {
+    const old = g.fresh.map((k) => FEEL.exec(k)).find((y) => y && y[1] === x.id);
+    if (old) g.fresh = g.fresh.filter((k) => k !== old[0]);
+    g.fresh.push(`body.${x.id}_${old ? old[2] : x.was}`);
+  }
+}
+/** 기다리는 꼬리표 셋까지 → [{ id 능력치 … (WHY yuue) */
+export function feelList(state) {
+  const m = state.me, list = (state.gear ? state.gear.fresh : []).map((k) => FEEL.exec(k)).filter((x) => x && m.attr[attrIndex(x[1])] > x[2]);      // 되돌린 점은 칭찬하지 않는다
+  return list.slice(0, 3).map(([, id, was]) => ({ id, was: hitOf(m, id, Number(was)), now: hitOf(m, id, m.attr[attrIndex(id)]) }));
+}
+/** 경기 뒤: 뜬 것(felt = 능력치 id 들)을 지우고, 남은 것은 한 경기를 센다 (제자리에서) */
+export function _feelTurn(state, felt) {
+  const g = state.gear;
+  g.fresh = g.fresh.map((k) => { const x = FEEL.exec(k); return !x ? k : x[3] || felt.includes(x[1]) ? '' : k + '_2'; }).filter(Boolean);
 }
 
 /** 포인트를 쓴다. pts = 13칸 → { ok, state } */
@@ -94,7 +122,7 @@ export function spendAp(state, pts) {
 /** 포인트 초기화의 값 (시즌 끝 한 번은 0) */
 export function resetCost(state) { return state.me.freeReset ? 0 : state.me.lv * CB.shop.resetPerLv; }
 
-/** AP 로 올린 것만 돌려받는다 (만들 때의 배분과 훈련으로 오른 것은 그대로) */
+/** AP 로 올린 것만 돌려받는다 … (WHY uhxu) */
 export function resetAp(state) {
   const cost = resetCost(state);
   const used = state.me.apUsed.reduce((a, b) => a + b, 0);
@@ -109,7 +137,7 @@ export function resetAp(state) {
   return { ok: true, state: s, back: used, cost };
 }
 
-// ── 자동 훈련 (4.4, CA1: B 등급) ──────────────────────────────────────────────
+// ── 자동 훈련 (4.4, CA1: B 등급) ──
 
 export const drills = () => CB.train.drills;
 const drillOf = (id) => CB.train.drills.find((d) => d.id === id) || CB.train.drills[0];
@@ -146,7 +174,7 @@ export function _autoTrain(state, n = 1) {
   return out;
 }
 
-/** 훈련 기회를 준다. CA1 은 바로 자동 훈련이 된다(기회가 쌓이지 않는다). 직접 하는 훈련이 있는 CA2 는 auto = false 로 부른다 */
+/** 훈련 기회를 준다. (WHY fxkm) */
 export function _grant(state, n, auto = true) {
   if (auto) return _autoTrain(state, n);
   const T = state.train;
@@ -162,9 +190,35 @@ export function setDrill(state, id) {
   return s;
 }
 
+// ── 훈련장 (GROW_SPEC 4.3) ──
+
+/** 그 종목이 올리는 능력치 [큰 쪽, 작은 쪽]. (WHY geqs) */
+export function handUp(state, id) {
+  const D = CB.hand.drills[id], m = state.me;
+  if (!D) return null;
+  const weak = m.attr[attrIndex('footL')] <= m.attr[attrIndex('footR')] ? 'footL' : 'footR';
+  return (m.role === 'GK' && D.gk ? D.gk : D.up).map((k) => (k === 'weak' ? weak : k));
+}
+/** 점수의 메달 0 없음 · 1 동 · 2 은 · 3 금 */
+export const handMedal = (id, score) => (CB.hand.drills[id] ? CB.hand.drills[id].medal.filter((v) => score >= v).length : 0);
+/** 훈련장의 한 판이 끝났다 → { state, medal … (WHY rmxf) */
+export function handTrain(state, id, score) {
+  const H = CB.hand, pts = Math.max(0, Math.min(H.max, Math.floor(score) || 0)), medal = handMedal(id, pts), none = { state, medal, best: false, gain: 0, coin: 0, train: [] };
+  if (!H.drills[id]) return none;
+  const s = clone(state), T = s.train, had = Math.max(0, T.best[id] | 0);
+  T.rec = T.rec || {};
+  const best = pts > (T.rec[id] || 0), gain = medal ? Math.max(0, Math.min(H.cap, H.gain[medal - 1]) - (T.hand || 0)) : 0, coin = Math.max(0, medal - had) * H.coin;
+  if (best) T.rec[id] = pts;
+  if (medal > had) T.best[id] = medal;
+  s.wallet.coin += coin;
+  T.hand = (T.hand || 0) + gain;
+  const [main, sub] = handUp(s, id);
+  return { state: s, medal, best, gain, coin, train: gain ? [_fill(s, main, gain), _fill(s, sub, Math.round(gain * H.sub))] : [] };
+}
+
 export function trainPrice(state) { return Math.round(CB.train.paid * CB.tiers[state.club ? state.club.tier : 0].W); }
 
-/** 특별 훈련: 코인으로 기회 한 번 더. 경기 사이에 한 번 → { ok, code: 'poor'|'done', state, train } */
+/** 특별 훈련: 코인으로 기회 한 번 더. (WHY ezkh) */
 export function buyTraining(state) {
   const cost = trainPrice(state);
   if (state.train.paid) return { ok: false, code: 'done', state };
@@ -175,7 +229,7 @@ export function buyTraining(state) {
   return { ok: true, state: s, cost, train: _autoTrain(s, 1) };
 }
 
-/** 축구화 색: 처음 사는 색은 코인, 가진 색은 그냥 갈아 신는다. 스페셜 미션으로만 받는 색(CB.create.look.boots 부터)은 살 수 없다 → { ok, code: 'poor'|'bad', state, cost } */
+/** 축구화 색: 처음 사는 색은 코인 … (WHY edja) */
 export function buyBoots(state, color) {
   const has = state.me.ownBoots.includes(color);
   if (!Number.isInteger(color) || color < 0 || (color >= CB.create.look.boots && !has)) return { ok: false, code: 'bad', state };

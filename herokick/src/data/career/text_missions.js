@@ -1,8 +1,6 @@
 // src/data/career/text_missions.js — 경기 미션과 스페셜 미션의 글자 (CAREER_SPEC 6.5). 담당 career.
 //# allFunctionsCalledOnLoad
-// 새 미션(N..)마다 셋: mission.<id> 긴 말(경기 전 · 경기 뒤) · mission.<id>.s 짧은 말(경기 화면의 작은 줄, 열 자 안팎) · mission.<id>.h · .k 하는 법(단추를 알아야 하는 것만).
-// 스페셜(S.. · P..)마다: special.<id>.who 부탁한 사람 · .t 제목 · .story 사연 · .g 할 일 · .s 짧은 말 · .win 해냈을 때의 말. 포지션마다 할 일이 다르면 .g.<끝> · .s.<끝>
-// 규칙책을 읽지 않은 열 살이 알아듣는 말로 쓴다. 글꼴에 없는 글자(가운뎃점 · 화살표 · 별 · 줄표 · 말줄임표)는 쓰지 않는다. 옛 미션(M..)의 글자는 text_career.js 에 있다.
+// 자세한 말: docs/career/WHY.md 56
 
 export const TEXT_MISSIONS = {
   // ── 공중볼 ──
@@ -94,6 +92,9 @@ export const TEXT_MISSIONS = {
   'career.mission.N55': '선방을 {n}번 하고 이기기', 'career.mission.N55.s': '선방하고 승리',
   'career.mission.N56': '상대 슛을 {n}번까지만 내주기', 'career.mission.N56.s': '내준 슛',
   'career.mission.N54': '내 골키퍼가 보낸 공을 동료가 받게 하기', 'career.mission.N54.s': '골키퍼 패스',
+  'career.mission.N80': '딱 맞는 때에 {n}번 몸 던지기', 'career.mission.N80.s': '완벽한 몸 던지기',          // N80 ~ N82: 골키퍼 커리어 (GROW_SPEC 5장)
+  'career.mission.N81': '내 손에서 시작한 공격으로 {n}골 넣기', 'career.mission.N81.s': '내가 시작한 골',
+  'career.mission.N82': '앞으로 나가 공 {n}번 덮치기', 'career.mission.N82.s': '나가서 덮치기',
 
   // ── 시험판 6 까지의 미션(M..)의 짧은 말. 긴 말은 text_career.js 에 있다 ──
   'career.mission.M01.FW.s': '내 슛', 'career.mission.M01.MF.s': '내 패스', 'career.mission.M01.DF.s': '내 패스', 'career.mission.M01.GK.s': '선방',
@@ -206,8 +207,9 @@ export const TEXT_MISSIONS = {
   'career.special.P08.who': '감독님', 'career.special.P08.t': '지지 않는 팀', 'career.special.P08.story': '"강한 팀은 지지 않는 법을 안다." 세 경기 이어서 지지 말아 보래요.',
   'career.special.P08.g': '{n}골까지만 내주고 지지 않기 (비겨도 돼요)', 'career.special.P08.s': '내준 골', 'career.special.P08.g.win': '{n}골까지만 내주고 이기기 (골키퍼는 이겨야 해요)', 'career.special.P08.s.win': '내준 골', 'career.special.P08.win': '이제 어디를 가도 겁나지 않겠군.',
 
-  // ── 컵케이크 · 케이크 리그와 골이야컵의 스페셜 (TOP_SPEC 14.4) ── Q01a … Q01f 상대의 색깔마다, Q02 · Q03 별, Q04 원정, Q05 이어 하기, Q06 새 시즌, K01 … K08 컵의 날에만
-  'career.special.Q01a.who': '전력 분석관', 'career.special.Q01a.t': '약점 노트', 'career.special.Q01a.story': '"저 팀은 가운데로 몰려와요. 긴 패스 뒤에 넓은 땅이 있어요."', 'career.special.Q01a.g': '내 선수로 긴 패스 {n}번 잇기', 'career.special.Q01a.s': '긴 패스', 'career.special.Q01a.win': '노트에 별표를 그렸어요. 그대로였어요!',
+  // ── 컵케이크 · 케이크 리그와 골이야컵의 … (WHY mpwx)
+  'career.special.Q01a.who': '전력 분석관', 'career.special.Q01a.t': '약점 노트', 'career.special.Q01a.story': '"저 팀은 가운데로 몰려와요. 긴 패스 뒤에 넓은 땅이 있어요."', 'career.special.Q01a.g': '내 선수로 긴 패스 {n}번 잇기', 'career.special.Q01a.s': '긴 패스',
+  'career.special.Q01a.g.two': '내 선수로 긴 패스를 {n}번 잇고, 우리 팀이 2골 넣기', 'career.special.Q01a.s.two': '긴 패스, 우리 팀 2골', 'career.special.Q01a.win': '노트에 별표를 그렸어요. 그대로였어요!',
   'career.special.Q01b.who': '전력 분석관', 'career.special.Q01b.t': '약점 노트', 'career.special.Q01b.story': '"저 팀은 기다렸다가 한 번에 뛰어요. 전반에 문을 잠가 두면 급해져요."', 'career.special.Q01b.g': '전반에 한 골도 안 먹고 이기기', 'career.special.Q01b.s': '전반 무실점', 'career.special.Q01b.win': '급해진 건 저쪽이었네요. 정확했어요!',
   'career.special.Q01c.who': '전력 분석관', 'career.special.Q01c.t': '약점 노트', 'career.special.Q01c.story': '"저 팀은 공을 받는 순간에 가장 약해요. 그때 붙어 주세요."', 'career.special.Q01c.g': '내 선수로 공 {n}번 뺏기', 'career.special.Q01c.s': '공 뺏기', 'career.special.Q01c.win': '받는 순간마다 거기 있었어요!',
   'career.special.Q01d.who': '전력 분석관', 'career.special.Q01d.t': '약점 노트', 'career.special.Q01d.story': '"저 팀은 가운데가 비어요. 거기서 이어 주면 골이 나와요."', 'career.special.Q01d.g': '우리 팀이 패스로 이어진 골 {n}번 넣기', 'career.special.Q01d.s': '이어진 골', 'career.special.Q01d.win': '노트의 화살표대로 골이 들어갔어요!',

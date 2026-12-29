@@ -320,15 +320,15 @@ section('the hat hunt: the prize is worn only on a bare head, and pays instead w
 });
 
 // ── 끈 판과 견주기 ────────────────────────────────────────────────────────────
-const child = (flag, input = '') => JSON.parse(execFileSync(process.execPath, [fileURLToPath(import.meta.url), flag], { input, encoding: 'utf8', maxBuffer: 1 << 26 }));
+const child = (flag, input = '') => JSON.parse(execFileSync(process.execPath, [fileURLToPath(import.meta.url), flag], { input, encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, SHIP_ALL: '' } }));      // 바깥에서 켠 판(SHIP_ALL=grow)은 이어받지 않는다: 끈 판은 언제나 끈 판이다
 {
-  const offRun = child('--off', js(RICH[0])), on = child('--plain');
+  const offRun = child('--off', js({ ...RICH[0], need: 1 })), on = child('--plain');
   section('switched off nothing happens, and three seasons with the shop unused are the same career as without it', () => {
     for (const role of ['FW', 'MF', 'DF']) eq(on.road[role], offRun.road[role], `${role} rng, coins, level, league and the whole document without the new columns`);
     const v = Object.fromEntries(offRun.off);
     eq(v.goods, 0, 'no goods'); eq(v.loop, [0, 0, null, null, null, 0], 'no loop'); ok(v.codes.every((c) => c === 'off'), `codes ${v.codes}`); eq(v.defs, false, 'no column on any definition'); eq(v.context, [], 'nothing in the context');
     eq(v.report, [{ gift: [], open: [], seen: [], set: [] }, null, null, { up: [], open: [], gift: '', lesson: '' }, null], 'empty reports');
-    eq([v.rich[0], v.rich[1].filter((x) => x !== 'quest'), ...v.rich.slice(2)], [true, [], true, true, true, true, true, null], 'a save with everything keeps it all in a version without the shop');
+    eq([v.rich[0], v.rich[1].filter((x) => x !== 'quest' && !(process.env.SHIP_ALL && x === 'me.attr')), ...v.rich.slice(2)], [true, [], true, true, true, true, true, null], 'a save with everything keeps it all in a version without the shop');
   });
 }
 

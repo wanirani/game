@@ -108,6 +108,35 @@ function faceShape(pos, from, n, F) {
 }
 
 /**
+ * 짧은 양말과 긴 양말(sock 2 · 1): 무릎 아래의 접은 단을 없앤다. 단의 점을 종아리에서 무릎으로 이어지는 대롱의 겉에 눕히고 맨 끝은 다리 속으로 넣는다.
+ * 살(짧은 양말)이나 양말의 색(긴 양말)을 칠한 자리라 단이 남으면 테로 보인다. 값은 generic.glb 의 socks 와 legs 를 잰 것
+ */
+function cuffDown(pos, nor, from, n) {
+  for (const side of [-1, 1]) {
+    const lo = [9, 9, 9], hi = [-9, -9, -9], A = [0, 0, 0], u = [-0.131 * side, 0.95, 0.283], end = (from + n) * 3;
+    const each = (y0, y1, f) => { for (let i = from * 3; i < end; i += 3) if (pos[i + 1] > y0 && pos[i + 1] < y1 && pos[i] * side > 0) f(i); };
+    each(0.41, 0.455, (i) => { for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], pos[i + k]); hi[k] = Math.max(hi[k], pos[i + k]); } });      // 종아리의 고리
+    for (let k = 0; k < 3; k++) A[k] = (lo[k] + hi[k]) / 2;
+    const R = (hi[0] - lo[0] + hi[2] - lo[2]) / 4;
+    each(0.455, 1, (i) => {
+      const q = [pos[i] - A[0], pos[i + 1] - A[1], pos[i + 2] - A[2]], t = q[0] * u[0] + q[1] * u[1] + q[2] * u[2], w = q.map((v, k) => v - t * u[k]), r = Math.hypot(w[0], w[1], w[2]) || 1;
+      const k = R * (1 - 0.15 * Math.min(1, t / 0.068) - 0.09 * smooth(0.078, 0.092, t));
+      for (let c = 0; c < 3; c++) { pos[i + c] = A[c] + t * u[c] + w[c] / r * k; nor[i + c] = w[c] / r; }
+    });
+  }
+}
+
+/** 바가지 머리의 머리띠는 앞머리 위에 두른다: 띠의 점마다 그 높이의 머리카락(hair 부터 띠 앞까지)보다 3 mm 밖으로 민다 */
+function bandOver(pos, from, n, hair) {
+  for (let i = from * 3, end = i + n * 3; i < end; i += 3) {
+    const x = pos[i], z = pos[i + 2], r = Math.hypot(x, z);
+    let out = r;
+    for (let j = hair * 3; j < from * 3; j += 3) if (Math.abs(pos[j + 1] - pos[i + 1]) < 0.03) out = Math.max(out, (pos[j] * x + pos[j + 2] * z) / r + 0.003);
+    pos[i] *= out / r; pos[i + 2] *= out / r;
+  }
+}
+
+/**
  * 외형 → 합친 도형. gear = { def, room } 이면 꾸밈의 조각이 함께 든다 (gear.js).
  * 삼각형의 차례 [맨머리 머리카락 | 몸 + 모자 | 눌린 머리카락]. 모자를 쓴 몸은 geometry.userData.hat 에 두 구간(worn · bare)이 있고 쓴 구간만 그린다
  */
@@ -116,7 +145,7 @@ function bodyGeometry(look, gk, build, def = null) {
   let names = [...(gk ? P.keeper : P.field)];
   if (!gk && look.acc === ACC.longSleeve) names = names.map((n) => (n === 'arms' ? 'gk_sleeves' : n));
   // 머리 조각은 꼭 하나다 (빡빡머리도 1번 조각): 정수리의 살은 어느 조각에나 가려지므로 몸에 없다
-  names.push(P.hair[look.hair], P.beard[look.beard], look.acc === ACC.headband ? P.headband : null);
+  names.push(P.hair[look.hair], P.beard[look.beard] || null, look.acc === ACC.headband ? P.headband : null);
   const hairName = P.hair[look.hair], tris = names.reduce((n, k) => n + (k ? parts.get(k).index.length / 3 : 0), 0);
   const fuse = def ? fuseGear(parts, def, look, { gk, long: gk || look.acc === ACC.longSleeve, hair: hairName, room: (def.kind === 'custom' ? TRI_MINE : TRI_LIMIT) - tris }) : null;
   if (fuse) { names = names.filter((n) => !(n === P.headband && fuse.drop.includes('headband'))); }
@@ -134,7 +163,7 @@ function bodyGeometry(look, gk, build, def = null) {
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), index = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   const first = list[0][1].share, share = {};
   for (const k of Object.keys(first)) share[k] = new first[k].array.constructor(nv * first[k].itemSize);
-  let v0 = 0;
+  let v0 = 0, hairAt = 0;
   const span = [0, 0, 0], at = [0, 0, 0];
   for (const [, p, , k] of list) span[k] += p.index.length;
   at[1] = span[0]; at[2] = span[0] + span[1];
@@ -145,13 +174,19 @@ function bodyGeometry(look, gk, build, def = null) {
       if (!k) return;
       for (let i = 0; i < p.n * 3; i++) { pos[v0 * 3 + i] += m.pos[i] * k; nor[v0 * 3 + i] += m.nor[i] * k; }
     });
+    const turn = look.flip && name === hairName;                                     // 거울로 뒤집은 머리 모양: x 를 뒤집고 삼각형을 거꾸로 감는다
+    if (turn) for (let i = v0 * 3, end = i + p.n * 3; i < end; i += 3) { pos[i] = -pos[i]; nor[i] = -nor[i]; }
     if (head || onHead.has(name)) faceShape(pos, v0, p.n, F);
+    if (name === 'socks' && look.sock) cuffDown(pos, nor, v0, p.n);
+    if (name === hairName) hairAt = v0;
+    if (name === P.headband && look.hair === 5) bandOver(pos, v0, p.n, hairAt);
     for (const k of Object.keys(share)) {
       const a = p.share[k], w = a.itemSize;
       if (a.isInterleavedBufferAttribute || a.array.length !== p.n * w) for (let i = 0; i < p.n; i++) for (let c = 0; c < w; c++) share[k][(v0 + i) * w + c] = a.isInterleavedBufferAttribute ? a.data.array[i * a.data.stride + a.offset + c] : a.array[i * w + c];
       else share[k].set(a.array, v0 * w);
     }
-    for (let i = 0; i < p.index.length; i++) index[at[seg] + i] = p.index[i] + v0;
+    if (look.sock && (name === 'socks' || name === 'legs')) for (let i = v0, c = share.color, w = first.color.itemSize; i < v0 + p.n; i++) if (pos[i * 3 + 1] > 0.46 && pos[i * 3 + 1] < 0.54 && c[i * w] < 200) c.fill(250, i * w, i * w + 3);      // 접은 단이 없으니 그 그늘도 없다
+    for (let i = 0; i < p.index.length; i++) index[at[seg] + (turn ? i - i % 3 + 2 - i % 3 : i)] = p.index[i] + v0;
     if (fuse) {
       fuse.tune(name, { uv: share.uv, color: share.color, position: pos }, v0, p.n);
       if (head && name !== hairName) for (let i = v0; i < v0 + p.n; i++) if (share.skinWeight[i * 4] > 0) share.skinIndex[i * 4] = kitOfParts.joints.length;      // 모자는 제 뼈에
@@ -190,6 +225,7 @@ export const matteFrag = (frag) => frag.replace('outgoingLight = mix(outgoingLig
 export function buildGeneric(look, kit, role, opts = {}) {
   if (!kitOfParts) return buildPlaceholder(opts.def || { build: opts.build, name: opts.name }, kit, role);
   const L = normLook(look), gk = role === 'GK';
+  if (opts.def && opts.def.gear && opts.def.gear.sk) L.sock = 0;                       // 산 양말은 제 길이로 신는다
   const def = opts.def && opts.def.gear ? opts.def : null, geo = bodyGeometry(L, gk, buildOf(opts.build), def), fuse = geo.userData.fuse || null;
   delete geo.userData.fuse;
   const scene = new THREE.Group(), byName = new Map(), list = [];
@@ -242,7 +278,7 @@ export function kitFor(def, colors) {
 /** 같은 몸 · 같은 옷인지 가르는 열쇠 (배우 묶음과 초상이 함께 쓴다) */
 export function genericKey(def, colors, role) {
   const l = normLook(def.look), k = kitFor(def, colors);
-  return JSON.stringify([...(def.gear ? [def.gear, def.kind] : []), l.skin, l.hair, l.hairCol, l.face, l.beard, l.boots, l.acc, buildOf(def.build), role === 'GK' ? 1 : 0, k.primary, k.secondary, role === 'GK' ? k.keeper || 0 : 0, k.pattern, k.crest, def.no, def.nameEn, markOf(def), ...(def.cupStar ? ['cup'] : [])]);
+  return JSON.stringify([...(def.gear ? [def.gear, def.kind] : []), l.skin, l.hair, l.hairCol, l.face, l.beard, l.boots, l.acc, l.tint, l.brow, l.sock, l.flip, buildOf(def.build), role === 'GK' ? 1 : 0, k.primary, k.secondary, role === 'GK' ? k.keeper || 0 : 0, k.pattern, k.crest, def.no, def.nameEn, markOf(def), ...(def.cupStar ? ['cup'] : [])]);
 }
 
 /** 선수 정의 → buildModel 의 결과와 같은 모양. 파일이 없으면 null (부르는 쪽이 대역 인형으로 간다). opts = { assets, colors, slotRole, warn } */

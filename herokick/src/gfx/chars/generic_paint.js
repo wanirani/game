@@ -3,19 +3,19 @@
 //   paintGeneric(g, uv, o)   g = 512×256 캔버스의 2D, uv = assets/chars/generic_uv.json (칸 · 글자 자리 · 눈코입 자리)
 //   o = { look: normLook(…), kit: { primary, secondary, pattern 0–3, crest }, gk, number, name }
 // 피부 · 머리 · 축구화 색과 구단 문장의 무늬는 도전 모드 화면(src/ui/career_art.js)이 쓰는 표 그대로다 — 화면의 그림과 경기의 몸이 같은 사람으로 보인다.
-// 같은 값이면 언제나 같은 그림이다: 무작위도 시각도 쓰지 않는다. 얼굴 여섯은 피부 톤과 무관하게 고른다.
+// 같은 값이면 언제나 같은 그림이다: 무작위도 시각도 쓰지 않는다. 얼굴 열은 피부 톤과 무관하게 고른다.
 // 옷 주름과 턱 밑의 큰 그늘은 몸의 꼭짓점 색에 구워져 있다. 여기서는 색 · 선 · 옅은 붓 자국만 얹는다.
 
-import { SKIN, HAIR, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } from '../../data/career/look_paint.js';
+import { SKIN, HAIR, TINT, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } from '../../data/career/look_paint.js';
 
 /** 등 번호와 이름의 글꼴 (경기 화면과 같은 제목 글꼴). 캔버스는 받지 않은 웹 글꼴로 그리지 못하므로 generic.js 가 먼저 받는다 */
 export const SHIRT_FONT = '"HK Title", "Noto Sans KR", "Arial Black", sans-serif';
 
 /**
- * 얼굴 여섯. 그림: brow [두께, 바깥 끝이 올라간 만큼(음수 = 처진다), 아래로 내린 만큼], eye [반 너비, 반 높이, 바깥 끝이 올라간 만큼, 두 눈이 벌어진 px],
+ * 얼굴 열. 앞의 여섯은 순서도 값도 고치지 않는다: 있는 선수의 얼굴이 바뀐다. 그림: brow [두께, 바깥 끝이 올라간 만큼(음수 = 처진다), 아래로 내린 만큼], eye [반 너비, 반 높이, 바깥 끝이 올라간 만큼, 두 눈이 벌어진 px],
  * nose [너비 배율, 길어지는 m, 앞으로 나온 m], mouth [반 너비, 웃음(음수 = 다문 입), 아랫입술 두께].
  * 도형(generic.js 가 머리 꼭짓점에 쓴다): nose, cheek · jaw = 너비 배율에 더하는 값, chin = 턱이 길어지는 m.  차례와 성격은 career_art.js 의 FACES 와 같다.
- * 표정은 웃는 얼굴 셋(0 · 3 · 5), 담담한 얼굴 둘(1 · 2), 벼르는 얼굴 하나(4)
+ * 표정은 웃는 얼굴 다섯(0 · 3 · 5 · 6 · 9), 담담한 얼굴 넷(1 · 2 · 7 · 8), 벼르는 얼굴 하나(4)
  */
 export const FACES = Object.freeze([
   { brow: [4.6, -2.0, -0.6], eye: [11, 5.6, -0.3, 0], nose: [1, 0, 0], mouth: [16.4, 3.2, 5.6], cheek: 0.01, jaw: 0.01, chin: 0 },                    // 순한
@@ -24,31 +24,38 @@ export const FACES = Object.freeze([
   { brow: [3.8, -3.6, -4.2], eye: [12.4, 7.4, -0.8, 1.6], nose: [0.86, -0.005, -0.002], mouth: [14.6, 4.6, 5.4], cheek: 0.07, jaw: -0.05, chin: -0.013 },  // 앳된
   { brow: [6.0, 5.4, 2.4], eye: [11.8, 4.4, 2.6, -1.4], nose: [1.04, 0.004, 0.003], mouth: [15.8, -0.9, 4.0], cheek: 0.02, jaw: -0.08, chin: 0.007 },     // 날카로운
   { brow: [5.6, -0.8, -1.4], eye: [11.6, 6.0, 0.4, 0.6], nose: [1.24, 0, 0], mouth: [21, 4.6, 7.0], cheek: 0.06, jaw: 0.09, chin: -0.003 },            // 시원한
+  { brow: [5.2, -1.4, -1.0], eye: [11.6, 6.6, -0.4, 1.0], nose: [1.12, -0.003, 0], mouth: [17.6, 3.8, 6.2], cheek: 0.09, jaw: 0.10, chin: -0.010 },       // 둥근
+  { brow: [5.0, -0.6, 0.6], eye: [10.6, 4.9, 0.6, -0.6], nose: [0.96, 0.007, 0.002], mouth: [15.2, 1.2, 4.8], cheek: -0.05, jaw: -0.04, chin: 0.016 },    // 긴
+  { brow: [7.0, 1.6, 1.6], eye: [10.4, 4.9, 0.6, 0.2], nose: [1.16, 0.002, 0.003], mouth: [18.6, -0.2, 5.0], cheek: 0, jaw: 0.18, chin: 0.006 },          // 각진
+  { brow: [6.2, -2.6, -1.8], eye: [10.8, 5.2, -1.2, 0.4], nose: [1.28, -0.002, 0.001], mouth: [20.4, 5.2, 6.6], cheek: 0.08, jaw: 0.02, chin: -0.006 },   // 순박한
 ]);
 
 /** 얼굴의 작은 표시. 선수 id 로 고르고 피부 톤과는 상관이 없다 */
 export const MARKS = Object.freeze({ none: 0, freckles: 1, mole: 2, eyeBags: 3, scar: 4, dimple: 5 });
-/** 선수 정의 → 표시. 내가 만든 선수에게는 고르지 않은 것을 얹지 않는다 */
+/** 선수 정의 → 표시. 내가 만든 선수에게는 고르지 않은 것을 얹지 않는다. 새 표의 사람(career/gen.js 의 dress)은 칸이 아니라 그 사람의 것이다 */
 export function markOf(def) {
   if (!def || !def.id || def.kind === 'custom') return 0;
   let h = 2166136261;
-  for (const c of String(def.id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  for (const c of String(def.id) + (def.look && def.look.flip !== undefined ? def.nameEn : '')) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   h = (h ^ (h >>> 13)) >>> 0;
   return [0, 1, 0, 2, 3, 0, 4, 5, 0, 2, 3, 5][h % 12];
 }
 
 /** 꾸밈 acc (8.6). 지금 만들기 화면은 0 만 준다. 1 머리띠 · 2 손목 밴드 · 3 긴 소매. 모르는 값은 0 으로 본다 */
 export const ACC = Object.freeze({ headband: 1, wristband: 2, longSleeve: 3 });
+const STUBBLE = 3, LONG = 1, SHORT = 2;                          // beard 3 · sock 1 · 2
 
 const int = (v, d, lo, hi) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
-/** 외형 값 → 표에 있는 값만 남긴 사본. 빠진 칸 · 범위 밖은 기본값 */
+const LOPSIDED = [0, 4, 5, 6, 7, 10, 11];                       // 좌우가 다른 머리 모양: 이것만 뒤집을 뜻이 있다
+/** 외형 값 → 표에 있는 값만 남긴 사본. 빠진 칸 · 범위 밖은 기본값. brow 눈썹 · sock 양말 · tint 염색(0 = 머리 색 그대로) · flip 머리 모양을 거울로 (GROW_SPEC 6.8 · 6.10) */
 export function normLook(look) {
   const l = look || {};
   const acc = int(l.acc, 0, 0, 3), hair = int(l.hair, 0, 0, 11);
   return {
     skin: int(l.skin, 2, 1, SKIN.length - 1), hair, hairCol: int(l.hairCol, 0, 0, HAIR.length - 1),
-    face: int(l.face, 0, 0, FACES.length - 1), beard: int(l.beard, 0, 0, 2), boots: int(l.boots, 0, 0, BOOTS.length - 1),
+    face: int(l.face, 0, 0, FACES.length - 1), beard: int(l.beard, 0, 0, 3), boots: int(l.boots, 0, 0, BOOTS.length - 1),
     acc: acc === ACC.headband && hair === 10 ? 0 : acc,        // 땋은 머리 위에는 머리띠가 고르게 놓이지 않는다
+    brow: int(l.brow, 0, 0, 2), sock: int(l.sock, 0, 0, 2), tint: int(l.tint, 0, 0, TINT.length - 1), flip: LOPSIDED.includes(hair) ? int(l.flip, 0, 0, 1) : 0,
   };
 }
 
@@ -97,10 +104,10 @@ export function paintGeneric(g, uv, o) {
   const stroke = (c, w, a, fn) => { g.save(); g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); fn(g); g.stroke(); g.restore(); };
   const shape = (c, a, fn) => { g.save(); g.globalAlpha = a; g.fillStyle = c; g.beginPath(); fn(g); g.closePath(); g.fill(); g.restore(); };
 
-  const base = SKIN[look.skin], hair = HAIR[look.hairCol], deepSkin = look.skin >= 4;
+  const base = SKIN[look.skin], own = HAIR[look.hairCol], hair = TINT[look.tint] || own, deepSkin = look.skin >= 4;
   // 경기의 밝은 해와 톤 매핑이 밝은 살을 잿빛으로 날린다. 질감에서는 표의 색보다 붉고 짙게 두어 옆에 선 영웅의 살과 어울리게 한다
   const skin = [null, mix(base, '#c2683c', 0.26), mix(base, '#c2683c', 0.34), mix(base, '#c2683c', 0.3), mix(base, '#a85c34', 0.18), mix(base, '#9c5a36', 0.22)][look.skin];
-  const beardCol = mix(hair, luma(hair) < 0.25 ? '#8a6a56' : skin, 0.27);                    // 수염은 머리보다 한 단 밝다
+  const beardCol = mix(own, luma(own) < 0.25 ? '#8a6a56' : skin, 0.27);                      // 수염은 머리보다 한 단 밝다. 수염과 눈썹은 염색하지 않는다
   const sh = mix(skin, deepSkin ? '#33130c' : '#8a3a22', look.skin === 5 ? 0.33 : deepSkin ? 0.40 : 0.34);        // 그늘
   const dp = mix(skin, deepSkin ? '#1c0705' : '#2a0c08', deepSkin ? 0.80 : 0.66);           // 가장 짙은 선
   const warm = mix(skin, deepSkin ? '#c24a30' : '#d2452f', deepSkin ? 0.30 : 0.34);         // 볼 · 코끝 · 귀 · 무릎
@@ -145,18 +152,28 @@ export function paintGeneric(g, uv, o) {
     soft(cx, ny + 11.5, 9 * nw, 3.4, sh, 0.7);
     if (deepSkin) soft(cx, my - 10, 9, 4, hi, 0.45);
     // 면도 자국: 굵은 얼굴과 날카로운 얼굴에만 옅게
-    if (!look.beard && (look.face === 1 || look.face === 4)) soft(cx, my + 10, 50, 26, mix(hair, skin, 0.35), 0.16);
+    if (!look.beard && (look.face === 1 || look.face === 4)) soft(cx, my + 10, 50, 26, mix(own, skin, 0.35), 0.16);
     if (o.mark === MARKS.eyeBags) for (const s of [-1, 1]) { soft(cx + s * 25, ey + 12, 13, 5, mix(sh, '#6a3a4a', 0.3), 0.62, s * 0.12); stroke(dp, 1, 0.3, (q) => { q.moveTo(cx + s * 16, ey + 13.5); q.quadraticCurveTo(cx + s * 25, ey + 18, cx + s * 36, ey + 13); }); }
     if (o.mark === MARKS.freckles) for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, a = grain(i * 11 + 3), b = grain(i * 23 + 9); g.globalAlpha = 0.36 + 0.3 * grain(i * 5); g.fillStyle = mix(skin, deepSkin ? '#2a0f08' : '#8a4422', 0.62); g.beginPath(); g.arc(cx + s * (5 + a * 38), ey + 17 + b * 16 + a * 3, 0.9 + 0.5 * a, 0, 7); g.fill(); }
     g.globalAlpha = 1;
 
     // 수염 밑의 살: 입술보다 먼저 깐다 — 수염 조각의 안쪽 끝이 살로 스미고, 입술은 그 위에 둥글게 남는다
-    if (look.beard) {
+    if (look.beard === STUBBLE) {                                        // 까칠한 수염: 조각 없이 칠로만. 턱선과 입가에 옅은 바탕과 짧은 털
+      const bc = mix(own, skin, luma(own) > 0.5 ? 0.2 : 0.42);
+      for (const s of [-1, 1]) { soft(cx + s * 52, my - 8, 15, 34, bc, 0.6, s * 0.3); soft(cx + s * 30, my + 14, 30, 22, bc, 0.66); soft(cx + s * 10, my - 10, 18, 7, bc, 0.62, s * 0.2); }
+      soft(cx, my + 24, 34, 16, bc, 0.66);
+      for (let i = 0; i < 260; i++) {
+        const a = (grain(i * 19 + 7) - 0.5) * 2, b = grain(i * 37 + 1), x = a * 60, y = -13 + b * 47;
+        if (Math.abs(x) < 24 && y > -6 && y < 13 || y < 0 && Math.abs(x) > 24 && Math.abs(x) < 42) continue;                // 입술과 볼은 비운다
+        g.globalAlpha = 0.3 + 0.25 * grain(i * 5); g.fillStyle = mix(own, skin, luma(own) > 0.5 ? 0 : 0.12); g.fillRect(cx + x, my + y, 1.1, 1.7);
+      }
+      g.globalAlpha = 1;
+    } else if (look.beard) {
       const bc = mix(beardCol, skin, look.beard === 1 ? 0.16 : 0.1);
       if (look.beard === 1) {
         for (const s of [-1, 1]) { soft(cx + s * 41, my - 15, 32, 11, bc, 0.72, s * -0.5); soft(cx + s * 46, my - 6, 15, 38, bc, 0.9, s * 0.3); soft(cx + s * 30, my + 4, 20, 26, bc, 0.95); soft(cx + s * 24, my + 20, 28, 18, bc, 1); }
         soft(cx, my + 24, 34, 17, bc, 1); soft(cx, my + 6, 36, 25, bc, 0.9);
-        for (let i = 0; i < 130; i++) { const a = grain(i * 19 + 7), b = grain(i * 37 + 1); g.globalAlpha = 0.22; g.fillStyle = b > 0.45 ? mix(hair, skin, 0.15) : mix(skin, hair, 0.25); g.fillRect(cx + (a - 0.5) * 108, my - 16 + b * 50, 1, 2.2); }
+        for (let i = 0; i < 130; i++) { const a = grain(i * 19 + 7), b = grain(i * 37 + 1); g.globalAlpha = 0.22; g.fillStyle = b > 0.45 ? mix(own, skin, 0.15) : mix(skin, own, 0.25); g.fillRect(cx + (a - 0.5) * 108, my - 16 + b * 50, 1, 2.2); }
         g.globalAlpha = 1;
       }
       for (const s of [-1, 1]) soft(cx + s * 9, my - 10, 17, 6.4, bc, 1, s * 0.2);
@@ -164,7 +181,7 @@ export function paintGeneric(g, uv, o) {
 
     // 눈
     const iris = look.hairCol === 3 || look.hairCol === 4 ? '#6b4526' : '#35200f';
-    const lash = mix(luma(hair) > 0.45 ? '#3a2416' : hair, '#120807', 0.7);
+    const lash = mix(luma(own) > 0.45 ? '#3a2416' : own, '#120807', 0.7);
     for (const s of [-1, 1]) {
       const [ex, y0] = s > 0 ? L.eye_left : L.eye_right, [w0, h, up, wide] = F.eye, w = w0 * (deepSkin ? 0.95 : 1);
       g.save(); g.translate(ex + s * wide, y0); g.scale(s, 1);           // 여기서부터 +x = 바깥
@@ -187,8 +204,8 @@ export function paintGeneric(g, uv, o) {
       stroke(lash, 1.6, 0.9, (q) => { q.moveTo(w * 0.72, -h * 0.5 - up * 0.7); q.lineTo(w + 1.6, -up - 1.5); });
       g.restore();
       // 눈썹: 안쪽이 굵고 바깥으로 가늘어진다. 가는 결 몇 가닥
-      const [bt, bs, by] = F.brow, [bx, b0] = s > 0 ? L.brow_left : L.brow_right;
-      const col = luma(hair) > 0.5 ? mix(hair, '#4a2f1a', 0.5) : mix(hair, '#120a08', deepSkin ? 0.6 : 0.25);
+      const [b1, bs, by] = F.brow, bt = look.brow === 1 ? b1 * 1.25 + 2.2 : look.brow === 2 ? b1 * 0.45 + 0.7 : b1, [bx, b0] = s > 0 ? L.brow_left : L.brow_right;
+      const col = luma(own) > 0.5 ? mix(own, '#4a2f1a', 0.5) : mix(own, '#120a08', deepSkin ? 0.6 : 0.25);
       if (deepSkin) soft(bx + s * F.eye[3], b0 + by - 7, 17, 5, hi, 0.5);
       g.save(); g.translate(bx + s * F.eye[3], b0 + by); g.scale(s, 1);
       const yi = bs * 0.45, yo = -bs * 0.75;                             // 안쪽 끝 · 바깥 끝의 높이
@@ -427,6 +444,17 @@ export function paintGeneric(g, uv, o) {
     for (let i = 0; i < w; i += 4) { g.fillStyle = mix(P, BLACK, 0.5); g.globalAlpha = 0.09; g.fillRect(x + i, y, 1.2, h); }
     g.globalAlpha = 1; g.fillStyle = trim; g.fillRect(x, y + 4, w, 8); g.fillRect(x, y + 15, w, 3);
     for (let i = 0; i < 3; i++) soft(x + w * (0.25 + i * 0.25), y + h * 0.9, 13, 2.2, lo, 0.7, 0.25 * (i - 1));
+    if (look.sock === SHORT) {                                             // 짧은 양말: 위는 정강이의 살, 발목 위에 단
+      const c = y + h * 0.56, l = g.createLinearGradient(0, y, 0, c); l.addColorStop(0, mix(skin, sh, 0.1)); l.addColorStop(1, mix(skin, sh, 0.3));
+      g.fillStyle = l; g.fillRect(x, y, w, c - y);
+      soft(x + 2 + (w - 4) * 0.25, y + h * 0.27, 6, 24, hi, 0.45); soft(x + 2 + (w - 4) * 0.75, y + h * 0.25, 17, 26, sh, 0.4);
+      g.fillStyle = trim; g.fillRect(x, c, w, 7); g.fillStyle = mix(P, BLACK, 0.4); g.fillRect(x, c + 7, w, 1.2);
+    } else if (look.sock === LONG) { g.fillStyle = P; g.fillRect(x, y, w, 19); soft(x + w * 0.5, y + 10, 24, 14, lit, 0.35); }      // 긴 양말: 단은 무릎 위로 올라간다
+  });
+  if (look.sock === LONG) clip('leg', (x, y, w, h) => {
+    const c = y + h * 0.36;
+    g.fillStyle = P; g.fillRect(x, c, w, h); soft(x + w * 0.25, y + h * 0.62, 12, 15, lit, 0.4); soft(x + w * 0.75, y + h * 0.7, 16, 20, lo, 0.5);
+    g.fillStyle = trim; g.fillRect(x, c, w, 6); g.fillRect(x, c + 8.5, w, 2.2);
   });
   put('sock');
 

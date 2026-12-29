@@ -14,17 +14,17 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const sha = (...parts) => { const h = crypto.createHash('sha1'); for (const p of parts) h.update(p); return h.digest('hex'); };
 
 /**
- * 숫자를 바꿔 보며 고를 때의 --set: 'tiers.0.half=90,FB.cup.band.2.0=3'. 앞이 FB. 면 상대의 세기(foe_balance.js), 아니면 CB(career_balance.js)의 칸이다.
- * FB 는 얼린 표라서 그 파일을 처음 부르는 동안만 얼리기를 멈춘다. 그래서 게임의 다른 파일을 부르기 전에 한 번 부른다
+ * 숫자를 바꿔 보며 고를 때의 --set: 'tiers.0.half=90,FB.cup.band.2.0=3,BB.gain=0.8'. 앞이 FB. 면 상대의 세기(foe_balance.js), BB. 면 내 선수의 몸(body_balance.js), 아니면 CB(career_balance.js)의 칸이다.
+ * FB 와 BB 는 얼린 표라서 그 파일을 처음 부르는 동안만 얼리기를 멈춘다. 그래서 게임의 다른 파일을 부르기 전에 한 번 부른다
  */
 export async function setNumbers(load, text) {
-  const rows = String(text || '').split(',').filter(Boolean).map((kv) => kv.split('=')), freeze = Object.freeze;
-  if (rows.some(([k]) => k.startsWith('FB.'))) Object.freeze = (o) => o;
-  const [{ CB }, { FB }] = [await load('src/data/career/career_balance.js'), await load('src/data/career/foe_balance.js')];
+  const rows = String(text || '').split(',').filter(Boolean).map((kv) => kv.split('=')), freeze = Object.freeze, body = rows.some(([k]) => k.startsWith('BB.'));
+  if (body || rows.some(([k]) => k.startsWith('FB.'))) Object.freeze = (o) => o;
+  const [{ CB }, { FB }, { BB }] = [await load('src/data/career/career_balance.js'), await load('src/data/career/foe_balance.js'), body ? await load('src/data/career/body_balance.js') : { BB: null }];
   Object.freeze = freeze;
   for (const [k, v] of rows) {
-    const keys = k.replace(/^FB\./, '').split('.');
-    let o = k.startsWith('FB.') ? FB : CB;
+    const keys = k.replace(/^[FB]B\./, '').split('.');
+    let o = k.startsWith('FB.') ? FB : k.startsWith('BB.') ? BB : CB;
     for (const x of keys.slice(0, -1)) o = o[x];
     o[keys[keys.length - 1]] = v === 'true' ? true : v === 'false' ? false : Number.isNaN(Number(v)) ? v : Number(v);
   }
@@ -76,15 +76,17 @@ const PRESETS = { FW: ['striker', 'winger'], MF: ['passer', 'allround'], DF: ['s
  * 정해진 여덟 선수(포지션 넷 × 둘)가 결과 모델 봇(bot.mjs)으로 단계마다 한 시즌을 뛰며 올라간다. 진짜 경기는 한 판도 뛰지 않는다.
  *   cfg  = 그 여덟 시즌의 경기 설정 전부(와 mySlot · half · ace)의 해시. 적어 둔 것과 같으면 그 단계의 경기는 다시 뛸 까닭이 없다
  *   rule = 그 경기들을 규칙이 셈한 것(평점 · 기여 · 경험치 · 인기도 · 코인 · 미션의 달성)의 해시. 이것만 다르면 창고나 테이프로 다시 세면 된다 (--merge)
- * 컵의 날은 쉰다: 재는 것은 리그의 경기다. 그래서 컵을 넣어도 두 지문이 그대로다.
+ * 컵은 없는 것으로 친다: 재는 것은 리그의 경기다. 그래서 컵을 넣거나 고쳐도 두 지문이 그대로다.
  */
 export async function tierPrinter(load) {
-  const [S, T, M, GR, SE, R, MI, C] = await Promise.all(['state', 'transfer', 'match', 'growth', 'season', 'rng', 'missions', 'cup'].map((x) => load(`src/career/${x}.js`)));
+  const [S, T, M, GR, SE, R, MI] = await Promise.all(['state', 'transfer', 'match', 'growth', 'season', 'rng', 'missions'].map((x) => load(`src/career/${x}.js`)));
   const L = await load('src/data/career/leagues.js'), { MATCH_MISSIONS } = await load('src/data/career/missions.js'), { playBot } = await import('./bot.mjs');
+  // 11.1 부터(LEVEL 5) 내 선수의 몸이 경기 설정에 실린다. 몸의 표는 그 선수들이 닿지 않은 능력치의 값도 바꾸므로 표째로 지문에 넣는다: BB.gain 하나만 바꾸어도 cfg 가 달라진다. 화면만 읽는 칸(mark · tag)은 뺀다
+  const bodyTable = S.LEVEL >= 5 ? await load('src/data/career/body_balance.js').then(({ BB: { mark, tag, ...x } }) => JSON.stringify(x)) : '';
   const year = (s0, skill, r, goal, each) => {
     let s = s0;
     while (!SE.seasonOver(s)) {
-      s = C.restCup(s).state;                                              // 컵의 날이 아니면 그대로다
+      s = { ...s, season: { ...s.season, cup: null } };                    // 재는 것은 리그의 경기다. 위 리그를 뺀 문서에는 대진의 자리도 비어 있다
       const pre = M.preview(s), k = M.kickoff(s), x = k.intent.context.career, sum = playBot(k.intent, pre, skill, r, { goal }), res = M.applySummary(k.state, sum, x);
       if (each) each(k.intent.config, x, sum, res.report, pre);
       s = res.state; if (s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
@@ -94,18 +96,22 @@ export async function tierPrinter(load) {
   let out = null;
   return () => {
     if (out) return out;
-    const cfg = {}, rule = {}, at = (o, t) => (o[t] = o[t] || crypto.createHash('sha1'));
+    const cfg = {}, rule = {}, at = (o, t) => (o[t] = o[t] || crypto.createHash('sha1').update(o === cfg ? bodyTable : ''));
     for (const role of Object.keys(PRESETS)) for (const k of [0, 1]) {
       const d = S.presetDraft(PRESETS[role][k]), clubs = L.clubsOf('kr_l6'); d.name = '가온'; d.nameEn = 'GAON';
       let s = T.joinClub(S.createCareer(d, `print.${role}.${k}`), clubs[(k * 3 + 1) % clubs.length]).state;
+      // 아직 뛰지 않을 위 리그는 문서에서 뺀다. 리그를 하나 열면 그 리그와 자리를 바꾼 구단이 아래로 내려와 만나는 구단의 이름이 달라지는데, 그것은 규칙이 바뀐 것이 아니다. 네 리그까지는 함께 재었으므로 언제나 둔다
+      const upTo = (top) => { for (const { id, tier } of L.LEAGUES) if (tier > top) for (const o of [s.leagues, s.season.tables, s.season.scores]) delete o[id]; };
+      upTo(3);
       for (let t = 0; t <= L.OPEN_TIER; t++) {
         year(s, 'normal', R.hashRng('print', role, k, t), t, (config, x, sum, rep, pre) => {
           at(cfg, t).update(JSON.stringify([config, x.mySlot, x.half, x.ace]));
           at(rule, t).update(JSON.stringify([rep.rate, rep.contrib, rep.xp.gain, rep.pop.gain, rep.coin.total, rep.mission.id, rep.mission.done, MATCH_MISSIONS.filter((m) => !m.old && m.at && m.at[role] && !MI.skipped(m.id, role, t)).map((m) => MI.judgeMission(m.id, { role, half: pre.half, mis: sum.mis }).done)]));
         });
+        if (t >= 3 && t < L.OPEN_TIER) { s = structuredClone(s); SE.repairLeagues(s); upTo(t + 1); }
         for (let g = 0; s.club.tier === t && t < L.OPEN_TIER; g++) {      // 다음 단계로: 잘하는 봇이 올려 준다
           if (g === 20) throw new Error(`print.${role}.${k}: ${t + 1}단계에 닿지 못했다`);
-          s = year(s, 'good', R.hashRng('print-climb', role, k, t, g), L.OPEN_TIER, null);
+          s = year(s, 'good', R.hashRng('print-climb', role, k, t, g), t + 1, null);      // 목표는 바로 다음 단계: 맨 위를 적으면 리그를 하나 열 때마다 아래 단계의 길이 바뀌어 지문이 달라진다
           const o = s.season.end.offers, up = o.findIndex((q) => q.tier === t + 1);
           s = T.acceptOffer(s, up >= 0 ? up : Math.max(0, o.findIndex((q) => q.tier === t))).state;
         }

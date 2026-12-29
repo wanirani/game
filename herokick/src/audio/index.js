@@ -82,6 +82,8 @@ export class AudioSys {
     this._tail = null;           // 끝난 경기의 응원석: 기록 화면 아래에서 마저 난다 (matchfx.js _standDown)
     this._place = null;          // 도전 모드의 자리 (bus 'audio:place')
     this._want = { music: 'menu', ambience: null, pitch: null };
+    this.grow = null;            // 내 선수의 마디와 칸 (setGrow)
+    this.growSlot = -1;
     this._noSong = false;        // 경기가 열려 있다: 어떤 노래도 틀지 않는다 (_closeSongs)
     this._dir = { urgency: 0, golden: -1, period: 0, ended: false };
     this._vis = 1;
@@ -369,6 +371,9 @@ export class AudioSys {
     if (this._planStands) this._planStands(info);          // 이 경기의 응원석 (stands.js)
     if (this._planFiles) await this._planFiles(info);      // 목록만 세운다: 받기는 뒤에서, 오기 전까지는 합성음 (files.js)
   }
+
+  /** 내 선수의 마디 (GROW_SPEC 2.4): fx 의 setGrow 와 같은 값. 소리는 matchfx.js 의 _up 이 키운다 */
+  setGrow(grow, slot) { this.grow = grow; this.growSlot = slot; }
 
   begin(match) {
     this.match = match;

@@ -386,7 +386,7 @@ a <  at :  값 = 새(1) + (옛(at) - 새(1)) × (새(a) - 새(1)) / (새(at) - �
 - 한 경기에 셋까지, 능력치마다 한 번입니다. 필살기, 골 장면, 컷인 동안에는 뜨지 않고 기다립니다.
 - 숫자가 든 꼬리표는 그 장면에서 실제로 나온 숫자를 씁니다. 그 장면의 숫자가 올리기 전의 가장 큰 값보다 작으면 뜨지 않습니다. 거짓으로 칭찬하지 않습니다.
 - 훈련으로 1점이 오른 것은 꼬리표를 부르지 않습니다. 포인트를 손으로 넣은 능력치만 부릅니다. 자동 배분(`opts.autoAp`)이면 가장 많이 오른 하나만 부릅니다.
-- 어느 능력치가 기다리는지는 이미 있는 칸 `gear.fresh` 에 `body.footL` 꼴로 적습니다. 그 칸의 검사(`src/career/gear.js:39` 의 `ID`)를 통과하는 글자입니다. 뜬 것과 두 경기가 지난 것은 지웁니다. 두 경기를 세는 법: 처음에는 `body.footL`, 한 경기가 지나면 `body.footL_2` 로 바꾸고, 그 경기에도 오지 않으면 지웁니다.
+- 어느 능력치가 기다리는지는 이미 있는 칸 `gear.fresh` 에 `body.footL_52` 꼴로 적습니다. 뒤의 수는 **올리기 전의 값**입니다(꼬리표가 `was` 와 견주려면 이 값이 있어야 합니다. 0단계에서 더했습니다). 그 칸의 검사(`src/career/gear.js:39` 의 `ID`)를 통과하는 글자입니다. 뜬 것과 두 경기가 지난 것은 지웁니다. 두 경기를 세는 법: 처음에는 `body.footL_52`, 한 경기가 지나면 `body.footL_52_2` 로 바꾸고, 그 경기에도 오지 않으면 지웁니다. 경기 화면이 띄운 것은 `summary.felt` 로 돌아옵니다(10.3).
 - 상점의 '새로' 표시와 허브의 점은 `body.` 이나 `up.`(8.7 의 소식)으로 시작하는 것을 세지 않습니다. 고치지 않으면 `freshIn`(`src/ui/screens/career_shop.js:28-32`)이 이것들을 새 물건으로 보고 꾸미기 이름표에 점을 켭니다. 세는 곳은 `src/career/gear.js` 와 `src/ui/screens/career_shop.js`, `career_hub.js` 입니다.
 
 **첫 장면과 마디.**
@@ -490,6 +490,7 @@ sim 은 키를 직접 읽지 않습니다(`src/sim/players.js:229` 는 값을 �
 | +18 이하 (큰 몸) | 힘 +9, 슛 강도 +5, 태클 +3, 지구력 -11, 속도 -6 |
 
 - 지금 표는 지우지 않습니다. `CB.create.height` 와 `CB.create.weight` 를 그대로 두고 새 표를 `CB.create.height2` 와 `weight2` 로 더합니다. `heightRow` 와 `weightRow`(`src/career/attrs.js:34-35`)가 어느 표를 볼지는 몸의 칸 `t2` 로 정합니다: 만들기와 다시 정하기는 참, 이미 있는 선수는 `me.rebuild === 2` 일 때 참입니다. 옛 몸의 시작값은 옛 표로 세야 7장의 셈이 맞습니다.
+- 새 표에서 골키퍼의 추천 몸(`CB.presets`)은 능력치 하나가 만들기의 상한을 1 넘깁니다. 추천은 `fitPoints(draft, pts)`(`src/career/attrs.js`)가 넘치는 점을 가장 낮은 칸으로 옮겨 언제나 맞는 60점으로 줍니다(0단계).
 - 동료와 상대의 키와 몸은 이 표를 지나지 않습니다(`src/career/gen.js` 는 `create.height` 를 읽지 않습니다).
 - `career_proof.mjs:54` 의 "골키퍼 192 cm 의 골키퍼 능력은 44" 는 새 표에서 46 입니다. 두 표를 모두 검사하는 줄로 고칩니다.
 - 작은 선수는 수비 뒤로 돌아 들어가는 것이, 큰 선수는 등을 지고 버티다가 크로스에 뛰어드는 것이 이롭습니다. 만들기 화면의 체격 칸에 8.5 의 한 줄을 붙입니다.
@@ -591,17 +592,17 @@ sim 은 한 선수에게 종류마다 하나의 필살기를 허락합니다(`sr
 
 ```js
   { id: 'T21', sp: 'dribble', key: 'beat', n: { FW: 12, DF: 4 } },
-  { id: 'T22', sp: 'shot', key: 'sh.on', keyOf: { DF: 'head' }, n: { MF: 6, DF: 3 } },
-  { id: 'T23', sp: 'defense', key: 'st', n: { FW: 5, MF: 6 } },
+  { id: 'T22', sp: 'shot', key: 'sh.on', keyOf: { DF: 'p.key' }, n: { MF: 6, DF: 3 } },
+  { id: 'T23', sp: 'defense', key: 'st', n: { FW: 5, MF: 10 } },
 ```
 
 | 수업 | 종류 | 세는 것 | 공격수 | 미드필더 | 수비수 | 한 경기에 세는 수 (`loop.js` 의 `RATE`) |
 |---|---|---|---:|---:|---:|---|
 | `T21` | 돌파 | 상대 제치기 | 12 | | 4 | 공격수 3.4, 수비수 0.8 |
-| `T22` | 슛 | 골문 안 슛. 수비수는 머리로 공 맞히기 | | 6 | 3 | 미드필더 1.2, 수비수 0.5 |
-| `T23` | 수비 | 공 뺏기 | 5 | 6 | | 공격수 0.9, 미드필더 2 |
+| `T22` | 슛 | 골문 안 슛. 수비수는 내 패스로 동료 슛 만들기 | | 6 | 3 | 미드필더 1.2 |
+| `T23` | 수비 | 공 뺏기 | 5 | 10 | | 공격수 0.9, 미드필더 2 |
 
-셈으로는 3.0 ~ 6.0경기입니다. 모두 제안이고 `mission_sim` 이 셉니다(문 G11: 가운데가 3 ~ 6경기).
+사람 대신의 기록에서 센 가운데 값이 여섯 줄 모두 3 ~ 4경기입니다(문 G11: 가운데가 3 ~ 6경기. `career_proof --lessons`).
 
 규칙:
 
@@ -747,7 +748,8 @@ sim 은 한 선수에게 종류마다 하나의 필살기를 허락합니다(`sr
 
 ### 4.4 숙제가 되지 않게 하는 규칙
 
-- 경기가 끝난 화면, 허브, 경기 앞 화면에는 훈련장 이야기를 쓰지 않습니다. 11.0 을 처음 연 날 허브에 한 줄이 한 번만 뜹니다.
+- 경기가 끝난 화면과 경기 앞 화면에는 훈련장 이야기를 쓰지 않습니다. 11.0 을 처음 연 날 허브에 소식 한 장이 한 번만 뜨고, 그 장의 단추 '훈련장 가기' 로 바로 갈 수 있습니다.
+- 허브에는 그 시즌의 경기를 뛴 뒤 받을 훈련이 남은 동안만, 아랫줄의 '지난 기사' 자리에 '훈련장 가기' 가 있습니다. 그 위의 신문이 같은 기사를 열므로 잃는 것은 없고(신문이 없는 첫 경기 앞에는 '지난 기사' 가 그대로 있습니다), 줄의 길이가 그대로라 휴대폰에서도 상점의 판을 가리지 않습니다(판정 F9: 소식을 닫으면 훈련장으로 가는 길이 네 번 누르는 길뿐이었습니다). 다 받으면 사라지고, 빨간 점이나 움직임은 없습니다.
 - 훈련장에 가지 않아도 자동 훈련은 지금과 똑같이 됩니다. 결과 화면에 "놓친 상"을 적지 않습니다.
 - 상을 받지 못한 카드에 빨간 표시를 하지 않습니다. 다음 경기까지 받을 수 있는 상은 훈련장 안의 한 줄로만 적습니다.
 - 메달이 없어도 화난 말을 하지 않습니다. "기록 180점, 동메달까지 20점"처럼 남은 거리만 적습니다.
@@ -779,6 +781,9 @@ sim 은 한 선수에게 종류마다 하나의 필살기를 허락합니다(`sr
 | 마지막 8초 | `crowd_drums`, 끝 3초는 `count_tick` |
 | 끝 | `whistle_full` |
 | 메달 | 동 `crowd_applause`, 은 `crowd_wow`, 금 `ui_levelup` 과 `crowd_wow` |
+| 그 종목의 첫 금 | 뛰는 중에 `goal_horn` 과 금색 불꽃, 결과 판에서 큰 금메달과 `crowd_cheer`, `ui_stamp`. '한 번 더' 를 막지 않습니다 |
+
+- 뛰는 동안 내 이름표는 뜨지 않고(과녁을 가립니다), 터치 단추의 이름은 바뀌지 않습니다. 하는 일도 그 이름대로입니다(공이 없을 때 누른 '패스' 가 슬라이딩이 되지 않습니다). 뺏고 달리기와 골키퍼 반사 신경은 하는 일이 바뀌므로 여느 경기처럼 바뀝니다(`ui.drill.pad`).
 
 ### 4.7 여덟 종목
 
@@ -787,11 +792,11 @@ sim 은 한 선수에게 종류마다 하나의 필살기를 허락합니다(`sr
 #### 4.7.1 `d_aim` 과녁 슛 (30초)
 
 - **오르는 것**: 슛 정확도, 그리고 약한 발(왼발과 오른발 가운데 낮은 쪽).
-- **그림**: 골문이 여섯 칸(왼쪽, 가운데, 오른쪽 × 위, 아래)으로 나뉘고 한 칸이 금색으로 빛납니다. 골키퍼는 옆에 비켜서서 손뼉을 칩니다.
+- **그림**: 골문이 여섯 칸(왼쪽, 가운데, 오른쪽 × 위, 아래)으로 나뉘고 한 칸이 금색으로 빛납니다. 골키퍼는 빛나는 칸의 반대쪽 기둥 밖에 비켜섭니다. 곧게 민 슛은 경기의 규칙(`autoSide`)대로 골키퍼의 반대쪽 구석으로 가므로, 빛나는 칸을 가리키면 그쪽으로 갑니다. 찰 때마다 그가 다음 자리로 뛰어갑니다.
 - **규칙**: 골문에서 13 ~ 15 m 앞의 세 자리(z = 0, -4, +4)에 공이 차례로 놓입니다. 빛나는 칸에 넣으면 30점, 다른 구석은 10점, 가운데 칸은 5점입니다. 금색 구간에서 뗀 슛은 +10 입니다. 찰 때마다 빛나는 칸이 옮겨 갑니다.
 - **손**: 스틱이 좌우를 정합니다. 막대의 반쯤에서 떼면 아래 칸, 더 모으면 위 칸입니다. 경기의 슛과 똑같습니다(`src/sim/shoot.js` 296 의 `shotAim`, 막대의 단계는 `balance_shot.js` 97 의 10틱과 22틱).
 - **왜 재미있나**: 한 번에 2초쯤이라 열세 번쯤 찹니다. 어디로, 얼마나 세게를 매번 새로 정합니다.
-- **메달**: 120 / 240 / 400.
+- **메달**: 680 / 1130 / 1320.
 
 #### 4.7.2 `d_slalom` 콘 사이 드리블 (25초)
 
@@ -801,7 +806,7 @@ sim 은 한 선수에게 종류마다 하나의 필살기를 허락합니다(`sr
 - **규칙**: 공을 몰고 빛나는 문을 지나면 20점입니다. 문 앞 3 m 안에서 급히 꺾어 들어가면(사건 `cutback`) +10 입니다. 셋째 문과 여섯째 문 앞에서는 동료 한 명이 옆으로 오갑니다. 몸이 닿기 전에 회피로 제치면 +20 입니다. 여섯 문을 지나면 반대쪽으로 돌아옵니다.
 - **손**: 스틱, 달리기, 회피.
 - **만드는 법**: 문을 지났는지는 공과 두 콘을 잇는 선이 만나는지로 셉니다. 오가는 동료는 `place` 장면의 `glide` 로 한 틱씩 옮깁니다(`practice.js` 328 의 `backOff` 와 같은 방식). 덤비지 않습니다.
-- **메달**: 200 / 350 / 520.
+- **메달**: 560 / 670 / 840.
 
 #### 4.7.3 `d_volley` 크로스에 쾅 (32초)
 
@@ -810,18 +815,18 @@ sim 은 한 선수에게 종류마다 하나의 필살기를 허락합니다(`sr
 - **규칙**: 크로스 여덟 개가 4초마다 옵니다. 헤딩이나 발리로 넣으면 30점, 딱 맞는 때에 맞히면 +20, 몸을 날리거나 뒤로 넘어지며 차면 +10 입니다. 골문으로 갔지만 막히면 10점입니다.
 - **손**: 고리가 금색일 때 슛 단추를 누르고, 스틱으로 구석을 고릅니다.
 - **만드는 법**: 공은 `ball` 장면의 `pass` 칸(동료의 크로스 흉내, `src/sim/debug.js` 의 `stagedCrossOk`)으로 보냅니다. 고리와 받기 도움이 경기와 똑같이 돕니다.
-- **메달**: 90 / 190 / 300.
+- **메달**: 580 / 970 / 1140.
 
 #### 4.7.4 `d_wall` 벽 치기 (30초)
 
 - **오르는 것**: 볼 터치, 패스.
-- **자리** (제안): 나는 (-3, 0) 에 서고 널의 가운데는 (4, 0), (2.7, -4), (2.7, 4) 입니다. 세 널 모두 나에게서 7 m 이고 너비는 2 m, 나를 바라봅니다. 9 m/s 면 갔다 오는 데 1.6초, 14 m/s 면 1.0초입니다(셈).
+- **자리**: 나는 (-2, 4) 에 서고 널의 가운데는 (0.74, -2.44), (-7.12, -0.77), (4.58, 6.39) 입니다(`WALL.at`). 화면에서는 위, 왼쪽, 오른쪽입니다. 세 널 모두 나에게서 7 m 이고 너비는 2.2 m, 나를 바라봅니다. 스틱은 카메라가 돈 만큼만 돌고 원근은 모르므로, 널이 서로 가까우면 화면에 보이는 대로 민 공이 옆 널로 갑니다. 이 자리는 세 화면과 세 카메라 거리에서 보이는 대로 밀어도 옆 널까지 10도 넘게 남습니다(대각선 시점). 9 m/s 면 갔다 오는 데 1.6초, 14 m/s 면 1.0초입니다(셈).
 - **그림**: 앞에 널빤지 셋이 부채꼴로 서 있고 하나가 빛납니다. 공이 그 널에 맞으면 '탕' 하고 나에게 돌아오고 다른 널이 빛납니다.
-- **규칙**: 빛나는 널을 맞히면 10점, 공을 세우지 않고 바로 차서 맞히면 20점입니다. 다섯 번 이을 때마다 공이 1 m/s 씩 빨라집니다(9 → 14). 끊기면 새 공이 처음 빠르기로 옵니다.
-- **손**: 스틱으로 널을 겨누고 패스 단추를 누릅니다. 공이 오는 동안 미리 누르면 바로 차기입니다.
+- **규칙**: 빛나는 널을 맞히면 10점, 공을 세우지 않고 바로 차서 맞히면 20점입니다. 바로 차기는 공이 발에 닿고 22틱 안에 나간 패스입니다. 터치의 패스는 손가락을 뗄 때 나가고 5틱 뒤에 공을 떠나보내므로, 손가락이 공보다 12틱쯤 늦게 닿아도 바로 차기입니다. 오는 동안 너무 일찍 누른 손은 다시 누를 틈으로 18틱을 더 받습니다. 다섯 번 이을 때마다 공이 1 m/s 씩 빨라집니다(9 → 14). 끊기면 새 공이 처음 빠르기로 옵니다.
+- **손**: 스틱으로 널을 겨누고 패스 단추를 누릅니다. 공이 발에 닿을 때 톡 누르면 바로 차기입니다.
 - **만드는 법**: 널은 그림일 뿐 `sim` 에는 없습니다. 공이 널의 면을 지나는 틱에 종목의 규칙이 `ball` 장면으로 되돌아오는 공을 놓습니다. `sim` 을 고치지 않습니다. 패스는 동료를 겨누게 도와주므로 동료 셋을 널의 1 m 뒤에 세워 둡니다. 그러면 스틱을 널 쪽으로 밀었을 때 그 뒤의 동료가 과녁이 됩니다. 이 도움이 정말로 널의 가운데로 보내는지는 만드는 사람이 첫날에 봅니다.
 - **왜 재미있나**: 점점 빨라지는 주고받기라서 "몇 번까지 이었나"가 저절로 목표가 됩니다.
-- **메달**: 200 / 380 / 560.
+- **메달**: 860 / 1020 / 1240.
 
 #### 4.7.5 `d_steal` 뺏고 달리기 (32초)
 
@@ -830,24 +835,24 @@ sim 은 한 선수에게 종류마다 하나의 필살기를 허락합니다(`sr
 - **규칙**: 공을 뺏으면 30점입니다. 2초 안에 금색 선까지 몰고 가면 +20, 어깨로 넘어뜨리고 뺏으면 +10 입니다. 상대가 내 뒤의 선을 넘으면 연속이 끊깁니다. 뒤로 갈수록 상대가 좌우로 더 크게 흔듭니다.
 - **손**: 태클, 슬라이딩, 달리며 부딪치기.
 - **만드는 법**: 수련의 '공 뺏기' 과제가 상대를 놓는 법(`RULES.guard`, 상대 기력 0)을 그대로 씁니다. 상대를 '쉬움'으로 두는 것도 같습니다(`practice.js` 의 `guard` 줄).
-- **메달**: 100 / 210 / 320.
+- **메달**: 590 / 930 / 1040.
 
 #### 4.7.6 `d_duel` 골키퍼와 1대1 (35초)
 
 - **오르는 것**: 드리블, 슛 정확도.
-- **그림**: 하프라인을 막 넘은 자리에서 나 혼자 골키퍼에게 달려갑니다. 판마다 5초의 짧은 막대가 줄어듭니다.
-- **규칙**: 넣으면 30점, 골키퍼를 제치고 빈 골문에 넣거나 머리 위로 띄워 넣으면 50점입니다. 막히면 0점이고 연속이 끊깁니다. 5초가 지나면 다음 판으로 갑니다.
+- **그림**: 골문에서 17 m 쯤 앞에서 나 혼자 골키퍼에게 달려갑니다. 판마다 5초의 짧은 막대가 줄어듭니다.
+- **규칙**: 넣으면 20점, 골키퍼를 제치고 빈 골문에 넣거나 머리 위로 띄워 넣으면 40점이고, 빠르기의 몫이 0 ~ 20점 붙습니다(남은 짧은 막대, 0.25초에 1점). 막히면 0점이고 연속이 끊깁니다. 5초가 지나면 다음 판으로 갑니다.
 - **손**: 슛, 띄워 차기, 회피. 골키퍼는 경기의 골키퍼이고 9 m 안에서 나옵니다(`balance_shot.js` 237 ~ 290 의 `rush.carrierDist`).
-- **메달**: 90 / 180 / 290.
+- **메달**: 340 / 510 / 740.
 
 #### 4.7.7 `d_ring` 고리 통과 패스 (30초)
 
 - **오르는 것**: 패스, 볼 터치.
 - **그림**: 동료 셋이 12 m, 16 m, 20 m 앞에 서 있습니다. 한 명이 손을 들고, 그 앞에 고리가 뜹니다. **높이 뜬 고리는 띄워서, 땅에 선 고리는 깔아서** 지나가야 합니다.
-- **규칙**: 고리를 지나 그 동료가 받으면 20점, 2초 안에 차면 +10 입니다. 다른 동료에게 가면 연속이 끊깁니다. 15초가 지나면 상대 한 명이 천천히 다가옵니다.
+- **규칙**: 고리를 지나면 5점이고, 가운데에 가까울수록 0 ~ 30점, 빨리 찰수록 0 ~ 20점이 1점씩 붙습니다(0.5초면 14점, 1.7초가 지나면 0점). 공은 고리를 지나고 22틱 뒤에 돌아옵니다. 고리를 벗어나면 연속이 끊깁니다. 고리 곁과 패스 단추에 '길게' 와 '짧게' 가 붙어 어떻게 누를지 말합니다(글쇠판과 패드에서는 단추의 이름). 15초가 지나면 상대 한 명이 천천히 다가옵니다.
 - **손**: 스틱으로 동료를 고르고, 패스와 로빙 가운데 하나를 고릅니다. 두 가지를 한꺼번에 정하는 놀이입니다.
 - **만드는 법**: 높은 고리의 자리는 경기 앞에 그 거리의 로빙 길을 `sim` 의 식으로 한 번 풀어 꼭대기에 놓습니다. 반지름은 1.3 m 로 시작합니다. 옳은 단추와 옳은 방향이면 백 번 가운데 여든다섯 번은 지나가야 합니다. 못 지나가면 고리를 키우지 말고 자리를 고칩니다.
-- **메달**: 140 / 270 / 400.
+- **메달**: 840 / 1540 / 1920.
 
 #### 4.7.8 `d_save` 골키퍼 반사 신경 (30초)
 
@@ -857,7 +862,7 @@ sim 은 한 선수에게 종류마다 하나의 필살기를 허락합니다(`sr
 - **규칙**: 막으면 20점, 두 손으로 잡으면 30점, 딱 맞는 때에 몸을 던지면 +10, 구석 공을 막으면 +10 입니다. 슛은 3초마다 오다가 2.2초까지 빨라집니다. 열한 개쯤입니다.
 - **손**: 5.3 의 골키퍼 손 그대로입니다. 골키퍼 커리어의 시험대이기도 합니다.
 - **만드는 법**: 슛은 `shot` 장면으로 찹니다. 지금은 겨눌 자리를 줄 수 없습니다. `src/sim/debug.js` 의 `shot` 장면에 칸 `tz`(골문에서의 z, -2.4 ~ 2.4)를 더하고, `src/sim/shoot.js` 455 의 `forceShot` 이 있으면 그 값을 `act.tz` 에 씁니다. 칸이 없으면 지금과 같습니다.
-- **메달**: 100 / 200 / 310.
+- **메달**: 190 / 640 / 850.
 - **필드 선수의 손**: 골키퍼 능력이 10 이면 몸이 늦어 놀이가 되지 않습니다. 이 종목의 설정에서만 내 정의의 `stats.defense` 를 6 으로 적고 `body` 를 떼어 냅니다(제안). 11.1 의 `def.body` 는 `d.catchSpeed`, `d.diveSpeed`, `stats.defense` 를 덮어쓰므로 붙인 채로는 6 이 아무 일도 하지 않습니다. 능력치 45쯤의 골키퍼와 같은 손입니다. 골키퍼 커리어의 선수는 `body` 를 붙인 채 제 능력치로 섭니다. 경기에는 닿지 않는 값입니다.
 
 ### 4.8 골을 넣어도 끊기지 않게
@@ -918,14 +923,14 @@ sim 은 한 선수에게 종류마다 하나의 필살기를 허락합니다(`sr
 
 ```js
 export const DRILLS = deepFreeze({
-  d_aim:    { sec: 30, up: ['shotAcc', 'weak'],     medal: [120, 240, 400], from: 4 },
-  d_slalom: { sec: 25, up: ['speed', 'dribble'],    medal: [200, 350, 520], from: 4 },
-  d_volley: { sec: 32, up: ['heading', 'shotPower'], medal: [90, 190, 300], from: 5 },
-  d_wall:   { sec: 30, up: ['touch', 'pass'],       medal: [200, 380, 560], from: 4 },
-  d_steal:  { sec: 32, up: ['tackle', 'strength'],  medal: [100, 210, 320], from: 4 },
-  d_duel:   { sec: 35, up: ['dribble', 'shotAcc'],  medal: [90, 180, 290],  from: 4 },
-  d_ring:   { sec: 30, up: ['pass', 'touch'],       medal: [140, 270, 400], from: 4 },
-  d_save:   { sec: 30, up: ['stamina', 'strength'], medal: [100, 200, 310], from: 5, gk: ['keeper', 'strength'] },
+  d_aim:    { sec: 30, up: ['shotAcc', 'weak'],     medal: [680, 1130, 1320], from: 4 },
+  d_slalom: { sec: 25, up: ['speed', 'dribble'],    medal: [560, 670, 840], from: 4 },
+  d_volley: { sec: 32, up: ['heading', 'shotPower'], medal: [580, 970, 1140], from: 5 },
+  d_wall:   { sec: 30, up: ['touch', 'pass'],       medal: [860, 1020, 1240], from: 4 },
+  d_steal:  { sec: 32, up: ['tackle', 'strength'],  medal: [590, 930, 1040], from: 4 },
+  d_duel:   { sec: 35, up: ['dribble', 'shotAcc'],  medal: [340, 510, 740],  from: 4 },
+  d_ring:   { sec: 30, up: ['pass', 'touch'],       medal: [840, 1540, 1920], from: 4 },
+  d_save:   { sec: 30, up: ['stamina', 'strength'], medal: [190, 640, 850], from: 5, gk: ['keeper', 'strength'] },
 });
 export const DRILL = deepFreeze({ gain: [10, 20, 30], sub: 0.5, cap: 30, coin: 10, combo: [5, 25], rush: 8, wait: 25, count: 90 });
 ```
@@ -1043,11 +1048,10 @@ export const DRILL = deepFreeze({ gain: [10, 20, 30], sub: 0.5, cap: 30, coin: 1
 
 | 번호 | 세는 것 | 등급 (제안) |
 |---|---|---|
-| N80 | 딱 맞는 때에 몸 던지기 | 쉬움 1번, 보통 2번 |
-| N81 | 내 손에서 시작한 공격으로 골 | 보통 1번, 도전 2번 |
-| N82 | 앞으로 나가 공 덮치기 | 보통 1번 |
+| N80 | 딱 맞는 때에 몸 던지기 | 보통 1번 |
+| N80b | 딱 맞는 때에 몸 던지기 | 도전 2번 |
 
-1대1 이 얼마나 자주 오는지 모르므로 N82 는 M14 의 달성률이 20% 아래면 빼고 둘만 넣습니다.
+N81(내 손에서 시작한 공격으로 골)과 N82(앞으로 나가 공 덮치기)는 내지 않습니다. 사람 대신의 경기에서 거의 이루어지지 않았습니다. 글과 세는 칸은 남아 있습니다.
 
 - `mission_rates.json` 의 골키퍼 줄에는 사람 대신의 값(`plain`, `weak`)이 비어 있습니다. 골키퍼 커리어를 열기 전에 채워야 합니다.
 - **이적**: 새 규칙이 필요 없습니다. 골키퍼의 몫은 이미 있습니다(`src/career/transfer.js` 238 `best_keeper`, 255 의 V03 과 V08).
@@ -1304,10 +1308,12 @@ export const DRILL = deepFreeze({ gain: [10, 20, 30], sub: 0.5, cap: 30, coin: 1
 
 ### 8.1 훈련장 (`src/data/text_drills.js`)
 
+`drill.yard` 와 `drill.yard.say` 둘은 선수 탭의 단추가 훈련장을 받기 전에 읽으므로 `src/ui/text_body.js` 에 있습니다(0단계).
+
 **카드 화면의 모양** (1000×609, 글자 1.3)
 
 ```
- 훈련장                                 다음 경기까지 받을 수 있는 훈련 막대: 30
+ 훈련장                                 이번 경기 전까지 더 받을 수 있는 훈련량 30
  [ 과녁 슛        ] [ 콘 사이 드리블 ] [ 벽 치기        ] [ 뺏고 달리기    ]
  [ 슛 정확도, 왼발 ] [ 속도, 드리블   ] [ 볼 터치, 패스  ] [ 태클, 힘       ]
  [ 은  최고 240점  ] [ 기록 없음      ] [ 동  최고 210점 ] [ 기록 없음      ]
@@ -1331,9 +1337,9 @@ export const DRILL = deepFreeze({ gain: [10, 20, 30], sub: 0.5, cap: 30, coin: 1
 |---|---|
 | `drill.yard` | 훈련장 |
 | `drill.yard.say` | 여러 가지 훈련을 직접 합니다 |
-| `drill.yard.left` | 다음 경기까지 받을 수 있는 훈련 막대: {n} |
-| `drill.yard.full` | 상은 다 받았습니다. 다음 경기가 끝나면 다시 받습니다. |
-| `drill.yard.auto` | 자동 훈련은 경기마다 그대로 됩니다. |
+| `drill.yard.left` | 이번 경기 전까지 더 받을 수 있는 훈련량 {n} |
+| `drill.yard.full` | 이번 보상은 모두 받았습니다. 다음 경기가 끝나면 다시 받을 수 있습니다. |
+| `drill.yard.auto` | 자동 훈련은 경기마다 그대로 진행됩니다. |
 | `drill.card.up` | {a}, {b} |
 | `drill.card.best` | 최고 {n}점 |
 | `drill.card.none` | 기록 없음 |
@@ -1352,7 +1358,8 @@ export const DRILL = deepFreeze({ gain: [10, 20, 30], sub: 0.5, cap: 30, coin: 1
 | `drill.res.3` | 금메달 |
 | `drill.res.coin` | 첫 메달 {n} 코인 |
 | `drill.res.up` | {attr} +1 |
-| `drill.res.bar` | 훈련 막대 +{n} |
+| `drill.res.bar` | 훈련량 +{n} |
+| `drill.ring.0`, `drill.ring.1` | 짧게, 길게 |
 | `drill.again` | 한 번 더 |
 | `drill.back` | 훈련장으로 |
 | `drill.quit` | 그만두기 |
@@ -1365,7 +1372,7 @@ export const DRILL = deepFreeze({ gain: [10, 20, 30], sub: 0.5, cap: 30, coin: 1
 | `d_aim` | 과녁 슛 | 빛나는 칸에 차 넣으세요 |
 | `d_slalom` | 콘 사이 드리블 | 공을 몰고 빛나는 문을 지나세요 |
 | `d_volley` | 크로스에 쾅 | 날아오는 공을 바로 골로 만드세요 |
-| `d_wall` | 벽 치기 | 빛나는 널을 맞혀 공을 이으세요 |
+| `d_wall` | 벽 치기 | 빛나는 판을 맞혀 공을 계속 이어 가세요 |
 | `d_steal` | 뺏고 달리기 | 공을 뺏어 금색 선까지 달리세요 |
 | `d_duel` | 골키퍼와 1대1 | 골키퍼 한 명만 넘으면 됩니다 |
 | `d_ring` | 고리 통과 패스 | 고리 높이에 맞춰 패스하세요 |
@@ -1376,9 +1383,9 @@ export const DRILL = deepFreeze({ gain: [10, 20, 30], sub: 0.5, cap: 30, coin: 1
 | 종목 | 글 |
 |---|---|
 | `d_aim` | 짧게 모으면 아래 칸, 길게 모으면 위 칸입니다 |
-| `d_slalom` | 문 앞에서 급히 꺾으면 점수를 더 받습니다 |
+| `d_slalom` | 앞을 막는 동료를 {C}로 제치면 점수를 더 받습니다 |
 | `d_volley` | 고리가 금색일 때 {B}를 누르세요 |
-| `d_wall` | 공이 오는 동안 {A}를 누르면 바로 찹니다 |
+| `d_wall` | 공이 발에 닿을 때 {A}를 톡 누르면 바로 차기입니다 |
 | `d_steal` | 가까이 오면 {SLIDE}를 누르세요 |
 | `d_duel` | {C}로 제치거나 {B}로 차세요 |
 | `d_ring` | 높은 고리는 {LOB}, 낮은 고리는 {A}입니다 |
@@ -1631,7 +1638,7 @@ export const DRILL = deepFreeze({ gain: [10, 20, 30], sub: 0.5, cap: 30, coin: 1
 
 | 판 | 때 | 글 |
 |---|---|---|
-| 11.0 | 저장을 처음 연 날 | 선수 탭에 훈련장이 생겼습니다. 하고 싶을 때 가세요. |
+| 11.0 | 저장을 처음 연 날 | 선수 탭에 훈련장이 생겼습니다. 하고 싶을 때 가세요. (둘째 줄 `career.up.110.look`) 외형에 새 얼굴과 눈썹, 염색, 양말이 늘었습니다. 다음 시즌부터는 선수들의 생김새가 저마다 다릅니다. 그때 새로 오는 동료 가운데 여럿은 그다음 시즌에도 함께 뜁니다. (셋째 줄 `career.up.110.cut`) 새 필살기를 처음 쓸 때는 내 컷인에 특별한 표시가 붙습니다. (넷째 줄 `career.up.110.top`) 핫케이크 리그 위에 컵케이크 리그가 열렸습니다. 좋은 활약을 하면 초대장이 옵니다. |
 | 11.1 | 저장을 처음 연 날 | 이제 열세 가지 능력이 저마다 경기에서 힘을 냅니다. 지금까지 키운 선수는 그대로이고, 앞으로 올리는 포인트부터 더 뚜렷하게 달라집니다. |
 | 11.1 | 같은 날 레벨 15 를 이미 넘긴 저장 | 둘째 필살기 수업이 열렸습니다. 기술 화면에서 들을 수업을 골라 주세요. |
 | 11.1 | 레벨 28 을 이미 넘긴 저장 | 필살기 수업 둘이 열렸습니다. 기술 화면에서 먼저 들을 수업을 골라 주세요. |
@@ -1645,15 +1652,16 @@ export const DRILL = deepFreeze({ gain: [10, 20, 30], sub: 0.5, cap: 30, coin: 1
 
 | 파일 | 넣는 글 | 받는 때 | 크기 (셈) |
 |---|---|---|---:|
-| `src/data/text_drills.js` (새) | 8.1 | 훈련장을 누를 때 | 6 KB |
-| `src/ui/text_body.js` (새) | 8.2, 8.3 의 필살기, 8.4 의 `career.*`, 8.5 의 체격, 8.6 | 도전 모드를 열 때 (`src/ui/career.js` 의 `open()` 이 `TEXT_*` 를 더하는 자리) | 15 KB |
+| `src/data/text_drills.js` (새) | 8.1 (단추의 둘은 빼고) | 훈련장을 누를 때 | 6 KB |
+| `src/ui/text_body.js` (새) | 8.1 의 `drill.yard` 와 `drill.yard.say`, 8.2, 8.3 의 필살기, 8.4 의 `career.*`, 8.5 의 체격, 8.6 | 도전 모드를 열 때 (`src/ui/career.js` 의 `open()` 이 `TEXT_*` 를 더하는 자리) | 15 KB |
 | `src/data/career/loop.js` | `T21 ~ T23` 의 수업 글 | 지금과 같음 | 1.6 KB |
 | `src/data/career/text_missions.js` | `N80 ~ N82` | 지금과 같음 | 0.3 KB |
 | `src/data/career/text_career.js` | 8.5 의 외형, `career.names.note`, `career.up.*` | 지금과 같음 | 1.5 KB |
 | `src/ui/text.js` | `hint.spTurn*`, `hint.gk*`, `banner.gk.*` | 타이틀 | 0.6 KB |
 
 - 새 열쇠는 `tools/check.mjs` 의 겹침 검사를 지나야 합니다. 이 문서의 열쇠를 지금의 글 파일과 견주었고 겹치는 것은 없었습니다. 다만 묶음이 만들 때 다시 봅니다.
-- 지우는 열쇠: `career.attr.soon`, `career.attr.soon.note`, `career.attr.part.note`. 읽는 화면(`career_player.js`, `career_create.js`)과 함께 지웁니다.
+- 지우는 열쇠: `career.attr.soon`, `career.attr.soon.note`, `career.attr.part.note`. 읽는 화면(`career_player.js`, `career_create.js`)과 함께 지웁니다. 0단계에서는 남겨 두었습니다. 바가 화면을 고칠 때 지웁니다.
+- 글꼴은 이 장의 글로 0단계가 다시 구웠습니다(새 음절 40개). 새 글자를 더하면 합치는 사람이 다시 굽습니다.
 - 모든 글을 소리 내어 읽어 확인하고, '어렵게', '너무' 와 같은 판단의 말을 놓친 사람에게 쓰지 않습니다.
 
 ---
@@ -1675,7 +1683,7 @@ export const DRILL = deepFreeze({ gain: [10, 20, 30], sub: 0.5, cap: 30, coin: 1
 | 11.1 | 3 | 5 |
 | 11.2 | 3 | 5 (새 칸이 없으므로 올리지 않습니다) |
 
-`tools/check.mjs:1060` 은 지금 `OPEN_TIER - 2 === LEVEL` 을 요구합니다. 0단계에서 "`LEVEL` 은 `OPEN_TIER - 2` 이상이고 두 파일의 값이 같다" 로 고칩니다. `docs/TOP_SPEC.md` 15.4 의 글도 함께 고칩니다(`plan/FOR_T10.md` 의 1번).
+`tools/check.mjs` 는 `OPEN_TIER - 2 === LEVEL` 을 요구했습니다. 0단계에서 "`LEVEL` 은 `OPEN_TIER - 2` 이상이고 두 파일의 값이 같다" 로 고쳤습니다. 스위치와 `LEVEL` 이 어긋나도(`yard`, `names` 는 4 이상, `body`, `sp3`, `gk` 는 5 이상) 실패합니다. `docs/TOP_SPEC.md` 15.4 의 글도 함께 고칩니다(`plan/FOR_T10.md` 의 1번).
 
 ### 9.2 새 칸
 
@@ -1703,7 +1711,7 @@ export const DRILL = deepFreeze({ gain: [10, 20, 30], sub: 0.5, cap: 30, coin: 1
 | `teach.n`, `teach.done` | 수업의 줄을 셉니다. | `T21 ~ T23` 도 같은 칸에 셉니다. |
 | `me.rebuild` | 0 으로 만들고 읽지 않습니다. | 0 아직 주지 않음, 1 한 번 고를 수 있음, 2 썼거나 11.1 부터 만든 선수. 2 는 "시작값을 새 표로 센다" 는 뜻도 갖습니다. |
 | `me.look.acc`, `me.look.beard` | 받습니다. | 고르는 줄이 생깁니다. 수염은 3 까지 넓힙니다. |
-| `gear.fresh` 의 `body.*`, `up.*`, `slot.sp2`, `slot.sp3` | 검사를 통과합니다(`src/career/gear.js:39`). | 꼬리표를 기다리는 능력치, 아직 닫지 않은 업데이트 소식(8.7), 새로 열린 칸 |
+| `gear.fresh` 의 `body.*`, `up.*`, `slot.sp2`, `slot.sp3` | 검사를 통과합니다(`src/career/gear.js:39`). | 꼬리표를 기다리는 능력치(`body.<능력치>_<올리기 전의 값>`, 2.4), 아직 닫지 않은 업데이트 소식(8.7), 새로 열린 칸 |
 | `opts.lock` | 고를 수 있고 아무 일도 하지 않습니다. | 그대로 둡니다. 쓰지 않습니다. |
 
 저장하지 않는 것: 어느 표로 만든 선수인지(`me.rebuild`), 고를 필살기가 남았는지(`spPend`), 마디(`growOf`), 만들 때의 60점.
@@ -1715,7 +1723,7 @@ export const DRILL = deepFreeze({ gain: [10, 20, 30], sub: 0.5, cap: 30, coin: 1
 | 칸 | 상한 때 |
 |---|---|
 | `me.body` | 객체가 아니거나 `at` 이 길이 13, 1 ~ 99 의 정수가 아니고 `null` 도 아니면 **지금의 `attr` 로 다시 뜹니다.** 지우면 갑자기 새 몸이 됩니다. |
-| `me.sp.slots.second`, `third` | 읽을 수 없는 이름이면 그 칸만 비웁니다. 골키퍼가 아닌데 `save` 이거나 그 반대면 비웁니다. **같은 종류가 둘이면 저장은 그대로 두고 경기에 싣지 않으며**, 화면이 `career.sp.same` 으로 다른 종류를 고르게 합니다. |
+| `me.sp.slots.second`, `third` | 읽을 수 없는 이름이거나 궁극기면 그 칸만 비웁니다(저장은 자료보다 먼저 열리기도 하므로 이름의 모양으로 봅니다). 골키퍼가 아닌데 `save` 이거나 그 반대면 비웁니다. **같은 종류가 둘이면 저장은 그대로 두고 경기에 싣지 않으며**, 화면이 `career.sp.same` 으로 다른 종류를 고르게 합니다. |
 | 배운 필살기 | `known` 에 열쇠가 있거나 지금 끼워져 있으면 배운 것입니다. 골랐지만 한 번도 쓰지 않은 첫 필살기에는 `known` 의 열쇠가 없으므로 뒤의 조건이 꼭 필요합니다. |
 | `me.sp.cry` | 0 ~ 12 의 정수가 아니면 0 |
 | `train.rec` | 0 ~ 9999 의 정수가 아닌 줄만 뺍니다. |
@@ -1729,7 +1737,7 @@ export const DRILL = deepFreeze({ gain: [10, 20, 30], sub: 0.5, cap: 30, coin: 1
 
 ### 9.4 하던 커리어를 옮기는 차례
 
-`migrate` 가 `_fillV3(d)` 를 부르기 **앞에** 그때의 `need` 를 `was` 로 적어 두고, 뒤에 새 함수 `_fillV11(d, was)` 를 부릅니다. 저장 코드가 `need` 를 올리는 곳은 지금처럼 `_fillV3` 의 첫 줄과 `createCareer` 둘뿐입니다. 두 번 열어도 두 번 하지 않습니다.
+`migrate` 가 `_fillV3(d)` 를 부르기 **앞에** 그때의 `need` 를 `was` 로 적어 두고, 뒤에 새 함수 `_fillV11(d, was)` 를 부릅니다. 고치는 일(9.3)은 `_mendV11(d)`, 소식(8.7)은 `_newsV11(d, was)` 로 나누었습니다. 셋 다 마지막 인자로 `level` 을 받고(처음 값은 앱의 `LEVEL`) 4 보다 낮으면 아무 일도 하지 않습니다. 저장 코드가 `need` 를 올리는 곳은 지금처럼 `_fillV3` 의 첫 줄과 `createCareer` 둘뿐입니다. 두 번 열어도 두 번 하지 않습니다.
 
 | 열 때의 `need` | 여는 앱 | 하는 일 |
 |---|---|---|
@@ -1814,7 +1822,7 @@ def.body = {
 
 규칙:
 
-1. 붙는 선수는 도전 모드의 내 선수(`kind: 'custom'`, `src/career/gen.js` 의 `myDef`) 하나뿐입니다. `src/data/playerdef.js` 의 검사는 영웅과 만들어진 선수에게 `body` 가 있으면 돌려보내고, 값이 모두 유한한 수인지, 모르는 이름이 없는지 봅니다.
+1. 붙는 선수는 도전 모드의 내 선수(`kind: 'custom'`, `src/career/gen.js` 의 `myDef`) 하나뿐입니다. `src/data/playerdef.js` 의 검사는 영웅과 만들어진 선수에게 `body` 가 있으면 돌려보내고, 값이 모두 유한한 수인지, 모르는 이름이 없는지, **빠진 이름이 없는지** 봅니다. 이름의 목록은 같은 파일의 `BODY_KEYS` 입니다.
 2. `body.d` 와 `body.stats` 는 선수를 만들 때 한 번 덮어씁니다. 있는 칸의 값만 다릅니다. `stats.power` 는 2.2 의 힘 표, `stats.pass` 는 `S6(pass)`, `stats.defense` 는 필드 선수면 `S6(tackle)`, 골키퍼면 `S6(keeper)` 입니다. 뒤의 둘은 지금 접는 식(`CB.fold`)과 같은 값입니다. `src/sim/players.js:301` 의 처음 버티는 힘(`poise`)은 `d.poiseMax` 가 아니라 `hero.stats.power` 를 바로 읽으므로, 이 줄도 덮어쓴 `stats.power` 를 보게 고칩니다. 빠뜨리면 킥오프 때만 옛 값으로 시작합니다. `passMax` 와 `shotMax` 를 공 무게의 배율로 나누는 일은 `derived` 가 지금처럼 합니다. `stats` 의 `shot`, `tech`, `speed` 는 접은 값 그대로 둡니다(2.1 의 끝).
 3. 경기를 만들 때 한 번 봅니다. 정의 열 가운데 `body` 가 있으면 `core.own = true` 이고, 없으면 `core.own` 이라는 **열쇠 자체가 없습니다.** 지금의 기술이 쓰는 방법입니다(`src/sim/match.js:207` `anyAbility`, 319). `core.own` 인 경기에서는 열 명 모두의 `d` 에 `own` 칸이 있고 아홉 명의 값은 `null` 입니다. 선수의 물건 모양이 하나라서 빠르기가 흔들리지 않습니다.
 4. 새로 읽는 줄은 모두 한 모양입니다: `const O = p.d.own; … O ? 새 식 : 지금 식`. **지금 식은 글자까지 그대로 둡니다.**
@@ -1829,18 +1837,19 @@ def.body = {
 | 파일 | 함수 | 돌려주는 것 | 부르는 곳 |
 |---|---|---|---|
 | `src/career/body.js` (새) | `bodyOf(me)` | `def.body` 또는 `null`. 열셋이 모두 `at` 과 같고 둘째와 셋째 필살기가 비었으면 `null`. `BB.on` 이 거짓이면 언제나 `null` | `gen.js` 의 `myDef` |
+| 같은 파일 | `foldBody(stats, ext)`, `neutralBody(def)`, `neutralOwn(stats)` | 지금의 셈을 그대로 옮긴 몸. 약속 J-1 의 `NEUTRAL` 은 상수가 아니라 선수마다 셈하는 이 함수입니다(칸의 값이 접은 스탯에서 나오기 때문). 0단계에서 끝났습니다. | 도구의 갈래 `own`, `bodyOf` 의 바탕 |
 | 같은 파일 | `feelOf(me, attr, a)` | `{ n, unit, text }`. 그 능력치가 `a` 일 때 화면에 보일 숫자, 그 단위, 둘이 든 문장(`num.*`). **`bodyOf` 와 같은 식을 부릅니다.** | 선수 화면, 올린 뒤의 판, 꼬리표 |
 | 같은 파일 | `growOf(me)` | 정수 13개, 0 ~ 5 | `match.js` 의 `kickoff`, 선수 화면 |
 | 같은 파일 | `rebuildPlan(me, { height, weight, foot })` | `{ start, keep, give, attr }`. 새 몸의 시작값, 남는 값, 돌려받는 점수 | 몸 화면 |
 | 같은 파일 | `applyRebuild(state, body, spread)` | `{ ok, state }`. `me.rebuild` 가 1 이 아니면 `'done'` | 몸 화면 |
-| `src/career/growth.js` | `handTrain(state, id, score)` | `{ state, medal, best, gain, coin, train }` | 훈련장의 결과 판 |
+| `src/career/growth.js` | `handTrain(state, id, score)` | `{ state, medal, best, gain, coin, train }`. 0단계에서 끝났습니다. 표는 `CB.hand`, 곁에 `handMedal(id, score)` 와 `handUp(state, id)` | 훈련장의 결과 판 |
 | `src/career/ability.js` | `spDef(st)` | 낀 필살기를 합친 `{ specials, spPow, cry }`. 하나뿐이면 지금과 글자까지 같은 꼴(`cry` 는 고른 때만) | `match.js` 의 `equip` |
 | 같은 파일 | `spChoices(st, slot = 'first')`, `pickSp(state, id, slot = 'first')` | 지금과 같은 꼴 | 필살기 화면 |
 | 같은 파일 | `spPend(st)` | `[]` 또는 고르지 않은 종류들 | 허브의 점, 필살기 화면 |
 | 같은 파일 | `spMaster(st, id)` | 1 ~ 5 | 필살기 화면, 컷인 |
 | 같은 파일 | `buySp(state, id)`, `pickCry(state, n)` | `{ ok, state }` | 필살기 화면 |
 | `src/career/gen.js` | `dress(list, { state, clubId, v })` | 이름, 로마자, 번호, 외형, 키, 몸 너비를 덮어쓴 다섯. 다른 칸은 글자까지 그대로(6.2) | `squadOf` 의 끝, `seat` 의 앞 |
-| `src/career/state.js` | `_fillV11(d, was)` | 9.4 | `migrate` |
+| `src/career/state.js` | `_fillV11(d, was, level)`, `_newsV11(d, was, level)`, `_mendV11(d, level)` | 9.4 | `migrate` |
 | `src/sim/human_gk.js` (새) | `keeperTurn(match, team)`, `driveKeeper(match, p)` | 5.10. `core.mineGK` 가 아니면 첫 줄에서 돌아감 | `src/sim/step.js:59` 의 `routeInputs` 바로 뒤 |
 
 ### 10.3 경기 맥락 `context`
@@ -1851,11 +1860,15 @@ def.body = {
 | `context.career.grow` | 정수 13개 | `core.own` 과 관계없이 도전 모드의 모든 경기 | 그림과 소리(`setGrow`) |
 | `context.career.feel` | `[{ id, was, now }]`, 셋까지 | `gear.fresh` 에 `body.*` 가 있을 때 | `misline.js` 의 꼬리표 |
 | `context.career.master` | `{ shot: 1 ~ 5, … }` | 낀 필살기가 있을 때 | 컷인의 테 |
+| `context.career.spNew` | `['shot' …]` | 낀 것 가운데 아직 한 번도 쓰지 않은 종류가 있을 때 (11.0 부터) | 컷인의 "처음 쓰는 필살기" |
 | `context.drill` | `{ id, no }` | 훈련장 | `src/ui/index.js:165` `matchHook`, `src/ui/flow.js` |
 | `context.venue` | 지금과 같음 | 훈련장도 넘김 | 구장 |
 | `summary.spBy` | `{ shot, dribble, defense, save }` 의 쓴 횟수 | 필살기가 있는 경기 | `_grow` |
 | `summary.sp` | 합 | 지금과 같음 | 지금과 같음 |
+| `summary.felt` | 띄운 꼬리표의 능력치들 `['footL', …]` | 경기 화면(`misline.js`)이 경기 끝에 | `growth.js` 의 `_feelTurn` |
+| `context.back` | `{ me, career, slot }`: 돌아갈 화면과 저장 칸 | 훈련장 | `src/ui/career.js` 의 `afterYard` |
 
+- `summary.spBy` 는 `context.career.sp` 가 배열일 때에만 적습니다. `grow` 와 `feel` 은 `SHIP.body`, `master` 는 `SHIP.sp3` 이 켜진 판에서만 적습니다. `spNew` 는 11.0 부터 첫 필살기에도 적습니다(13.5 의 '첫 필살기의 내 컷인'). 화면만 읽는 칸이라 경기는 같습니다.
 - 경기 화면은 `context.career.grow` 를 킥오프 앞에 한 번만 읽습니다: `ctx.fx.setGrow(grow, slot)`, `ctx.audio.setGrow(grow, slot)`. 없으면 모두 0 으로 봅니다. sim 은 이 칸을 받지 않습니다. 이름을 `grow` 로 한 까닭은 `src/gfx/fx/marks.js`(잔디의 자국)가 이미 있어서입니다.
 - 꼬리표의 `n` 은 그 장면에서 나온 사건의 값을 씁니다(슛의 빠르기는 사건 `kick` 의 것). 사건에 값이 없는 장면(드리블, 패스, 힘)은 글에 숫자가 없습니다.
 
@@ -1869,6 +1882,19 @@ def.body = {
 
 골키퍼를 고를 수 있는 가지는 `options.keeper` 가 참인 경기에서만 열립니다. 빠른 경기의 `switchable` 과 `switchControl` 은 글자까지 그대로 지나갑니다.
 
+**골키퍼의 손이 화면에 알리는 칸 `match.core.gate`** (0단계에서 더했습니다. 5.5 의 느낌표와 고리와 짧은 말이 규칙에서 화면으로 건너갈 길이 이 문서에 없었습니다.) `options.keeper` 가 참인 경기에만 있고, 라의 `human_gk.js` 가 적고, 바의 `hud.js` 의 `_gate` 가 읽습니다. sim 의 규칙은 읽지 않습니다.
+
+```js
+core.gate = { turn: 0, warn: -1, warnK: 0, ring: 0, x: 0, y: 0, z: 0, k: 1, say: '', sayAt: -1 }
+```
+
+| 칸 | 뜻 |
+|---|---|
+| `turn` | 골키퍼로 넘어온 횟수. 늘어난 틱에 소리 `duel`, 첫 세 번은 `banner.gk.turn` |
+| `warn`, `warnK` | 슛을 모으는 상대의 번호(없으면 -1)와 모은 만큼 0 ~ 1. 그 사람 머리 위의 붉은 느낌표 |
+| `ring`, `x`, `y`, `z`, `k` | 1 이면 닿을 자리에 고리. `k` 는 1 에서 0 으로 닫히고 0 이 가장 좋은 때 |
+| `say`, `sayAt` | 마지막 손의 말 `'perfect'`, `'early'`, `'late'`, `'start'` 와 그 틱. 글은 `banner.gk.<say>` |
+
 ### 10.5 스위치
 
 `src/data/career/loop.js:11` 의 `SHIP` 에 다섯을 더합니다. 0단계에서는 모두 꺼져 있고, 그때의 게임은 10.2 와 한 틱도 다르지 않아야 합니다.
@@ -1881,23 +1907,26 @@ def.body = {
 | `SHIP.sp3` | 둘째와 셋째 칸, 수업 셋, 숙련 4와 5 | | 켬 | 켬 |
 | `SHIP.gk` | 만들기의 골키퍼, `options.keeper` | | | 문을 넘으면 켬 |
 
-`CB.create.closed`, `CB.locked`, `CB.soon` 은 스위치가 아니라 표의 값입니다. 스위치를 켜는 판에서 함께 고칩니다.
+`CB.create.closed`, `CB.locked`, `CB.soon` 은 스위치가 아니라 표의 값입니다. 스위치를 켜는 판에서 함께 고칩니다. 어긋나면 `tools/check.mjs` 가 실패합니다.
+
+파일을 고치지 않고 켠 판을 보는 길: `SHIP_ALL=grow`(11.1 의 판), `SHIP_ALL=gk`(11.2 의 판). 노드의 도구는 `node --import ./tools/career/ship_all.mjs <도구>`, 브라우저는 `tools/serve.mjs` 가 읽습니다(0단계).
 
 ### 10.6 누가 누구에게 주는가
 
 | # | 무엇 | 주는 쪽 → 받는 쪽 | 언제까지 |
 |---|---|---|---|
-| J-1 | `def.body` 의 꼴과 중립의 값(`NEUTRAL`: 모든 칸이 지금 값) | 가 → 나, 재기 | 0단계의 다음 날 |
+| J-1 | `def.body` 의 꼴과 중립의 값(`neutralBody(def)`: 모든 칸이 지금 값) | 가 → 나, 재기 | 0단계에서 끝남 |
 | J-2 | `bodyOf`, `feelOf`, `growOf` | 가 → 나, 바, 마 | 11.1 의 셋째 날 |
-| J-3 | `handTrain`, `CB.hand` | 나 → 다 | 11.0 의 첫날 |
+| J-3 | `handTrain`, `CB.hand` | 나 → 다 | 0단계에서 끝남 |
 | J-4 | `spChoices`, `pickSp`, `buySp`, `spPend`, `spMaster` | 나 → 바 | 11.1 의 셋째 날 |
 | J-5 | `rebuildPlan`, `applyRebuild` | 가 → 나 → 바 | 11.1 의 넷째 날 |
 | J-6 | 골키퍼의 손 `driveKeeper` | 라 → 다(`d_save`) | 11.1 의 다섯째 날 |
 | J-7 | `ctx.fx.setGrow`, `ctx.audio.setGrow` | 마 → 합치는 사람(`src/scenes/match.js`) | 11.1 의 끝 |
 | J-8 | `PEOPLE`(이름 묶음, 무게, 판)과 `dress` | 마 → 나(`_rollOver`) | 11.0 의 셋째 날 |
-| J-9 | `careerDrill(ui, { state, back })`(`src/ui/screens/drill.js`). 훈련장을 열고, 닫으면 `{ state }` 를 돌려줌 | 다 → 바(선수 탭의 단추) | 11.0 의 넷째 날 |
+| J-9 | `careerDrill(ui, { state, back, focus, base, save })`(`src/ui/screens/drill.js`). 훈련장을 열고, 카드에서 닫으면 `{ state }`, 종목을 고르면 `{ state, intent }` 를 돌려줌. `focus` 는 돌아왔을 때 처음 고를 종목, `base()` 는 경기의 바탕 `{ config, venue }`, `save(state)` 는 저장 | 다 → 바(선수 탭의 단추) | 11.0 의 넷째 날 |
+| J-10 | 골키퍼의 손이 화면에 알리는 칸 `match.core.gate`(10.4) | 라 → 바(`hud.js` 의 `_gate`) | 11.1 의 다섯째 날 |
 
-날은 차례를 나타내려고 적은 것이고 약속한 기한이 아닙니다. 늦으면 받는 쪽은 `NEUTRAL` 과 빈 함수로 먼저 만듭니다.
+날은 차례를 나타내려고 적은 것이고 약속한 기한이 아닙니다. 늦으면 받는 쪽은 중립의 몸과 빈 함수로 먼저 만듭니다. 자리마다의 `파일:줄` 은 0단계가 만든 `SEAMS.md` 에 있습니다.
 
 ### 10.7 다른 경기가 달라지지 않는다는 증명
 
@@ -1934,6 +1963,7 @@ def.body = {
 - "왜 이 값인가" 와 지난 판의 기록을 새 문서 `docs/career/WHY.md` 로 옮기고, 파일에는 줄마다 무엇인지를 말하는 짧은 말과 `WHY.md` 의 번호만 남깁니다. 목표는 **js 80 KB 이상, 표 30 KB 이상**이 남는 것입니다(제안).
 - 주석은 앱과 링크에 가지 않습니다(`tools/publish_tree.mjs`). 그러므로 이 일은 게임을 가볍게 하지 않고 상한의 셈만 바르게 합니다. 상한을 올리지 않고 이 길을 고른 까닭은, 상한이 지킬 수 있는 약속으로 남기 때문입니다.
 - 증명: 옮기기 앞과 뒤의 나무에서 `publish_tree.mjs` 의 결과가 글자까지 같습니다.
+- **0단계의 결과** (12월 28일): 홀로 선 주석 83묶음을 `docs/career/WHY.md` 로 옮기고 꾸밈 줄(`// ── 이름 ────`)의 긴 줄표를 두 개로 줄였습니다. 옮긴 자리에는 첫 문장과 `(WHY 번호)` 가 남습니다. 목표였던 80 KB 까지 가지 않고 새 코드가 들어갈 만큼만 했습니다: 시험판 10 의 고침이 뒤에 얹히므로 고친 줄이 적어야 합니다. 이음새와 새 표를 넣은 뒤의 값은 js 1,048.9 KB(남은 것 51.1), 표 340.7 KB(남은 것 11.3)입니다.
 
 ### 11.3 새것에 주는 몫 (제안)
 
@@ -1948,6 +1978,18 @@ def.body = {
 | 훈련장 | `src/ui/drills.js`, `src/ui/screens/drill.js`, `src/gfx/drillkit.js`, `src/data/text_drills.js` | 51 | | 훈련장을 누를 때 |
 | 새 글 | `src/ui/text_body.js` | 15 | | 도전 모드를 열 때 |
 | 골키퍼의 손 | `src/sim/human_gk.js` | 10 | | 경기 |
+
+0단계가 넣은 이음새와 표와 화면(js 37 KB, 그 가운데 표 13 KB)을 뺀 **묶음마다의 남은 몫**입니다(제안). 합이 상한에 거의 닿으므로 넘칠 것 같으면 만들기 앞에 합치는 사람에게 알립니다. 자기 파일의 주석을 줄여 자리를 만들어도 됩니다.
+
+| 묶음 | 도전 모드의 js (KB) | 그 가운데 표 (KB) |
+|---|---:|---:|
+| 가 | 7.5 | 1.5 |
+| 나 | 7.5 | 0.5 |
+| 라 | 2 | 0.5 |
+| 마 | 12.5 | 7.5 |
+| 바 | 18.5 | 0.5 |
+| 시험판 10 의 마지막 고침 | 3 | 0.8 |
+| **합** | **51** | **11.3** |
 
 - 훈련장과 새 글은 `isCareer` 의 식에 걸리지 않는 이름입니다. **숨기지 않도록** `check.mjs` 가 "늦게 받는 훈련 묶음" 과 "늦게 받는 도전 모드의 글" 을 따로 찍고, 상한을 60 KB 와 24 KB 로 둡니다(제안). `src/ui/text_shop.js` 가 이미 같은 방식입니다.
 - 이 넷을 정적으로 부르는 파일이 타이틀의 길에 있으면 `check.mjs` 가 실패해야 합니다.
@@ -2146,17 +2188,17 @@ T4 와 T5 의 값은 시험판 10.1 과 10.2 가 잽니다. 이 문서를 쓰는
 
 | 주인 | 파일 |
 |---|---|
-| **가** | `src/career/body.js`(새), `src/data/career/body_balance.js`(새). `src/sim/` 의 `players.js` `acthelp.js` `shoot.js` `actions.js` `physics.js` `combat.js`. `tools/career/` 의 `attr_proof.mjs`(새) `ability_proof.mjs` |
-| **나** | `src/career/` 의 `state.js` `ability.js` `growth.js` `match.js` `attrs.js` `loop.js` `gear.js` `season.js`. `src/data/career/` 의 `career_balance.js` `loop.js`. `src/core/store_migrate.js`, `src/sim/specials/request.js`. `tools/career/` 의 `career_proof.mjs` `compat_proof.mjs` `file_proof.mjs` `store_proof.mjs` `gear_proof.mjs`, `tools/career/saves/**` |
+| **가** | `src/career/body.js`(새), `src/data/career/body_balance.js`(새). `src/sim/` 의 `players.js` `acthelp.js` `shoot.js` `actions.js` `physics.js` `combat.js`. `tools/career/` 의 `attr_proof.mjs`(새) `ability_proof.mjs` `ability_kit.mjs` |
+| **나** | `src/career/` 의 `state.js` `ability.js` `growth.js` `match.js` `attrs.js` `loop.js` `gear.js` `season.js`. `src/data/career/` 의 `career_balance.js` `loop.js`. `src/core/store_migrate.js`, `src/sim/specials/request.js`. `tools/career/` 의 `career_proof.mjs` `compat_proof.mjs` `file_proof.mjs` `store_proof.mjs` `gear_proof.mjs` `goods_check.mjs`, `tools/career/saves/**` |
 | **다** | `src/ui/` 의 `drills.js`(새) `practice.js` `index.js` `flow.js`. `src/ui/screens/` 의 `drill.js`(새) `practice.js`. `src/gfx/drillkit.js`(새), `src/data/text_drills.js`(새), `css/drill.css`(새), `src/sim/debug.js`, `tools/career/drill_proof.mjs`(새) |
 | **라** | `src/sim/` 의 `human_gk.js`(새) `keeper.js` `switching.js` `input.js` `rules.js`. `src/sim/ai/index.js`. `src/career/` 의 `rating.js` `counter.js`. `src/data/career/` 의 `missions.js` `text_missions.js`. `tools/simtest/gk_hand.mjs`(새) |
-| **마** | `src/data/career/` 의 `people.js`(새) `names.js` `look_paint.js`. `src/career/` 의 `gen.js` `names.js`. `src/data/playerdef.js`. `src/gfx/chars/` 의 `generic.js` `generic_paint.js`. `src/ui/screens/` 의 `career_parts.js` `career_create.js`. `src/gfx/fx/` 의 `index.js` `trails.js` `shotfx.js`. `src/audio/` 의 `index.js` `sfx_match.js` `matchfx.js`. `tools/career/` 의 `gen_proof.mjs` `generic_shots.mjs` `wordplay_check.mjs` `build_avoid.mjs` |
-| **바** | `src/ui/` 의 `career.js` `misline.js` `hud.js` `hudhelp.js` `touch.js` `cutin_frame.js` `cutin_art.js` `text.js` `text_body.js`(새). `src/ui/screens/` 의 `career_player.js` `career_body.js`(새) `career_abil.js` `career_hub.js` `career_shop.js` `career_post.js` `career_prematch.js`. `src/gfx/portrait.js`, `src/data/career/text_career.js`, `css/career.css`, `css/cutin.css` |
-| **재기 담당** | `tools/career/` 의 `real_sim.mjs` `human_setup.mjs` `econ_sim.mjs` `career_sim.mjs` `mission_sim.mjs` `ability_same.mjs` `match_cache.mjs` `climb.mjs` `style_proof.mjs` `star_proof.mjs` `measured.json` `climb_base.json` `mission_rates.json`. `tools/simtest/humanplay.mjs` |
+| **마** | `src/data/career/` 의 `people.js`(새) `names.js` `look_paint.js`. `src/career/` 의 `gen.js` `names.js`. `src/data/playerdef.js`. `src/gfx/chars/` 의 `generic.js` `generic_paint.js`. `src/ui/screens/` 의 `career_parts.js` `career_create.js`. `src/ui/career_art.js`. `src/gfx/fx/` 의 `index.js` `trails.js` `shotfx.js`. `src/audio/` 의 `index.js` `sfx_match.js` `matchfx.js`. `tools/career/` 의 `gen_proof.mjs` `generic_shots.mjs` `wordplay_check.mjs` `build_avoid.mjs` `playerdef_proof.mjs` |
+| **바** | `src/ui/` 의 `career.js` `misline.js` `hud.js` `hudhelp.js` `touch.js` `cutin_frame.js` `cutin_art.js` `text.js` `text_body.js`(새). `src/ui/screens/` 의 `career_player.js` `career_body.js`(새) `career_abil.js` `career_hub.js` `career_shop.js` `career_post.js` `career_prematch.js`. `src/gfx/portrait.js`, `src/data/career/text_career.js`, `css/` 의 `career.css` `cutin.css` `hud.css` `touch.css` |
+| **재기 담당** | `tools/career/` 의 `real_sim.mjs` `human_setup.mjs` `econ_sim.mjs` `career_sim.mjs` `mission_sim.mjs` `ability_same.mjs` `match_cache.mjs` `climb.mjs` `style_proof.mjs` `star_proof.mjs` `grown.mjs`(새) `bot.mjs` `shop_bot.mjs` `measured.json` `climb_base.json` `mission_rates.json`. `tools/simtest/humanplay.mjs` |
 | **합치는 사람** | `tools/check.mjs` `tools/owners.mjs` `tools/android/build.mjs`, `src/sim/match.js` `src/sim/step.js`, `src/data/balance_shot.js`, `src/scenes/match.js`, `src/core/sheets.js`, `docs/**`, `tools/simtest/controls_proof.mjs` `tools/simtest/specials_proof.mjs`, 그리고 위에 없는 모든 파일 |
 
 - 자기 것이 아닌 파일을 고쳐야 하면 고치지 않고 `REQUESTS.md` 에 `파일:줄`, 바꿀 글, 까닭을 적습니다. 합치는 사람이 넣습니다.
-- `node tools/owners.mjs --pack <묶음> --against <0단계의 나무>` 가 남의 파일을 고친 것을 찾습니다. 지금의 도구는 묶음 이름으로 가 ~ 바와 합만 압니다. 재기 담당의 이름 `재` 는 0-9 에서 더합니다.
+- `node tools/owners.mjs --pack <묶음> --against <0단계의 나무>` 가 남의 파일을 고친 것을 찾습니다. 표는 `tools/owners.mjs` 의 것과 같고, 재기 담당의 이름은 `재` 입니다. 위의 표에는 0단계가 주인이 없던 여덟 파일을 더했습니다(18.4).
 - **두 묶음이 함께 바라는 파일 아홉**은 이렇게 나눕니다.
 
 | 파일 | 주인 | 다른 묶음이 바라는 것과 푸는 법 |
@@ -2348,3 +2390,33 @@ T4 와 T5 의 값은 시험판 10.1 과 10.2 가 잽니다. 이 문서를 쓰는
 | 메달 점수, 얼굴의 숫자, 염색의 색, 골키퍼의 때, 필살기의 값과 수업의 수 | 모두 제안 | G11, G15, G16, G19 |
 | 종합 능력이 헤딩과 지구력까지 오를 때 이적이 얼마나 빨라지는가 | 셈하지 않음 | G9 |
 | 진짜 폴더블과 휴대폰의 빠르기 | 값이 없음 | 소유자 |
+
+### 18.4 0단계가 이 문서와 다르게 넣은 것
+
+0단계는 2026년 12월 28일에 시험판 10 과 9 를 합친 나무(10.2 를 보내기 앞) 위에서 했습니다. 본문의 그 자리도 아래와 같이 고쳤습니다. 이 문서의 `파일:줄` 은 합치기 앞 나무의 번호이므로, 자리는 `SEAMS.md` 의 것을 따릅니다.
+
+| 자리 | 문서의 첫 글 | 0단계가 넣은 것 | 까닭 |
+|---|---|---|---|
+| 0-1, 0-3 | 10.2 의 표본, 도장, 얼린 기록 | **아직 없습니다.** 10.2 를 보낸 뒤에 합치는 사람이 합니다 | 바탕이 10.2 를 보내기 전의 나무입니다. 그때까지 `real_sim --gate` 는 "다시 재야 한다: sim" 한 줄로 실패합니다(`src/sim` 의 지문이 바뀌었기 때문) |
+| 0-4 | 주석 80 KB 를 옮김 | 83묶음(58 KB)을 옮기고 꾸밈 줄 16 KB 를 줄임 | 뒤에 얹힐 시험판 10 의 고침과 부딪치지 않게, 새 코드의 자리만큼만 했습니다. 번호는 `docs/career/WHY.md` 에 있습니다 |
+| 10.1 | 중립의 몸 `NEUTRAL` 은 상수 | `neutralBody(def)` 와 `foldBody(stats, ext)` | 칸의 값이 선수의 접은 스탯에서 나옵니다 |
+| 10.1 의 1 | 모르는 이름을 막음 | 빠진 이름도 막음 | 한 칸이 빠지면 경기 가운데에 `NaN` 이 됩니다 |
+| 9.4, 10.2 | `_fillV11(d, was)` 하나 | `_fillV11`, `_newsV11`, `_mendV11`, 모두 끝 인자 `level` | 채우기, 소식, 고치기의 때가 다르고, `LEVEL` 이 오르기 전에도 검사할 수 있어야 합니다 |
+| 2.4, 9.2 | 기다리는 꼬리표 `body.footL` | `body.footL_52`(올리기 전의 값), 한 경기 뒤 `body.footL_52_2` | "올리기 전의 가장 큰 값보다 클 때만" 을 지키려면 그 값이 저장에 있어야 합니다 |
+| 10.3 | 처음 쓰는 필살기인지를 컷인에 알리는 칸이 없음 | `context.career.spNew` | 컷인은 저장을 읽지 않고, 첫째 칸의 필살기는 `known` 이 없거나 0 이라 `master` 1 만으로는 모릅니다 |
+| 10.3 | 띄운 꼬리표를 돌려주는 길이 없음 | `summary.felt` | 다음 경기에 다시 뜨지 않게 지우는 줄이 읽습니다 |
+| 10.4 | 5.5 의 느낌표, 고리, 짧은 말이 화면으로 가는 길이 없음 | `match.core.gate` 와 `hud.js` 의 `_gate`(J-10) | 라와 바가 서로 묻지 않고 만들 수 있어야 합니다 |
+| 10.6 의 J-9 | `careerDrill(ui, { state, back })` → `{ state }` | 인자 `focus`, `base`, `save` 를 더하고 종목을 고르면 `{ state, intent }` | 경기로 나갔다 돌아오는 길과 저장을 바가 쥡니다. 다는 화면만 만듭니다 |
+| 3.3, 8.3 | 수업 셋을 `LESSONS` 에 더함 | 따로 둔 표 `SP_LESSONS` | `LESSONS` 를 읽는 곳은 줄마다 기술(`abil`)이 있다고 봅니다. 나가 두 자리에서 잇습니다 |
+| 9.3 | 둘째와 셋째 칸의 이름을 자료로 검사 | 이름의 모양으로만 검사하고 궁극기는 비움 | 저장은 자료보다 먼저 열리기도 합니다 |
+| 3.2 | 손짓은 늘 열림 | 슛과 돌파 필살기를 둘 다 낀 때에만 터치의 옆 밀기가 열림 | 하나만 낀 사람의 필살 슛이 손이 흔들려 바뀌면 안 됩니다 |
+| 2.6 | 추천은 표의 값 그대로 | `fitPoints` 로 맞춤 | 새 표에서 골키퍼의 추천이 상한을 1 넘깁니다 |
+| 5.5 | 느림의 틱을 적은 자리가 없음 | `slowRamp.gkHand: [2, 5]`(`src/data/balance_feel.js`) | 느림마다 들고 나는 틱이 거기에 있습니다. 값은 `saveSlow` 의 것이고 제안입니다 |
+| 5.8 | '공격의 시작' +0.20 의 자리 | 라의 `rating.js` 안의 상수 | `CB.rate` 에 더하면 잰 기록의 지문이 바뀝니다 |
+| 6.10 | 외형 방은 마가 만듦 | 이름표 둘과 줄 열이 이미 돕니다(`SHIP.names`) | CSS 와 자리를 실제 화면으로 확인하려고 만들었습니다. 마가 다듬습니다 |
+| 8.1 | 훈련장의 글이 한 파일 | 단추의 글 둘은 `text_body.js` | 훈련장을 받기 전에 단추가 읽습니다 |
+| 10.7 의 `day0` | 표본 전부 | `next.json` 만 뺌 | 시험판 10 은 `look.tint` 가 든 그 표본의 경기를 시작하지 못하므로 견줄 바탕이 없습니다 |
+| 12.3 | 도구마다 갈래를 더함 | 갈래를 한 파일 `tools/career/grown.mjs` 에 모으고 차례(`--plan`)와 판정(`--judge`)도 거기에. `--body none` 을 더함 | 세 도구가 같은 갈래를 같은 뜻으로 읽어야 합니다 |
+| 12.3 의 `--build` | 포인트를 한 곳에 | 만들 때의 60점은 추천대로, 레벨의 포인트만 한 곳에 | 상한 때문에 60점은 한 곳에 다 들어가지 않습니다 |
+| 12.4 의 M8 | 672 를 M2 와 견줌 | M2 의 공격수 바탕 448 에 224 를 더 뛰어 672 로 맞춤 | 쌍이 되려면 바탕도 672 여야 합니다 |
+| 13.3 | 여덟 파일의 주인이 없음 | 가 `ability_kit.mjs`, 나 `goods_check.mjs`, 마 `career_art.js` 와 `playerdef_proof.mjs`, 바 `hud.css` 와 `touch.css`, 재 `bot.mjs` 와 `shop_bot.mjs` | 그 일을 하는 묶음이 꼭 고치게 되는 파일입니다. 새 파일 `grown.mjs` 는 재의 것입니다 |

@@ -1,10 +1,9 @@
 // src/career/attrs.js — 능력치 13개: 만들 때의 보정, 배분, 종합 능력(OVR), sim 값으로 접기, 팀 막대 (CAREER_SPEC 2.3 · 3.4–3.8 · 4.1 · 4.2). 담당 career.
 //# allFunctionsCalledOnLoad
-//
-// 능력치는 늘 ATTRS 순서의 정수 배열 13칸이다. 초안(Draft)은 만들기 화면이 들고 있는 평범한 객체다:
-//   Draft { nation, name, nameEn, no, role, foot: 'R'|'L'|'B', h, w, look: {…}, pts: [13칸] }
+// WHY bakc
 
 import { CB, ATTRS, ROLES } from '../data/career/career_balance.js';
+import { SHIP } from '../data/career/loop.js';
 import { BALANCE } from '../data/balance.js';
 
 export { ATTRS, ROLES };
@@ -20,7 +19,7 @@ export const yes = (state, more = {}) => ({ ok: true, code: null, state, ...more
 export const attrIndex = (id) => (typeof id === 'number' ? id : IDX[id] ?? -1);
 export const zeros = () => ATTRS.map(() => 0);
 
-// ── 몸 (3.6) ───────────────────────────────────────────────────────────────────
+// ── 몸 (3.6) ──
 
 export function weightBase(h) { return (h - C.wBase.minus) * C.wBase.mul; }
 
@@ -31,8 +30,10 @@ export function weightRange(h) {
 }
 
 const over = (h, w) => Math.round(w - weightBase(h));
-const heightRow = (h) => C.height.find((r) => h <= r.to) || C.height[C.height.length - 1];
-const weightRow = (h, w) => C.weight.find((r) => over(h, w) <= r.to) || C.weight[C.weight.length - 1];
+const heightRow = (h, T = C.height) => T.find((r) => h <= r.to) || T[T.length - 1];
+const weightRow = (h, w, T = C.weight) => T.find((r) => over(h, w) <= r.to) || T[T.length - 1];
+/** 1.5배 체격표로 세는 몸인가 (GROW_SPEC 2.6). (WHY caqh) */
+const newBody = ({ t2, rebuild }) => SHIP.body && (t2 === undefined ? rebuild === 2 : t2 === true);
 
 /** 체격 이름의 열쇠: thin · slim · normal · solid · big (글자는 text_career.js 의 body.*) */
 export function bodyId(h, w) { return weightRow(h, w).id; }
@@ -43,13 +44,14 @@ export function buildOf(h, w) {
   return Math.round(clamp(1 + (w - weightBase(h)) * B.perKg, B.min, B.max) * 1000) / 1000;
 }
 
-// ── 시작 능력치 (3.4 · 3.5 · 3.7) ──────────────────────────────────────────────
+// ── 시작 능력치 (3.4 · 3.5 · 3.7) ──
 
-/** 능력치마다 보정이 어디서 왔는지: [{ base, role, height, weight, foot }] 13칸 (만들기 화면의 출처 꼬리표) */
-export function attrSources({ role, foot, h, w }) {
+/** 능력치마다 보정이 어디서 왔는지: [{ base, role … (WHY tcwe) */
+export function attrSources(body) {
+  const { role, foot, h, w } = body, two = newBody(body);
   const R = C.role[role];
-  const hr = heightRow(h)[role === 'GK' ? 'g' : 'f'];
-  const wr = weightRow(h, w).m;
+  const hr = heightRow(h, two ? C.height2 : C.height)[role === 'GK' ? 'g' : 'f'];
+  const wr = weightRow(h, w, two ? C.weight2 : C.weight).m;
   const ft = C.foot[foot] || C.foot.R;
   return ATTRS.map((id) => {
     if (id === 'footR' || id === 'footL') return { base: 0, role: 0, height: 0, weight: 0, foot: ft[id === 'footR' ? 0 : 1] };
@@ -66,7 +68,7 @@ export function startAttrs(body) {
 /** 아직 포인트를 줄 수 없는 칸인가 (경기에 조금만 들어가는 능력치, CB.locked) */
 export const isLocked = (i) => CB.locked.includes(ATTRS[i]);
 
-/** 화면에 놓는 차례: 지금 경기에 다 들어가는 능력치 먼저, '곧 반영' 은 뒤에 → 칸 번호 13개 */
+/** 화면에 놓는 차례: 지금 경기에 다 들어가는 … (WHY xeas) */
 export const attrOrder = () => ATTRS.map((_, i) => i).sort((a, b) => CB.soon.includes(ATTRS[a]) - CB.soon.includes(ATTRS[b]) || a - b);
 
 /** 포인트를 줄 수 있는 한도 (한 능력치 +15, 만들 때 60 까지) */
@@ -92,7 +94,7 @@ export function draftAttrs(draft) {
   return start.map((v, i) => v + ((draft.pts || [])[i] | 0));
 }
 
-/** 무게(OVR 가중치)대로 points 를 나눈다. room(i) = 그 칸에 더 줄 수 있는 양 → 더할 양 13칸 */
+/** 무게(OVR 가중치)대로 points 를 나눈다. (WHY rxmg) */
 export function spreadPoints(role, points, room) {
   const W = CB.ovr[role];
   const out = zeros();
@@ -119,6 +121,14 @@ export function recommendPoints(draft) {
   return spreadPoints(draft.role, C.points, (i) => roomFor(start, i));
 }
 
+/** 정해 둔 배분을 이 몸에 맞춘다 … (WHY nrbv) */
+export function fitPoints(draft, pts) {
+  const start = startAttrs(draft), out = pts.slice();
+  let left = 0;
+  for (let i = 0; i < out.length; i++) { const over = out[i] - roomFor(start, i); if (over > 0) { out[i] -= over; left += over; } }
+  for (let k = 0; left > 0 && k < 60 * out.length; k++) { const i = k % out.length; if (pts[i] && out[i] < roomFor(start, i)) { out[i] += 1; left -= 1; } }
+  return out;
+}
 /** 프리셋 → 배분 13칸 */
 export function pointsFrom(map) {
   const out = zeros();
@@ -126,7 +136,7 @@ export function pointsFrom(map) {
   return out;
 }
 
-// ── OVR (3.5) ─────────────────────────────────────────────────────────────────
+// ── OVR (3.5) ──
 
 /** 종합 능력 1 … 99 (소수). 화면에는 반올림해서 */
 export function ovrOf(attr, role) {
@@ -136,9 +146,9 @@ export function ovrOf(attr, role) {
   return s;
 }
 
-// ── sim 과 잇기 (4.1 · 4.2 의 A) ───────────────────────────────────────────────
+// ── sim 과 잇기 (4.1 · 4.2 의 A) ──
 
-/** 능력치 1 … 99 → sim 의 1 … 10 (소수). stat = 접은 능력치의 이름: CB.scale.by 에 있으면 그 눈금 [바탕, 기울기] 를 쓴다. me = 내 선수의 덤까지 */
+/** 능력치 1 … 99 → sim 의 1 … 10 (소수). (WHY vgjf) */
 export function simScale(a, stat = '', me = false) {
   const S = CB.scale;
   const [base, mul] = S.by[stat] || [S.softBase, S.softMul];
@@ -177,7 +187,7 @@ export function footMul(a) {
   return clamp(F.min + F.gain * (a - F.from) / F.span, F.min, F.max);
 }
 
-// ── 팀 비교 막대 (2.3) ─────────────────────────────────────────────────────────
+// ── 팀 비교 막대 (2.3) ──
 
 const back = (s) => clamp(s * 10 - 1, 0, 99);   // sim 의 1 … 10 → 0 … 99. 영웅과 같은 자에 놓으려고 접힌 값으로 잰다
 
@@ -188,10 +198,7 @@ export function playerBars(d) {
   return Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Math.round(back(v))]));
 }
 
-/**
- * 선수 정의 다섯(GK · DF · MF · FW · FW) → 막대 다섯 0 … 99 { attack, defense, speed, tech, special }.
- * def.stats(1 … 10)만 읽으므로 영웅에게도 쓴다. spPower(def) 는 가진 필살기 위력의 목록을 주는 함수(없으면 필살 0).
- */
+/** 선수 정의 다섯(GK · DF · MF · FW · FW) … (WHY btdv) */
 export function teamBars(defs, spPower) {
   const field = defs.slice(1);
   const avg = (f) => field.reduce((s, d) => s + back(f(d.stats)), 0) / Math.max(1, field.length);

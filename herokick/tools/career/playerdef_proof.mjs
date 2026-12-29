@@ -1,7 +1,8 @@
 // tools/career/playerdef_proof.mjs — src/data/playerdef.js 와 S-1 · S-14 의 증명 (docs/CAREER_SPEC.md 15.1 · 15.6 의 G1 G2 G3). 담당 tools.
 //   node tools/career/playerdef_proof.mjs                       모두
-//   node tools/career/playerdef_proof.mjs fields sim            고른 부분만: fields sim common validate generic goals hash
+//   node tools/career/playerdef_proof.mjs fields sim            고른 부분만: fields sim common validate generic goals hash grow
 //   node tools/career/playerdef_proof.mjs hash --n 4            영웅 경기의 해시를 찍는다 (S-1 을 넣기 전과 뒤의 값을 견준다)
+//   grow 는 내 선수의 마디가 그림에 하는 일 (GROW_SPEC 2.4): 브라우저 없이 몇 번 · 얼마나 크게 그리는가만 센다
 //   … --root <폴더>                                             다른 나무(사본)의 src 와 tools/schema.mjs 로 잰다
 //   … -v                                                        통과한 줄도 모두 찍는다
 // generic 은 S-1, goals 는 S-14 가 들어온 뒤에만 잰다. 없으면 SKIP 이고 실패가 아니다.
@@ -16,7 +17,7 @@ const ROOT = path.resolve(opt('--root', path.join(path.dirname(fileURLToPath(imp
 const load = (f) => import(pathToFileURL(path.join(ROOT, f)).href);
 const VERBOSE = args.includes('-v');
 const N = Math.max(1, Number(opt('--n', 4)) || 4);
-const PARTS = ['fields', 'sim', 'common', 'validate', 'generic', 'goals', 'hash'];
+const PARTS = ['fields', 'sim', 'common', 'validate', 'generic', 'goals', 'hash', 'grow'];
 const chosen = args.filter((a) => PARTS.includes(a));
 const want = (p) => !chosen.length || chosen.includes(p);
 
@@ -91,7 +92,7 @@ await run('sim', () => {
     for (const m of body.matchAll(/\bhero\.(\w+)/g)) reads.add(m[1]);
     for (const m of body.matchAll(/\bs\.(\w+)/g)) if (name === 'derived') reads.add(`stats.${m[1]}`);
   }
-  const known = new Set(['stats', 'height', 'build', 'atkStyle', 'specials', 'ext', 'abil', 'abilHand', 'spPow', ...PD.STAT_KEYS.map((k) => `stats.${k}`)]);
+  const known = new Set(['stats', 'height', 'build', 'atkStyle', 'specials', 'ext', 'abil', 'abilHand', 'spPow', 'body', ...PD.STAT_KEYS.map((k) => `stats.${k}`)]);
   ok('sim 이 영웅에게서 읽는 칸은 모두 아래에서 견준다', [...reads].every((k) => known.has(k)), [...reads].filter((k) => !known.has(k)).join(', '));
   const seen = new Set();
   const teams = DATA.listTeams().map((t) => t.id);
@@ -108,6 +109,7 @@ await run('sim', () => {
       for (const k of ['shot', 'dribble', 'defense', 'save']) ok(`${p.heroId} d.sp.${k}`, p.d.sp[k] === (h.specials[k] || null) && p.d.sp[k] === (d.specials[k] || null));
       // 발(F-34): sim 은 ext 가 있는 선수에게만 d.foot 을 만든다. 영웅에게는 둘 다 없어야 영웅 경기가 그대로다
       ok(`${p.heroId} 기술과 필살기의 힘을 읽지 않는다`, !('ab' in p.d) && !('abHand' in p.d) && !('spPow' in p.d) && h.abil === undefined && h.abilHand === undefined && h.spPow === undefined && !m.core.ab);
+      ok(`${p.heroId} 몸(def.body)을 읽지 않는다`, !('own' in p.d) && h.body === undefined && !m.core.own);
       ok(`${p.heroId} 발을 읽지 않는다`, !('foot' in p.d) && h.ext === undefined && d.ext == null);
       const r = p.team ? m.cfg.away : m.cfg.home;
       ok(`${p.heroId} d.sp.ultimate`, p.d.sp.ultimate === (r.captain === p.heroId ? r.ultimate : null));
@@ -237,7 +239,7 @@ await run('validate', async () => {
   no('자리의 이름표 constructor', { gear: { constructor: 'hd_rear' } }, 'gear.constructor');
   no('없는 물건', { gear: { hd: 'hd_nope' } }, 'gear.hd');
   no('다른 자리의 물건', { gear: { hd: 'bt_gomu' } }, 'gear.hd');
-  for (const [k, v] of [['abil', [['ab_phantom', 1]]], ['abilHand', [['ab_phantom', 1]]], ['gear', { hd: 'hd_rear' }]]) {
+  for (const [k, v] of [['body', {}], ['abil', [['ab_phantom', 1]]], ['abilHand', [['ab_phantom', 1]]], ['gear', { hd: 'hd_rear' }]]) {
     const r = PD.validateDef({ ...PD.heroToDef(HEROES[0]), [k]: v });
     ok(`거절: 영웅의 ${k}`, !r.ok && r.errors.some((e) => e.startsWith(k)), r.errors.join(' / ') || '통과해 버림');
   }
@@ -411,6 +413,42 @@ await run('goals', () => {
   ok('골이 났다', total > 0);
   ok('필살기 성공이 세어진다', wins > (count.special || 0), `${wins} · ${count.special || 0}`);
   return `골 ${total}개 ${JSON.stringify(count)} 발 ${JSON.stringify(feet)} 필살기 성공 ${wins}번`;
+});
+
+// ── grow: 내 선수의 마디 (GROW_SPEC 2.4, 문 G13): 그림이 마디마다 커지고, 0 과 남의 선수는 그대로이고, 킥오프 뒤에 새로 만드는 것이 없다 ──
+
+await run('grow', async () => {
+  const nodeModule = await import('node:module');
+  if (!nodeModule.registerHooks) return skipPart('node 의 registerHooks 가 없다');
+  const map = JSON.parse(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/<script type="importmap"[^>]*>([\s\S]*?)<\/script>/)[1]).imports;
+  nodeModule.registerHooks({ resolve(s, c, next) { for (const [k, v] of Object.entries(map)) if (s === k || (k.endsWith('/') && s.startsWith(k))) return { url: pathToFileURL(path.join(ROOT, v + s.slice(k.length))).href, shortCircuit: true }; return next(s, c); } });
+  const S = await load('src/gfx/fx/shotfx.js');
+  if (!S.growFx) return skipPart('growFx 가 없다');
+  const num = (a) => a.every((x) => typeof x !== 'number' || Number.isFinite(x));
+  const stage = (g, kick = 'full') => {
+    const c = { put: 0, net: 0, seg: 0, bad: 0, blue: 0 }, pool = () => ({ brush: { color() {} }, emit(...a) { c.put += 1; if (!num(a)) c.bad += 1; }, segment(...a) { c.seg += 1; if (!num(a.slice(0, 10))) c.bad += 1; c.blue += a[9] - a[7]; } });
+    const look = Object.freeze({ w: 0.2, px: 5, len: 45, a: 0.9, c1: '#FFFFFF', c2: '#FFFFFF' }), cur = { key: kick, look, t0: 10 };
+    return { c, look, cur, fx: { grow: g, growSlot: 3, ctx: { chars: { path: { cur } }, stage: { active: { goals: { onNet(e) { c.net += e.speed; } } } } }, glow: pool(), dust: pool(), streak: pool(), rings: { emit(...a) { c.put += 1; if (!num(a)) c.bad += 1; } },
+      n: (x) => (x <= 0 ? 0 : Math.max(1, Math.round(x))), opts: () => ({ dx: 0, dy: 0, dz: 0, scale: 1, world: false }), earthHex: '#D9CCA6', dustHex: '#C8B48A', bladeHex: '#E2D9C4', _cam: { x: 0, y: 8, z: 20 }, alpha: 1, wtime: 0.3, scaleK: 1 } };
+  };
+  const m = { tick: 10, players: Array.from({ length: 10 }, (_, i) => ({ x: 1, z: 2, px: 1, pz: 2, vx: 0, vz: 8, yaw: 0.4, sprinting: true, ctrl: i === 3 ? 0 : -1, hasBall: false, state: 'move', d: { sprintSpeed: 8 } })) };
+  const at = { x: 1, y: 0.5, z: 2, tick: 10 }, only = (i, n) => Array.from({ length: 13 }, (_, k) => (k === i ? n : 0));
+  const scenes = { 2: { type: 'cutback', by: 3 }, 4: { type: 'shotCharged', by: 3, stage: 'perfect' }, 5: { type: 'jump', by: 3 }, 9: { type: 'swing', by: 3, kind: 'slide', dx: 1, dz: 0 }, 10: { type: 'hit', attacker: 3, victim: 7, source: 'barge' }, 11: { type: 'catch', gk: 3 }, 12: { type: 'trap', by: 3 } };
+  for (const [i, ev] of Object.entries(scenes)) {
+    const put = [0, 1, 3, 5].map((n) => { const q = stage(only(Number(i), n)); S.growFx(q.fx, { ...at, ...ev }, m); ok(`${ev.type}: 숫자가 모두 수`, !q.c.bad); return q.c.put; });
+    ok(`${ev.type}: 마디 0 은 그대로, 커지면 줄지 않는다`, put[0] === 0 && put[1] > 0 && put[1] <= put[2] && put[2] <= put[3], put.join(' '));
+    const q = stage(Array(13).fill(5)); S.growFx(q.fx, { ...at, ...ev, ...(ev.gk === undefined ? { by: 2, attacker: 1, victim: 2 } : { gk: 0 }) }, m); ok(`${ev.type}: 남의 선수에게는 없다`, q.c.put === 0);
+  }
+  const tail = (i, n, more = {}, key) => { const q = stage(only(i, n), key); S.growFx(q.fx, { ...at, type: 'kick', by: 3, foot: 'R', ...more }, m); return { ...q.cur.look, same: q.cur.look === q.look, q }; };
+  ok('공 꼬리의 길이: 찬 발의 마디만, 다섯 단계에 60%', Math.abs(tail(0, 5).len - 72) < 1e-9 && tail(1, 5).same && Math.abs(tail(1, 5, { foot: 'L' }).len - 72) < 1e-9 && tail(5, 5, { foot: 'head' }).len > 71);
+  ok('공 꼬리의 굵기: 슛 강도의 마디, 한 단계에 12%', Math.abs(tail(3, 1).w - 0.224) < 1e-9 && Math.abs(tail(3, 5).w - 0.32) < 1e-9 && tail(3, 5).len === 45);
+  ok('패스의 줄은 슛 강도가 아니라 패스의 마디', tail(3, 5, {}, 'short').same && tail(6, 5, {}, 'short').w > 0.31);
+  ok('마디가 없거나 다른 사람이 차면 꼬리의 모양이 같은 물건 그대로다', tail(0, 0).same && tail(0, 5, { by: 2 }).same);
+  const net = (n) => { const { q } = tail(3, n); S.growFx(q.fx, { ...at, type: 'net', speed: 25 }, m); return q.c.net; };
+  ok('그물의 흔들림: 내 슛에만, 마디마다', net(0) === 0 && net(1) === 3 && net(5) === 15);
+  const run2 = (i, n) => { const q = stage(only(i, n)); S.sprintStreaks(q.fx, m); return q.c; };
+  ok('질주의 바람 줄: 속도의 마디만큼 늘고, 지구력의 마디만큼 푸르다', [0, 1, 3, 5].map((n) => run2(7, n).seg).join() === '2,3,5,7' && run2(8, 0).blue === 0 && run2(8, 5).blue > run2(8, 2).blue && run2(8, 2).blue > 0);
+  const looks = new Set(); for (let k = 0; k < 40; k++) looks.add(tail(0, 5).q.cur.look); ok('꼬리의 모양은 미리 만든 여덟을 돌려 쓴다', looks.size === 8, looks.size);
 });
 
 // ── hash: 영웅 경기의 해시. S-1 · S-14 앞뒤로 같아야 한다 (G1) ─────────────────────────

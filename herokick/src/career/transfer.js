@@ -18,13 +18,13 @@ import { SB, SX, WISHES } from '../data/career/season_balance.js';
 import { _drawCup, cupMark, cupWins } from './cup.js';
 
 const R = CB.rep;
-/** 추천(recommend)이 보는 낮은 순위: 이 단계부터 끝에서 몇 자리까지인가. 경기를 정하지 않는 값이라 CB 가 아니라 여기 있다 (CB 가 바뀌면 진짜 경기를 다시 재야 한다) */
+/** 추천(recommend)이 보는 낮은 순위 … (WHY qmac) */
 const LOW = { tier: 2, last: 2 };
 
 /** 순위 점수: 1위 12 · 2위 8 · 3위 5 · 위쪽 절반 2 */
 export function rankScore(rank, size) { return rank >= 1 && rank <= R.rank.length ? R.rank[rank - 1] : rank <= size / 2 ? R.rankHalf : 0; }
 
-/** 평판 0 … 100 (6.2). 시즌 도중에도 '지금까지의 평판' 으로 쓴다. 라운드가 많은 리그에서도 미션의 몫은 7라운드와 같고, 컵의 우승과 준우승이 더해진다 (TOP_SPEC 3.6, 5.4) */
+/** 평판 0 … 100 (6.2). (WHY ujhx) */
 export function repOf(state) {
   const my = state.season.my;
   if (!my.m) return 0;
@@ -55,7 +55,7 @@ export function scoutReport(state) {
   };
 }
 
-// ── 시즌 끝 ───────────────────────────────────────────────────────────────────
+// ── 시즌 끝 ──
 
 const wageOf = (tier, bonus = 0) => Math.round(CB.tiers[tier].W * (1 + bonus));
 const feeOf = (tier) => CB.tiers[tier].W * CB.pay.sign;
@@ -67,7 +67,7 @@ function offerRow(state, kind, clubId, tier, rank, bonus, fee) {
   };
 }
 
-/** 제안을 뽑는다 (offer 흐름. own = 저장의 난수를 쓰지 않을 때의 난수 상태) */
+/** 제안을 뽑는다 (offer 흐름. (WHY thfc) */
 function _drawOffers(state, rep, mvp, own = null) {
   const roll = (fn) => (own ? fn(own) : draw(state, 'offer', fn));
   const tier = state.club.tier;
@@ -101,7 +101,7 @@ function _drawOffers(state, rep, mvp, own = null) {
   if (skip) fromLeague('skip', tier + 2);
   if (!out.length && CB.tiers[tier + 1] && rep >= repNeed(state) && P >= CB.tiers[tier + 1].pneed) fromLeague('up', tier + 1);
   out.splice(3);
-  // 두 단계 위의 제안만 온 시즌에도 바로 위의 리그(초대장이 있으면 그 리그)의 제안이 하나 있다: 새 리그를 모르고 건너뛰는 일이 없다
+  // 두 단계 위의 제안만 온 시즌에도 바로 위의 … (WHY yjxe)
   const call = callOf(state), next = call ? call.tier : out.length ? tier + 1 : 0;
   if (next && !promoted && !out.some((o) => o.tier === next)) out.splice(2, 1, ...calledOffer(state, next, goingUp, goingDown));
 
@@ -121,7 +121,7 @@ function _drawOffers(state, rep, mvp, own = null) {
   return out;
 }
 
-/** 초대한 리그(또는 건너뛸 뻔한 바로 위의 리그)의 제안 하나: 아래쪽 절반의 구단 가운데 하나. 난수 흐름은 쓰지 않는다 → [제안] */
+/** 초대한 리그(또는 건너뛸 뻔한 바로 위의 리그)의 … (WHY fdju) */
 function calledOffer(state, tier, goingUp, goingDown) {
   const l = leagueOfTier(tier).find((x) => state.leagues[x.id]);
   const rows = standings(state, l.id), half = rows.length / 2;
@@ -130,11 +130,7 @@ function calledOffer(state, tier, goingUp, goingDown) {
   return [offerRow(state, 'up', c.club, tier, c.rank, 0, feeOf(tier))];
 }
 
-/**
- * 추천 줄 (6.3): 바로 위의 리그(초대장이 있으면 초대한 리그)의 제안 가운데 수당이 가장 큰 것. 그런 제안이 없고 우리 팀이 올라가면 그 팀과 함께, 그것도 없으면 이 리그의 줄.
- *   두 단계 위의 제안은 저절로 골라지지 않는다: 새 리그를 모르고 건너뛰지 않게, 스스로 고르는 용감한 길로 둔다
- *   떡케이크(LOW.tier)부터는 끝에서 둘째(LOW.last) 안으로 마쳤으면 위의 제안이 있어도 이 리그의 줄이다: 위에서는 더 크게 진다. 초대장은 그보다 먼저다
- */
+/** 추천 줄 (6.3): 바로 위의 리그(초대장이 있으면 초대한 리그)의 제안 가운데 수당이 가장 큰 것. (WHY 19) */
 function recommend(state, offers, rank) {
   const tier = state.club.tier, call = callOf(state), to = call ? call.tier : tier + 1;
   const here = offers.find((o) => o.kind === 'stay' || o.kind === 'safe') || offers.find((o) => o.tier === tier);
@@ -143,7 +139,7 @@ function recommend(state, offers, rank) {
   return Math.max(0, offers.indexOf((low && here) || up || here));
 }
 
-/** 마지막 경기 뒤: 순위 · 상금 · 약속 · 시즌 상 · 인기도 · 제안을 모두 정해 season.end 에 적는다. 결과는 여기서 저장되므로 다시 열어도 같다. report 를 주면 만든 기사의 갈래를 report.news 에 적는다 */
+/** 마지막 경기 뒤: 순위 · 상금 · 약속 · 시즌 상 … (WHY bbyu) */
 export function _closeSeason(state, report = {}) {
   const table = standings(state);
   const rank = table.find((x) => x.club === state.club.id).rank;
@@ -162,7 +158,7 @@ export function _closeSeason(state, report = {}) {
   const raw = S.my.raw, mark = cupMark(cup), k = (S.skips || []).length;
   noteSeason(state, champ, raw);
   state.history.push({ s: S.n, club: state.club.id, tier, rank, m: raw.m, g: raw.g, a: raw.a, rate: Math.round(avgRate(state) * 100) / 100, ...(k ? { k } : null), ...(mark ? { cup: mark } : null) });
-  // 한 날에 기사 하나 (10.4): 2관왕, 더 올라갈 곳이 없는 우승(승격은 재계약 기사가 있다), 시즌 상
+  // 한 날에 기사 하나 (10.4): 2관왕 … (WHY htkb)
   const stat = statOf(state.me.role, raw), award = awards.includes('best_player') ? 'best_player' : awards[0];
   for (const [kind, on] of [['double', champ && mark === 4], ['champ', champ && myLeague(state).up === null], ['award', award]]) if (on && !report.news && _makeArticle(state, kind, kind === 'award' ? { stat, award } : { stat, scene: sceneOf(S) })) report.news = kind;
   const offers = _drawOffers(state, rep, mvp);
@@ -174,19 +170,15 @@ export function _closeSeason(state, report = {}) {
   return state.season.end;
 }
 
-// ── 새 리그가 열린 날의 옛 저장 (state.js 의 repair 가 리그를 막 넣었을 때 한 번 부른다) ─────
+// ── 새 리그가 열린 날의 옛 저장 (state.js 의 repair 가 리그를 막 넣었을 때 한 번 부른다) ──
 
-/** 옛 저장의 한 시즌이 지금의 문턱을 넘었을 만한가. 적어 둔 것은 순위와 평점뿐이라 기여와 미션은 CB.rep.past 로 어림한다 */
+/** 옛 저장의 한 시즌이 지금의 문턱을 넘었을 만한가. (WHY vska) */
 const wasReady = (h, size) => h.rank === 1 || (h.rate - R.rateFrom) * R.rateMul + rankScore(h.rank, size) + R.past >= R.up;
 
-/**
- * 이미 조건을 보여 준 저장은 한 시즌을 더 기다리지 않는다 (제자리에서) → 초대장이나 제안을 주었는가. opened = 이번에 새로 열린 리그들: 바로 위의 리그가 새로 열렸을 때만이다
- *   보여 준 것: 인기도가 넉넉하고, 이 리그에서 우승했거나 문턱을 넘을 만한 시즌을 보냈거나, 이번 시즌의 평판이 지금 이미 문턱을 넘었다
- *   시즌 도중이면 초대장(state.call)을 준다. 시즌이 끝난 화면이면 제안만 다시 뽑는다: 상금 · 인기도 · 기록은 이미 들어 있으므로 건드리지 않는다
- */
+/** 이미 조건을 보여 준 저장은 한 시즌을 더 기다리지 않는다 (제자리에서) → 초대장이나 제안을 주었는가. (WHY 20) */
 export function _inviteNow(d, opened) {
   const to = d.club ? d.club.tier + 1 : 0, l = to ? leagueOfTier(to).find((x) => opened.includes(x.id)) : null;
-  if (!l || !d.season) return false;
+  if (!l || !d.season) { _reseat(d); return false; }
   const size = d.leagues[myLeague(d).id].clubs.length, end = d.season.end;
   const shown = d.history.some((h) => h && h.tier === d.club.tier && wasReady(h, size)) || (d.season.my.m >= R.showFrom && repOf(d) >= repNeed(d));
   const ready = shown && d.me.pop >= CB.tiers[to].pneed;
@@ -199,9 +191,9 @@ export function _inviteNow(d, opened) {
   return end.offers.some((o) => o.tier >= to);
 }
 
-// ── 서명 ──────────────────────────────────────────────────────────────────────
+// ── 서명 ──
 
-/** 등 번호 바꾸기 → { ok, state }. 동료가 달고 있던 번호면 동료가 비켜 준다 (gen.js 의 mySquad) */
+/** 등 번호 바꾸기 → { ok, state }. (WHY ydsw) */
 export function setNumber(state, no) {
   if (!Number.isInteger(no) || no < 1 || no > 99) return { ok: false, state };
   const s = clone(state);
@@ -212,12 +204,12 @@ export function setNumber(state, no) {
 /** 새 시즌의 날을 정한다 (제자리에서): 구단이 정해진 뒤, 첫 라운드를 열기 바로 앞 */
 function _setDays(s) { _planSeason(s); _drawCup(s, SB.cup.days[roundCount(s)] || null); }
 
-// ── 계약 카드와 이번 시즌의 약속 (TOP_SPEC 5.1 · 5.2) ─────────────────────────
+// ── 계약 카드와 이번 시즌의 약속 (TOP_SPEC 5.1 · 5.2) ──
 
 /** 이 제안에 서명할 때 고를 수 있는 계약 카드 → ['pay', 'grow', 'fame'] | [] (S-10) */
 export const cardsOf = (offer) => (offer && offer.tier >= SB.card.from ? ['pay', 'grow', 'fame'] : []);
 
-/** 이 제안의 구단이 내미는 약속 셋 → [쉬움, 보통, 도전] 의 id | [] 약속이 없는 리그. 씨앗이 정하므로 다시 열어도 같다 (S-10) */
+/** 이 제안의 구단이 내미는 약속 셋 → [쉬움, 보통 … (WHY wkye) */
 export function wishesOf(state, offer) {
   if (!offer || !state.season || offer.tier < SB.wish.from) return [];
   const l = leagueOfTier(offer.tier).find((x) => state.leagues[x.id]);
@@ -240,7 +232,7 @@ export const threeOf = (state) => { const L = state.leagues[myLeague(state).id];
 /** 포지션마다 견주는 상 (V13) */
 const OWN = { FW: 'top_scorer', MF: 'best_assist', DF: 'best_defender', GK: 'best_keeper' };
 
-/** 이번 시즌의 약속의 형편 → { id, need, now, left, state: 'on' | 'ok' | 'lost' } | null (S-9). 읽을 때마다 센다. now · left 는 순위의 약속이면 순위와 남은 계단이다 */
+/** 이번 시즌의 약속의 형편 → { id, need, now, left, state … (WHY mvha) */
 export function wishOf(state) {
   const S = state.season, x = S && S.wish ? WISHES.find((y) => y.id === S.wish.pick) : null;
   if (!x || !state.club) return null;
@@ -270,10 +262,7 @@ export function wishOf(state) {
 
 const signInfo = (kind, state, fee) => ({ kind, club: state.club.id, tier: state.club.tier, wage: state.club.wage, games: CB.tiers[state.club.tier].n, no: state.me.no, fee });
 
-/**
- * 첫 구단에 들어간다 (선수 만들기 끝). 새 state 는 도장이 찍힐 때 저장한다.
- * → { state, sign: { kind, club, tier, wage, games, no, fee }, article }
- */
+/** 첫 구단에 들어간다 (선수 만들기 끝). (WHY ppxe) */
 export function joinClub(state, clubId) {
   const lid = Object.keys(state.leagues).find((l) => state.leagues[l].clubs.includes(clubId));
   if (state.club || !lid || getLeague(lid).tier !== 0) throw new Error(`career: cannot join ${clubId}`);
@@ -286,7 +275,27 @@ export function joinClub(state, clubId) {
   return { state: s, sign: signInfo('book', s, 0), article };
 }
 
-/** 시즌 끝의 제안을 받아들인다. index = season.end.offers 의 칸, card 고른 계약 카드 · pick 고른 약속(없으면 지금까지와 똑같다. 16.3) → joinClub 과 같은 모양 */
+/**
+ * 시즌이 끝난 저장에서 위 리그가 열리면 자리바꿈이 하나 늘어, 제안한 구단이 다음 시즌에 다른 리그로 가기도 한다(그대로 받으면 선수의 단계와 구단의 리그가 어긋난다).
+ * 그런 제안만 같은 리그의 같은 쪽 절반에서 남는 구단이 대신한다. 다른 제안과 고른 줄, 저장의 난수는 그대로다 (제자리에서) → 바꾼 줄의 수
+ */
+function _reseat(d) {
+  const end = d.season && d.season.end;
+  if (!end) return 0;
+  const goes = new Map(swaps(d).flatMap((m) => [[m.up, m.to], [m.down, m.from]]));
+  let n = 0;
+  end.offers.forEach((o, i) => {
+    const to = goes.get(o.club);
+    if (!to || getLeague(to).tier === o.tier) return;
+    const l = leagueOfTier(o.tier).find((x) => d.leagues[x.id] && d.leagues[x.id].clubs.includes(o.club)), rows = standings(d, l.id), top = (x) => x.rank <= rows.length / 2;
+    const free = rows.filter((x) => !goes.has(x.club) && !end.offers.some((q) => q.club === x.club)), half = free.filter((x) => top(x) === top(o)), list = half.length ? half : free, c = list[Math.floor(rand(hashRng('reseat', d.seed, d.season.n, i)) * list.length)];
+    end.offers[i] = { ...o, id: `${o.kind}.${c.club}`, club: c.club, rank: c.rank };
+    n += 1;
+  });
+  return n;
+}
+
+/** 시즌 끝의 제안을 받아들인다. (WHY xagr) */
 export function acceptOffer(state, index, { card = null, pick = null } = {}) {
   const end = state.season && state.season.end;
   const o = end && end.offers[index];

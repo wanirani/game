@@ -273,7 +273,8 @@ if (!QUICK) await section('the simulation does not know the clothes: the same ha
 await section('later leagues: the word-play leagues fit the ladder, and the two leagues of today stay as they are', async () => {
   const L = await load('src/data/career/leagues.js'), W = await load('src/data/career/leagues_later.js'), FX = await load('src/career/fixtures.js'), N = await load('src/career/news.js'), NT = await load('src/data/career/news_text.js');
   const { CB } = await load('src/data/career/career_balance.js'), { getNation } = await load('src/data/career/nations.js');
-  eq(L.LEAGUES.map((l) => [l.id, l.ko, l.up, l.down]), [['kr_l6', '동네 조기축구', 'kr_l5', null], ['kr_l5', '생활축구 권역 리그', 'kr_l4', 'kr_l6'], ['kr_l4', '떡케이크 리그', 'kr_l3', 'kr_l5'], ['kr_l3', '핫케이크 리그', null, 'kr_l4']], 'the leagues of today'); eq(L.CLUBS.length, 32, 'their clubs');
+  const LADDER = [['kr_l6', '동네 조기축구'], ['kr_l5', '생활축구 권역 리그'], ['kr_l4', '떡케이크 리그'], ['kr_l3', '핫케이크 리그'], ['kr_l2', '컵케이크 리그'], ['kr_l1', '케이크 리그']].slice(0, L.OPEN_TIER + 1);
+  eq(L.LEAGUES.map((l) => [l.id, l.ko, l.up, l.down]), LADDER.map(([id, ko], i) => [id, ko, i + 1 < LADDER.length ? LADDER[i + 1][0] : null, i ? LADDER[i - 1][0] : null]), 'the leagues of today'); eq(L.CLUBS.length, LADDER.reduce((n, _, i) => n + (i < 4 ? 8 : 12), 0), 'their clubs');
   eq(W.LATER_LEAGUES.length, 14, 'fourteen leagues'); eq(W.LATER_CLUBS.length, 120, 'their clubs');
   eq([2, 3, 4, 5, 6, 7, 8].map((t) => W.LATER_LEAGUES.filter((l) => l.tier === t).length), [1, 1, 1, 1, 3, 3, 4], 'leagues per tier');
   let id = 'kr_l4'; const way = []; while (id) { way.push(id); id = W.LATER_LEAGUES.find((l) => l.id === id).up; } eq(way, ['kr_l4', 'kr_l3', 'kr_l2', 'kr_l1'], 'the way up in Korea');

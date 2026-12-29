@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // tools/check.mjs — 정적 검사 (ARCHITECTURE 16.7절 · 18.4절 · 20.13절 · 20.14절).
-//   node tools/check.mjs [--require M0|M1|M2|M3|M4|M5] [--json <파일>] [--pack 가|나|다|라|마|바|0]
-//     --pack   시험판 10 을 만드는 동안에만 쓴다: 다른 묶음의 파일(tools/owners.mjs, TOP_SPEC 18.3)에서 난 FAIL 을 INFO 로 낮춘다. 0 은 합치는 사람과 묶음 모두의 것을. 합친 나무는 --pack 없이 초록이어야 한다
+//   node tools/check.mjs [--require M0|M1|M2|M3|M4|M5] [--json <파일>] [--pack 가|나|다|라|마|바|재|0]
+//     --pack   시험판 11 을 만드는 동안에만 쓴다: 다른 묶음의 파일(tools/owners.mjs, GROW_SPEC 13.3)에서 난 FAIL 을 INFO 로 낮춘다. 0 은 합치는 사람과 묶음 모두의 것을. 합친 나무는 --pack 없이 초록이어야 한다
 // 파일을 읽기만 하고 고치지 않는다. 바깥 패키지 없이 돈다: 주석 · 문자열 · 템플릿 글자를 걷어 낸 사본에서 토큰을 찾고,
 // import … from '…' · export … from '…' · import('…') 를 뽑아 상대 경로를 푼다.
 // 보는 곳은 index.html · css/** · src/** 이고 vendor/** · assets/** 는 json · size · choreo 규칙에서만 본다.
@@ -21,7 +21,7 @@ const RULES = ['layer', 'dynamic-import', 'sim-pure', 'sim-order', 'ext-url', 'c
   'node-load', 'names', 'text', 'size', 'render-ro', 'json', 'choreo', 'resolve', 'app', 'wording', 'glyph', 'career', 'owner', 'check'];
 const LEVELS = ['FAIL', 'WARN', 'MISS', 'INFO'];
 const MILESTONES = ['M0', 'M1', 'M2', 'M3', 'M4', 'M5'];
-const PACKS = ['가', '나', '다', '라', '마', '바', '0'];
+const PACKS = ['가', '나', '다', '라', '마', '바', '재', '0'];
 
 // ── 작은 도구 ─────────────────────────────────────────────────────────────────
 
@@ -261,6 +261,7 @@ function layerVerdict(from, to) {
   if (!KNOWN_LAYERS.has(lf)) return `${from} 는 2.2절의 표에 없는 자리다`;
   if (lf === 'sim' && (to === 'src/core/rng.js' || to === 'src/core/math.js')) return null;
   if (lf === 'ui' && (from === 'src/ui/tournament.js' || from === 'src/ui/practice.js') && to === 'src/sim/index.js') return null;
+  if (from === 'src/ui/screens/drill.js' && to === 'src/gfx/drillkit.js') return null;      // 훈련장의 소품은 판이 만들고 지운다 (GROW_SPEC 4.11)
   if (LAYER_ALLOW[lf].includes(lt)) return null;
   const extra = lf === 'sim' ? ' (core 는 rng.js · math.js 만)' : '';
   return `${LAYER_NAME[lf]} 는 ${LAYER_NAME[lt] || lt} 를 들여오지 않는다${extra} (2.2절)`;
@@ -276,6 +277,8 @@ const DATA_FILES = new Set(['src/data/abilities.js', 'src/data/roster.json', 'sr
 const LAB_SCENES = new Set(['viewer', 'fxlab', 'stagelab', 'camlab', 'uilab', 'audiolab', 'simview'].map((s) => `src/scenes/${s}.js`));
 // 상점의 물건과 놀이 고리의 표 (SHOP_SPEC 8.1): 도전 모드만 받는다. src/data/career/ 의 다른 표처럼 위의 예산 밖이고, 대신 둘을 합친 상한을 따로 둔다.
 const SHOP_FILES = ['src/data/career/gear.js', 'src/data/career/loop.js'];
+/** 시험판 11 이 늦게 받는 두 묶음 (GROW_SPEC 11.3): 훈련장을 누를 때 · 도전 모드를 열 때. isCareer 의 이름에 걸리지 않으므로 상한을 따로 둔다 */
+const DRILL_FILES = ['src/ui/drills.js', 'src/ui/screens/drill.js', 'src/gfx/drillkit.js', 'src/data/text_drills.js'], BODY_TEXT = ['src/ui/text_body.js'];
 /** 도전 모드의 묶음: 규칙 · 표 · 화면의 js. 타이틀에서 받지 않는다 (상한은 TOP_SPEC 18.1) */
 const isCareer = (r) => /^src\/(data\/career|career)\//.test(r) || /^src\/ui\/(screens\/)?career[a-z_]*\.js$/.test(r);
 const DYNAMIC_OK = new Set(['src/core/scenes.js', 'src/scenes/boot.js', 'src/data/index.js']);
@@ -415,9 +418,9 @@ function checkJsFile(r, text) {
 
 // ── 규칙: CSS 파일 하나 ────────────────────────────────────────────────────────
 
-const CSS_PREFIX = { 'css/base.css': 'hk-', 'css/hud.css': 'hud-', 'css/touch.css': 'tp-', 'css/cutin.css': 'ci-', 'css/fx2d.css': 'fx2d-', 'css/intro.css': 'ti-', 'css/k2.css': 'k2-', 'css/menu.css': 'k2-', 'css/match_menus.css': 'k2-', 'css/modes.css': 'k2-' };
+const CSS_PREFIX = { 'css/base.css': 'hk-', 'css/hud.css': 'hud-', 'css/touch.css': 'tp-', 'css/cutin.css': 'ci-', 'css/fx2d.css': 'fx2d-', 'css/intro.css': 'ti-', 'css/k2.css': 'k2-', 'css/menu.css': 'k2-', 'css/match_menus.css': 'k2-', 'css/modes.css': 'k2-', 'css/drill.css': 'dr-' };
 // 새 메뉴의 한 벌(docs/UI_KIT.md)로 다시 쓰는 시트: 제 머리말과 함께 k2- 도 쓴다
-const K2_TOO = new Set(['css/career.css', 'css/career_front.css', 'css/hud.css', 'css/hudhelp.css', 'css/notices.css', 'css/touch.css', 'css/resultfx.css']);
+const K2_TOO = new Set(['css/career.css', 'css/career_front.css', 'css/drill.css', 'css/hud.css', 'css/hudhelp.css', 'css/notices.css', 'css/touch.css', 'css/resultfx.css']);
 // 뿌리 클래스 .k2 는 이 시트들 모두가, 그것과 같은 요소에 붙는 .ui-screen 은 k2.css 만 부른다
 const k2Name = (r, prefix, name) => ((prefix === 'k2-' || K2_TOO.has(r)) && (name === 'k2' || name.startsWith('k2-'))) || (r === 'css/k2.css' && name === 'ui-screen');
 
@@ -539,13 +542,18 @@ function checkSheets(sheets) {
   if (!deepEqual(ORDER.filter((r) => HTML_CSS.includes(r)), HTML_CSS)) fail(F, 'ORDER 의 차례가 index.html 의 CSS 링크와 다름');
   // 도전 모드의 시트만 경기 묶음 밖에 있다: 영웅만 나오는 경기는 일반 선수의 파일을 받지 않는다(tools/career/generic_shots.mjs 의 hero). 대신 아래에서
   // 도전 모드가 스스로 먼저 받는지, 그 밖의 파일이 그 시트의 클래스(cr-)를 쓰지 않는지를 본다 — 둘 다 맞아야 경기에서 맨 글자가 나오지 않는다
-  const own = new Set(GROUPS.career || []);
-  for (const r of ORDER) if (!HTML_CSS.includes(r) && !GROUPS.match.includes(r) && !own.has(r)) fail(F, `${r} 이 어느 묶음에도 없음 — 경기에서 입혀지지 않는다`);
+  const own = new Set(GROUPS.career || []), drill = GROUPS.drill || [];      // 훈련장의 시트(dr-)도 경기 묶음 밖이다: 훈련장을 누를 때 ui/screens/drill.js 가 받는다 (GROW_SPEC 11.3)
+  for (const r of ORDER) if (!HTML_CSS.includes(r) && !GROUPS.match.includes(r) && !own.has(r) && !drill.includes(r)) fail(F, `${r} 이 어느 묶음에도 없음 — 경기에서 입혀지지 않는다`);
   for (const [g, list] of Object.entries(GROUPS)) {
     for (const r of list) if (!ORDER.includes(r)) fail(F, `묶음 ${g} 의 ${r} 이 ORDER 에 없음`);
-    if (g !== 'match' && g !== 'career') for (const r of list) if (!GROUPS.match.includes(r)) fail(F, `묶음 match 에 ${r} 이 없음 — 경기는 ${g} 의 것도 쓴다`);
+    if (g !== 'match' && g !== 'career' && g !== 'drill') for (const r of list) if (!GROUPS.match.includes(r)) fail(F, `묶음 match 에 ${r} 이 없음 — 경기는 ${g} 의 것도 쓴다`);
   }
-  for (const r of own) if (GROUPS.match.includes(r)) fail(F, `묶음 match 에 ${r} 이 있음 — 영웅만 나오는 경기가 도전 모드의 시트를 받는다`);
+  for (const r of [...own, ...drill]) if (GROUPS.match.includes(r)) fail(F, `묶음 match 에 ${r} 이 있음 — 영웅만 나오는 경기가 도전 모드의 시트를 받는다`);
+  if (drill.length) {
+    const yard = 'src/ui/screens/drill.js';
+    if (!exists(yard) || !readText(yard).includes("await loadSheets('drill')")) fail(yard, "loadSheets('drill') 를 기다리지 않음 — 훈련장이 맨 글자로 나온다");
+    for (const r of walkFiles('src')) if (r.endsWith('.js') && !DRILL_FILES.includes(r)) { const m = readText(r).match(/['"`\s.](dr-[a-z][\w-]*)(?=['"`\s.])/); if (m) fail(r, `훈련장 밖에서 클래스 ${m[1]} 을 씀 — css/drill.css 는 훈련장만 받는다`); }
+  }
   if (own.size) {
     const mine = (r) => isCareer(r) || r === 'src/ui/toast.js';
     for (const r of ['src/ui/career.js', 'src/ui/screens/career_save.js']) if (!exists(r) || !readText(r).includes("await loadSheets('career')") && !readText(r).includes("loadSheets('career')])")) fail(r, "loadSheets('career') 를 기다리지 않음 — 도전 모드의 화면과 경기에 시트가 없다");
@@ -752,6 +760,7 @@ const BUDGET_CODE = 1.2 * 1024 * 1024;   // 17.4절: src/** + css/**
 const MARGIN_CODE = 50 * KB;             // 이만큼은 비워 둔다 (모자라면 WARN)
 const BUDGET_DATA = 0.35 * 1024 * 1024;  // 17.4절: 데이터 세 파일
 const BUDGET_SHOP = 64 * 1024;             // 상점의 물건과 놀이 고리의 표 (SHOP_SPEC 8.1)
+const BUDGET_DRILL = 60 * KB, BUDGET_BODY_TEXT = 24 * KB;             // 늦게 받는 훈련 묶음 · 늦게 받는 도전 모드의 글 (GROW_SPEC 11.3)
 const BUDGET_CAREER_DATA = 352 * KB, BUDGET_CAREER = 1100 * KB;      // 도전 모드의 표(src/data/career/**) · 도전 모드의 js 전부 (TOP_SPEC 18.1)
 
 /** 보통 실행(메뉴 · 경기)에서는 받지 않는 파일: dev=1 · mock=1 의 받침과 주소로만 여는 실험실 장면 */
@@ -851,6 +860,13 @@ function checkNamesAndSize(files, sheets) {
   const career = files.filter(isCareer), bytes = (list) => list.reduce((n, r) => n + fs.statSync(abs(r)).size, 0), tables = bytes(career.filter((r) => r.startsWith('src/data/'))), whole = bytes(career);
   for (const [what, n, top] of [['표(src/data/career)', tables, BUDGET_CAREER_DATA], ['js 전부(표 · 규칙 · 화면)', whole, BUDGET_CAREER]]) report('size', n > top ? 'FAIL' : 'INFO', '도전 모드', 0, `${what} ${(n / KB).toFixed(1)} KB / ${top / KB} KB (타이틀에서 받지 않는다. TOP_SPEC 18.1)`);
   for (const r of shop) if (code.title.has(r) || code.match.has(r)) report('size', 'FAIL', r, 0, '타이틀이나 모든 경기가 받는 길에 있음 — 상점의 표는 도전 모드만 받는다 (SHOP_SPEC 8.1)');
+  for (const [what, list, top, when] of [['늦게 받는 훈련 묶음', DRILL_FILES, BUDGET_DRILL, '훈련장을 누를 때 받는다'], ['늦게 받는 도전 모드의 글', BODY_TEXT, BUDGET_BODY_TEXT, '도전 모드를 열 때 받는다']]) {
+    const n = bytes(list.filter(exists));
+    report('size', n > top ? 'FAIL' : 'INFO', what, 0, `파일 ${list.length}개 ${(n / KB).toFixed(1)} KB / ${top / KB} KB (${when}. GROW_SPEC 11.3)`);
+    for (const r of list) if (!exists(r)) report('size', 'FAIL', r, 0, `${what}의 파일이 없음`); else if (code.title.has(r) || code.match.has(r)) report('size', 'FAIL', r, 0, `타이틀이나 모든 경기가 받는 길에 있음. ${when} (GROW_SPEC 11.3)`);
+  }
+  // 훈련장은 도전 모드의 화면이 열릴 때도 받지 않는다: 부르는 쪽은 import() 로만 부른다
+  for (const r of files) if (/^src\/.*\.js$/.test(r) && !DRILL_FILES.includes(r)) for (const t of importTargets(r, true)) if (DRILL_FILES.includes(t)) report('size', 'FAIL', r, 0, `${t} 를 곧바로 들여옴. 훈련 묶음은 누를 때 import() 로 받는다 (GROW_SPEC 11.3)`);
   for (const r of walkFiles('assets/heroes')) {
     if (!r.endsWith('.glb')) continue;
     const size = fs.statSync(abs(r)).size;
@@ -1057,9 +1073,21 @@ async function checkCareer() {
   const num = Number.isFinite, int = Number.isInteger, sum = (a) => a.reduce((x, y) => x + y, 0), up = (a) => a.every((v, i) => !i || v > a[i - 1]), nums = (a, n) => Array.isArray(a) && a.length === n && a.every(num), keys = (o, s) => Object.keys(o).sort().join() === s.trim().split(/\s+/).sort().join();
   const clubs = (t) => { const l = [...L.LEAGUES, ...LL.LATER_LEAGUES].find((x) => x.tier === t); return l ? [...L.CLUBS, ...LL.LATER_CLUBS].filter((x, i, a) => x.league === l.id && a.findIndex((y) => y.id === x.id) === i) : []; };
   // 단계: 세 곳이 같은 수를 말한다
-  need('src/data/career/leagues.js', L.OPEN_TIER - 2 === ST.LEVEL && ST.LEVEL === M.SCHEMA.career.level, `OPEN_TIER − 2 (${L.OPEN_TIER - 2}) · state.js 의 LEVEL (${ST.LEVEL}) · store_migrate.js 의 SCHEMA.career.level (${M.SCHEMA.career.level}) 이 다름 (15.4)`);
+  need('src/data/career/leagues.js', ST.LEVEL >= L.OPEN_TIER - 2 && ST.LEVEL === M.SCHEMA.career.level, `state.js 의 LEVEL (${ST.LEVEL}) 이 OPEN_TIER − 2 (${L.OPEN_TIER - 2}) 보다 작거나 store_migrate.js 의 SCHEMA.career.level (${M.SCHEMA.career.level}) 과 다름 (15.4)`);
   need('src/career/state.js', ST.VERSION === M.SCHEMA.career.v, `VERSION ${ST.VERSION} 이 SCHEMA.career.v ${M.SCHEMA.career.v} 와 다름`);
   need('src/data/career/career_balance.js', L.LEAGUES.every((l) => clubs(l.tier).length === CB.tiers[l.tier].n + 1), 'tiers[].n 이 그 리그의 구단 수에서 하나를 뺀 것이 아님');
+  // 시험판 11 의 스위치와 단계 (GROW_SPEC 9.1 · 10.5 · 13.5): 켠 것이 저장에 남기는 칸을 옛 앱이 열면 다치므로 LEVEL 이 먼저 오른다
+  const LF = 'src/data/career/loop.js', { SHIP } = await load(LF), shipped = (k) => SHIP[k] === true;
+  need(LF, ['yard', 'names', 'body', 'sp3', 'gk'].every((k) => typeof SHIP[k] === 'boolean'), 'SHIP 에 yard · names · body · sp3 · gk 가 없음 (GROW_SPEC 10.5)');
+  need(LF, !(shipped('yard') || shipped('names')) || ST.LEVEL >= 4, `SHIP.yard · names 를 켜려면 LEVEL 이 4 이상이어야 함 (지금 ${ST.LEVEL})`);
+  need(LF, !(shipped('body') || shipped('sp3') || shipped('gk')) || ST.LEVEL >= 5, `SHIP.body · sp3 · gk 를 켜려면 LEVEL 이 5 이상이어야 함 (지금 ${ST.LEVEL})`);
+  need('src/data/career/career_balance.js', shipped('body') === (CB.locked.length === 0) && shipped('body') === (CB.soon.length === 0), `CB.locked · CB.soon 은 SHIP.body 를 켜는 판에서 함께 비운다 (지금 SHIP.body ${SHIP.body}, ${CB.locked.length} · ${CB.soon.length})`);
+  need('src/data/career/career_balance.js', shipped('gk') === !CB.create.closed.includes('GK'), 'CB.create.closed 의 GK 는 SHIP.gk 를 켜는 판에서 함께 뺀다');
+  // def.ext 는 만들어진 선수 모두에게 있다. 규칙이나 sim 이 그것을 더 읽으면 상대까지 달라져 잰 승률이 모두 무너진다 (GROW_SPEC 2.1 · 16장의 R5): 새 몸은 def.body 로만 읽는다
+  for (const r of walkFiles('src').filter((x) => /^src\/(sim|career|data\/career)\/.*\.js$/.test(x))) {
+    const text = readText(r), n = (scanJs(text).code.match(/\.\s*ext\b/g) || []).length, ok = { 'src/sim/players.js': 2, 'src/career/body.js': 1 }[r] || 0;
+    need(r, n <= ok, `def.ext 를 읽는 곳이 ${n}군데 (${ok}군데까지). 새 몸은 def.body 로 읽는다 (GROW_SPEC 16장의 R5)`);
+  }
   // SB
   need(SF, keys(SB, 'moves prize cup skip card wish award medal') && keys(SB.cup, 'from to seats foe draw days late crowd final pay pop rep'), 'SB 의 칸이 18.5 와 다름');
   need(SF, Object.values(SB.moves).every((v) => int(v) && v >= 1 && v <= 3) && Object.entries(SB.prize).every(([n, a]) => int(+n) && nums(a, 3)), 'moves · prize');
@@ -1074,12 +1102,12 @@ async function checkCareer() {
   need(SF, WISHES.length === 13 && WISHES.every((w, i) => w.id === `V${String(i + 1).padStart(2, '0')}` && [0, 1, 2].includes(w.lv) && [undefined, 'cup', 'rival', 'last'].includes(w.when) && [w.n, ...(w.by ? ['FW', 'MF', 'DF', 'GK'].map((r) => w.by[r]) : [])].filter((x, k) => k || !w.by).every((x) => x && tiers.every((t) => int(x[t])))), 'WISHES 의 줄 (5.2)');
   need(SF, AWARDS.length === 7 && new Set(AWARDS).size === 7 && TOP_GOALS.length === 6, 'AWARDS 일곱 · TOP_GOALS 여섯');
   // FB
-  need(FF, keys(FB, 'mixBy hardAdd softMul step doze stylePow shape star cup') && keys(FB.cup, 'band mix goals'), 'FB 의 칸이 18.5 와 다름');
+  need(FF, keys(FB, 'mixBy hardAdd softMul step doze stylePow shape star cup') && keys(FB.cup, 'band mix own goals'), 'FB 의 칸이 18.5 와 다름');
   const share = (v) => num(v) && v >= 0 && v <= 1 && Math.abs(v / FB.step - Math.round(v / FB.step)) < 1e-9;
   for (const [t, rows] of Object.entries(FB.mixBy)) need(FF, up(rows.map((r) => r[0])) && rows[rows.length - 1][0] === clubs(+t).length && rows.every((r) => share(r[1])), `mixBy[${t}] 가 그 리그의 끝 순위까지 덮지 않거나 몫이 ${FB.step} 의 눈금이 아님`);
   need(FF, [FB.hardAdd, FB.doze.first, FB.doze.second, ...FB.cup.mix].every(share) && num(FB.softMul) && clubs(4).some((c) => c.id === FB.doze.club), 'hardAdd · softMul · doze · cup.mix');
   need(FF, keys(FB.shape, 'press counter short long body trick') && Object.values(FB.shape).every((a) => nums(a, 5) && sum(a) === 0), 'shape 는 색깔 여섯마다 자리 다섯의 합이 0');
-  need(FF, FB.cup.band.length === 3 && FB.cup.band.every((b) => nums(b, 2) && b[0] < b[1]) && FB.cup.mix.length === 3 && num(FB.cup.goals) && Object.values(FB.stylePow).every(num) && ['tier', 'up', 'rest'].every((k) => num(FB.star[k])), 'cup.band · cup.mix · stylePow · star');
+  need(FF, FB.cup.band.length === 3 && FB.cup.band.every((b) => nums(b, 2) && b[0] < b[1]) && FB.cup.mix.length === 3 && Object.values(FB.cup.own).every((o) => keys(o, 'band mix') && o.band.length === 3 && o.band.every((b) => nums(b, 2) && b[0] < b[1]) && o.mix.length === 3 && o.mix.every(share)) && num(FB.cup.goals) && Object.values(FB.stylePow).every(num) && ['tier', 'up', 'rest'].every((k) => num(FB.star[k])), 'cup.band · cup.mix · stylePow · star');
 }
 
 // ── 규칙: 화면 글꼴에 있는 음절 ─────────────────────────────────────────────────
@@ -1146,7 +1174,7 @@ export async function runCheck({ require: required = null, pack = null } = {}) {
   safely('wording', '', () => checkWording(files));
   safely('glyph', '', () => checkGlyphs(files));
   try { await checkCareer(); } catch (e) { report('check', 'FAIL', '', 0, `career 검사 중 예외: ${e && e.stack ? e.stack.split('\n').slice(0, 2).join(' / ') : e}`); }
-  for (const [r, msg] of ownerFaults(exists)) report('owner', 'FAIL', r, 0, `${msg} (tools/owners.mjs, TOP_SPEC 18.3)`);
+  for (const [r, msg] of ownerFaults(exists)) report('owner', 'FAIL', r, 0, `${msg} (tools/owners.mjs, GROW_SPEC 13.3)`);
   if (pack !== null) for (const x of results) { const who = x.level === 'FAIL' && packOf(x.file); if (who && who !== pack && (pack === '0' || who !== '합')) { x.level = 'INFO'; x.msg = `[${who} 의 파일] ${x.msg}`; } }
 
   // M5: sim-order · console · text 의 WARN 도 0 이어야 한다 (18.4절)
@@ -1175,7 +1203,7 @@ function printReport(files, res, required) {
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  if (opts.help) { process.stdout.write('node tools/check.mjs [--require M0|M1|M2|M3|M4|M5] [--json <파일>] [--pack 가|나|다|라|마|바|0]\n'); return 0; }
+  if (opts.help) { process.stdout.write('node tools/check.mjs [--require M0|M1|M2|M3|M4|M5] [--json <파일>] [--pack 가|나|다|라|마|바|재|0]\n'); return 0; }
   const { files, results: res } = await runCheck({ require: opts.require, pack: opts.pack });
   const fails = printReport(files, res, opts.require);
   if (opts.json) fs.writeFileSync(path.resolve(opts.json), JSON.stringify({ v: 1, files, results: res }, null, 1) + '\n');

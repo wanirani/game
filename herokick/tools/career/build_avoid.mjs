@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // tools/career/build_avoid.mjs — 실존 선수 이름 회피 목록을 해시(블룸 필터)로 바꾼다 (CAREER_SPEC 15.3).
 //   node tools/career/build_avoid.mjs <평문 목록 파일> [--dry]
+//   node tools/career/build_avoid.mjs <평문 목록 파일> --stop [--dry]      둘째 목록(STOP): 새 표의 사람(11.0)만 본다. 한글 이름만, 이름 묶음으로 지을 수 있고 첫 목록이 모르는 것만 넣는다
 // 평문 목록은 저장소에 넣지 않는다. 한 줄에 한 사람: "한글 이름<TAB>로마자 표기(성 먼저, 없어도 됨)". '#' 줄은 건너뛴다.
 // '=' 로 시작하는 줄은 한 낱말로도 누구인지 아는 아주 유명한 외국 선수다: 탭으로 나눈 꼴을 적은 그대로 넣는다.
 // '-' 로 시작하는 줄은 다른 종목의 선수다: 한글 이름만 넣는다 (로마자 꼴까지 넣으면 표가 세 배로 커진다. 이름은 어느 종목이든 유명하면 피한다).
@@ -14,7 +15,8 @@ const OUT = path.join(ROOT, 'src/data/career/avoid_hash.js');
 const file = process.argv[2];
 if (!file || file.startsWith('--')) { console.error('usage: build_avoid.mjs <plain list outside the repository> [--dry]'); process.exit(2); }
 if (path.resolve(file).startsWith(ROOT + path.sep)) { console.error('the plain list must stay outside the repository'); process.exit(2); }
-if (!fs.existsSync(OUT)) fs.writeFileSync(OUT, 'export const AVOID = { m: 0, k: 0, n: 0, data: \'\' };\n');
+const NONE = "{ m: 0, k: 0, n: 0, data: '' }", stop = process.argv.includes('--stop');
+if (!fs.existsSync(OUT)) fs.writeFileSync(OUT, `export const AVOID = ${NONE};\nexport const STOP = ${NONE};\n`);
 
 const N = await import(pathToFileURL(path.join(ROOT, 'src/career/names.js')).href);
 
@@ -42,8 +44,13 @@ const alone = readSingles(lines);
 for (const x of alone) forms.add(N.normalizeName(x));
 const bare = readBare(lines);
 for (const x of bare) forms.add(N.normalizeName(x));
+if (stop) {
+  const { POOLS } = await import(pathToFileURL(path.join(ROOT, 'src/data/career/names.js')).href), P = POOLS.ko, words = new Set([...P.given.young.split(' '), ...P.given.senior.split(' ')]);
+  const all = new Set([...people.map((p) => p.ko), ...bare]); forms.clear();
+  for (const f of P.family) for (const g of words) if (all.has(f[0] + g) && !N.inAvoid(f[0] + g)) forms.add(f[0] + g);
+}
 
-const FP = 0.001;                                     // 오탐 0.1%: 생성기가 이름마다 세 번 보므로 낮게
+const FP = stop ? 0.03 : 0.001;                       // 오탐 0.1%: 생성기가 이름마다 세 번 보므로 낮게. 둘째 목록의 오탐은 한 번 더 뽑을 뿐이라 3% 로 작게
 const n = forms.size;
 const m = Math.ceil((-n * Math.log(FP)) / (Math.LN2 * Math.LN2) / 6) * 6;
 const k = Math.max(1, Math.round((m / n) * Math.LN2));
@@ -52,8 +59,9 @@ for (const f of forms) for (const v of N.avoidSlots(f, m, k)) cells[Math.floor(v
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const data = Array.from(cells, (v) => B64[v]).join('');
 const text = `// src/data/career/avoid_hash.js — 실존 선수 이름 회피 목록의 해시 (CAREER_SPEC 15.3). tools/career/build_avoid.mjs 가 만든다. 손으로 고치지 않는다.
-// 블룸 필터 하나다. 이름은 들어 있지 않고 되돌릴 수도 없다. m 칸 · k 번 · n 꼴, data 는 6칸씩 한 글자.
-export const AVOID = { m: ${m}, k: ${k}, n: ${n}, data: '${data}' };
+//# allFunctionsCalledOnLoad
+// STOP = 새 표의 사람만 보는 둘째 목록: 보낸 뒤에는 고치지 않는다 (고치면 PEOPLE.v 를 올린다). WHY vjdc
+${['AVOID', 'STOP'].map((x) => ((x === 'STOP') === stop ? `export const ${x} = { m: ${m}, k: ${k}, n: ${n}, data: '${data}' };` : new RegExp(`^export const ${x} = .*$`, 'm').exec(fs.readFileSync(OUT, 'utf8'))[0])).join('\n')}
 `;
 if (!process.argv.includes('--dry')) fs.writeFileSync(OUT, text);
 console.log(`people ${people.length} + ${bare.length} by Hangul name only, forms ${n}, one-word ${alone.length}, bits ${m}, k ${k}, file ${Buffer.byteLength(text)} bytes${process.argv.includes('--dry') ? ' (dry run)' : ''}`);

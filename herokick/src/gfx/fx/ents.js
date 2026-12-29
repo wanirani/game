@@ -90,6 +90,8 @@ const SAVE_WALL_BACK = 1.7;
 // 화면을 막는 벽: 카메라에서 near m 안에 섰거나, 비행 카메라에서 공보다 앞에 있으면 거의 비친다(그 순간의 주인공은 날아가는 공이다).
 // 공이나 내가 조종하는 선수가 벽 뒤에 있으면 behind 까지 비친다. 공이 벽에 닿는 순간(touch m 안)은 벽이 주인공이라 그대로 둔다
 export const WALL_CLEAR = Object.freeze({ near: 8, screen: 0.13, behind: 0.4, touch: 2.2 });
+/** 모델이 없는 탈것(타고 넘기)의 방석: 반지름 m, 옅은 빛 테두리의 배율, 준비 처음과 끝의 높이 m (탄 선수의 발은 animmap.js 의 MOUNT_LIFT 1.2) */
+const CUSHION = Object.freeze({ size: [0.42, 0.11, 0.62], rim: 1.18, y: [0.12, 1.06] });
 /** 쏘고 나면 제자리에서 반동하는 소환물: 날아가는 sweeper 는 포격 빛으로 그리고, 서 있던 것은 'fire' 로 붙잡는다 */
 const FIRES = new Set(['grand_cannon']);
 /** 모델이 있는 큰 소환물의 실제 몸 (개체 자리 기준 상자들) */
@@ -332,7 +334,11 @@ export class EntViews {
         }
         break;
       }
-      case 'mount': obj = new THREE.Mesh(geo('box'), lambert(v.c1, 1)); break;
+      case 'mount':      // 모델이 없는 탈것: 발밑의 비치는 방석 (공은 비쳐 보인다). 도형은 선반의 것이다
+        obj = new THREE.Group();
+        obj.add(new THREE.Mesh(geo('sphere'), lambert(v.c1, 0.5)), new THREE.Mesh(geo('sphere'), basic(v.c1, 0.2, true)));
+        obj.children[0].scale.set(...CUSHION.size); obj.children[1].scale.set(...CUSHION.size).multiplyScalar(CUSHION.rim);
+        break;
       case 'ball': obj = new THREE.Mesh(geo('sphere'), lambert('#FFFFFF', 1)); if (e.data && e.data.real) { obj.visible = false; v.trail = null; } break;      // 진짜 자리에는 진짜 공이 날고 있다: 겹쳐 그리지 않는다
       case 'sweeper':
         // 대포가 쏜 것: 붉게 단 쇠공 (불꽃 · 연기는 draw 가 낸다). 그 밖의 쓸고 가는 것은 옅은 빛 덩이
@@ -530,7 +536,12 @@ export class EntViews {
         o.scale.setScalar(_pose.s);
         break;
       }
-      case 'mount': o.position.set(x, y + 0.45, z); o.scale.set(0.9, 0.9, 1.8); break;
+      case 'mount': {      // 준비 동안 바닥에서 발밑까지 부풀며 떠오른다 (탄 선수의 상태 시계)
+        const p = this.players && e.data && e.data.rider >= 0 ? this.players[e.data.rider] : null, a = p && p.state === 'special' && p.act;
+        const u = a && a.stage === 'windup' ? clamp((p.stateTick - (1 - alpha) * (p.ts ?? 1)) / Math.max(1, a.windup || 1), 0, 1) : 1;
+        o.position.set(x, y + CUSHION.y[0] + (CUSHION.y[1] - CUSHION.y[0]) * u, z); o.scale.setScalar(0.3 + 0.7 * u);
+        break;
+      }
       case 'ball': o.position.set(x, y, z); this._fakeBall(v); break;
       case 'sweeper': o.position.set(x, y + (v.shell ? 1.0 : 0.7), z); o.scale.setScalar(v.shell ? 0.27 : 0.7); break;
       case 'cone': o.position.set(x, y, z); o.scale.set(sx, sy, sz); break;

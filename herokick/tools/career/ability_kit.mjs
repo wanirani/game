@@ -2,6 +2,8 @@
 //
 //   const K = await loadKit(root)
 //   const m = K.match({ abil: [['ab_phantom', 1]], hand, foes: { 9: [[…]] }, slot, seed, scheme, real })   킥오프가 끝난 도전 모드의 경기
+//      body = def.body (career/body.js 의 bodyOf): 그 몸을 붙인 만든 선수로 (GROW_SPEC 2장). 적지 않으면 K.body.now, 그것도 null 이면 지금과 같다
+//      pitch = 구장의 이름: 적지 않으면 그 단계의 것(T1 은 흙이라 빠르기가 0.97배다)
 //   K.act[id] = { mx, mz, a, b, c, sprint }     가짜 AI 가 그 선수에게 주는 명령(처음 뜻의 단추: a 타격 · b 슬라이딩 · c 회피). real: true 면 진짜 AI
 //   K.put(m, id, x, z, yaw, v) · K.give(m, id) · K.clear(m, [남길 id]) · K.step(m, cmd)
 import path from 'node:path';
@@ -34,19 +36,21 @@ export async function loadKit(root) {
   });
   const script = makeSim({ ai: ScriptAI, specials });
   const { careerConfig } = await load('tools/career/ability_same.mjs');
-  const bases = {};
+  const bases = {}, mine = { now: null };
   const simOf = (m) => (m.kitReal ? real : script);
 
   async function base(tier) { if (!bases[tier]) bases[tier] = await careerConfig(root, tier, 0, 120); return bases[tier]; }
   await base(1);
 
-  function match({ abil = null, hand = null, foes = null, slot = 4, seed = 1, scheme = 'football', device = 'kb', real: useReal = false, headless = true, tier = 1, half = 120, spPow = null, options = {} } = {}) {
+  function match({ abil = null, hand = null, foes = null, slot = 4, seed = 1, scheme = 'football', device = 'kb', real: useReal = false, headless = true, tier = 1, half = 120, spPow = null, options = {}, body = mine.now, pitch = '' } = {}) {
     const c = JSON.parse(JSON.stringify(bases[tier]));
+    if (pitch) c.pitch = pitch;
     c.seed = seed; c.controlScheme = scheme; c.headless = headless; c.halfSeconds = half;
     c.humans = [{ team: 0, device }];
     Object.assign(c.options, { mySlot: slot, hazards: false, autoSwitch: 'off' }, options);
     if (abil) c.home.lineup[slot].abil = abil;
     if (spPow) c.home.lineup[slot].spPow = spPow;
+    if (body) Object.assign(c.home.lineup[slot], { kind: 'custom', body: JSON.parse(JSON.stringify(body)) });      // 몸은 만든 선수에게만 붙는다 (playerdef.js 의 checkBody)
     if (hand) c.home.lineup.forEach((d, i) => { if (i !== slot && i > 0) d.abilHand = hand; });
     if (foes) for (const id of Object.keys(foes)) c.away.lineup[id - 5].abil = foes[id];
     for (const k of Object.keys(act)) delete act[k];
@@ -79,5 +83,5 @@ export async function loadKit(root) {
     put(m, me, x, z, yaw, v); p.protect = 0; p.cdSpin = 0;
     m.ball.x = x + Math.sin(yaw) * 0.55; m.ball.z = z + Math.cos(yaw) * 0.55;
   };
-  return { D, load, real, script, act, match, put, give, clear, step, run, base, config: (tier = 1) => bases[tier], REST };
+  return { D, load, real, script, act, body: mine, match, put, give, clear, step, run, base, config: (tier = 1) => bases[tier], REST };
 }

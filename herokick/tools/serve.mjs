@@ -197,6 +197,13 @@ async function sendManifest(res, ctx, head) {
   return 200;
 }
 
+/** SHIP_ALL=grow … : 도전 모드의 SHIP 표와 함께 고칠 값을 그 판의 것으로 바꿔 내준다 (tools/career/ship_all.mjs 의 asShipped). 없으면 null: 파일 그대로 */
+async function shippedBy(mode) {
+  if (!mode || mode === 'on-hunt') return null;
+  const { asShipped } = await import('./career/ship_all.mjs');
+  return (rel, real) => (/^src\/(data\/career|career|core)\/\w+\.js$/.test(rel) ? asShipped(rel, fs.readFileSync(real, 'utf8'), mode) : null);
+}
+
 /** 요청 하나를 처리하고 상태 번호를 돌려준다. */
 async function handle(req, res, ctx) {
   const head = req.method === 'HEAD';
@@ -220,6 +227,7 @@ async function handle(req, res, ctx) {
   if (!insideRoot(ctx.rootReal, real)) { sendText(res, 403, '루트 밖', head); return 403; }
   if (!st.isFile()) { sendText(res, 404, '없음 (폴더 목록은 보여 주지 않는다)', head); return 404; }
   if (path.extname(real).toLowerCase() === '.html') return sendHtml(res, real, head);
+  if (ctx.shipped) { const text = ctx.shipped(pathname.slice(1), real); if (text !== null) { send(res, 200, { 'Content-Type': MIME['.js'] }, text, head); return 200; } }
   return sendFile(res, real, st, req, head);
 }
 
@@ -249,7 +257,7 @@ function formatUrl(host, port) {
 
 export async function startServer({ port = DEFAULT_PORT, host = '127.0.0.1', root, assets = true, quiet = false } = {}) {
   const base = path.resolve(root || DEFAULT_ROOT);
-  const ctx = { root: base, rootReal: fs.realpathSync(base), assets: assets !== false, quiet: !!quiet };
+  const ctx = { root: base, rootReal: fs.realpathSync(base), assets: assets !== false, quiet: !!quiet, shipped: await shippedBy(process.env.SHIP_ALL) };
   checkIndexAtStart(base, ctx.quiet);
   const server = http.createServer((req, res) => {
     const t0 = Date.now();

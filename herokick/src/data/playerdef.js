@@ -252,13 +252,20 @@ export function defSpecials(def) {
 // ── 검사 ──────────────────────────────────────────────────────────────────────
 
 const REQUIRED = ['id', 'kind', 'heroId', 'name', 'role', 'stats', 'height', 'build', 'atkStyle', 'specials'];
-const OPTIONAL = ['nameEn', 'no', 'ext', 'look', 'spPow', 'cry', 'voice', 'ult', 'grade', 'club', 'ovr', 'style', 'abil', 'abilHand', 'gear', 'cupStar'];
+const OPTIONAL = ['nameEn', 'no', 'ext', 'look', 'spPow', 'cry', 'voice', 'ult', 'grade', 'club', 'ovr', 'style', 'abil', 'abilHand', 'gear', 'cupStar', 'body'];
 // abil · abilHand 는 도전 모드의 기술 [[id, 단계] …] 이고 sim/ability.js 만 읽는다. gear 는 꾸밈 { 자리: id } 이고 그림만 읽는다. 비어 있으면 칸 자체를 넣지 않는다 (SHOP_SPEC 8.4)
 // club · ovr 는 화면이 쓰는 꼬리표 (gen.js), style 은 동작의 이름표 (career/style.js). sim 은 셋 다 읽지 않는다
 /** 외형 칸과 [최소, 최대] (8.1). acc 는 장식(0 이면 없음). cele 는 세리머니(8.6), voice 는 만들기에서 고른 목소리(커리어 문서가 외형과 함께 담는다) */
 export const LOOK_RANGE = Object.freeze({
-  skin: Object.freeze([1, 5]), hair: Object.freeze([0, 11]), hairCol: Object.freeze([0, 10]), face: Object.freeze([0, 5]),
-  beard: Object.freeze([0, 2]), boots: Object.freeze([0, 11]), acc: Object.freeze([0, 9]), cele: Object.freeze([0, 2]), voice: Object.freeze([0, 2]),
+  skin: Object.freeze([1, 5]), hair: Object.freeze([0, 11]), hairCol: Object.freeze([0, 10]), face: Object.freeze([0, 9]),
+  beard: Object.freeze([0, 3]), boots: Object.freeze([0, 11]), acc: Object.freeze([0, 9]), cele: Object.freeze([0, 2]), voice: Object.freeze([0, 2]),
+  brow: Object.freeze([0, 2]), tint: Object.freeze([0, 3]), sock: Object.freeze([0, 2]), flip: Object.freeze([0, 1]),       // 눈썹 · 염색 · 양말 (GROW_SPEC 9.2) · 머리 모양의 좌우 뒤집기(생성된 선수만, 6.8). 없으면 0
+});
+/** 능력치로 셈한 내 선수의 몸 def.body 의 칸 이름 (GROW_SPEC 10.1). 도전 모드의 내 선수(kind 'custom')에게만 붙고 sim/players.js 가 읽는다. 셈은 career/body.js */
+export const BODY_KEYS = Object.freeze({
+  d: Object.freeze('runSpeed sprintSpeed mass poiseMax powerScale passMax shotMax trapMax turnBallRun turnBallSprint throughLead catchSpeed diveSpeed cleanSteal foot'.split(' ')),
+  stats: Object.freeze(['power', 'pass', 'defense']),
+  own: Object.freeze('drain regen ballRun slow guard acc accMul gold spin heavy passMul duel jump headV headE reach back down lock push stag'.split(' ')),
 });
 const LOOK_NEED = ['skin', 'hair', 'hairCol', 'face', 'beard', 'boots'];
 /** 꾸밈의 자리와 id. 물건의 표(career/gear.js)는 도전 모드만 받으므로 여기에는 이름만 둔다. 둘이 같은지는 tools/career/goods_check.mjs 가 본다 */
@@ -305,6 +312,21 @@ function checkGear(gear, bad) {
   for (const k of keys) {
     if (!own(GEAR_IDS, k)) bad(`gear.${k}`, '모르는 자리');
     else if (!GEAR_IDS[k].includes(gear[k])) bad(`gear.${k}`, `모르는 물건 ${gear[k]}`);
+  }
+}
+
+/** 내 선수의 몸: 세 묶음의 이름이 빠짐없이 있고 모르는 이름이 없고 값이 모두 유한한 수 */
+function checkBody(body, bad) {
+  if (!isObj(body)) { bad('body', '객체가 아님'); return; }
+  for (const k of Object.keys(body)) if (!own(BODY_KEYS, k)) bad(`body.${k}`, '모르는 묶음');
+  for (const part of Object.keys(BODY_KEYS)) {
+    const o = body[part];
+    if (!isObj(o)) { bad(`body.${part}`, '객체가 아님'); continue; }
+    for (const k of Object.keys(o)) if (!BODY_KEYS[part].includes(k)) bad(`body.${part}.${k}`, '모르는 칸');
+    for (const k of BODY_KEYS[part]) {
+      const v = o[k], foot = part === 'd' && k === 'foot';
+      if (foot ? !(isObj(v) && Object.keys(v).length === 4 && num(v.R, 0.5, 1.5) && num(v.L, 0.5, 1.5) && (v.main === 'R' || v.main === 'L') && typeof v.both === 'boolean') : !Number.isFinite(v)) bad(`body.${part}.${k}`, foot ? '{ R, L, main, both } 여야 함' : '유한한 수여야 함');
+    }
   }
 }
 
@@ -389,6 +411,7 @@ export function validateDef(def) {
     if (def.abilHand != null) checkAbil(def.abilHand, 'abilHand', bad, AB_HAND);
     if (def.gear != null) checkGear(def.gear, bad);
   }
+  if (def.body != null) { if (def.kind !== 'custom') bad('body', '도전 모드의 내 선수에게만 있어야 함'); else checkBody(def.body, bad); }
   if (def.grade != null && (!hero || !GRADES.includes(def.grade))) bad('grade', hero ? '모르는 등급' : '영웅만 등급이 있음');
   return { ok: errors.length === 0, errors };
 }

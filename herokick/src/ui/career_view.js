@@ -1,6 +1,6 @@
 // src/ui/career_view.js — 도전 모드 화면들이 함께 쓰는 읽기 함수 (커리어 문서 → 보일 것). 담당 ui.
 //# allFunctionsCalledOnLoad
-// 규칙은 src/career/** 에 있다. 여기는 그 값을 화면의 말로 옮길 뿐이고 문서를 바꾸지 않는다.
+// WHY vusp
 
 import { bookOf } from '../career/book.js';
 import { t } from './text.js';
@@ -37,7 +37,7 @@ export function xpOf(st) {
 /** 경기 앞에 적는 순위: 아직 한 경기도 안 한 시즌이면 '지난 시즌 n위' */
 export const rankText = (st, n) => t(st.season.round ? 'career.post.rank' : 'career.offer.rank', { n });
 
-/** 위에서 제안이 오려면 무엇이 모자라는가 → 글 | null(위 무대가 없거나 이미 넉넉하다). rep = 시즌 끝의 평판 */
+/** 위에서 제안이 오려면 무엇이 모자라는가 … (WHY ysge) */
 export function needText(st, rep) {
   const s = scoutReport(st);
   if (!s.open) return null;
@@ -45,8 +45,7 @@ export function needText(st, rep) {
   return st.me.pop < s.popNeed ? t('career.end.need.pop', { n: s.popNeed, v: popText(st.me.pop) }) : null;
 }
 
-/** 올 사람의 수. 떡케이크 리그부터는 구경꾼이 아니라 관중이다 */
-/** 상대와의 지난 기록 한 줄 (POLISH_SPEC 6.2). 옛 저장은 지난 시즌의 상대를 모른다: 그때는 '처음 만나는 상대' 라고 말하지 않는다 → '' */
+/** 올 사람의 수. 떡케이크 리그부터는 구경꾼이 … (WHY wmsq) */
 export function vsText(st, foe, rival = false) {
   const b = bookOf(st), v = b && b.vs(foe);
   if (!v) return b && b.whole && !rival ? t('career.vs.first') : '';      // 맞수에게 '처음 만나는 상대' 라고 하지 않는다
@@ -54,12 +53,12 @@ export function vsText(st, foe, rival = false) {
 }
 export const crowdText = (st, pre) => (pre.crowd ? t(st.club.tier < 2 ? 'career.pre.crowd' : 'career.pre.crowd2', { n: num(pre.crowd) }) : t('career.pre.crowd0'));
 
-/** 인기도의 글: 소수 한 자리까지, 늘 내림 (문턱에 닿기 전에 닿은 것처럼 보이지 않게). 어느 화면에서나 이것으로 적는다 */
+/** 인기도의 글: 소수 한 자리까지 … (WHY gwgh) */
 export const popText = (v) => (Math.floor(v * 10 + 1e-6) / 10).toFixed(1);
-/** 위 리그의 제안까지 남은 것 한 줄: 평판이 먼저, 그다음 인기도, 둘 다 찼으면 이대로 마치면 된다 (제안은 시즌이 끝나야 온다) */
+/** 위 리그의 제안까지 남은 것 한 줄: 평판이 먼저 … (WHY umrh) */
 export const scoutLine = (sc) => (sc.call ? t('career.scout.soon') : !sc.ready || sc.rep < sc.repNeed ? t('career.scout.goal', { n: sc.repNeed }) : sc.pop < sc.popNeed ? t('career.scout.fans', { n: sc.popNeed }) : t('career.scout.soon'));
 
-/** 맨 위 리그에서의 목표 둘: 우승(지난 시즌까지 잇달아 우승했으면 'n년 연속 우승'), 그리고 내 포지션의 상 */
+/** 맨 위 리그에서의 목표 둘: 우승 … (WHY zgap) */
 export function goalText(st) {
   let n = 0;
   for (let i = st.history.length - 1; i >= 0 && st.history[i].rank === 1 && st.history[i].tier === st.club.tier; i--) n++;
