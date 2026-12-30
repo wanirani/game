@@ -1,0 +1,5 @@
+import fs from 'node:fs';
+const P=new URL('../out/',import.meta.url).pathname,rd=(f)=>f.flatMap(f=>fs.readFileSync(P+f,'utf8').split('\n').filter(Boolean).map(JSON.parse)),ls=fs.readdirSync(P);
+for(const t of [1,3,4,5]){const B=rd(ls.filter(f=>f.startsWith(`base.e.T${t}.`)));const n=B.length;console.log('T'+t,'바탕 칸 0~4 골',[0,1,2,3,4].map(i=>(B.reduce((a,x)=>a+x.g[i],0)/n).toFixed(2)).join(' '));
+ for(const a of ['ec','e1sf','ezf','e4zf','e5czf'])for(const seat of [4,3]){const L=rd(ls.filter(f=>f.startsWith(`arm.${a}.T${t}.`))).filter(x=>x.h[0]===seat);if(L.length<100)continue;const m=L.length;let sg=0,s=0,ug=0,dr=0,de=0;for(const x of L)for(const q of x.sp)if(q[0]===seat){if(q[1]==='s'){s++;sg+=q[2]}else if(q[1]==='u')ug+=q[2];else if(q[1]==='dr')dr++;else de++}
+  const g=L.reduce((q,x)=>q+x.g[seat],0)/m;console.log('  ',a,'칸',seat,m,'영웅 골',g.toFixed(2),'슛',(s/m).toFixed(2),'슛 골',(sg/m).toFixed(2),'궁 골',(ug/m).toFixed(2),'밖의 골',(g-(sg+ug)/m).toFixed(2),'돌',(dr/m).toFixed(2),'수',(de/m).toFixed(2))}}

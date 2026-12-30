@@ -1,0 +1,7 @@
+import fs from 'node:fs'; const P = new URL('../out/', import.meta.url).pathname, MY = { FW: 3, MF: 2 };
+for (const f of fs.readdirSync(P).filter((x) => /^human\..*jsonl$/.test(x)).sort((a, b) => a.split('.').slice(2).join().localeCompare(b.split('.').slice(2).join()) || a.localeCompare(b))) {
+  const L = fs.readFileSync(P + f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)), n = L.length, m = (g) => L.reduce((a, x) => a + g(x), 0) / n, me = MY[L[0].r], s = (a) => a.reduce((x, y) => x + y, 0);
+  const hs = (x, g) => x.h.reduce((a, i) => a + g(i), 0), w = m((x) => +(x.s[0] > x.s[1]));
+  console.log(f.slice(6, -6).padEnd(12), n, '승', (100 * w).toFixed(0) + '±' + (196 * Math.sqrt(w * (1 - w) / n)).toFixed(0), '골', m((x) => x.s[0]).toFixed(2) + ':' + m((x) => x.s[1]).toFixed(2), '내골', m((x) => x.g[me]).toFixed(2), '영웅골', m((x) => hs(x, (i) => x.g[i])).toFixed(2), '내골몫', (100 * m((x) => x.g[me]) / m((x) => s(x.g))).toFixed(0) + '%', '내평점', m((x) => x.rt[me]).toFixed(2), '영웅평점', m((x) => hs(x, (i) => x.rt[i]) / (x.h.length || 1)).toFixed(2), '내MVP', (100 * m((x) => +(x.mvp === me))).toFixed(0), '영MVP', (100 * m((x) => +x.h.includes(x.mvp))).toFixed(0),
+    '필살기', m((x) => x.sp.length).toFixed(2), '나', m((x) => x.sp.filter((q) => q[0] === me).length).toFixed(2), '영웅', m((x) => x.sp.filter((q) => x.h.includes(q[0])).length).toFixed(2), '궁', m((x) => x.sp.filter((q) => q[1] === 'u').length).toFixed(2), '3초', m((x) => x.near).toFixed(3), '느', m((x) => x.T[2]).toFixed(0), '컷인', m((x) => x.T[3]).toFixed(0), '경기틱', m((x) => x.T[0]).toFixed(0));
+}
