@@ -192,13 +192,13 @@ class Mesh:
                 out += [[f[0], f[1], f[3]], [f[1], f[2], f[3]]]
         return out
 
-    def normals(self):
+    def normals(self, pos=None):
         """(n, 3 builds, 3): angle-weighted over all faces of a vertex, seams included; sculpted ones win.
-        A hem does not look at its own lining: otherwise the edge of the cloth would shade as if it were rolled in."""
-        P = np.array(self.pos); N = np.zeros_like(P)
+        A hem does not look at its own lining: otherwise the edge of the cloth would shade as if it were rolled in. pos = the points elsewhere (a pose)"""
+        P = np.array(self.pos) if pos is None else pos; N = np.zeros_like(P)
         T = np.array([[c[0] for c in t] for t in self.tris()]); inner = np.array([i in self.inner for i in range(len(P))])
         lining = inner[T].any(1)
-        for b in range(3):
+        for b in range(P.shape[1]):
             A = P[T[:, 0], b]; B = P[T[:, 1], b]; C = P[T[:, 2], b]
             fn = np.cross(B - A, C - A); fn /= np.linalg.norm(fn, axis=1)[:, None] + 1e-12
             for i, (o, p, q) in enumerate(((A, B, C), (B, C, A), (C, A, B))):
@@ -602,10 +602,7 @@ def sleeve_w(k, i, p):
 
 def shirt_w(r, jj, p):
     """Point of row r, column jj (0 = front middle, 10 = back middle, the same on both sides)."""
-    s = SHOULDER.SHIRT[r][jj - 1] if r in SHOULDER.SHIRT and 1 <= jj <= 9 else None
-    if not s: return torso_w(p)
-    k = SHOULDER.PRINT[min(jj, 10 - jj) - 1] if min(jj, 10 - jj) <= len(SHOULDER.PRINT) else 1.0
-    return shares_w(p, (1 - k * (1 - s[0]), k * s[1], k * s[2], k * s[3]))
+    return shares_w(p, SHOULDER.shirt(r, jj)) if r in SHOULDER.SHIRT and 1 <= jj <= 9 else torso_w(p)
 
 
 #   outline weight round the armhole, 0 = armpit, forward and up: none in the fold (the copy of the sleeve stood out of the chest as dark wedges)
@@ -692,7 +689,19 @@ def shirt_mesh():
         for k in range(5):
             m.strip(rows[k], su(vs[k]), rows[k + 1], su(vs[k + 1]), wrap=True, flip=side > 0)
         m.strip(rows[5], su(1.0), rows[6], su(0.94), wrap=True, flip=side > 0); m.inner |= set(rows[6])      # its own cloth, not the dark lining: that drew a black line round the arm
+    settle_normals(m)
     return m
+
+
+def settle_normals(m):
+    """The normals round the shoulder stay right when the arm goes up (generic_player_shoulder.py settle)."""
+    P = np.array(m.pos); N = m.normals(); joints = [J['Left' + k] for k in ('Shoulder', 'Arm', 'ForeArm')]; to = {}
+    for b in range(3):
+        for i, n in SHOULDER.settle(P[:, b], m.w, N[:, b], lambda p: m.normals(p[:, None])[:, 0], joints).items(): to.setdefault(i, [None] * 3)[b] = n
+    twin = {tuple(np.round(p[0], 6)): i for i, p in enumerate(m.pos)}
+    for i, n in to.items():
+        m.nor[i] = np.array(n); j = twin.get(tuple(np.round(P[i, 0] * (-1, 1, 1), 6)))
+        if j is not None and j != i: m.nor[j] = np.array(n) * (-1, 1, 1)
 
 
 # ---------------------------------------------------------------- arms and hands (left; mirrored later)

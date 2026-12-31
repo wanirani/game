@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
 const HERE = import.meta.dirname, ROOT = path.join(HERE, '../..');
-const MIN = 26, TARGET = 36, CODE = 1203, NAME = '12.0.3';      // 새 버전을 낼 때마다 CODE 를 올린다: 작으면 덮어 깔리지 않는다. 701 은 소유자에게 갔다
+const MIN = 26, TARGET = 36, CODE = 1204, NAME = '12.0.4';      // 새 버전을 낼 때마다 CODE 를 올린다: 작으면 덮어 깔리지 않는다. 701 은 소유자에게 갔다
 const MAVEN = 'https://dl.google.com/dl/android/maven2/com/android/tools/';
 const TOOLS = {
   aapt2: {
