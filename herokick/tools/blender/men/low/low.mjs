@@ -5,7 +5,7 @@
 //   얼굴도 법선을 보고, 그림의 자리는 2.3 mm 안이어야 한다(UVLIM): 더 두면 눈 · 입이 옮겨 가 표정이 달라 보인다.
 //   어느 쪽에서도 안 보이는 세모(외곽선까지, 6 mm² 아래)는 먼저 뺀다 (vis.cpp).
 //   끝에 적는 괄호 안의 수 = 만들 때 안 쓴 얼굴과 자세에서 다시 잰 가장 먼 거리 (mm)
-import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { registerHooks } from 'node:module';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), JOB = process.env.W || HERE; let seq = 0;
 
 // ── 조각 풀기 ──
@@ -27,7 +27,25 @@ function men(file) {
 }
 
 // ── 자세와 거리 ──
-const PB = new Float32Array(fs.readFileSync(new URL('./poses.bin', import.meta.url)).buffer.slice(0)); const B = 22, NP = PB.length / (B * 12);
+// poses.bin 은 클립이 아는 뼈 22 개의 행렬(3 × 4)이다. 어깨의 절반 관절(LeftArmHalf · RightArmHalf = 뼈 22 · 23)은 게임과 같은 식(shoulder.js halfTurn: 회전과 크기)으로 여기서 더한다
+const TREE = process.env.HK || path.join(HERE, '../../../..'), URL_OF = (f) => pathToFileURL(path.join(TREE, f)).href; registerHooks({ resolve: (q, c, next) => (q === 'three' ? { url: URL_OF('vendor/three/three.module.js'), shortCircuit: true } : q.startsWith('three/addons/') ? { url: URL_OF('vendor/three/addons/' + q.slice(13)), shortCircuit: true } : next(q, c)) });
+const { tieHalf, halfTurn } = await import(URL_OF('src/gfx/chars/shoulder.js')), THREE = await import(URL_OF('src/gfx/three.js')), B0 = 22, B = 24;
+const PB = (() => {
+  const raw = new Float32Array(fs.readFileSync(new URL('./poses.bin', import.meta.url)).buffer.slice(0)), N = raw.length / (B0 * 12), out = new Float32Array(N * B * 12), b = fs.readFileSync(TREE + '/assets/chars/generic.glb'), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));
+  const node = (n) => j.nodes.findIndex((x) => x.name === n), bone = (n) => j.skins[0].joints.indexOf(node(n)), place = (n) => { const v = new THREE.Vector3(); for (let i = node(n); i >= 0; i = j.nodes.findIndex((x) => (x.children || []).includes(i))) if (j.nodes[i].translation) v.add(new THREE.Vector3(...j.nodes[i].translation)); return v; };      // 쉬는 회전은 모두 0
+  const at = (o) => new THREE.Matrix4().set(...raw.subarray(o, o + 12), 0, 0, 0, 1), turn = (m) => new THREE.Quaternion().setFromRotationMatrix(m);
+  if (bone('LeftArmHalf') !== B0 || bone('RightArmHalf') !== B0 + 1) throw new Error('절반 관절의 자리');
+  for (let k = 0; k < N; k++) {
+    out.set(raw.subarray(k * B0 * 12, (k + 1) * B0 * 12), k * B * 12);
+    ['Left', 'Right'].forEach((s, i) => {
+      const S = at((k * B0 + bone(s + 'Shoulder')) * 12), A = at((k * B0 + bone(s + 'Arm')) * 12), h = new THREE.Bone(), a = new THREE.Bone(), f = new THREE.Bone(), p = place(s + 'Arm'), q = new THREE.Quaternion(); f.position.copy(place(s + 'ForeArm')).sub(p);
+      if (p.clone().applyMatrix4(S).distanceTo(p.clone().applyMatrix4(A)) > 1e-3) throw new Error('위팔의 관절이 어깨와 떨어졌다: ' + k);
+      a.quaternion.copy(turn(S)).invert().multiply(turn(A)); tieHalf(h, a, f); const big = halfTurn(h.hkHalf, q); q.premultiply(turn(S));
+      const e = new THREE.Matrix4().compose(new THREE.Vector3(), q, new THREE.Vector3(big, big, big)), t = p.clone().applyMatrix4(S).sub(p.clone().applyMatrix4(e)), r = e.elements; out.set([r[0], r[4], r[8], t.x, r[1], r[5], r[9], t.y, r[2], r[6], r[10], t.z], (k * B + B0 + i) * 12);
+    });
+  }
+  return out;
+})(), NP = PB.length / (B * 12);
 /** 자세 k 에서의 점들 */
 function posed(p, k) { const o = new Float32Array(p.n * 3); if (k < 0) { o.set(p.pos); return o; } const at = k * B * 12;
   for (let i = 0; i < p.n; i++) { const x = p.pos[i * 3], y = p.pos[i * 3 + 1], z = p.pos[i * 3 + 2]; for (let c = 0; c < 4; c++) { const w = p.sw[i * 4 + c]; if (!w) continue; const m = at + p.si[i * 4 + c] * 12; for (let r = 0; r < 3; r++) o[i * 3 + r] += w * (PB[m + r * 4] * x + PB[m + r * 4 + 1] * y + PB[m + r * 4 + 2] * z + PB[m + r * 4 + 3]); } } return o; }

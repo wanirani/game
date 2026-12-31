@@ -24,7 +24,7 @@ export default [
     meta: { fist: true },
   }),
   act('joy_ears', '멈춰 서서 두 손을 귀에 대고 관중의 소리를 듣는다', 2.8, {
-    arms: { both: [[0.1, null], [0.7, { raise: 78, side: 74, bend: 128, fore: 'up+in' }], [2.8, { raise: 78, side: 74, bend: 128, fore: 'up+in' }]] },
+    arms: { R: [[0.1, null], [0.7, { raise: 76, side: 40, bend: 128, fore: 'up+in' }], [1.5, { raise: 76, side: 40, bend: 128, fore: 'up+in' }], [2.05, { raise: 78, side: 74, bend: 128, fore: 'up+in' }]], L: [[0.1, null], [0.7, { raise: 78, side: 74, bend: 128, fore: 'up+in' }], [1.5, { raise: 78, side: 74, bend: 128, fore: 'up+in' }], [2.05, { raise: 76, side: 40, bend: 128, fore: 'up+in' }]] },
     goals: [{ at: 'fingersR', t: [0.78, 2.8], rel: 'head', pos: [-0.105, 0.075, -0.02], dir: [0.35, 0, 1], ease: [0.25, 0.2] }, { at: 'fingersL', t: [1.02, 2.8], rel: 'head', pos: [0.105, 0.075, -0.02], dir: [-0.35, 0, 1], ease: [0.3, 0.2] }],
     keys: {
       rootX: [[0.6, null], [1.05, '-0.05'], [1.55, '-0.05'], [2.0, '+0.05'], [2.8, '+0.05']],
@@ -33,7 +33,7 @@ export default [
       spineTwist: [[0.6, null], [1.05, -12], [1.5, -12], [2.0, 16], [2.8, 16]],
       spineBend: [[0.6, null], [1.05, 9], [1.7, 4], [2.1, 9], [2.8, 7]],
       neckLean: [[0.6, null], [1.05, 12], [1.55, 12], [2.0, -12], [2.8, -12]],
-      neckTwist: [[0.6, null], [1.05, -18], [1.55, -18], [2.0, 20], [2.8, 22]],
+      neckTwist: [[0.6, null], [1.05, -7], [1.55, -7], [2.0, 9], [2.8, 10]],
       neckBend: [[0.6, null], [1.1, -4], [2.8, -6]],
     },
   }),
@@ -77,7 +77,7 @@ export default [
     sim: [[0, 2.9], [0.86, 2.7], [1.0, 2.0], [1.2, 1.3], [1.42, 0.85], [1.6, 0.45], [1.8, 0]],
     goals: [{ at: 'footR', lock: [1.24, 3.0], ease: [0.2, 0.1] }, { at: 'footL', lock: [1.5, 3.0], pos: [0.17, null], yaw: 20, ease: [0.18, 0.1] }],
     arms: {
-      R: [[0.1, null], [0.22, { raise: 34, side: 104, bend: 98, fore: 'front' }], [0.36, { raise: 24, side: 148, bend: 96, fore: 'front+up' }], [0.58, { raise: 158, side: 48, bend: 26, fore: 'up' }], [0.78, { raise: 164, side: 56, bend: 16, fore: 'up' }], [1.05, { raise: 92, side: 78, bend: 70, fore: 'up' }], [1.46, { raise: 66, side: 62, bend: 108, fore: 'up' }], [1.76, { raise: 32, side: 134, bend: 112, fore: 'front+up' }], [2.1, { raise: 34, side: 110, bend: 108, fore: 'front+up' }], [3.0, { raise: 26, side: 100, bend: 84, fore: 'front' }]],
+      R: [[0.1, null], [0.22, { raise: 34, side: 104, bend: 98, fore: 'front' }], [0.34, { raise: 26, side: 120, bend: 104, fore: 'front+up' }], [0.46, { raise: 82, side: 34, bend: 104, fore: 'up' }], [0.6, { raise: 158, side: 48, bend: 26, fore: 'up' }], [0.78, { raise: 164, side: 56, bend: 16, fore: 'up' }], [1.05, { raise: 92, side: 78, bend: 70, fore: 'up' }], [1.44, { raise: 66, side: 54, bend: 108, fore: 'up' }], [1.62, { raise: 44, side: 84, bend: 112, fore: 'front+up' }], [1.8, { raise: 32, side: 122, bend: 112, fore: 'front+up' }], [2.1, { raise: 34, side: 110, bend: 108, fore: 'front+up' }], [3.0, { raise: 26, side: 100, bend: 84, fore: 'front' }]],
       L: [[0.3, null], [0.62, { raise: 66, side: 100, bend: 40, fore: 'out+down' }], [0.95, { raise: 56, side: 104, bend: 46, fore: 'out+front' }], [1.5, { raise: 30, side: 100, bend: 72, fore: 'front' }], [1.72, { raise: 26, side: 120, bend: 86, fore: 'front' }], [3.0, { raise: 20, side: 96, bend: 52, fore: 'front+down' }]],
     },
     keys: {

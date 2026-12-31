@@ -8,7 +8,8 @@
 Same input, same bytes: no clock, no random numbers. The shapes live in three helper modules:
   generic_player_sculpt.py  the head as a distance field     generic_player_mesh.py  body topology, UV, weights
   generic_player_hair.py    12 hair pieces, 2 beards, headband
-What is in the GLB: one skeleton of 22 bones (names, order, places = src/gfx/chars/placeholder.js, rest rotations identity) and one
+What is in the GLB: one skeleton of 24 bones (the first 22: names, order, places = src/gfx/chars/placeholder.js, rest
+rotations identity; then the half joint of each shoulder, src/gfx/chars/shoulder.js) and one
 skinned mesh per part. All parts carry the same attributes, so the game picks the parts of one player, mixes the build
 ('slim' or 'big' shape key), and merges them into ONE geometry: one draw call, one 512 x 256 texture.
 COLOR_0.rgb is baked shade (ambient occlusion); the kit painter only paints flat colours and patterns. COLOR_0.a scales the

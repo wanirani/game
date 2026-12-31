@@ -11,6 +11,7 @@ import math
 import numpy as np
 
 import generic_player_sculpt as S
+import generic_player_shoulder as SHOULDER
 
 BUILDS = (0.0, -1.0, 1.0)            # normal, slim, big
 
@@ -46,7 +47,12 @@ def bone_table():
     return out
 
 
+#   Two joints more than the clips know: each sits in the shoulder and turns half as far as the upper arm (src/gfx/chars/shoulder.js sets
+#   it, no clip carries it). The round of the shoulder and the armpit follow it: between two bones that stand 130 degrees apart the
+#   cloth folded flat, now no two neighbours are more than half of that apart.
+HALF = [(s + 'ArmHalf', s + 'Shoulder', s + 'Arm') for s in ('Left', 'Right')]
 BONES = bone_table()
+BONES += [(n, par, dict((b[0], b[2]) for b in BONES)[at]) for n, par, at in HALF]
 BONE_INDEX = {b[0]: i for i, b in enumerate(BONES)}
 J = {b[0]: np.array(b[2], float) for b in BONES}
 
@@ -243,18 +249,16 @@ def hip_w(p):
     return norm_w(w)
 
 
-def torso_w(p, arm=None):
-    """Shirt: spine by height, the collar bone towards the shoulder. The arm only lifts the top of the shoulder (or as much
-    as `arm` says, around the armhole): the side of the chest stays with the spine when the arm goes up."""
+def torso_w(p):
+    """Shirt below the chest: spine by height, a little of the collar bone and the arm towards the shoulder (the shoulder itself: shirt_w)."""
     if p[1] < 1.02:
         return hip_w(p)
     q = np.array([abs(p[0]), p[1], p[2]])
     side = 'Left' if p[0] >= 0 else 'Right'
-    if arm is None:
-        arm = 0.14 * float(sstep(0.095, 0.180, q[0])) * float(sstep(1.395, 1.460, p[1]))
+    arm = 0.50 * float(sstep(0.075, 0.185, q[0])) * float(sstep(1.105, 1.350, p[1])) * (1 - 0.72 * float(sstep(1.400, 1.480, p[1])))
     sh = float(sstep(0.050, 0.165, q[0])) * float(sstep(1.335, 1.440, p[1])) * 0.80
     w = {k: v * (1 - arm) * (1 - sh) for k, v in spine_w(p[1]).items()}
-    w[side + 'Shoulder'] = sh * (1 - arm); w[side + 'Arm'] = arm
+    w[side + 'Shoulder'] = sh * (1 - arm); w[side + 'ArmHalf'] = arm
     return norm_w(w)
 
 
@@ -535,16 +539,49 @@ def torso_pt(row, th, b, grow=0.0):
     e = 2.0 / n; sx = spow(math.sin(th), e); cz = spow(math.cos(th), e)
     y = ys + (yf - ys) * max(math.cos(th), 0) ** 1.5 + (yb - ys) * max(-math.cos(th), 0) ** 1.5
     z = -0.006 + (zf + 0.006) * cz if cz >= 0 else -0.006 - (zb + 0.006) * cz
-    return np.array([wx * sx, y, z + muscle(ys, th)])
+    #   the shoulder blade: the back stays flat out to the arm, so the shoulder has flesh behind its joint when the arm goes forward
+    blade = 0.027 * math.exp(-((abs(math.degrees(math.atan2(math.sin(th), math.cos(th)))) - 124) / 23) ** 2) * float(sstep(1.17, 1.34, ys)) * float(1 - sstep(1.45, 1.51, ys))
+    #   the slope from the neck to the shoulder, fuller behind: the spine of the shoulder blade and the muscle over it
+    trap = math.exp(-((abs(math.degrees(math.atan2(math.sin(th), math.cos(th)))) - 118) / 26) ** 2) * float(sstep(1.44, 1.475, ys)) * float(1 - sstep(1.500, 1.521, ys))
+    return np.array([wx * sx, y + 0.010 * trap, z + muscle(ys, th) - blade - 0.006 * trap])
+
+
+#   The shoulder, left side, in the plane seen from the front (x, y): the line over the top of the shoulder and down the outside of
+#   the arm, and the line under it from the armpit down the inside. A ring hangs between each pair: 0 is the seam of the armhole on
+#   the point of the shoulder, 1-3 turn over the round deltoid, 4 and 5 are the straight sleeve. Third pair: how deep the ring goes
+#   to the front and to the back of its middle line, then the squareness.
+SLEEVE = [
+    ((0.1720, 1.4835), (0.1780, 1.3350), (0.0755, 0.0795), 2.20),
+    ((0.2045, 1.4735), (0.1880, 1.3365), (0.0760, 0.0800), 2.20),
+    ((0.2380, 1.4620), (0.1980, 1.3370), (0.0725, 0.0755), 2.15),
+    ((0.2660, 1.4420), (0.2080, 1.3360), (0.0690, 0.0705), 2.15),
+    ((0.2960, 1.4120), (0.2230, 1.3270), (0.0660, 0.0660), 2.15),
+    ((0.3335, 1.3720), (0.2430, 1.3010), (0.0670, 0.0670), 2.15),
+]
+SLEEVE_Z = (-0.0380, -0.0450, -0.0475, -0.0470, -0.0460, -0.0455)
+
+
+def sleeve_pt(k, i, b, shrink=0.0):
+    """Point i of ring k: 0 = armpit side, 1-4 front, 5 = top / outside, 6-9 back."""
+    w = max(b, 0); s = max(-b, 0); (tx, ty), (bx, by), (rf, rb), n = SLEEVE[k]
+    push = (0.0300 * w - 0.0150 * s) * (1.0, 0.95, 0.85, 0.65, 0.35, 0.10)[k]; g = (1 + 0.13 * w - 0.09 * s, 1 + 0.15 * w - 0.10 * s, 1 + 0.17 * w - 0.11 * s, 1 + 0.21 * w - 0.12 * s, 1 + 0.27 * w - 0.13 * s, 1 + 0.29 * w - 0.14 * s)[k]; deep = g + (0.12, 0.11, 0.09, 0.05, 0.0, 0.0)[k] * w; drop = (0.004, 0.010, 0.009, 0.004, 0.0, 0.0)[k] * w      # a heavy arm fills its sleeve, but the shoulder of a heavy man slopes too
+    T = np.array([tx, ty, 0.0]); B = np.array([bx, by, 0.0]); c = (T + B) / 2; h = np.linalg.norm(T - B) / 2; up = (T - B) / (2 * h)
+    a = 2 * math.pi * i / 10; e = 2.0 / n; ca = spow(-math.cos(a), e); sa = spow(math.sin(a), e)
+    #   the back of the shoulder is a round muscle too: fuller up and behind on the first three rings, so an arm held forward still has flesh behind its joint
+    rear = (0.006, 0.008, 0.006, 0.003, 0.0, 0.0)[k] * (0.0, 0.0, 0.0, 0.0, 0.0, 0.25, 0.9, 1.0, 0.6, 0.0)[i] * (1 + w)
+    return c + np.array([push, -drop, SLEEVE_Z[k] - 0.006 * w * (k == 0)]) + up * ca * (h * g - shrink) + np.array([0, 0, 1.0]) * sa * ((rf if sa > 0 else rb) * deep - shrink) + np.array([0.25, 0.65, -0.72]) * rear
+
+
+CUFF = (0.1200, (0.0490, 0.0455, 0.0410, 0.0418))                      # how far down the upper arm, radii front back outer inner: just inside the skin, so no gap is left
+
+
+def cuff_pt(i, b):
+    """The hem turned in: the lining closes round the arm just above the hem, so nobody looks up into an empty sleeve."""
+    f, o = frame(D_UARM); return ringpt(J['LeftArm'] + D_UARM * CUFF[0], f, o, math.pi - 2 * math.pi * i / 10, tuple(x * bw(b, 0.20, 0.165) for x in CUFF[1]), 2.1)
 
 
 def armhole_pt(i, b):
-    """Ten points around the shoulder: 0 = armpit, then forward and up."""
-    w = max(b, 0); s = max(-b, 0)
-    c = np.array([0.1730 + 0.0300 * w - 0.0150 * s, 1.3890, -0.0330 - 0.0060 * w]); ax = unit([0.90, -0.43, -0.06])
-    up = unit(np.array([0, 1.0, 0]) - ax * ax[1]); fr = np.cross(up, ax); fr = fr if fr[2] > 0 else -fr
-    a = 2 * math.pi * i / 10; g = 1 + 0.13 * w - 0.09 * s
-    return c + fr * math.sin(a) * (0.0700 if math.sin(a) > 0 else 0.0600) * g - up * math.cos(a) * (0.0760 if math.cos(a) > 0 else 0.0785) * g
+    return sleeve_pt(0, i, b)
 
 
 def hole_k(i):
@@ -552,12 +589,26 @@ def hole_k(i):
     return (1 - math.cos(2 * math.pi * i / 10)) / 2
 
 
+def shares_w(p, s):
+    """Shares of (chest, collar bone, half joint, arm) -> weights. The chest is the spine at this height."""
+    side = 'Left' if p[0] >= 0 else 'Right'; w = {n: v * s[0] for n, v in spine_w(p[1]).items()}
+    w[side + 'Shoulder'] = s[1]; w[side + 'ArmHalf'] = s[2]; w[side + 'Arm'] = s[3]
+    return norm_w(w)
+
+
+def sleeve_w(k, i, p):
+    return shares_w(p, SHOULDER.SLEEVE[k][i])
+
+
+def shirt_w(r, jj, p):
+    """Point of row r, column jj (0 = front middle, 10 = back middle, the same on both sides)."""
+    s = SHOULDER.SHIRT[r][jj - 1] if r in SHOULDER.SHIRT and 1 <= jj <= 9 else None
+    if not s: return torso_w(p)
+    k = SHOULDER.PRINT[min(jj, 10 - jj) - 1] if min(jj, 10 - jj) <= len(SHOULDER.PRINT) else 1.0
+    return shares_w(p, (1 - k * (1 - s[0]), k * s[1], k * s[2], k * s[3]))
+
+
 #   outline weight round the armhole, 0 = armpit, forward and up: none in the fold (the copy of the sleeve stood out of the chest as dark wedges)
-#   how far the normal of the cloth in that fold is turned to the look of the sleeve below it (generic_player.py verify() is the limit)
-FOLD_TURN = (0.50, 0.40, 0.18, 0.50, 0.40, 0.30, 0.40, 0.45, 0.35, 0.15)
-#   how much of the arm each ring round the shoulder follows (armpit, top): the armhole, then down the sleeve. The turn is shared over
-#   four rings, so the cap stays low when the arm swings: with a steep step the cap stood up as a shoulder pad
-CAP_W = ((0.12, 0.16), (0.34, 0.26), (0.64, 0.46), (0.90, 0.72))
 HOLE_LINE = (0.0, 0.0, 0.0, 0.1, 0.6, 1.0, 0.6, 0.1, 0.0, 0.0)
 
 
@@ -572,7 +623,7 @@ def shirt_mesh():
             else:
                 p3 = [torso_pt(r, 2 * math.pi * jj / TC, b, wave(r, jj)) - np.array([0, SAG[jj] * (1.0, 0.45)[r] if r < 2 else 0.0, 0]) for b in BUILDS]
             p3 = [p * np.array([sx, 1, 1]) for p in p3]
-            ids[r, j] = m.add(p3, torso_w(p3[0], lerp(*CAP_W[0], hole_k(LOOP.index((r, jj)))) if (r, jj) in HOLE else None))
+            ids[r, j] = m.add(p3, sleeve_w(0, LOOP.index((r, jj)), p3[0]) if (r, jj) in HOLE else shirt_w(r, jj, p3[0]))
     # uv: front = columns -5 .. 5, back = 5 .. 15, by the way around at a middle row, height by y
     def uv(r, j, back):
         jj = ((j + 10) % 20) - 10
@@ -603,8 +654,8 @@ def shirt_mesh():
     def coll(j, out, dy, b):
         p = torso_pt(top, 2 * math.pi * j / TC, b); q = np.array([p[0], 0, p[2] + 0.012]); k = np.linalg.norm(q)
         return np.array([p[0], p[1], p[2]]) + q / k * out + np.array([0, dy, 0])
-    c1 = [m.add([coll(j, 0.0008, 0.0125, b) for b in BUILDS], torso_w(coll(j, 0, 0.0, 0))) for j in range(TC)]
-    c2 = [m.add([coll(j, -0.0085, 0.0010, b) for b in BUILDS], torso_w(coll(j, 0, 0.0, 0))) for j in range(TC)]
+    c1 = [m.add([coll(j, 0.0008, 0.0125, b) for b in BUILDS], shirt_w(top, min(j, 20 - j), coll(j, 0, 0.0, 0))) for j in range(TC)]
+    c2 = [m.add([coll(j, -0.0085, 0.0010, b) for b in BUILDS], shirt_w(top, min(j, 20 - j), coll(j, 0, 0.0, 0))) for j in range(TC)]
     cu = lambda v: [uvr('collar', j / TC, v, 1.0) for j in range(TC + 1)]
     m.strip(ring(top), cu(1.0), c1, cu(0.35), wrap=True); m.strip(c1, cu(0.35), c2, cu(0.0), wrap=True)
     # hem: the cloth turns in
@@ -622,17 +673,12 @@ def shirt_mesh():
     for side in (1, -1):
         loop = [ids[r, j if side > 0 else (20 - j) % 20] for r, j in LOOP]
         rows = [loop]
-        for t, rad, fl in ((0.018, (0.0545, 0.0550, 0.0335, 0.0610), 0.0), (0.044, (0.0575, 0.0580, 0.0445, 0.0615), 0.0004), (0.080, (0.0620, 0.0620, 0.0545, 0.0620), 0.0010), (0.112, (0.0655, 0.0650, 0.0585, 0.0622), 0.0022), (0.144, (0.0675, 0.0675, 0.0612, 0.0635), 0.0036), (0.112, (0.0575, 0.0575, 0.0530, 0.0550), 0.0)):
+        for k in (1, 2, 3, 4, 5, 6):                                   # 6 = the hem turned in
             row = []
             for i in range(10):
-                p3 = []
-                for b in BUILDS:
-                    c = J['LeftArm'] + D_UARM * t + np.array([0.0230 * max(b, 0) - 0.012 * max(-b, 0), 0, 0]) * (1 - t / 0.2)
-                    f, o = frame(D_UARM); a = math.pi - 2 * math.pi * i / 10
-                    g = bw(b, 0.25, 0.14); r4 = tuple(x * g + fl * (1 if i % 2 else -1) for x in rad)
-                    p3.append(ringpt(c, f, o, a, r4, 2.15) * np.array([side, 1, 1]))
-                q = p3[0] * np.array([side, 1, 1])
-                w = torso_w(p3[0], lerp(*CAP_W[1 if t < 0.03 else 2 if t < 0.06 else 3], hole_k(i))) if t < 0.09 else {('Left' if side > 0 else 'Right') + k[4:]: v for k, v in arm_w(q).items()}
+                fl = (0.0, 0.0, 0.0, 0.0010, 0.0022, 0.0036, 0.0)[k] * (1 if i % 2 else -1)
+                p3 = [(sleeve_pt(k, i, b, -fl) if k < 6 else cuff_pt(i, b)) * np.array([side, 1, 1]) for b in BUILDS]
+                w = sleeve_w(k, i, p3[0]) if k < 6 else {('Left' if side > 0 else 'Right') + 'Arm': 1.0}
                 row.append(m.add(p3, w))
             rows.append(row)
         for k in (0, 1, 2):
@@ -645,13 +691,7 @@ def shirt_mesh():
         su = lambda v: [uvr('sleeve', i / 10, v) for i in range(11)]
         for k in range(5):
             m.strip(rows[k], su(vs[k]), rows[k + 1], su(vs[k + 1]), wrap=True, flip=side > 0)
-        lu2 = lambda v: [uvr('lining', 0.44 * i / 10, v, 1.0) for i in range(11)]
-        m.strip(rows[5], lu2(1.0), rows[6], lu2(0.0), wrap=True, flip=side > 0); m.inner |= set(rows[6])
-    # the cloth sinks into the armpit fold; shaded by that steep face it caught the light of the ground. Let it look out like the sleeve below it
-    N = m.normals()
-    for rows in seam:
-        for i, v in enumerate(rows[1]):
-            k = FOLD_TURN[i]; m.nor[v] = np.array([unit(N[v, b] * (1 - k) + N[rows[3][i], b] * k) for b in range(3)])
+        m.strip(rows[5], su(1.0), rows[6], su(0.94), wrap=True, flip=side > 0); m.inner |= set(rows[6])      # its own cloth, not the dark lining: that drew a black line round the arm
     return m
 
 
@@ -673,7 +713,7 @@ def arm_mesh():
     m = Mesh('arms')
     g = lambda b: bw(b, 0.28, 0.16)
     K = [  # centre, direction, radii front back outer inner, v
-        (on_uarm(0.092), D_UARM, (0.0475, 0.0445, 0.0400, 0.0420), 0.00),      # under the sleeve: thin, so it never comes through the cloth
+        (on_uarm(0.117), D_UARM, (0.0505, 0.0472, 0.0427, 0.0434), 0.091),      # it starts inside the lining of the sleeve (cuff_pt) and turns with it
         (on_uarm(0.140), D_UARM, (0.0555, 0.0515, 0.0468, 0.0465), 0.17),
         (on_uarm(L_UARM - 0.046), D_UARM, (0.0490, 0.0485, 0.0435, 0.0425), 0.26),
         (on_uarm(L_UARM - 0.020), unit(D_UARM * 2 + D_FARM), (0.0425, 0.0465, 0.0425, 0.0410), 0.33),
@@ -685,7 +725,7 @@ def arm_mesh():
         (on_farm(0.208), D_FARM, (0.0320, 0.0295, 0.0275, 0.0250), 0.92),
         (on_farm(L_FARM + 0.004), D_FARM, (0.0295, 0.0275, 0.0225, 0.0218), 1.00),
     ]
-    st = [lambda b, c=c, d=d, r=r, k=k: (c, d, tuple(x * (g(b) if k < 8 else lerp(g(b), 1.0, 0.5)) for x in r), 2.1, None) for k, (c, d, r, v) in enumerate(K)]
+    st = [lambda b, c=c, d=d, r=r, k=k: (c, d, tuple(x * (bw(b, 0.21, 0.16) if k < 2 else g(b) if k < 8 else lerp(g(b), 1.0, 0.5)) for x in r), 2.1, None) for k, (c, d, r, v) in enumerate(K)]
     tube(m, st, 10, math.pi, 'arm', [k[3] for k in K], arm_w, order=-1)
     return m
 
@@ -798,7 +838,7 @@ def long_sleeve_mesh():
     """Keeper: the cloth goes on from inside the short sleeve to the wrist, with a few soft folds."""
     m = Mesh('gk_sleeves'); g = lambda b: bw(b, 0.27, 0.15)
     K = [
-        (on_uarm(0.092), D_UARM, (0.0480, 0.0450, 0.0405, 0.0425), 0.0010, 0.00),
+        (on_uarm(0.117), D_UARM, (0.0515, 0.0485, 0.0437, 0.0450), 0.0010, 0.089),
         (on_uarm(0.145), D_UARM, (0.0575, 0.0545, 0.0490, 0.0500), 0.0018, 0.18),
         (on_uarm(L_UARM - 0.024), unit(D_UARM * 2 + D_FARM), (0.0490, 0.0520, 0.0485, 0.0470), 0.0030, 0.32),
         (on_uarm(L_UARM), D_ELB, (0.0465, 0.0530, 0.0495, 0.0475), 0.0030, 0.39),
@@ -808,7 +848,7 @@ def long_sleeve_mesh():
         (on_farm(0.205), D_FARM, (0.0375, 0.0355, 0.0320, 0.0310), 0.0010, 0.91),
         (on_farm(L_FARM - 0.012), D_FARM, (0.0335, 0.0320, 0.0270, 0.0265), 0.0, 1.00),
     ]
-    st = [lambda b, c=c, d=d, r=r, k=k, f=f: (c, d, tuple(x * g(b) for x in r), 2.1, lambda i: f * (1 if (i + k) % 2 else -1)) for k, (c, d, r, f, v) in enumerate(K)]
+    st = [lambda b, c=c, d=d, r=r, k=k, f=f: (c, d, tuple(x * (bw(b, 0.21, 0.15) if k < 2 else g(b)) for x in r), 2.1, lambda i: f * (1 if (i + k) % 2 else -1)) for k, (c, d, r, f, v) in enumerate(K)]
     tube(m, st, 10, math.pi, 'arm', [k[4] for k in K], arm_w, order=-1)
     return m
 

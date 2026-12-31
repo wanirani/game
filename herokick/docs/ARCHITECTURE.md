@@ -143,6 +143,7 @@
 | `src/gfx/chars/motion.js` · `football.js` · `procparty.js` | 몸에 얹는 동작, 축구 동작의 표(공 보기 · 뛰어넘기 · 꺾는 발 · 공 달라는 손), 절차 축하 |
 | `src/gfx/chars/kicks.js` · `contact.js` | 땅의 공을 어떻게 차는가(각 · 세기 · 센 발 → 클립) · 닿는 면을 공에 맞추고 디딤발을 놓는 하나뿐인 해결사 (ANIM.md 14장) |
 | `src/gfx/chars/airmap.js` · `gait.js` · `soft.js` | 공중 · 받기 · 태클 · 골키퍼의 클립과 때 · 걸음의 몸가짐과 드리블의 발 · 팔다리의 튐 막이 |
+| `src/gfx/chars/shoulder.js` | 어깨: 위팔의 3/4 만 도는 절반 관절(`tieHalf` · `halfTurn`, 일반 선수)과 팔을 따라가는 어깨뼈 · 팔의 끝(`Girdle`, 모든 배우). ANIM.md 14.8, CAREER_SPEC 8.5 |
 | `src/gfx/chars/embrace.js` | 두 사람이 안을 때 손을 상대 등의 겉면에 대는 해결사 (ANIM.md 14.6) |
 | `src/gfx/chars/joy.js` · `joywear.js` | 세리머니의 길(달려 들어와 서기)과 몸마다 입히기 |
 | `src/gfx/chars/party.js` | 누가 어떻게 기뻐하고 아쉬워하는가 (`PARTY` · `POOL` · `MATE` · `SAD`) |

@@ -29,7 +29,7 @@ export default [
     st: [0.3, 58],
     arms: {
       L: [[0.15, null], [0.62, { raise: 60, side: 40, bend: 40, fore: 'front' }], [0.95, { raise: 114, side: 94, bend: 6, fore: 'front+up' }], [2.3, { raise: 114, side: 96, bend: 6, fore: 'front+up' }], [3.0, { raise: 104, side: 96, bend: 12, fore: 'front+up' }]],
-      R: [[0.15, null], [0.66, { raise: 62, side: 24, bend: 50, fore: 'front+in' }], [0.95, { raise: 82, side: 26, bend: 70, fore: 'in+front' }], [1.45, { raise: 100, side: 104, bend: 138, fore: 'in+up' }], [1.98, { raise: 102, side: 108, bend: 140, fore: 'in+up' }], [2.12, { raise: 96, side: 122, bend: 96, fore: 'up+out' }], [2.5, { raise: 84, side: 118, bend: 74, fore: 'up+out' }], [3.0, { raise: 64, side: 112, bend: 70, fore: 'up+out' }]],
+      R: [[0.15, null], [0.66, { raise: 62, side: 24, bend: 50, fore: 'front+in' }], [0.95, { raise: 82, side: 26, bend: 70, fore: 'in+front' }], [1.45, { raise: 92, side: 80, bend: 132, fore: 'in+up' }], [1.98, { raise: 93, side: 84, bend: 134, fore: 'in+up' }], [2.12, { raise: 96, side: 122, bend: 96, fore: 'up+out' }], [2.5, { raise: 84, side: 118, bend: 74, fore: 'up+out' }], [3.0, { raise: 64, side: 112, bend: 70, fore: 'up+out' }]],
     },
     keys: {
       spineTwist: [[0.4, null], [0.95, -10], [1.5, -14], [2.0, -14], [2.14, -18], [3.0, -10]], neckTwist: [[0.4, null], [0.95, 50], [2.0, 56], [3.0, 46]], neckBend: [[0.4, null], [1.0, -14], [2.0, -16], [3.0, -18]], spineBend: [[0.4, null], [1.0, -8], [1.5, -13], [2.0, -14], [2.14, -9], [3.0, -8]],
@@ -87,7 +87,7 @@ export default [
   act('joy_sword', '왼쪽 허리에서 칼을 뽑듯 팔을 휘둘러 하늘을 가리킨다', 3.0, {
     st: [0.26, 26],
     arms: {
-      R: [[0.15, null], [0.6, { raise: 38, side: 8, bend: 76, fore: 'in+down' }], [0.86, { raise: 34, side: 6, bend: 82, fore: 'in+down' }], [1.06, { raise: 96, side: 58, bend: 20, fore: 'front+out' }], [1.24, { raise: 158, side: 74, bend: 8, fore: 'up' }], [2.0, { raise: 164, side: 62, bend: 8, fore: 'up' }], [2.35, { raise: 88, side: 46, bend: 10, fore: 'front', palm: -20 }], [3.0, { raise: 88, side: 46, bend: 12, fore: 'front', palm: -20 }]],
+      R: [[0.15, null], [0.6, { raise: 58, side: 24, bend: 88, fore: 'in+down' }], [0.86, { raise: 60, side: 16, bend: 96, fore: 'in+down' }], [1.06, { raise: 96, side: 58, bend: 20, fore: 'front+out' }], [1.24, { raise: 158, side: 74, bend: 8, fore: 'up' }], [2.0, { raise: 164, side: 62, bend: 8, fore: 'up' }], [2.35, { raise: 88, side: 46, bend: 10, fore: 'front', palm: -20 }], [3.0, { raise: 88, side: 46, bend: 12, fore: 'front', palm: -20 }]],
       L: [[0.2, null], [0.65, { raise: 14, side: 60, bend: 60, fore: 'in+front' }], [0.9, { raise: 14, side: 70, bend: 62, fore: 'in+front' }], [1.24, { raise: 40, side: 118, bend: 40, fore: 'out+down' }], [3.0, { raise: 32, side: 116, bend: 52, fore: 'front+down' }]],
     },
     keys: {

@@ -536,6 +536,7 @@ export class Animator {
     a.time = clamp(t < 0 ? D : t, 0, D);
     a.setEffectiveWeight(1);
     if (this.mo) this.mo.mix.update([a]); else this.mixer.update(0);
+    if (this.mo && this.mo.gd) this.mo.gd.run();
     this.tau = a.time;
     if (this.cine) this.cine = null;
     return actual;

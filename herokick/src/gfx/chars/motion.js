@@ -21,9 +21,10 @@ import { resolveAnim, liftOf, copySpec } from './animmap.js';
 import { FOOT, Football, faceYaw, keeperYaw } from './football.js';
 import { styleMove } from './stylemove.js';
 import { AIR_LYING, airFloor, airTouch } from './airmap.js';
-import { POSE_BONES, TRICKS } from './styleform.js';
+import { POSE_BONES, TRICKS, fitArms } from './styleform.js';
 import { Contact } from './contact.js';
 import { Soft } from './soft.js';
+import { Girdle, GIRDLE } from './shoulder.js';
 import { GAIT, TK_IN, Touch, legsNow, touchFoot, letFoot, footWidth, soleOf, posture, glance } from './gait.js';
 import { RIDE, RIDE_LEAN, RIDE_POINT, rideGait, rideBody, rideAt, rideUp, rideDown, rideDip, ridePump } from '../ride.js';
 
@@ -214,7 +215,8 @@ function poly(cf, o, t) { return ((((cf[o + 5] * t + cf[o + 4]) * t + cf[o + 3])
 // 스타일 자세를 모으는 칸: 뼈마다 x · y · z (POSE_BONES 차례), SDY = 골반 높이. 한 프레임에 여러 자세를 더한 뒤 한 번만 얹는다
 const N_POSE = POSE_BONES.length, I_CHEST = 1, I_HEAD = 2, I_LEG = 7, SA = new Float64Array(3 * N_POSE);
 const _g0 = new THREE.Vector3(), _g1 = new THREE.Vector3(), _g2 = new THREE.Vector3(), _g3 = new THREE.Vector3();
-let SDY = 0, SON = false;
+const SL = new Float64Array(12);      // 팔이 있을 자리를 무게로 모은 것 (styleform.js 의 arms)
+let SDY = 0, SON = false, SLW = 0;
 const SOLE = new Float64Array(2);
 
 /** 자세 ps 를 더한다: w = 윗몸, wh = 골반과 높이, wl = 다리의 무게. mir < 0 이면 거울상 (L ↔ R, y · z 뒤집기) */
@@ -227,6 +229,7 @@ function addPose(ps, w, wh, wl, mir) {
     if (m < 0 && i > I_HEAD) i += i & 1 ? 1 : -1;
     SA[3 * i] += V[3 * j] * u; SA[3 * i + 1] += V[3 * j + 1] * u * m; SA[3 * i + 2] += V[3 * j + 2] * u * m;
   }
+  if (ps.lim && w > 0) { SLW += w; for (let j = 0; j < 12; j++) SL[m < 0 ? (j + 6) % 12 : j] += ps.lim[j] * w; }
   SDY += ps.dy * wh;
   SON = true;
 }
@@ -287,7 +290,7 @@ export class Motion {
     this.lcf = new Float64Array(6); this.lead = 0.5; this.snap = 0.5; this.lon = 0; this.liftP = 0; this.liftP2 = 0;
     const M = rig && rig.hips ? rig.hips.M.elements : null;
     this.posScale = M ? hyp3(M[0], M[1], M[2]) || 1 : 1;
-    this.iT = 0; this.it = 0; this.iOn = false; this.has = 0; this.pdt = 0; this.bT = new Float64Array(n); this.iTl = 0; this.iTL = 0; this.liftMin = 0; this.offT = 0; this.lDl = 0; this.riding = false; this.rideU = 0;
+    this.caW = 0; this.iT = 0; this.it = 0; this.iOn = false; this.has = 0; this.pdt = 0; this.bT = new Float64Array(n); this.iTl = 0; this.iTL = 0; this.liftMin = 0; this.offT = 0; this.lDl = 0; this.riding = false; this.rideU = 0;
     this.qRide = new Float64Array(4 * n);
     this.ovW = new Float64Array(OV_NAMES.length);   // 덧입힘 무게 (OV_NAMES 차례)
     // 상태 시계 섞기 (킥 · 타격): 섞임 진행을 sim 의 stateTick 으로 — tcS = 이번 섞임이 상태 시계면 그 시작 s, 아니면 −1
@@ -340,17 +343,18 @@ export class Motion {
     const limb = [...this.feet.flatMap((f) => [f.up, f.kn, f.ft]), ...['armL', 'forearmL', 'armR', 'forearmR', 'toeL', 'toeR'].map((k) => (rig && rig.bones[k] ? rig.bones[k].bone : null))];
     this.sf = limb.every(Boolean) ? new Soft(limb) : null;      // 팔다리의 튐 막이 (soft.js)
     // 스타일 상점 (_style): 입은 스타일의 줄 · 드리블 무게(0…1) · 모으는 자세의 무게와 좌우 · 걸음 박자 배수 · 공 밟기
-    this.dU = this.wW = this.dgB = this.dgW = this.tlU = this.bsW = this.ffK = this.ffR = this.ffW = this.ffU = this.guW = this.huW = this.tpW = this.ctW = this.ctE = this.ctT = this.rue = 0.5;      // 처음부터 소수의 칸으로: 0 으로 두면 첫 기술의 그림에서 모양이 바뀌어 이 부류의 지어 둔 코드가 모두 버려진다
+    this.dU = this.wW = this.dgB = this.dgW = this.tlU = this.bsW = this.ffK = this.ffR = this.ffW = this.ffU = this.huW = this.tpW = this.ctW = this.ctE = this.ctT = this.rue = 0.5;      // 처음부터 소수의 칸으로: 0 으로 두면 첫 기술의 그림에서 모양이 바뀌어 이 부류의 지어 둔 코드가 모두 버려진다
     this.rue = 0;
     this.stRef = null; this.sRun = this.sIdle = this.sFeint = null;
     this.dU = 0; this.wW = 0; this.wM = 1; this.cad = 1; this.chW = 0; this.dgB = 0; this.dgW = 0; this.tlR = null; this.tlF = 1; this.tlU = 0; this.bw = new THREE.Vector3();
-    this.bsW = 0; this.ffK = 0; this.ffR = 0; this.ffW = 0; this.ffU = 0; this.ffS = 1; this.ffT = false; this.ffO = false; this.guW = this.huW = 0; this.guS = 1; this.tpW = 0;      // 공을 두고 선 몸의 흔들림 · 속임 동작의 발 · 막는 팔(무게, 쪽) · 잔걸음
+    this.bsW = 0; this.ffK = 0; this.ffR = 0; this.ffW = 0; this.ffU = 0; this.ffS = 1; this.ffT = false; this.ffO = false; this.huW = 0; this.guS = 1; this.tpW = 0;      // 공을 두고 선 몸의 흔들림 · 속임 동작의 발 · 막는 팔(무게, 쪽) · 잔걸음
     this.ctW = 0; this.ctE = 0; this.ctT = 0; this.ctName = null; this.ctA = null;       // 급하게 꺾는 층 (_cut): 무게 · 부드럽게 한 무게 · 클립 시각
     this.ct = new Contact(this);    // 공에 닿는 면 맞추기 · 디딤발 · 차는 쪽으로 몸 돌리기 (contact.js)
     this._frame = { dt: 0 };
     const RB = rig && rig.bones, skin = this.actor && this.actor.skinned;
     this.sole = soleOf(skin, RB);                 // 신발 바닥의 세 점 · 바깥 반 너비 (gait.js)
     this.solW = footWidth(skin, RB && RB.footL, RB && RB.toeL);
+    this.gd = rig ? new Girdle(rig, this.actor.generic ? 1 : GIRDLE.hero) : null;      // 팔을 따라가는 어깨뼈 (shoulder.js)
     this.dirty = true;
     this.setQuality(opts.quality);
   }
@@ -371,7 +375,7 @@ export class Motion {
     this.idleName = null;
     this.ox = this.oz = 0; this.pvOk = false; this.pvElig = false; this.flI = -1; this.odx = this.odz = 0; this.lockW = 0; this.stopping = false; this.starting = false;
     this.actF = -1; this.gnd = 0; this.iClk = false; this.tcS = -1; this.ovW.fill(0); this.lf.fill(0);
-    this.stRef = null; this.sRun = this.sIdle = this.sFeint = null; this.rue = 0; this.huW = 0; this.dU = 0; this.wW = 0; this.wM = 1; this.cad = 1; this.chW = this.dgB = this.dgW = 0; this.tlR = null; this.bsW = this.ffK = this.ffW = this.guW = this.tpW = 0; this.guS = 1;
+    this.stRef = null; this.sRun = this.sIdle = this.sFeint = null; this.rue = 0; this.huW = 0; this.dU = 0; this.wW = 0; this.wM = 1; this.cad = 1; this.chW = this.dgB = this.dgW = 0; this.tlR = null; this.bsW = this.ffK = this.ffW = this.tpW = 0; this.guS = 1;
     this.sk.fill(0); this.skW.fill(0); this.skL.fill(0); this.skOk = false;
     this.ctW = this.ctE = this.ctT = 0; this.ctName = null; this.ctA = null;
     this.lead = this.snap = 0;
@@ -557,6 +561,12 @@ export class Motion {
       this._flinch(dts);
       this._flail(p, L, dts);
     }
+    if (this.gd) {      // 자세가 다 모인 뒤, 손 · 발 · 닿는 면을 맞추기 전. 모으는 동안은 팔꿈치를 어깨 아래로. 손이 공 · 상대에 닿는 동작(문지기 · 타격)의 팔은 늦추지 않는다
+      const c = loco && !A.cine && p.state === 'charge' && p.sub !== 'special' ? 1 : 0;
+      this.caW = tp ? c : this.caW + (c - this.caW) * (1 - Math.exp(-dts / 0.08));
+      this.gd.hands = !!p.isGK;
+      this.gd.run(this.riding ? 1 : 0, this.caW < 0.01 ? 0 : this.caW, tp || p.isGK || (cat === 'strike' && p.state !== 'slide') ? 0 : dts);
+    }
     this.ikElig = this.ikOn && loco && !A.cine && this.moveW < MOTION.ik.maxM && this.vS < MOTION.ik.maxV && py < 0.02;
     this.ikDt = dt;
     this.cutP = loco && !!spec.cut;       // 급히 꺾기: 디딘 바깥발을 축으로 돈다
@@ -610,6 +620,7 @@ export class Motion {
     this.mix.update(this.actB);
     this.tcS = -1; this.noGuard = false;
     this._inert(T, dt, 0, 0);
+    if (this.gd) this.gd.run();
     if (T >= 0) A.fadeLen = T;
     A.layerW = this.iOn ? Math.min(1, this.it / this.iT) : 1;
   }
@@ -1044,7 +1055,7 @@ export class Motion {
       this.stRef = st; this.sRun = st ? styleMove(st.drib, 'drib.run') : null; this.sIdle = st ? styleMove(st.drib, 'drib.idle') : null; this.sFeint = st ? styleMove(st.drib, 'drib.feint') : null;
     }
     if (!rig) return;
-    SA.fill(0); SDY = 0; SON = false;
+    SA.fill(0); SL.fill(0); SDY = SLW = 0; SON = false;
     let cad = 1, stand = 0, turn = 0, keepL = loco || spec.cat === 'loco', keepR = keepL;
 
     // 도전 모드의 기술: 보내는 몸 → 빠지는 몸 → 걸음
@@ -1054,7 +1065,7 @@ export class Motion {
     const step = spec.cat === 'loco' || loco;
     const on = !!this.sRun && p.hasBall && step && (p.state === 'idle' || p.state === 'move') && p.grounded !== false;
     if (!step) this.dU = 0; else this.dU = clamp(this.dU + (on ? dt / X.into : -dt / X.out), 0, 1);
-    this.dgW = this.ffW = this.guW = this.tpW = 0; this.ffR = dt * 8;   // 발이 공으로 가고 오는 빠르기: 7~8틱
+    this.dgW = this.ffW = this.tpW = 0; this.ffR = dt * 8;   // 발이 공으로 가고 오는 빠르기: 7~8틱
     if (this.ffK > 0) this.bw.copy(ballWorld);
     if (this.dU > 0 && this.sRun) {
       const F = this.fb, dw = smoothstep(0, 1, this.dU) * (1 - F.jw * smoothstep(0.2, 0.4, F.jw)), wi = 1 - smoothstep(X.slow[0], X.slow[1], this.vS), R = this.sRun, wr = dw * (1 - wi);
@@ -1070,7 +1081,6 @@ export class Motion {
         wl *= this.dgB; this.dgW = wl; this.bw.copy(ballWorld);
       }
       addPose(this.sIdle, dw * wi * gl, dw * wi * gl, wl * gl, 1); if (gl < 1) addPose(this.sIdle, dw * wi * (1 - gl), dw * wi * (1 - gl), wl * (1 - gl), -1);
-      if (R.guard && on) this.guW = dw * Math.abs(this.guS);
       if (R.tap && on && loco) this.tpW = dw * wi * R.tap;
       stand = wl;
       if (F.fw > 0.01) {
@@ -1166,6 +1176,7 @@ export class Motion {
       if (x === 0 && y === 0 && z === 0) continue;
       if (i === I_CHEST) chest(rig, x, y, z); else canon(rig.bones[POSE_BONES[i]], x, y, z);
     }
+    if (SLW > 0.004 && !far) fitArms(rig, SL, SLW);                    // 달리는 팔 흔들기에 더해져 지나친 팔을 그 자세의 자리로
     if ((hips || wide) && rig.hips) {
       if (SDY) rig.hips.bone.position.addScaledVector(rig.hips.up, SDY * rig.hipY);
       if (sdx) rig.hips.bone.position.addScaledVector(rig.hips.side, sdx);
@@ -1781,7 +1792,6 @@ export class Motion {
     if (this.ffW > 0.02 || this.ffK > 0.02) this._ballFoot(); else this.ffK = 0;
     if (this.tk.w > 0.02 && this.ffK < 0.02 && this.dgW < 0.02) touchFoot(this, this.tk); else if (this.tk.res > 0) letFoot(this, this.tk, this.ikDt);
     if (this.tpW > 0.002) this._tap();
-    if (this.guW > 0.02) this._guard();
     if (this.huW > 0.02) this._hug();
     if (late) ct.post();
     const eased = this.sf ? this.sf.run(this.ikDt, ct.on && ct.surf ? ct.ev - ct.s : 1e3) : 0, R = this.actor.root;
@@ -1840,17 +1850,6 @@ export class Motion {
       const h = B[k ? 'handR' : 'handL'].bone, g = k ? _g1 : _g0;
       g.x += sn * push; g.z += cs * push; _qFoot.copy(h.quaternion); this._solve(B[k ? 'armR' : 'armL'].bone, B[k ? 'forearmR' : 'forearmL'].bone, h, g); h.quaternion.copy(_qFoot);
     }
-  }
-
-  _guard() {
-    const s = this.guS > 0 ? 1 : -1, n = s > 0 ? 'L' : 'R', B = this.rig && this.rig.bones, up = B && B['arm' + n], kn = B && B['forearm' + n], ft = B && B['hand' + n];
-    if (!up || !kn || !ft) return;
-    const sc = this.actor.root.scale.y || 1;
-    ft.bone.getWorldPosition(_g0); _qFoot.copy(ft.bone.quaternion);
-    this._spot(_g1, s * 0.50 * sc, 1.20 * sc, 0.17 * sc);
-    _g0.lerp(_g1, this.guW);
-    this._solve(up.bone, kn.bone, ft.bone, _g0);
-    ft.bone.quaternion.copy(_qFoot);
   }
 
   _ik() {

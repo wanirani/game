@@ -342,7 +342,9 @@
    "LeftFoot",
    "RightFoot",
    "LeftToeBase",
-   "RightToeBase"
+   "RightToeBase",
+   "LeftArmHalf",
+   "RightArmHalf"
   ],
   "root": "Hips",
   "rest_height_m": 1.8,

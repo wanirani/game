@@ -8,6 +8,7 @@
 
 import * as THREE from '../three.js';
 import { compose, mul } from '../matrix.js';
+import { halfTurn } from './shoulder.js';
 
 const slow = THREE.Object3D.prototype.updateWorldMatrix;
 const ONE = new Int16Array(1);
@@ -44,7 +45,7 @@ export class FastRig {
     if (N.includes(this.hips)) for (const i of this.path[N.indexOf(this.hips)]) this.loose[i] = 1;      // 골반까지의 matrix 는 발밑 그늘이 읽는다 (actor.js 의 stepFlash)
     this.fix = new Float64Array(N.length * 6);
     N.forEach((o, i) => { this.fix.set([o.position.x, o.position.y, o.position.z, o.scale.x, o.scale.y, o.scale.z], i * 6); });
-    this.auto = Uint8Array.from(N, (o) => (o.matrixAutoUpdate ? 1 : 0));
+    this.auto = Uint8Array.from(N, (o) => (o.matrixAutoUpdate ? 1 : 0)); this.half = N.map((o) => o.hkHalf || null);      // 어깨의 절반 관절: 제 회전과 크기를 위팔에서 얻는다
     this.pos = N.map((o) => o.position); this.rot = N.map((o) => o.quaternion); this.scl = N.map((o) => o.scale);
     this.loc = N.map((o) => o.matrix.elements); this.wor = N.map((o) => o.matrixWorld.elements);
     N.forEach((o, i) => { o.hkRig = this; o.hkAt = i; o.updateWorldMatrix = askChain; if (i) o.updateMatrixWorld = askTree; });
@@ -84,6 +85,7 @@ export class FastRig {
   /** 자리나 크기가 움직이는 마디 · 뿌리 · 뼈가 아닌 마디 */
   _loose(i, p, w) {
     const l = this.loc[i];
+    if (this.half[i] !== null) { const s = this.scl[i]; s.x = s.y = s.z = halfTurn(this.half[i], this.rot[i]); }
     if (this.auto[i]) compose(l, this.pos[i], this.rot[i], this.scl[i]);
     if (p >= 0) mul(w, this.wor[p], l);
     else if (this.root.parent) mul(w, this.root.parent.matrixWorld.elements, l);

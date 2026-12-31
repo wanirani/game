@@ -14,6 +14,7 @@ import { peekGLB, canvasTexture } from '../gltf.js';
 import { buildPlaceholder, loadLooks, PH_BONE } from './placeholder.js';
 import { getClub } from '../../data/career/leagues.js';
 import { paintGeneric, tones, normLook, markOf, FACES, ACC, SHIRT_FONT } from './generic_paint.js';
+import { tieHalf } from './shoulder.js';
 import { loadGear, needsParts, fuseGear, paintGear, wearBand, ARM_L, HAT_BONE, HAT_AT } from './gear.js';
 import { loadMen, doneMen, menReady, lowOf, manParts, warmMan, paintMan, browOf, frontAt, SHEET } from './men.js';
 import { castOf, oldLook, bulkOf, tallOf } from './casting.js';
@@ -256,6 +257,7 @@ function bonesOf() {
     (parent ? byName.get(parent) : scene).add(b);
     byName.set(name, b); list.push(b);
   }
+  for (const s of ['Left', 'Right']) { const h = byName.get(s + 'ArmHalf'); if (h) tieHalf(h, byName.get(s + 'Arm'), byName.get(s + 'ForeArm')); }
   // 모자의 뼈: 모두에게 있다 (뼈대가 같아야 구운 클립을 함께 쓴다). 자리는 붙박이고, 움직일 때는 CapFly 가 matrix 를 적는다
   const cap = new THREE.Bone(), head = byName.get('Head');
   cap.name = HAT_BONE; cap.hkLoose = true; cap.matrixAutoUpdate = false;
