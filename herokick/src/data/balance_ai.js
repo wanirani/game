@@ -258,6 +258,10 @@ export const BALANCE_AI = {
     // 슛 위력 S = power · f(d) + perShotStat · (슛 - 5) + bonus - 손실 ± random
     power: {
       distRef: 10, distSlope: 0.012, distMin: 0.8, distMax: 1.1, // f = clamp(max - slope·(d - ref), min, max)
+      // 멀리서 쏜 필살 슛은 날아가는 동안 힘이 빠진다 (12.1, sim/range.js powerLeft): from m 까지는 그대로, 그 뒤 1 m 마다 perM 씩, min 까지. 남은 몫을 골 확률에
+      // 곱하고, 힘겨루기에서는 빠진 몫 × tug 점만큼 뒤에서 시작한다. 궁극기는 1 m 마다 빠지는 몫이 ultKeep 만큼 적다. 위의 f 만으로는 하프라인(24 m)에서 50%,
+      // 우리 진영(28 m)에서도 39% 가 들어갔다
+      way: { from: 17, perM: 0.0625, min: 0.15, ultKeep: 0.25, tug: 20 },
       perShotStat: 1.5,
       random: 6,
       stopBelow: 25, // 손실로 S 가 이 밑으로 떨어지면 슛이 죽고 공이 흘러나온다

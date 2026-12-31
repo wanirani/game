@@ -25,11 +25,11 @@ export const TEXT_SHOP = Object.freeze({
   'career.abil.do.ab_phantom': '성공하면 상대가 휘청이고 나는 잠깐 빨라집니다.', 'career.abil.do.ab_step': '가만히 서 있는 상대에게 특히 잘 통합니다.',
   'career.abil.do.ab_burst': '잠깐 아주 빨라집니다. 공이 앞에 있으니 길목의 상대를 조심하세요.', 'career.abil.do.ab_roulette': '도는 길에 있는 상대를 한꺼번에 제칩니다.',
   'career.abil.do.ab_cannon': '힘껏 모은 슛도 조금 더 빨라집니다.', 'career.abil.do.ab_banana': '보통 감아차기보다 더 많이 휘고 조금 더 빠릅니다.',
-  'career.abil.do.ab_knuckle': '골키퍼가 한발 늦게 움직입니다.', 'career.abil.do.ab_long': '멀리서 찬 슛이 옆으로 덜 빗나갑니다.',
+  'career.abil.do.ab_knuckle': '골키퍼가 한발 늦게 움직이고, 멀어도 옆을 노립니다.', 'career.abil.do.ab_long': '멀어도 금색 칸이 넓게 남고, 골키퍼가 늦게 움직입니다.',
   'career.abil.do.ab_cut': '발이 조금 더 멀리 닿고, 뺏은 공을 잠깐 지켜 줍니다.', 'career.abil.do.ab_clean': '발이 조금 더 멀리 닿고, 빗나가도 빨리 일어납니다.',
   'career.abil.do.ab_through': '패스가 더 곧고 빨라서 중간에 잘 끊기지 않습니다.', 'career.abil.do.ab_head': '딱 맞는 순간도 조금 더 길어집니다.',
   // 첫 필살기: 셋 가운데 한 칸이면 쓴다. 쓰는 법은 갈래마다 다르다 (sim/specials/request.js canUseSpecial)
-  'career.sp.how.shot.h': '기력이 한 칸 차면 공을 몰다가 필살기 단추를 누르세요.', 'career.sp.how.shot.k': '기력이 한 칸 차면 공을 몰다가 {S} 단추를 누르세요.',
+  'career.sp.how.shot.h': '기력이 한 칸 차면 골문 가까이에서 필살기 단추를 누르세요.', 'career.sp.how.shot.k': '기력이 한 칸 차면 골문 가까이에서 {S} 단추를 누르세요.',
   'career.sp.how.dribble.h': '기력이 한 칸 차면 공을 몰다가 필살기 단추를 누르세요.', 'career.sp.how.dribble.k': '기력이 한 칸 차면 공을 몰다가 {S} 단추를 누르세요.',
   'career.sp.how.defense.h': '기력이 한 칸 차면 공 가진 상대 가까이에서 필살기 단추를 누르세요.', 'career.sp.how.defense.k': '기력이 한 칸 차면 공 가진 상대 가까이에서 {S} 단추를 누르세요.',
   'career.sp.how.save.h': '기력이 한 칸 차면 상대 슛이 올 때 필살기 단추를 누르세요.', 'career.sp.how.save.k': '기력이 한 칸 차면 상대 슛이 올 때 {S} 단추를 누르세요.',

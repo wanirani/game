@@ -25,6 +25,7 @@ import {
   SP, L, KI, dirOf, emitSpecial, impact, finish, specialHit, isOpponent, recById, entById, summonEvent, expirePrompt,
   showResult, splitTicks, decideAtEnd,
 } from './common.js';
+import { goalChance, wayTug } from '../range.js';
 import { tugLuck, tugTired, tugStart, tugNow, tugEnd, tugWorn, tugWear } from './tug.js';
 import { defGk, startPost, saveExpireFor, decoyZ, setClashHook } from './shot.js';
 
@@ -139,7 +140,7 @@ export function onClashStart(match, c) {
     // 막대의 시작 = 지금의 힘의 차이. 골키퍼가 지쳐 있으면 밀린 채 시작한다. end = 두드리기가 끝나는 틱
     const C = match.clash; const worn = tugWorn(match, gk.team);
     R.data.tug = forces(match, R, S, C, tugLuck(match, R.rid) - tugTired(worn));
-    C.start = tugStart(R.data.tug.S - R.data.tug.G, R.ult);
+    C.start = tugStart(R.data.tug.S - R.data.tug.G - wayTug(wayLeft(R)), R.ult);
     C.bar = C.start; C.end = C.split + CL.struggleTicks; C.worn = worn;
     tugWear(match, gk.team);
   }
@@ -255,6 +256,9 @@ function forces(match, R, S, C, noise) {
   return { S: sp.power, G, parts };
 }
 
+/** 이 필살 슛에 남은 힘의 몫 (range.js powerLeft, 쏜 순간에 정해진다). 되받아친 공처럼 정해진 적이 없으면 그대로. */
+const wayLeft = (R) => (R.data.wayLeft === undefined ? 1 : R.data.wayLeft);
+
 /**
  * 결과를 정한다. 여기서만 rng.sim 을 쓴다.
  * 맨손의 고리(POLISH_SPEC 2.2): 필살 세이브 없이 사람이 제때 눌렀으면(R.data.bare = 등급) 골의 띠가 그만큼 좁아지고, 좁아진 만큼은 쳐내기가 된다.
@@ -271,7 +275,7 @@ export function resolveClash(match, R, S, C) {
   if (S && C.bar > 0) result = 'goal';
   else if (S && S.arch === 'time') result = 'catch';
   else {
-    const pGoal = S ? 0 : clamp((delta - CL.goalFrom) / CL.goalSpan, 0, 1);
+    const pGoal = S ? 0 : goalChance(delta, wayLeft(R));
     const pCatch = clamp((CL.catchFrom - delta) / CL.catchSpan, 0, 1);
     const B = !S && R.data.bare ? dramaOf(match, 'bare') : null;
     bare = !!B && r < pGoal && r >= pGoal - B[R.data.bare];

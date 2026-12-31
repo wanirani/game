@@ -152,7 +152,9 @@ async function makeDriver(ctx, arg) {
     return mockDriver(ctx, mock, arg && arg.mock ? arg.seed : (p.seed ?? 1));
   }
   const intent = arg && arg.config ? arg : matchIntentFromParams(p, ctx.settings, ctx.save);
-  const sim = await loadSim(ctx);
+  // 화면의 거리 표시(ui/hudhelp.js)가 규칙과 같은 셈을 쓴다. ui 는 sim 을 들여오지 않으므로 장면이 건넨다 (이미 받은 묶음 안의 파일이다)
+  const [sim, range] = await Promise.all([loadSim(ctx), again(() => import('../sim/range.js'))]);
+  ctx.shotRange = range.shotRange;
   const hook = ctx.ui && typeof ctx.ui.matchHook === 'function' ? await ctx.ui.matchHook(intent, sim) : null;
   return simDriver(ctx, sim, intent, hook);
 }

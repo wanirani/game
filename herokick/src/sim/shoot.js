@@ -8,7 +8,7 @@
 //
 // 슛 게이지 (S1, FOOTBALL2_SPEC 4장 — 숫자는 BALANCE.shot):
 //   막대 0–54틱 (PLAY3 2.4). 힘 c = min(1, t/36). 단계 shotBandAt(t, pf, pt): tap ≤10 · half ≤22 · full ≤41 · over ≥42, 스윗스팟 창 [pf, pt] 는 풀보다 먼저 본다.
-//   창 sweetWindow(): 가운데 31, 폭 7 + round(4·(슛−1)/9) (슛 1 → 7틱, 5 → 9, 10 → 11), 차지 시작 틱에 1.5 m 안 상대 −2, 지침 −1, 최소 4.
+//   창 sweetWindow(): 가운데 31, 폭 7 + round(4·(슛−1)/9) (슛 1 → 7틱, 5 → 9, 10 → 11), 차지 시작 틱에 1.5 m 안 상대 −2, 지침 −1, 골까지 18 m 를 넘으면 2 m 마다 −1(range.js goldCut), 최소 4.
 //     차지 시작 틱에 p.pf · p.pt 로 정하고 바꾸지 않는다 (막대의 금색 칸 = act.perfectFrom · perfectTo, act.max = 54).
 //   판정하는 값 = 뗀 틱에 막대가 보여 주던 p.stateTick (tickCharge 의 prev). 누른 실제 틱 수(relB)가 아니다 — 슬로 · 선입력으로
 //     차지가 늦게 시작돼도 "보이는 대로" 나간다. 차지 중인데 B 가 이미 떨어져 있으면(선입력으로 시작한 탭) 그 틱에 찬다.
@@ -71,6 +71,7 @@ import { abOf, abLevel, abOnce, abPass, shotMods } from './ability.js';
 import { shotFx, strongShot, gkBlock, gkReach } from './keeper.js';
 import { dramaOf, reboundOf, standing } from './drama.js';
 import { surfaceAt, pitchOf } from './hazards.js';
+import { goldCut, farReach, knuckleWide } from './range.js';
 import { onHumanPass } from './switching.js';
 import { groundPassSpeed, lobPassSpeed, pickReceiver, lobReceiver, lockReceiver, lockedReceiver, startDodge, startSpin, bestCross, mateInBox, airMeet } from './actions.js';
 import { dirOf, attackGoalX, yawOf, gauss, isAiControlled, aiDiff, opponentNear, stickOf, aimDir, footFor, footScale, drive, setVel, toFree, cineFor, aimLatched } from './acthelp.js';
@@ -345,7 +346,8 @@ export function sweetFrom(w) {
 /** 이 선수의 지금 스윗스팟 창을 p.pf · p.pt 에 둔다 — 차지 시작 틱(또는 차지 없이 차는 슛의 그 틱)에 한 번. */
 export function sweetWindow(match, p) {
   const O = p.d.own;
-  const w = sweetWidth(O ? O.acc : p.stats.shot, opponentNear(match, p, SW.pressRadius), p.exhausted || p.stamina < SW.tiredStamina) + (O ? O.gold : 0);
+  const w0 = sweetWidth(O ? O.acc : p.stats.shot, opponentNear(match, p, SW.pressRadius), p.exhausted || p.stamina < SW.tiredStamina) + (O ? O.gold : 0);
+  const w = Math.max(SW.min, w0 - goldCut(hyp2(attackGoalX(p) - p.x, p.z), farReach(p)));      // 멀면 금색 칸이 좁다 (12.1, range.js). 막대에 그대로 보인다
   p.pf = sweetFrom(w); p.pt = p.pf + w - 1;
 }
 
@@ -624,8 +626,9 @@ export function releaseShot(match, p) {
   if (style === 'knuckle') {
     // 무회전은 어디로 흔들릴지 모른다: 겨냥을 골대 · 크로스바에서 흔들림만큼 안쪽으로 당긴다 (흔들린 공이 틀 안에 남게)
     h = Math.min(h, KN.maxHeight);
-    if (Math.abs(tz) > KN.aimMax) {
-      tz = tz < 0 ? -KN.aimMax : KN.aimMax;
+    const wide = knuckleWide(d, M && M.near ? M.near : KN.near);        // 춤추는 무회전은 나갔다 돌아오므로 더 멀리서도 옆을 겨눈다
+    if (Math.abs(tz) > wide) {
+      tz = tz < 0 ? -wide : wide;
       ux = tx - b.x; uz = tz - b.z;
       d = hyp2(ux, uz) || 1;
       ux /= d; uz /= d;

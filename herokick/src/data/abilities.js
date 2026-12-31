@@ -34,9 +34,9 @@ export const ABILITIES = deepFreeze([
   { id: 'ab_banana', cat: 'shot', name: '바나나 슛', tag: '', price: 640, need: ['lv', 7], lesson: 'T06', word: '휘익!', color: '#FFD62E',
     speed: [1.03, 1.04, 1.05], spin: [1.20, 1.25, 1.30] },                                                                                                               // 감아차기
   { id: 'ab_knuckle', cat: 'shot', name: '춤추는 무회전', tag: '', price: 1600, need: ['m', 18], lesson: 'T13', word: '흔들!', color: '#BFE9FF',
-    from: 16, read: [2, 3, 4] },                                                                                                                                         // 금색에서 뗀 먼 슛. read: 골키퍼가 늦게 움직이는 틱
+    from: 16, read: [2, 3, 4], near: { from: 19, to: 24, aim: 1.65 } },                                                                                                // 금색에서 뗀 먼 슛. read: 골키퍼가 늦게 움직이는 틱. near: shot.knuckle.near 대신 쓰는 겨냥의 폭 — from m 까지 옆으로 aim m, to m 에 이르며 보통의 폭으로 (12.1)
   { id: 'ab_long', cat: 'shot', name: '중거리 한 방', tag: '', price: 1800, need: ['m', 34], lesson: '', word: '멀리서!', color: '#FF4F8B',
-    from: 18, speed: [1.05, 1.07, 1.09], error: [0.80, 0.75, 0.70] },                                                                                                    // error: 흔들림에 곱함
+    from: 18, speed: [1.05, 1.07, 1.09], error: [0.80, 0.75, 0.70], reach: [3, 4.5, 6], read: [1, 2, 3] },                                                                                                    // error: 흔들림에 곱함. reach: 멀수록 좁아지는 금색 칸이 이만큼(m) 더 먼 데서부터 좁아진다. read: 골키퍼가 늦게 움직이는 틱 (12.1, sim/range.js)
 
   // ── 플레이: 따로 누를 것이 없다 ──
   { id: 'ab_cut', cat: 'play', name: '길목 가로채기', tag: '', price: 280, need: ['lv', 6], lesson: 'T04', word: '딱 걸렸어!', color: '#5CE1E6',

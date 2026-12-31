@@ -7,6 +7,8 @@
 //               금색 칸이 17 px 아래로 좁아지면 막대를 늘린다. 발밑이 골문 · 판을 가리면 그 한 번은 머리 위에 놓는다.
 //               흰색 → 칸 안 금색 → 지나치면 주황 · 빨강(깜빡). 뗀 자리를 18틱 보이고 사라진다, 등급 번쩍.
 //               소리 · 빛 · 금빛 테는 feel-build 몫이다 — 여기는 그리지 않는다. 진입 틱은 hud.help.gauge.enterTick 으로 읽을 수 있다.
+//   거리 표시   게이지 곁의 작은 판(12.1): 여기서 쏘면 가까운지 · 중거리인지 · 먼지, 필살 슛은 남는 힘까지. 셈은 sim/range.js shotRange (장면이 ctx.shotRange 로 건넨다).
+//               멀어서 좁아진 금색 칸은 옅은 줄무늬로 본디 폭을 함께 보인다. 판정하는 칸은 언제나 sim 이 준 pf–pt 이다.
 //   단추 안내   전 · 후반의 킥오프 뒤 8초 동안 오른쪽 아래의 네 칸(공이 있으면 패스 · 슛 · 회피 · 필살기, 없으면 전환 · 타격 · 슬라이딩 · 필살 수비). 장치를 바꾸면 다시 8초.
 //               그 뒤에는 지금 말할 것이 있는 칸만 남는다: 켜진 필살기 · 궁극기(금색), 연타, 골키퍼의 던지기 · 킥. 연습에서는 늘 보인다.
 //               키 이름은 지금 장치와 조작 방식의 실제 배치(ctx.input.bindings)에서, 패드는 엑스박스 색 단추를 CSS 로. 터치는 화면 단추가 안내라 숨긴다.
@@ -23,7 +25,7 @@
 // 글자는 한 화면에 둘까지(알림 띠 · 칭찬도 센다): 헤딩 → 필살 거부 → 게이지 안내 → 태클 → 첫 안내 → 패스 종류 → 거리 순으로 준다.
 // 옮길 수 있는 글자는 공 · 골문 · HUD 판 · 터치 단추를 비켜 놓는다. 읽기만 한다 (match · 입력 기록 core.hx). DOM 은 값이 바뀔 때만 고친다.
 
-import { BALANCE } from '../data/index.js';
+import { BALANCE, getSpecial } from '../data/index.js';
 import { t, tk, keyDevice, addText, KEY_NAMES } from './text.js';
 import { keyCapName, PAD_GLYPHS } from './keycaps.js';
 import { HUD_TEXT } from '../data/text_hud.js';
@@ -63,6 +65,10 @@ const CAPS_TICKS = 480;                // 단추 안내를 다 보이는 때: �
 const FILL = { low: '#ffffff', gold: '#ffc93c', late: '#ff9a2e', over: '#ff4a3c' };      // 게이지 채움: 칸 앞 · 칸 안 · 지나침 · 넘침
 const GRADES = ['perfect', 'good', 'weak', 'over'];
 const ROW = ['a', 'b', 'lob', 'c', 's', 'ult'];
+const ZONES = ['near', 'middle', 'far'];          // 거리의 갈래 (sim/range.js shotRange)
+/** 필살 슛의 공이 단추를 뗀 자리보다 몇 m 앞에서 나가는가: 발동 동작의 걸음 + 차는 점 (BALANCE.special.choreo, sim/specials/choreo.js 와 같은 표) */
+const leadOf = (p) => { const L = BALANCE.special.choreo.launch, id = p.d.sp && p.d.sp.shot, c = id && getSpecial(id).choreo, d = L[c && c.launch] || L.volley; return d.advance + d.at[2] - C.range.aside; };
+const SW = SH.sweet;
 const PAD_FACE = { A: 'a', B: 'b', X: 'x', Y: 'y' };
 const PASS_KEYS = { ground: 'hint.pass', firm: 'hint.firm', lob: 'hint.lob', cross: 'hint.cross', through: 'hint.through', chip: 'hint.lob' };
 
@@ -130,7 +136,9 @@ export class HudHelp {
     this.ctx.cueHud = CUES;                          // 바닥 표시(gfx/chars/markers.js)가 같은 셈을 쓴다
     this.root = null;
     // 공개: 지금 게이지 (소리 · 시험이 읽는다). enterTick = 막대가 금색 칸에 들어선 match.tick, overTick = 오버에 들어선 틱
-    this.gauge = { lift: -1, wordY: Infinity, on: false, by: -1, t: 0, pf: 0, pt: 0, max: SH.autoReleaseTicks, enterTick: -1, overTick: -1, relTick: -1, relT: 0, grade: '' };
+    this.gauge = { lift: -1, wordY: Infinity, on: false, by: -1, t: 0, pf: 0, pt: 0, max: SH.autoReleaseTicks, enterTick: -1, overTick: -1, relTick: -1, relT: 0, grade: '', side: '', cut: 0 };
+    // 거리 표시: by 누구의 슛 · sp 필살 슛 · zone 갈래 · n 남은 힘(%) · d 마지막으로 물은 거리 · put 게이지의 어느 쪽 · at 그쪽을 고른 틱 · off 단추를 뗀 틱 · w 판의 폭
+    this.range = { lead: 0, on: false, by: -1, sp: false, zone: '', n: -1, d: -1e9, put: -1, at: -1e9, off: -1e9, w: 0 };
     this.pass = { by: -1, to: -1, kind: '', tick: -1 };
     this.sta = { lastBusy: -1e9 };
     // did 해낸 줄 · all 주소 tips=1 (적지 않는다) · old 벌써 끝낸 사람 · level 이번 경기가 몇째 경기의 안내인가 · check 체크가 남은 틱 · hold 체크를 보일 때를 기다린 틱 · ran 달린 틱 · me 앞 그림의 내 선수 · passBy 내가 찬 패스 · spBy 내가 시작한 필살기
@@ -151,7 +159,7 @@ export class HudHelp {
     // 화면 자리를 적는 그릇. 처음부터 다 둔다: 경기 중에 칸이 붙으면 물체의 모양이 바뀌어 엔진이 만들어 둔 빠른 코드를 버린다
     this._nt = spot(); this._mc = spot(); this._mu = spot(); this._bs = spot(); this._gs = spot(); this._f = spot(); this._b = spot(); this._h = spot(); this._p = spot(); this._pf = spot(); this._r = spot();
     this._e = spot(); this._es = spot(); this._e2 = spot(); this._es2 = spot(); this._hd = spot(); this._tk = spot(); this._tf = spot(); this._dn = spot(); this._s = spot(); this._t0 = spot(); this._t1 = spot();
-    this._pr = rect(); this._tb = rect(); this._mb = rect();
+    this._pr = rect(); this._tb = rect(); this._mb = rect(); this._rr = rect(); this._rb = rect(); this._rg = spot(); this._rf = spot(); this._rh = spot();
     this.tagName = undefined; this.tagEm = 0; this.tagNear = false; this.passKind = undefined; this.tackBy = undefined; this.tackDev = undefined; this.tackWord = undefined; this.farN = undefined; this.caps = null;
     this.capsUntil = -1; this.capsPeriod = -1; this.capsDev = '';      // 단추 안내를 다 보이는 끝 틱 · 이미 보인 전후반 · 그때의 장치
   }
@@ -188,12 +196,18 @@ export class HudHelp {
     const ch = el('div', 'hud-charge', R);
     this.chargeEl = ch;
     const bar = el('div', 'hud-charge-bar', ch);
+    this.chargeGhost = el('div', 'hud-charge-ghost', bar);        // 멀어서 좁아진 만큼: 본디의 금색 칸을 옅은 줄무늬로
     this.chargeZone = el('div', 'hud-charge-zone', bar);
     this.chargeFill = el('div', 'hud-charge-fill', bar);
     this.chargeEdge = el('div', 'hud-charge-edge', bar);          // 금색 칸의 양 끝 금: 막대가 차오른 뒤에도 보인다
     this.chargeNeedle = el('div', 'hud-charge-needle', ch);
     this.chargeRel = el('div', 'hud-charge-rel', ch);
     this.chargeTip = el('div', 'hud-charge-tip', ch, t('tip.gauge'));
+    // 거리 표시
+    this.rangeEl = el('div', 'hud-range', R);
+    this.rangeText = el('span', 'hud-range-t', this.rangeEl);
+    this.rangeFill = el('b', '', el('i', 'hud-range-bar', this.rangeEl));
+    this.range.zone = ''; this.range.n = -1; this.range.on = false;
     // 패스 꼬리표 · 받을 동료
     this.passEl = el('div', 'hud-passhint', R);
     this.recvEl = el('div', 'hud-recv', R);
@@ -222,7 +236,7 @@ export class HudHelp {
     this.tipCheck = el('span', 'hud-tip-check', this.tipEl);      // 해냈다는 체크: 판을 지을 때 만들어 숨겨 둔다
     this.tipFill = el('i', '', this.tipCheck);
     this.tipText = el('span', 'hud-tip-text', this.tipEl);
-    for (const e of [this.hintsEl, this.tagEl, ch, this.chargeTip, this.chargeRel, this.passEl, this.recvEl, this.edgeEl, ...this.mateEls, this.headEl, this.headCap.box, this.tackEl.box, this.denyEl, this.farEl, this.staEl, this.tipEl]) toggle(e, 'hud-hidden', true);
+    for (const e of [this.hintsEl, this.tagEl, ch, this.rangeEl, this.chargeGhost, this.chargeTip, this.chargeRel, this.passEl, this.recvEl, this.edgeEl, ...this.mateEls, this.headEl, this.headCap.box, this.tackEl.box, this.denyEl, this.farEl, this.staEl, this.tipEl]) toggle(e, 'hud-hidden', true);
     this.zoneAge = 1e9;
     this.sp.ready = false; this.sp.far = 0; this.deny.tick = -1e9; this.cue.glide.reset();
     this.capKey = ''; this.caps = null;
@@ -231,6 +245,7 @@ export class HudHelp {
 
   resync() {
     this.gauge.on = false; this.gauge.relTick = -1;
+    this.range.on = false; this.range.put = -1; this.range.off = -1e9;
     this.pass.tick = -1;
     this.deny.tick = -1e9; this.sp.ready = false; this.sp.far = 0;
     this.cue.glide.reset();
@@ -638,13 +653,13 @@ export class HudHelp {
     const on = !!(a && a.max > 0);
     toggle(e, 'tp-off', !on);
     if (!on) return;
-    const t0 = p.stateTick, max = a.max;
-    const inWin = a.perfectFrom > 0 && t0 >= a.perfectFrom && t0 <= a.perfectTo;
+    const t0 = p.stateTick, tj = Math.round(t0), max = a.max;                   // 판정은 뗀 틱의 값을 반올림해서 한다 (sim/shoot.js tickCharge)
+    const inWin = a.perfectFrom > 0 && tj >= a.perfectFrom && tj <= a.perfectTo;
     const over = t0 >= OVER;
     setVar(e, '--g-u', clamp(t0 / max, 0, 1).toFixed(3));
     setVar(e, '--g-a0', (a.perfectFrom / max).toFixed(3));
     setVar(e, '--g-a1', ((a.perfectTo + 1) / max).toFixed(3));
-    setVar(e, '--g-col', inWin ? FILL.gold : over ? FILL.over : a.perfectTo > 0 && t0 > a.perfectTo ? FILL.late : FILL.low);
+    setVar(e, '--g-col', inWin ? FILL.gold : over ? FILL.over : a.perfectTo > 0 && tj > a.perfectTo ? FILL.late : FILL.low);
     toggle(e, 'tp-over', over);
   }
 
@@ -659,13 +674,13 @@ export class HudHelp {
     const fresh = charging && !g.on;
     g.on = charging;
     if (charging) { g.by = p.id; g.t = p.stateTick; g.pf = p.act.perfectFrom; g.pt = p.act.perfectTo; g.max = p.act.max; }
-    if (!q) { g.side = ''; toggle(this.chargeEl, 'hud-hidden', true); return; }
+    if (!q) { g.side = ''; toggle(this.chargeEl, 'hud-hidden', true); this._range(m, p, alpha, false, 0, 0, 0, 0, 0); return; }
     const x = q.px + (q.x - q.px) * alpha, z = q.pz + (q.z - q.pz) * alpha;
     const foot = this._scr(x, 0, z, this._f);
     const fy = foot.y, fx = foot.x;
     const body = this._scr(x, GA.bodyHeight, z, this._b);
     const head = this._scr(x, GA.headY, z, this._h);
-    if (!head.on && !foot.on) { toggle(this.chargeEl, 'hud-hidden', true); return; }
+    if (!head.on && !foot.on) { toggle(this.chargeEl, 'hud-hidden', true); toggle(this.rangeEl, 'hud-hidden', true); return; }
     toggle(this.chargeEl, 'hud-hidden', false);
     const W = this.W, H = this.H;
     const scale = H / REF_H, unit = this.hud.u || 1;
@@ -715,17 +730,20 @@ export class HudHelp {
       setStyle(e, 'width', zoneOk ? (((pt - pf + 1) / max) * 100).toFixed(2) + '%' : '0%');
     }
     toggle(this.chargeEdge, 'hud-hidden', !zoneOk);
-    const inZone = zoneOk && tt >= pf && tt <= pt;
+    if (fresh) this._ghost(p, pf, pt, max);
+    const tj = Math.round(tt), inZone = zoneOk && tj >= pf && tj <= pt;          // 판정과 같은 반올림
     const over = tt >= OVER;
-    setStyle(this.chargeFill, 'background', inZone ? FILL.gold : over ? FILL.over : zoneOk && tt > pt ? FILL.late : FILL.low);
+    setStyle(this.chargeFill, 'background', inZone ? FILL.gold : over ? FILL.over : zoneOk && tj > pt ? FILL.late : FILL.low);
     toggle(this.chargeFill, 'hud-perfect', inZone);
     toggle(this.chargeEl, 'hud-over', charging && over);
     toggle(this.chargeFill, 'hud-over', charging && over);
     // 뗀 자리 · 등급 번쩍
+    let see = 1;
     toggle(this.chargeRel, 'hud-hidden', !relOn);
     if (relOn) {
       setStyle(this.chargeRel, 'left', (u * 100).toFixed(2) + '%');
       const fade = relAge <= C.gauge.releaseHold ? 1 : clamp(1 - (relAge - C.gauge.releaseHold) / C.gauge.releaseFade, 0, 1);
+      see = hit ? 0 : fade;
       setStyle(this.chargeEl, 'opacity', hit ? '0' : fade.toFixed(2));
     } else setStyle(this.chargeEl, 'opacity', '1');
     const flash = relOn && relAge <= GA.flashTicks ? g.grade : '';
@@ -733,6 +751,108 @@ export class HudHelp {
     // 첫 차지 한 줄 안내
     const tipOn = this.gaugeTip.tick >= 0 && m.tick - this.gaugeTip.tick <= GA.tipTicks && charging && this._grant();
     toggle(this.chargeTip, 'hud-hidden', !tipOn);
+    this._range(m, p, alpha, true, cx, cy, w, hh, see);
+  }
+
+  /** 멀어서 금색 칸이 좁아졌으면 본디의 폭을 옅은 줄무늬로 함께 보인다 (차지를 시작한 그림에 한 번). 판정하는 칸은 그대로 pf–pt */
+  _ghost(p, pf, pt, max) {
+    const ask = this.ctx.shotRange, cut = ask && pf > 0 && pt >= pf ? ask(p, this._goalDist(p), false).cut : 0;
+    const w = pt - pf + 1, w0 = cut > 0 ? Math.min(w + cut, SW.base + SW.perStat) : w, from = SW.centre - Math.floor((w0 - 1) / 2);
+    this.gauge.cut = w0 - w;
+    toggle(this.chargeGhost, 'hud-hidden', w0 <= w);
+    if (w0 <= w) return;
+    setStyle(this.chargeGhost, 'left', ((from / max) * 100).toFixed(2) + '%');
+    setStyle(this.chargeGhost, 'width', ((w0 / max) * 100).toFixed(2) + '%');
+  }
+
+  // ── 거리 표시 (12.1) ──
+
+  /** 선수가 노리는 골문의 가운데까지 (m) */
+  _goalDist(p) { return Math.hypot((p.team === 0 ? HL : -HL) - p.x, p.z); }
+
+  /**
+   * 여기서 쏘면 어떤 슛인가. bar = 게이지가 (cx, cy) 에 폭 bw 높이 bh 로 서 있다, 아니면 필살 슛을 모으는 동안 발밑에 홀로 선다.
+   * 놓는 쪽은 그 슛에 한 번 고른다: 게이지의 뒤(골문 반대쪽) · 앞 · 아래 가운데 공 · 골문 · 판 · 다른 선수를 가장 덜 가리는 곳.
+   */
+  _range(m, p, alpha, bar, cx, cy, bw, bh, see) {
+    const r = this.range, K = C.range, ask = this.ctx.shotRange, sp = !bar && !!(p && p.state === 'charge' && p.sub === 'special' && p.act && p.act.kind === 'shot');
+    const live = !!ask && !!p && (bar ? this.gauge.on : sp);
+    if (live) {
+      if (!r.on || r.by !== p.id || r.sp !== sp) { r.put = -1; r.d = -1e9; r.lead = sp ? leadOf(p) : 0; }
+      r.by = p.id; r.sp = sp; r.off = m.tick;
+      const d = this._goalDist(p);
+      if (Math.abs(d - r.d) >= K.step) { r.d = d; const a = ask(p, sp ? Math.max(0, d - r.lead) : d, false); this._rangeSay(a.zone, sp ? Math.round(a.left * 10) * 10 : -1); }
+    }
+    r.on = live;
+    const age = m.tick - r.off, u = this.hud.u || 1;
+    let show = live ? bar || !this._bandOver() : r.put >= 0 && (bar ? !r.sp && r.by === this.gauge.by : r.sp && !m.cine && age <= K.hold + K.fade);
+    const q = show ? m.players[r.by] : null;
+    if (q && !bar) {
+      const f = this._scr(q.px + (q.x - q.px) * alpha, 0, q.pz + (q.z - q.pz) * alpha, this._f);
+      cx = f.x; cy = f.y + ST.offsetPx + ST.heightMin + C.gauge.under * u; bw = 0; bh = 0; see = clamp(1 - (age - K.hold) / K.fade, 0, 1);
+      if (!f.on) show = false;
+    }
+    if (show) {
+      if (live) this._grant();                       // 쏘는 동안은 이것이 먼저다: 자리가 남았으면 하나 쓰고, 뒤의 글이 그만큼 물러선다
+      const w = r.w * Math.max(K.fontMin, K.font * u) + 2 * K.pad * u, h = Math.max(K.heightMin, K.height * u), R = this._rr;
+      if (r.put < 0) { r.put = this._rangePick(m, q, cx, cy, bw, bh, w, h, u); r.at = m.tick; }
+      this._rangeAt(r.put, cx, cy, bw, bh, w, h, u, R);
+      if (m.tick - r.at >= K.stay && this._rangeHits(R)) { r.put = this._rangePick(m, q, cx, cy, bw, bh, w, h, u); r.at = m.tick; this._rangeAt(r.put, cx, cy, bw, bh, w, h, u, R); }      // 화면이 흘러 공이나 단추에 닿으면 다시 고른다
+      if (this.ballBox.on && overlap(R, this.ballBox) > 0) show = false;      // 공은 가리지 않는다
+      else { setStyle(this.rangeEl, 'width', px(w)); setStyle(this.rangeEl, 'height', px(h)); setStyle(this.rangeEl, 'opacity', see.toFixed(2)); moveTo(this.rangeEl, R.x0, R.y0); }
+    }
+    toggle(this.rangeEl, 'hud-hidden', !show);
+  }
+
+  /** 화면 가운데를 가로지르는 큰 컷인이 이미 펼쳐졌는가 (좁은 띠는 위로 비켜 있어 발밑이 보인다) */
+  _bandOver() { const c = this.hud.ui && this.hud.ui.cutin, r = c && c.impl && c.impl.run; return !!r && r.on && r.v !== 'band' && r.v !== 'strip' && r.tt > C.range.wipe; }
+
+  /** 자리 i 의 네모 → R. 게이지 곁: 0 · 1 화면 왼쪽 · 오른쪽 2 아래(머리 위면 위). 필살 슛: 0 · 1 발의 왼쪽 · 오른쪽 2 발밑 */
+  _rangeAt(i, cx, cy, bw, bh, w, h, u, R) {
+    const gap = C.range.gap * u, side = bw > 0 ? bw / 2 + gap + w / 2 : w / 2 + 26 * u;
+    const x = clamp(cx + (i === 0 ? -side : i === 1 ? side : 0), w / 2 + 6, this.W - w / 2 - 6);
+    const y = clamp(i < 2 ? (bw > 0 ? cy : cy - h / 2) : cy + (this.gauge.side === 'up' ? -1 : 1) * (bw > 0 ? bh / 2 + gap + h / 2 : h / 2), h / 2 + 6, this.H - h / 2 - 6);
+    R.x0 = x - w / 2; R.x1 = x + w / 2; R.y0 = y - h / 2; R.y1 = y + h / 2;
+  }
+
+  _rangeHits(R) { if (this.ballBox.on && overlap(R, this.ballBox) > 0) return true; for (const z of this.zones) if (overlap(R, z) > 0) return true; return false; }
+
+  _rangePick(m, q, cx, cy, bw, bh, w, h, u) {
+    const g = this._scr(q.x + (q.team === 0 ? 2 : -2), 0, q.z, this._rg), back = g.on && g.x < cx ? 1 : 0, R = this._rr, B = this._rb, F0 = this._rf, H0 = this._rh;
+    const tip = bw > 0 && this.gaugeTip.tick >= 0 && m.tick - this.gaugeTip.tick <= GA.tipTicks;       // 첫 차지의 한 줄이 게이지 아래에 있다
+    let best = 0, low = Infinity;
+    for (let k = 0; k < 3; k++) {
+      const i = bw > 0 ? (k === 0 ? back : k === 1 ? 1 - back : 2) : (k === 0 ? 2 : k === 1 ? back : 1 - back);
+      if (i === 2 && tip) continue;
+      this._rangeAt(i, cx, cy, bw, bh, w, h, u, R);
+      let c = k * 60 * u + 3 * this._goalCover(R);
+      if (i < 2 && bw > 0) { B.x0 = cx - bw / 2 - 2; B.x1 = cx + bw / 2 + 2; B.y0 = cy - bh / 2; B.y1 = cy + bh / 2; c += 20 * overlap(R, B); }      // 화면 끝에서 밀려 게이지에 얹히면 다른 쪽
+      if (this.ballBox.on) c += 20 * overlap(R, this.ballBox);
+      B.x0 = R.x0 - C.range.room * u; B.x1 = R.x1 + C.range.room * u; B.y0 = R.y0 - 4; B.y1 = R.y1 + 4;      // 선수가 달리는 동안 화면이 흐른다
+      for (const z of this.zones) c += 6 * overlap(R, z) + 2 * overlap(B, z);
+      for (const o of m.players) {
+        if (o.id === q.id || o.state === 'out') continue;
+        this._scr(o.x, 0, o.z, F0); this._scr(o.x, 1.8, o.z, H0);
+        if (!F0.on && !H0.on) continue;
+        const half = Math.abs(F0.y - H0.y) * 0.24; B.x0 = F0.x - half; B.x1 = F0.x + half; B.y0 = Math.min(F0.y, H0.y); B.y1 = Math.max(F0.y, H0.y);
+        c += overlap(R, B);
+      }
+      if (c < low) { low = c; best = i; }
+    }
+    return best;
+  }
+
+  /** 갈래나 남은 힘이 달라졌을 때만 글과 색을 바꾼다. n < 0 = 보통 슛 */
+  _rangeSay(zone, n) {
+    const r = this.range, e = this.rangeEl;
+    if (r.zone === zone && r.n === n) return;
+    r.zone = zone; r.n = n;
+    const word = t('cue.range.' + zone), text = n < 0 ? word : t('cue.range.sp', { zone: word, n });
+    r.w = emOf(text);
+    setText(this.rangeText, text);
+    for (const z of ZONES) toggle(e, 'hud-r-' + z, z === zone);
+    toggle(e, 'hud-r-sp', n >= 0);
+    scaleTo(this.rangeFill, n < 0 ? C.range.fill[zone] : n / 100, 60);
   }
 
   // ── 패스 꼬리표 ──

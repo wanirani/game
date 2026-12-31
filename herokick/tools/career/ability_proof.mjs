@@ -34,10 +34,12 @@ const NAME = { ab_phantom: '팬텀', ab_step: '헛다리', ab_burst: '치고 달
 
 // ── 같다는 증거 (9.3) ─────────────────────────────────────────────────────────
 // 고치기 전의 나무(시험판 7.1 + 시험판 8 의 첫 묶음)에서 ability_same.mjs 로 적은 지문
-const GOLD = `hero1 109dcf80 hero2 8ac94bbf hero3 e6446516 hero4 e8388c94 hero5 c6e7b07e hero6 618f1b42 hero7 e5108db8 hero8 a56d7f02 hero9 c3874196 hero10 343658b0 hero11 824a48fd hero12 48ed7fb4
+// 12.1 먼 슛의 균형에서 6개를 새로 적었다 (hero12 · cup1 · cup2 · dream2 · town2 · area4). 규칙을 일부러 바꾼 것이라 먼 슛이나 코앞의 퍼펙트가 나온 경기만 달라졌고,
+// 새 값을 모두 중립(way.perM 0 · goldMax 0 · knuckle.near.aim 1.5 · standPerfect 0 · curlWatch 99 · 기술의 near.aim 1.5 · reach 0 · read 0)으로 두면 서른여덟 모두 옛 지문이 나왔다
+const GOLD = `hero1 109dcf80 hero2 8ac94bbf hero3 e6446516 hero4 e8388c94 hero5 c6e7b07e hero6 618f1b42 hero7 e5108db8 hero8 a56d7f02 hero9 c3874196 hero10 343658b0 hero11 824a48fd hero12 6046eaee
 drill1 929901cb drill2 674cb601 drill3 613e9ba0 drill4 b5f67d35 drill5 b7429864 drill6 b7c7e666 drill7 c548a472 drill8 2e296084 drill9 eadeb891 drill10 c12942fd
-cup1 2f4a10c8 cup2 95db1ddf dream1 a8029f78 dream2 ac7007ff
-town1 21bef0b6 town2 83411b99 town3 4847df8f town4 8d622adf town5 17817441 town6 4b12adfe area1 c4fe912a area2 b228bdce area3 33eb84f1 area4 da6fe4ff area5 7374fe46 area6 8bbb8ece`.split(/\s+/).reduce((o, w, i, a) => (i % 2 ? { ...o, [a[i - 1]]: w } : o), {});
+cup1 9c0894f7 cup2 a18fea57 dream1 a8029f78 dream2 8b87d486
+town1 21bef0b6 town2 a7f2a387 town3 4847df8f town4 8d622adf town5 17817441 town6 4b12adfe area1 c4fe912a area2 b228bdce area3 33eb84f1 area4 10658780 area5 7374fe46 area6 8bbb8ece`.split(/\s+/).reduce((o, w, i, a) => (i % 2 ? { ...o, [a[i - 1]]: w } : o), {});
 
 async function same() {
   let gold = GOLD;

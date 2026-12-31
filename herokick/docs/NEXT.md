@@ -2975,3 +2975,4 @@ G-M6 · G-M7 · F12 와 `possession` 은 씨앗 하나만 보면 값이 크게 �
 - 검사: `node tools/simtest/range.mjs --gate`, `node tools/simtest/range_cue.mjs`.
 - **하지 않은 것**: 여섯 리그의 승률과 미션 수치 다시 재기(4시간쯤, 사용량 때문에 멈춤). 다음에 S/t11/night 의 방법으로 잰다.
 - 팀 꾸리기(13.0) 설계: `tools/wip/team13/`. TEAM_SPEC.md 는 첫 판, TEAM_SPEC_rev.md 는 심사 둘(reviews.json)의 의견을 넣어 고치던 판. 마무리(최종 결정과 만드는 계획)부터 이어 간다.
+- 12.1 의 결과: 새 해시 1:7b093a82 2:899c9db5 3:cd9df598 4:fec33bc8. 모든 검사 통과, 어깨 검사의 실패 6줄은 12.0.5 와 같다. 앱 확인 다섯 가지 통과(1210). 앱 보냄.

@@ -66,6 +66,8 @@ function reactToShot(match, p, ai) {
     steer(p, ARC.x, ARC.z, 0.15, 99);
     return true;
   }
+  // 하프라인 뒤에서 감아 찬 공은 오래 날아와 골문 앞에서 한 번 튄다: 처음 읽은 자리에 서 있지 않고 휘는 것을 끝까지 보며 움직인다 (12.1)
+  if (match.ball.shot.style === 'curl' && match.ball.shot.dist > GK.curlWatch) readShot(match, p, ai);
   const dz = ai.sz - p.z;
   const adz = Math.abs(dz);
   const tLeft = Math.max(0, ai.st);

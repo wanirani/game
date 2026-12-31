@@ -185,10 +185,17 @@ export const BALANCE_SHOT = {
     // 무회전(style 'knuckle'): 퍼펙트 + 강슛 + 골까지 minDist m 이상이면 저절로. 회전 |w| ≤ spinMax(0 으로 찬다), 흔들림 세기 amp m/s² 를
     // physics.setWobble 로 켠다 (주파수 · 문턱 f1 · f2 · vMin · vFull · wMax · upScale 은 P 흐름의 BALANCE.ball.wobble). 위상은 rand(rng.sim) 세 번.
     // 흔들린 공이 틀 밖으로 나가지 않게 겨냥을 안쪽으로 당긴다: 옆 |z| ≤ aimMax m, 골라인 높이 ≤ maxHeight m.
-    knuckle: { minDist: 16, spinMax: 3, amp: 15, aimMax: 1.5, maxHeight: 1.5 },
+    // near (12.1): 가까우면 흔들릴 틈이 없으므로 from m 에서는 옆 aim m 까지 겨누고, to m 에 이르며 aimMax 로 좁아진다 (거리는 공을 찬 자리의 것: 차지를 시작한
+    // 자리보다 1.5 m 쯤 가깝다). 없으면 무회전이 시작되는 자리가 벽이었다: 슛 5 대 수비 5 의 퍼펙트가 17 · 18 · 20 m 에서 62 · 27 · 16%, 지금은 62 · 45 · 17%.
+    // 17 m 안과 20 m 밖은 12.0.4 그대로다 (먼 슛이 전보다 잘 들어가면 안 된다)
+    knuckle: { minDist: 16, spinMax: 3, amp: 15, aimMax: 1.5, maxHeight: 1.5, near: { from: 16, to: 18.5, aim: 1.85 } },
     // 깔아차기를 일부러(축구게임식): 뗄 때 스틱이 골문 반대쪽으로 pullDeg° 넘게 당겨져 있으면 그 힘 그대로 style 'low' (높이 lowHeight[1], 발사각 ≤ elevation.lowMax).
     // 스틱이 골문 정반대 ±backDeg° 면 겨냥은 자동(골키퍼 반대쪽).
     low: { pullDeg: 120, backDeg: 25 },
+    // 거리의 규칙 (12.1, sim/range.js): 금색 칸은 goldFrom m 부터 goldPer m 마다 한 틱 좁아진다(goldMax 까지, sweet.min 밑으로는 안 내려간다).
+    // near · far = 가까운 슛 · 중거리 · 먼 슛을 가르는 금(m, 슛 5), 슛 스탯 1 마다 perStat m 씩 멀어진다 (화면이 쓸 갈래 shotRange).
+    // 중거리 한 방은 far 만 reach × perReach m 밀어 준다: 퍼펙트가 15% 쯤 들어가는 자리가 21 m 에서 1 · 2 · 3단계에 22 · 23.5 · 24.5 m 로 멀어진다
+    range: { goldFrom: 18, goldPer: 2, goldMax: 5, near: 15, far: 21, perStat: 0.4, perReach: 0.5 },
     styleStartup: 4, // 감아차기 · 칩슛은 누른 틱에 차는 동작이 시작되어 이 틱 뒤에 공에 닿는다 (등급은 누른 틱)
     // 테두리 예고(FEEL F-09): ticks 틱 안에 골라인을 지날 슛의 예측 교차점이 골대 · 크로스바 안쪽 inside ~ 바깥 outside(크로스바 위는 over) m 이고
     // 빠르기 ≥ minSpeed, 골키퍼가 닿지 못하면 edge 사건 + 슬로 scale × slowTicks (태그 'edge', cooldown 틱에 한 번)
@@ -266,6 +273,12 @@ export const BALANCE_SHOT = {
     // 가까이에서 찬 퍼펙트는 조금 일찍 읽는다: 거리 from m 안이면 perfect − cut, to m 부터는 그대로 (사이는 고르게). 그냥 .58 이면 정면 14 m 의 골이 66–69% 로 기준 65% 를
     // 넘고(humanplay G-S2), 모두 .55 로 낮추면 16–20 m 구석의 선방이 64% 로 기준 60% 를 넘는다(simtest shots C1)
     readNear: { from: 14, to: 16, cut: 0.05 },
+    // 멀리서 찬 퍼펙트는 오는 내내 보인다: from m 부터 to m 까지 고르게 cut 만큼 일찍 읽는다 (12.1). 없으면 키운 선수(슛 9)의 퍼펙트가 동네 리그의 서툰 골키퍼(수비 2)에게
+    // 22 · 24 · 26 m 에서 43 · 30 · 18% 들어갔다. 지금은 35 · 16 · 4%, 20 m 안은 그대로다. 중거리 한 방 · 춤추는 무회전으로 찬 공에는 skill 의 몫만 건다 (산 기술의 값)
+    readLong: { from: 18, to: 26, cut: 0.12, skill: 0.25 },
+    // 이보다 먼 데서(찬 자리에서 골문까지 m) 감아 찬 공은 골키퍼가 휘는 것을 끝까지 본다 (12.1, ai/gk.js). 없으면 20–24 m 에서 0% 이던 감아차기(슛 9 · 기술 9)가
+    // 우리 진영 26–28 m 에서는 17–33% 들어갔다: 튀며 느려진 공을 골키퍼가 처음 읽은 자리에 서서 놓쳤다
+    curlWatch: 23,
     // 칩슛: 이 비율을 날아올 때까지 골키퍼는 발이 묶여 공을 올려다본다 (물러나지 않는다) — 나와 있던 골키퍼의 머리 위를 넘기고, 골라인의 골키퍼는 그 뒤에 잡는다
     readChip: 0.6,
     // 공중 슛의 읽기: 종류 shot.kind → 타이밍 등급(perfect · ok · sloppy)별 같은 비율. 정확히 맞을수록 늦게 읽힌다.
@@ -279,7 +292,9 @@ export const BALANCE_SHOT = {
     // aiOnly = 두 팀 모두 사람이 없을 때 read 대신 쓰는 읽기 늦춤 (단계별 비율). 명세의 .25 / .20 / .35 로는 골이 경기당 7.5 (세 씨앗 120경기) 라
     // 명세 4.5 의 3번대로 두 번(−.10) 내렸다: 6.9. SIM-3 에서 clash.goalFrom −3 으로 필살 골이 줄어(6.9 → 5.5) 한 번(+.05),
     // SIM-4 에서 필살 슛 18 m 상한으로 다시 줄어(4.5–5.2) 또 한 번 되돌려 명세의 값이 되었다
-    jitterTicks: 5, standTicks: 14, standReach: 0.1, aiOnly: { tap: 0.25, half: 0.20, full: 0.35 },
+    // standPerfect (12.1): 퍼펙트에는 그 틱이 이만큼 길다. 퍼펙트의 짧은 느린 화면 동안 골키퍼가 팔을 뻗어, 8–9 m 의 비스듬한 자리에서 퍼펙트가 가득 찬 슛보다 덜 들어갔다
+    // (옆으로 30°, 8.5 m: 13% 대 93%). 4 면 8.5 m 까지 뒤지는 자리가 없고, 9 m 부터는 둘 다 막힌다
+    jitterTicks: 5, standTicks: 14, standPerfect: 4, standReach: 0.1, aiOnly: { tap: 0.25, half: 0.20, full: 0.35 },
     // 슈퍼세이브(FEEL F-08): 퍼펙트 · 오버헤드 · 발리 · 정확 헤딩 · minDist m 밖에서 찬 빠르기 ≥ speed 의 풀차지를 막았거나 손끝 세이브면 save.super.
     // 쳐낸 슈퍼세이브에는 결과 슬로 scale × ticks (태그 'save')
     superSave: { speed: 27, minDist: 12, scale: 0.4, ticks: 12 },

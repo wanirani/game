@@ -20,6 +20,7 @@ import { emit } from '../events.js';
 import { applyFeel, requestSlow, slowSoon, clearSlow, SLOW_TAG } from '../time.js';
 import { setState, refreshInv, stun } from '../players.js';
 import { ballSpecial, ballFree, ballRadius } from '../physics.js';
+import { powerLeft, specialForce } from '../range.js';
 import {
   SP, L, W, G, BR, dirOf, emitSpecial, impact, spawnEnt, endEnt, entById, finish, specialHit, isOpponent, segDist,
   addOnce, swingActive, clampBallPos, setSummonEnt, summonEvent, recById, emitFlight, dutyOf, decide, showResult, diffOf,
@@ -157,16 +158,10 @@ export function tickShotWindup(match, R) {
 
 // ── 발동 (임팩트 박자) ─────────────────────────────────────────────────────────
 
-/** GDD 9.2 의 위력 S (발사 순간). */
+/** GDD 9.2 의 위력 S (발사 순간). 셈은 range.js specialForce 하나이고(컴퓨터의 어림도 같은 것), 여기서는 그날의 흔들림만 더한다. */
 export function shotPower(match, R, p, d) {
-  const f = clamp(PW.distMax - PW.distSlope * (d - PW.distRef), PW.distMin, PW.distMax);
-  let bonus = 0;
-  if (R.arch === 'drop') bonus += SH.drop.powerBonus;
-  if (R.arch === 'giant') bonus += SH.giant.powerBonus;
-  if (R.ult) bonus += SP.ultimate.powerBonus;
-  const charge = PW.chargeBonus * clamp(R.charge / PW.chargeMaxTicks, 0, 1);
   const noise = (rand(match.rng.sim) * 2 - 1) * PW.random;
-  return R.power * f + PW.perShotStat * (p.stats.shot - 5) + bonus + charge + noise;
+  return specialForce(R.power, R.arch, R.ult, p.stats.shot, d, clamp(R.charge / PW.chargeMaxTicks, 0, 1)) + noise;
 }
 
 function speedOf(arch, power) {
@@ -635,6 +630,7 @@ export function releaseShot(match, R, p) {
   const d = hyp2(sp.target.x - b.x, sp.target.z - b.z);
   const S = shotPower(match, R, p, d);
   sp.power = S; sp.power0 = S;
+  R.data.wayLeft = powerLeft(d, R.ult);                              // 골문까지 가는 동안 남는 힘의 몫 (12.1): 판정(clash.js)이 읽는다
   R.phase = 'fly';
   R.data.relTick = match.simTick;
   R.data.read = readRoll(match, R);

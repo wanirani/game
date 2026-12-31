@@ -34,7 +34,7 @@ export const PRACTICE_TEXT = Object.freeze({
   'practice.how.pass.long.touch': '먼 동료 쪽을 보고 {A}를 길게 누르거나 위로 미세요',
 
   'practice.drill.shot': '슛 게이지와 퍼펙트 슛',
-  'practice.drill.shot.desc': '{B}를 누르고 있으면 힘이 모입니다. 금색 칸에서 떼면 퍼펙트 슛이 되어 앞을 막은 수비수도 뚫습니다. 지나치면 공이 뜹니다.',
+  'practice.drill.shot.desc': '{B}를 누르고 있으면 힘이 모입니다. 금색 칸에서 떼면 퍼펙트 슛이 되어 앞을 막은 수비수도 뚫습니다. 골문에서 멀수록 금색 칸이 좁아집니다.',
   'practice.goal.shot.charged': '힘을 모은 슛',
   'practice.goal.shot.perfect': '퍼펙트 슛',
   'practice.goal.shot.goal': '골',
@@ -86,7 +86,7 @@ export const PRACTICE_TEXT = Object.freeze({
   'practice.how.dodge.counter': '절묘하게 피한 다음 곧바로 상대를 {HIT}로 때리세요',
 
   'practice.drill.special': '필살 슛, 돌파, 수비',
-  'practice.drill.special.desc': '{S}를 누르면 기력을 써서 필살기가 나갑니다. 상대 진영에서는 필살 슛, 우리 진영에서는 필살 돌파, 공 가진 상대 가까이에서는 필살 수비입니다.',
+  'practice.drill.special.desc': '{S}를 누르면 기력을 써서 필살기가 나갑니다. 상대 진영에서는 필살 슛(가까울수록 셉니다), 우리 진영에서는 필살 돌파, 공 가진 상대 가까이에서는 필살 수비입니다.',
   'practice.goal.special.spShot': '필살 슛',
   'practice.goal.special.spDribble': '필살 돌파',
   'practice.goal.special.spDefense': '필살 수비',

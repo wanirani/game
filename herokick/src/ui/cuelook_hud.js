@@ -22,6 +22,8 @@ export const CUE_HUD = Object.freeze({
   special: Object.freeze({ popTicks: 6, deniedTicks: 90, farMax: 22, farDelay: 20, line: 0.7 }),
   // 슛 게이지: 폭 · 높이 · 발밑에서 떨어지는 거리(u, 새 화면 단위) · 뗀 자리를 보이는 틱 · 사라지는 틱 · 뗀 뒤 의성어 위로 비켜서는 높이(px)와 걸리는 틱 · 금색 칸과 막대의 폭(px)
   gauge: Object.freeze({ width: 140, widthMin: 120, height: 13, heightMin: 12, under: 7, releaseHold: 8, releaseFade: 4, releaseLift: 48, releaseMove: 3, zoneMin: 24, widthMax: 216 }),
+  // 거리 표시 (12.1): 글자 크기 · 판의 높이 · 게이지와의 틈(u) · 거리를 다시 묻는 걸음(m) · 필살 슛은 발동 동작이 나아간 만큼 가까이에서 공이 나간다(구석을 노리는 몫 aside m 는 뺀다) · 모으기가 끝난 뒤 남아 있는 틱과 사라지는 틱 · 큰 컷인이 덮는 틱 · 자리를 고를 때 판과 단추에서 떼어 놓는 옆 틈(u, 화면이 흐르는 몫) · 고른 자리를 지키는 틱 · 갈래마다 차는 칸
+  range: Object.freeze({ font: 15, fontMin: 13, height: 26, heightMin: 23, pad: 9, gap: 8, step: 0.25, aside: 0.15, hold: 6, fade: 6, wipe: 10, stay: 8, room: 36, fill: Object.freeze({ near: 1, middle: 2 / 3, far: 1 / 3 }) }),
   // 첫 경기 안내 (POLISH_SPEC 5.4): games = 경기마다의 줄, late = 안내를 벌써 끝낸 사람에게 보일 새 줄, max = 한 경기의 줄 수, order = 주소 tips=1 이 늘 차례대로 보이는 열 줄 (시험 도구).
   // show 한 줄을 보이는 틱 · read 읽었다고 칠 틱 · wait 맞는 때를 기다리는 가장 긴 틱 · moved, ran 해냈다고 칠 움직인 틱과 달린 틱 · check 체크가 서 있는 틱(그 가운데 fill 동안 찬다) · hold 체크를 보일 때를 기다리는 틱.
   // ours, theirs = 우리 공 · 상대 공일 때에 꺼낼 줄 (나머지는 아무 때나). 끝내는 사건은 hudhelp.js _tipEvent

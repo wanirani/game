@@ -252,7 +252,7 @@ export function keeperCapture(match) {
     const hand = diving && gk.act && gk.act.hand ? gk.act.hand : '';                 // 사람이 던진 몸 (GROW_SPEC 5.4)
     if (hand) reach = handReach(gk, hand, reach, dz, r);
     // 찬 뒤 standTicks 틱 안에 그냥 서 있는 골키퍼는 몸에 거의 닿는 공만 막는다 (PLAY3 2.4) — 코앞의 슛이 뻗지도 않은 팔에 걸리지 않게
-    if (shot && !diving && match.simTick - shot.tick < GK.standTicks) reach = PL.radius + r + GK.standReach;
+    if (shot && !diving && match.simTick - shot.tick < GK.standTicks + (shot.perfect ? GK.standPerfect : 0)) reach = PL.radius + r + GK.standReach;
     // 칩슛 (FOOTBALL2 5.2.2): 머리 높이 위로 지나는 공은 머리 바로 위에서만 닿는다 — 앞으로 나온 골키퍼를 넘기는 슛이 살아야 한다
     if (shot && shot.style === 'chip' && b.y > GK.chip.highY) {
       reach = lerp(reach, GK.chip.topReach + r, clamp01((b.y - GK.chip.highY) / Math.max(0.1, GK.reachY + r - GK.chip.highY)));
@@ -564,7 +564,8 @@ function readFrac(match, s) {
     const only = bots ? GK.aiOnly[s.band] : undefined;
     if (only !== undefined) return only;
     const N = GK.readNear;                                   // 가까운 퍼펙트는 조금 일찍 읽힌다
-    return GK.read[s.band] - (s.band === 'perfect' ? N.cut * clamp((N.to - s.dist) / (N.to - N.from), 0, 1) : 0);
+    const W = GK.readLong;                                   // 먼 공은 오는 내내 보인다: 멀수록 일찍 읽힌다 (12.1)
+    return GK.read[s.band] - (s.band === 'perfect' ? N.cut * clamp((N.to - s.dist) / (N.to - N.from), 0, 1) + W.cut * (s.read ? W.skill : 1) * clamp((s.dist - W.from) / (W.to - W.from), 0, 1) : 0);
   }
   const air = GK.readAir[s.kind];
   return air ? air[s.grade] || 0 : 0;

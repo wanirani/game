@@ -112,7 +112,7 @@ export const HELP_TEXT = Object.freeze({
   // 필살기
   'help.r.spShot': '{S}',
   'help.n.spShot': '필살 슛',
-  'help.d.spShot': '공을 가지고 상대 진영에서. 기력 1칸',
+  'help.d.spShot': '상대 진영에서. 골문에 가까울수록 셉니다. 기력 1칸',
   'help.r.spDribble': '{S}',
   'help.n.spDribble': '필살 돌파',
   'help.d.spDribble': '공을 가지고 우리 진영에서. 기력 1칸',
@@ -146,7 +146,7 @@ export const HELP_TEXT = Object.freeze({
   'help.d.pause': '시점과 조작법을 여기서도 볼 수 있습니다',
   'help.r.gauge': '공 가진 선수 발밑',
   'help.n.gauge': '슛 게이지',
-  'help.d.gauge': '금색 칸을 지나치면 공이 뜨고 빗나갑니다',
+  'help.d.gauge': '멀수록 금색 칸이 좁아지고, 지나치면 공이 뜹니다',
   'help.r.stamina': '조종 선수 아래',
   'help.n.stamina': '체력 막대',
   'help.d.stamina': '달리면 줄고 쉬면 찹니다',

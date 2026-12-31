@@ -361,7 +361,8 @@ function keeperRun(sim, seed, t, n, o = {}) {
     if (!r.shot) continue;
     out.n++; out.band = r.shot.band;
     const kOf = (e) => { const j = r.ev.findIndex((x) => x.e === e); return j < 0 ? 1e9 : j; };   // 일어난 차례 (골대와 잡기가 같은 틱일 수 있다)
-    if (r.post && (!r.save || kOf(r.post) < kOf(r.save)) && !r.goal) out.post++;      // 골대에 먼저 맞음 (튀어나온 공을 잡아도 골대)
+    const postFirst = r.post && (!r.save || kOf(r.post) < kOf(r.save));
+    if (postFirst) out[r.goal ? 'goal' : 'post']++;      // 골대에 먼저 맞음 (튀어나온 공을 잡아도 골대, 그 공이 골키퍼 손을 스치고 들어가면 골)
     else if (r.save) {
       out.saved++; out[r.save.kind] = (out[r.save.kind] || 0) + 1;
       if (r.save.super) out.sup++;

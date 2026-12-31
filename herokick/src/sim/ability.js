@@ -561,7 +561,7 @@ export function chaserOf(match) {
 
 const SHAKE = 2.5;                     // 춤추는 무회전: 보통 무회전보다 크게 흔들린다. 옆으로 0.3 m 쯤 나갔다 돌아오므로 25 m 떨어진 카메라에서도 춤이 보인다
 
-/** 슛에 곱할 것 { id, speed, spin, error, read, thru, keep, shake 0 이면 그대로 } | null. shot = { style, band, dist } (찬 틱의 종류 · 단계 · 골문까지의 m) */
+/** 슛에 곱할 것 { id, speed, spin, error, read, thru, keep, shake 0 이면 그대로, near 무회전을 겨누는 폭 (range.js knuckleWide, null 이면 보통) } | null. shot = { style, band, dist } (찬 틱의 종류 · 단계 · 골문까지의 m) */
 export function shotMods(match, p, shot) {
   const ab = abOf(p);
   if (!ab) return null;
@@ -570,7 +570,7 @@ export function shotMods(match, p, shot) {
     if (!lv) continue;
     const A = abilityOf(id);
     const gold = shot.band === 'perfect';
-    const M = { id, speed: 1, spin: 1, error: 1, read: 0, thru: 0, keep: 0, shake: 0, steady: false };
+    const M = { id, speed: 1, spin: 1, error: 1, read: 0, thru: 0, keep: 0, shake: 0, near: null, steady: false };
     if (id === 'ab_cannon') {
       if ((!gold && shot.band !== 'full' && shot.band !== 'over') || shot.style === 'chip') return null;       // '가득' 은 금색을 지나 끝까지 모은 것도 포함한다
       M.speed = atLevel(A.speed, lv);
@@ -580,10 +580,10 @@ export function shotMods(match, p, shot) {
       M.speed = atLevel(A.speed, lv); M.spin = atLevel(A.spin, lv);
     } else if (id === 'ab_knuckle') {
       if (!gold || shot.style !== 'knuckle' || shot.dist < A.from) return null;
-      M.read = atLevel(A.read, lv); M.shake = SHAKE;
+      M.read = atLevel(A.read, lv); M.shake = SHAKE; M.near = A.near;
     } else {
       if (shot.dist < A.from) return null;
-      M.speed = atLevel(A.speed, lv); M.error = atLevel(A.error, lv); M.steady = true;       // 멀다는 까닭만으로는 빗나가지 않는다 (shoot.js 의 missShape)
+      M.speed = atLevel(A.speed, lv); M.error = atLevel(A.error, lv); M.read = atLevel(A.read, lv); M.steady = true;       // 멀다는 까닭만으로는 빗나가지 않는다 (shoot.js 의 missShape)
     }
     M.speed = Math.min(M.speed, AB_LIMIT.speed); M.read = Math.min(M.read, AB_LIMIT.read);
     return M;

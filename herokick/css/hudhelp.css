@@ -36,6 +36,9 @@
 .hud-charge::before { content: ""; position: absolute; inset: 0; box-shadow: 0 0 0 max(2px, calc(2 * var(--u))) #fff, 0 0 0 max(3px, calc(3 * var(--u))) rgba(11, 12, 16, .6); }
 .hud-charge-zone { position: absolute; top: 0; bottom: 0; background: var(--gold); }
 .hud-charge-fill { position: absolute; inset: 0; background: #fff; transform-origin: 0 50%; }
+/* 멀어서 좁아진 만큼: 본디의 금색 칸을 옅은 줄무늬로 (금색 칸의 뒤) */
+.hud-charge-ghost { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(115deg, rgba(255, 201, 60, .5) 0 2px, rgba(255, 201, 60, .1) 2px 5px); }
+.hud-charge-ghost.hud-hidden { display: none; }
 /* 금색 칸의 양 끝 금: 막대가 차오른 뒤에도 보인다 */
 .hud-charge-edge { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border: solid var(--ink); border-width: 0 max(2px, calc(2 * var(--u))); }
 .hud-charge-edge.hud-hidden { display: none; }
@@ -57,6 +60,15 @@
 @keyframes hud-g-perfect { 0% { transform: scale(1.45, 1.9); } 100% { transform: scale(1); } }
 .hud-charge-tip { position: absolute; left: 50%; top: calc(100% + 9 * var(--u)); transform: translateX(-50%); padding: calc(2 * var(--u)) calc(11 * var(--u)) calc(3 * var(--u)); background: rgba(11, 12, 16, .8); color: #fff; font-size: max(13px, calc(16 * var(--u))); line-height: 1.3; white-space: nowrap; }
 .hud-charge-tip.hud-hidden { display: none; }
+
+/* ── 거리 표시 (12.1): 게이지 곁의 작은 판. 글 아래의 막대 = 보통 슛은 세 칸(가까움 3 · 중거리 2 · 멂 1), 필살 슛은 남은 힘. 폭 · 높이 · 자리는 JS ── */
+.hud-range { --rc: var(--good); position: absolute; left: 0; top: 0; box-sizing: border-box; background: rgba(11, 12, 16, .84); color: #fff; font-size: max(13px, calc(15 * var(--u))); line-height: 1; text-align: center; white-space: nowrap; pointer-events: none; will-change: transform; }
+.hud-range-t { position: absolute; left: 0; right: 0; top: calc(3.5 * var(--u)); }
+.hud-range-bar { position: absolute; left: 0; right: 0; bottom: 0; height: max(4px, calc(5 * var(--u))); overflow: hidden; background: rgba(255, 255, 255, .22); }
+.hud-range-bar b { position: absolute; inset: 0; background: var(--rc); transform-origin: 0 50%; }
+.hud-range:not(.hud-r-sp) .hud-range-bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent calc(33.3% - 1px), var(--ink) 0 calc(33.3% + 1px), transparent 0 calc(66.6% - 1px), var(--ink) 0 calc(66.6% + 1px), transparent 0); }
+.hud-range.hud-r-middle { --rc: #fff; }
+.hud-range.hud-r-far { --rc: #ff9a2e; color: #ffb866; }
 
 /* ── 선수 곁의 짧은 말 (자리는 JS): 먹색 판, 왼쪽 세로 줄이 뜻 ── */
 .hud-passhint, .hud-deny, .hud-far, .hud-chip2 { position: absolute; left: 0; top: 0; padding: calc(2 * var(--u)) calc(10 * var(--u)) calc(3 * var(--u)) calc(9 * var(--u)); background: rgba(11, 12, 16, .8); border-left: calc(4 * var(--u)) solid #6fd2ff; color: #fff; font-size: max(13px, calc(16 * var(--u))); line-height: 1.3; white-space: nowrap; pointer-events: none; }

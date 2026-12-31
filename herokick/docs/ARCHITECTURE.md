@@ -4571,6 +4571,7 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 결과의 표 | `screens/result.js` `scoreLine` `statTable` | 결과와 하프타임이 함께 쓴다 |
 | 경기 위의 화면 | `screens/pause.js` `keepScore` · `k2-pause-on` · `k2-half-on` | 일시정지와 하프타임은 점수판을 남기고 나머지 HUD 를 감춘다. 일시정지의 '설정' 은 소리 묶음부터 열리고, 닫으면 일시정지로 돌아온다 |
 | 슛 게이지 | `cuelook_hud.js` `gauge` | 1000×609 에서 폭 140u, 금빛 구간은 24u 밑으로 내려가지 않는다. 디자인(SPEC 의 92u)보다 크다: 시험판 5 와 같은 크기여야 놀이에서 읽힌다 |
+| 거리 표시 (12.1) | `cuelook_hud.js` `range` · `hudhelp.js` `_range` · `_ghost` | 슛을 모으는 동안만 게이지 곁에(필살 슛은 발밑에) 갈래(가까워요 · 중거리 · 멀어요)와 필살 슛에 남는 힘(열 단위 %)을 보인다. 셈은 규칙과 같은 `sim/range.js` `shotRange` 이고 `scenes/match.js` 가 `ctx.shotRange` 로 넣어 준다. 멀어서 좁아진 금색 칸의 몫은 옅은 줄무늬다. 칸은 킥오프 앞에 만들어 두고 글은 갈래나 % 가 바뀔 때만 바꾼다. 검사: `tools/simtest/range_cue.mjs` |
 | 퍼펙트 | `notices.js` `_popNear` | 찬 선수 곁에 56u 로 크게 찍힌다. 공이 갈 길 · 선수 · 골문을 덮지 않는 자리만 쓰고, 그런 자리가 없으면 왼쪽 위의 칭찬 자리에 뜬다 |
 | 이름을 나누는 법 | `stagekit.js` `nameLines()` · `k2-nth` | 긴 이름은 두 줄이다. "1세" "2세" 는 다음 줄로 내리지 않고 이름 옆에 작게 붙인다 |
 | 유니폼의 이름과 등번호 | `kit.shirt` · `career_art.js` `dressShirt` | 무늬가 있는 옷에서는 글자에 바탕색 테두리를 두른다. 네모 판을 깔지 않는다 |

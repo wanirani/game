@@ -17,6 +17,11 @@ export const HUD_TEXT = Object.freeze({
 
   // 화면 밖의 받을 동료 · 필살 수비의 거리
   'cue.dist': '{n} m',
+  // 슛 게이지 곁의 거리 표시 (12.1): 갈래는 sim/range.js shotRange, 필살 슛은 여기서 쏘면 남는 힘까지
+  'cue.range.near': '가까워요',
+  'cue.range.middle': '중거리',
+  'cue.range.far': '멀어요',
+  'cue.range.sp': '{zone} 힘 {n}%',
   'cue.far': '상대까지 {n} m, 더 가까이',
   // 필살기가 나가지 않은 까닭 (DENY_REASONS)
   'cue.deny.ki': '기력이 모자라요',
@@ -38,7 +43,7 @@ export const HUD_TEXT = Object.freeze({
   'tip.header': '크로스가 올 때 고리가 금색이면 {B}로 헤딩하세요',
   'tip.tackle.football': '수비할 때 {LOB} 슬라이딩, {B} 타격. 붉은 반원이 진해지면 닿아요',
   'tip.tackle': '수비할 때 {B} 슬라이딩, {A} 타격. 붉은 반원이 진해지면 닿아요',
-  'tip.special': '기력이 차면 {S}로 필살기. 수비할 때는 상대 가까이에서 쓰세요',
+  'tip.special': '기력이 차면 {S}로 필살기. 슛은 골문 가까이, 수비는 상대 가까이에서',
   'tip.sprint': '{RUN} 달려요. 달리면 체력이 줄어요',
   'tip.view': '일시정지에서 카메라 거리를 바꿀 수 있어요',
   'tip.switch': '수비할 때 {SW}로 선수 바꾸기',
@@ -50,7 +55,7 @@ export const HUD_TEXT = Object.freeze({
   'tip.header.touch': '크로스가 올 때 고리가 금색이면 헤딩을 누르세요',
   'tip.tackle.touch': '붉은 반원이 진해지면 슬라이딩이나 타격을 누르세요',
   'tip.tackle.touch.classic': '붉은 반원이 진해지면 태클이나 타격을 누르세요',
-  'tip.special.touch': '기력이 차면 필살기 단추가 켜져요',
+  'tip.special.touch': '기력이 차면 필살기 단추가 켜져요. 슛은 골문에 가까울수록 세요',
   'tip.view.touch': '일시정지에서 카메라 거리를 바꿀 수 있어요',
   'tip.sprint.touch': '달리기 단추를 누르거나 스틱을 끝까지 밀면 달려요',
   'tip.switch.touch': '전환 단추로 선수 바꾸기',

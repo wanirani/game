@@ -11,10 +11,10 @@ import { BALANCE, getSpecial } from '../../data/index.js';
 import { clamp } from '../../core/math.js';
 import { costOf } from '../specials/cost.js';
 import { tugOdds } from '../specials/tug.js';
+import { powerLeft, specialForce, goalChance, wayTug } from '../range.js';
 import { L, dirOf, dist, diffOf } from './util.js';
 
 const SP = BALANCE.special;
-const PW = SP.power;
 const CL = SP.clash;
 const SV = SP.save;
 const GKB = BALANCE.gk;
@@ -45,18 +45,6 @@ export const SPU = Object.freeze({
   aiOnly: Object.freeze({ markDist: 3.5, passBelow: 0.8, shockRadius: 5, shockDanger: 0.3, rushDanger: 0.45, captainDefDanger: 1.0, defGap: 300 }),
 });
 
-/** 9.2 의 S (난수 0). charge 0…1 = 기 모으기 몫. */
-function estPower(p, sp, d, charge) {
-  const f = clamp(PW.distMax - PW.distSlope * (d - PW.distRef), PW.distMin, PW.distMax);
-  let bonus = 0;
-  if (sp.archetype === 'drop') bonus += SP.shot.drop.powerBonus;
-  if (sp.archetype === 'giant') bonus += SP.shot.giant.powerBonus;
-  if (sp.kind === 'ultimate') bonus += SP.ultimate.powerBonus;
-  return sp.power * f + PW.perShotStat * (p.stats.shot - 5) + bonus + PW.chargeBonus * charge;
-}
-
-const pGoalOf = (delta) => clamp((delta - CL.goalFrom) / CL.goalSpan, 0, 1);
-
 /**
  * 골 확률 어림 (0…1). 골키퍼가 세이브를 쓸 확률은 그 팀의 난이도 값(궁극기에는 언제나), 타이밍은 그 분포의 평균,
  * 위치 보정과 연타는 양쪽이 비긴다고 본다. 속임 슛은 못 읽을 확률만큼 G 를 깎는다.
@@ -64,12 +52,14 @@ const pGoalOf = (delta) => clamp((delta - CL.goalFrom) / CL.goalSpan, 0, 1);
 export function specialGoalOdds(match, p, sp, d, charge) {
   const gk = match.players[(1 - p.team) * 5];
   if (gk.state === 'out') return 1;
-  const S = estPower(p, sp, d, charge);
+  const ult = sp.kind === 'ultimate';
+  const kind = ult ? 'ultimate' : 'shot';
+  const S = specialForce((p.d.spPow && p.d.spPow[kind]) || sp.power, sp.archetype, ult, p.stats.shot, d, charge);      // 진짜 슛과 같은 셈 (range.js), 흔들림만 뺀다
+  const left = powerLeft(d, ult);
   const GD = diffOf(match, gk.team);
   const def = gk.stats.defense;
-  const ult = sp.kind === 'ultimate';
   const trick = CL.trickArchetypes.includes(sp.archetype) ? CL.readFailPenalty * (1 - GD.gkRead * (ult ? SP.ultimate.readFactorScale : 1)) : 0;
-  const pNo = pGoalOf(S - (GKB.normalSave.base + GKB.normalSave.perDef * def - trick));
+  const pNo = goalChance(S - (GKB.normalSave.base + GKB.normalSave.perDef * def - trick), left);
   const saveId = gk.d.sp && gk.d.sp.save;
   if (!saveId || gk.ki < BALANCE.ki.cost.saveSpecial || match.golden.stage >= 2) return pNo;
   const sv = getSpecial(saveId);
@@ -81,7 +71,7 @@ export function specialGoalOdds(match, p, sp, d, charge) {
   if (sv.archetype !== 'time') G -= trick;
   if (sv.archetype === 'punch') G += SV.punch.powerBonus;
   const delta = S - G;
-  const pSave = tugOdds(delta - GKB.position.nearBonus, ult);      // 두 필살기의 힘겨루기 (specials/tug.js): 골키퍼는 거의 언제나 공 앞에 서 있다
+  const pSave = tugOdds(delta - GKB.position.nearBonus - wayTug(left), ult);      // 두 필살기의 힘겨루기 (specials/tug.js): 골키퍼는 거의 언제나 공 앞에 서 있다
   return use * pSave + (1 - use) * pNo;
 }
 
