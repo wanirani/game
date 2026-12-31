@@ -47,7 +47,7 @@ export function halfTurn(h, out) {
 const D2R = Math.PI / 180;
 /** 팔이 from 도를 넘으면 도마다 rate, 많아야 top (soft = 움직이기 시작하는 곳을 둥글게). 클립이 max 도보다 높이 올린 어깨뼈는 거기까지 내린다 (사람은 30 ~ 40도. 필살의 몇 동작은 60도를 넘어 어깨가 얼굴을 덮었다). shrug = 클립이 사람보다 이만큼(도) 넘게 으쓱하면 그 너머는 많아야 이만큼 더 (목이 어깨에 묻히지 않게). fwd = 팔이 똑바로 앞 · 뒤일 때 내밀고 당기는 도, over = 가슴을 가로지르는 팔이 더 내미는 도. 손을 붙드는 때: 팔꿈치가 bend 만큼 굽었고, 팔이 low 보다 낮거나 손이 머리(head m) · 몸통(body m) 가까이 있을 때 — 허공의 손은 어깨를 따라 옮겨 간다. hero = 영웅의 몫 */
 export const GIRDLE = Object.freeze({ from: 28, rate: 0.235, soft: 8, top: 30, max: 38, shrug: 6, fwd: 18, back: 15, over: 8, bend: Object.freeze([18, 58]), low: Object.freeze([60, 90]), head: Object.freeze([0.27, 0.42]), body: Object.freeze([0.2, 0.32]), hero: 0.6 });
-/** 팔의 끝 (도): back = 등 뒤로 갈 수 있는 각은 60, 45, 30 …(backOf), 그 soft 앞에서부터 부드럽게 · high = 팔을 드는 동작이 아닐 때 위팔이 멈추는 각, 그 soft 앞에서부터 · jump = 한 틱(1/60초)에 위팔의 빠르기가 바뀔 수 있는 각 */
+/** 팔의 끝 (도): back = 등 뒤로 갈 수 있는 각은 60, 45, 30 …(backOf), 그 soft 앞에서부터 부드럽게 · high = 팔을 드는 동작이 아닐 때 위팔이 멈추는 각, 그 soft 앞에서부터 · jump = 한 틱(1/60초)에 위팔의 빠르기가 바뀔 수 있는 각 (자세에 와서 멈추는 것은 늦추지 않는다) */
 export const REACH = Object.freeze({ back: 8, high: 98, soft: 13, jump: 17 });
 /** 팔을 lift 도 든 사람이 위팔을 등 뒤로 보낼 수 있는 각 */
 const backOf = (lift) => (lift < 60 ? 60 : lift < 90 ? 60 - (lift - 60) * 0.7333 : lift < 120 ? 38 - (lift - 90) * 0.2667 : 30);
@@ -73,19 +73,24 @@ export class Girdle {
     for (let i = 0; i < 2; i++) if (this.side[i]) this._one(this.side[i], hold, calm, dt > 0);
   }
 
-  /** 위팔(q, 어깨뼈의 자리)이 앞 두 그림의 빠르기에서 한 그림에 너무 크게 꺾이면, 갈 수 있는 데까지만 간다: 다음 그림이 이어서 따라잡는다 */
+  /** 위팔(q, 어깨뼈의 자리)이 앞 두 그림의 빠르기에서 한 그림에 너무 크게 꺾이면, 갈 수 있는 데까지만 간다: 다음 그림이 이어서 따라잡는다. 늘 지금 자세를 향해 가고 결코 지나치지 않는다 (옛 빠르기로 밀면 멈추고 되돌아가는 팔이 자세를 지나 머리 위로 넘어갔다): 갑자기 되돌아가는 팔은 한 그림 멈칫한 뒤 되돌아간다 */
   _smooth(d, q, on) {
     const L = d.last;
     if (!on) { d.n = 0; return; }
     if (d.n > 1) {
-      // 앞 그림 · (그 앞 그림)⁻¹ · 앞 그림 = 같은 빠르기로 더 간 자리
+      // 오던 길 = 앞 그림 · (그 앞 그림)⁻¹, 거기에 앞 그림을 곱하면 같은 빠르기로 더 간 자리
       const ax = L[0], ay = L[1], az = L[2], aw = L[3], bx = -L[4], by = -L[5], bz = -L[6], bw = L[7];
-      let x = aw * bx + ax * bw + ay * bz - az * by, y = aw * by - ax * bz + ay * bw + az * bx, z = aw * bz + ax * by - ay * bx + az * bw, w = aw * bw - ax * bx - ay * by - az * bz;
-      const px = w * ax + x * aw + y * az - z * ay, py = w * ay - x * az + y * aw + z * ax, pz = w * az + x * ay - y * ax + z * aw, pw = w * aw - x * ax - y * ay - z * az;
-      let c = px * q._x + py * q._y + pz * q._z + pw * q._w; const g = c < 0 ? -1 : 1; c *= g;
-      if (c < this.cj) {
-        const t = Math.acos(c > 1 ? 1 : c), m = Math.acos(this.cj), s = Math.sin(t), a = Math.sin(t - m) / s, b = g * Math.sin(m) / s;
-        x = a * px + b * q._x; y = a * py + b * q._y; z = a * pz + b * q._z; w = a * pw + b * q._w; const n = 1 / Math.sqrt(x * x + y * y + z * z + w * w); q._x = x * n; q._y = y * n; q._z = z * n; q._w = w * n;
+      const x = aw * bx + ax * bw + ay * bz - az * by, y = aw * by - ax * bz + ay * bw + az * bx, z = aw * bz + ax * by - ay * bx + az * bw, w = aw * bw - ax * bx - ay * by - az * bz;
+      const p = (w * ax + x * aw + y * az - z * ay) * q._x + (w * ay - x * az + y * aw + z * ax) * q._y + (w * az + x * ay - y * ax + z * aw) * q._z + (w * aw - x * ax - y * ay - z * az) * q._w;
+      if (p < this.cj && -p < this.cj) {
+        let c = ax * q._x + ay * q._y + az * q._z + aw * q._w; const g = c < 0 ? -1 : 1; c *= g;
+        const t = Math.acos(c > 1 ? 1 : c), s = Math.sin(t), l = Math.sqrt(x * x + y * y + z * z);      // t = 앞 그림에서 지금 자세까지 남은 길 (각은 모두 반각)
+        if (s > 1e-5) {
+          // 오던 빠르기 가운데 갈 길 q · (앞 그림)⁻¹ 쪽의 몫 (되돌아가면 음수) + jump = 이번 그림에 갈 수 있는 만큼
+          const v = l > 1e-6 ? Math.atan2(l, w < 0 ? -w : w) * (w < 0 ? -g : g) * (x * (q._x * aw - q._w * ax - q._y * az + q._z * ay) + y * (q._y * aw - q._w * ay - q._z * ax + q._x * az) + z * (q._z * aw - q._w * az - q._x * ay + q._y * ax)) / (l * s) : 0;
+          let m = Math.acos(this.cj) + v; if (m < 0) m = 0;
+          if (t > m) { const a = Math.sin(t - m) / s, b = g * Math.sin(m) / s; q._x = a * ax + b * q._x; q._y = a * ay + b * q._y; q._z = a * az + b * q._z; q._w = a * aw + b * q._w; }
+        }
       }
     }
     L[4] = L[0]; L[5] = L[1]; L[6] = L[2]; L[7] = L[3]; L[0] = q._x; L[1] = q._y; L[2] = q._z; L[3] = q._w; if (d.n < 2) d.n++;
