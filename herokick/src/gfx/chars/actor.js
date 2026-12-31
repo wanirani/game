@@ -19,7 +19,7 @@ export const REQUIRED_BONES = Object.freeze(['hips', 'spine', 'head', 'armL', 'f
 export const HERO_HEIGHT = 1.8;
 /** 영웅 GLB 의 그림: 가장자리 빛은 중립색으로 약하게, 팀 물들임은 옅게, 팀은 짙은 팀 색 외곽선으로 (대역 인형은 옷이 팀 색이라 먹색 외곽선).
  *  lineMax 흰색 · 노랑 팀의 외곽선도 옷보다 어둡게. fill 그늘을 채우는 빛의 세기(대역 인형은 fillDoll), fillNeutral 채움빛의 색을 흰색 쪽으로 */
-export const HERO_LOOK = Object.freeze({ rim: 0.34, neutral: 0.6, wash: 0.2, line: 0.3, lineMax: 0.09, fill: 0.5, fillDoll: 0.3, fillNeutral: 0.6 });
+export const HERO_LOOK = Object.freeze({ rim: 0.24, rimDoll: 0.17, neutral: 0.6, wash: 0.05, line: 0.2, lineMax: 0.055, lineDoll: 0.15, lineMaxDoll: 0.09, fill: 0.42, fillDoll: 0.3, fillNeutral: 0.6 });
 
 /** 스킨 메시의 뼈대 → { missing: string[], bones: Map<정규 이름, Bone> } */
 export function checkSkeleton(model) {
@@ -162,9 +162,10 @@ export class Actor {
   /** 영웅 GLB 의 외곽선: 팀 색을 어둡게 */
   _lineColor() {
     if (!this.outline || (this.placeholder && !this.generic) || !this.teamColor) return;
-    const c = this.outline.material.color.copy(this.teamColor).multiplyScalar(this.generic ? HERO_LOOK.line / 2 : HERO_LOOK.line);
+    const c = this.outline.material.color.copy(this.teamColor).multiplyScalar(this.generic ? HERO_LOOK.lineDoll : HERO_LOOK.line);
     const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-    if (l > HERO_LOOK.lineMax) c.multiplyScalar(HERO_LOOK.lineMax / l);
+    const top = this.generic ? HERO_LOOK.lineMaxDoll : HERO_LOOK.lineMax;
+    if (l > top) c.multiplyScalar(top / l);
   }
 
   setQuality(q) {
@@ -190,7 +191,7 @@ export class Actor {
     this.rimBase = 0.25 + 0.25 * Math.min(2, l.rimIntensity ?? 1);
     if (!this.placeholder || this.generic) {
       this.uniforms.uRimColor.value.lerp(new THREE.Color(1, 1, 1), HERO_LOOK.neutral);
-      this.rimBase = this.generic ? HERO_LOOK.rim / 2 : HERO_LOOK.rim;
+      this.rimBase = this.generic ? HERO_LOOK.rimDoll : HERO_LOOK.rim;
     }
     this.uniforms.uRim.value = this.rimBase;
     this.uniforms.uFill.value = this.placeholder ? HERO_LOOK.fillDoll : HERO_LOOK.fill;
@@ -242,7 +243,7 @@ export class Actor {
   /** 무적 깜박임 (15 Hz) */
   setInvBlink(on, now) {
     const blink = on && Math.floor(now * 15) % 2 === 0;
-    this.uniforms.uRim.value = on ? (blink ? this.rimBase * (this.generic ? 8 : 4) : this.rimBase * 0.5) : this.rimBase;
+    this.uniforms.uRim.value = on ? (blink ? this.rimBase * (this.generic ? 8 : 5.7) : this.rimBase * 0.5) : this.rimBase;
   }
 
   /** 경기 밖에서 직접 튼다 (VS · 결과 · 보기 장면). opts = { loop, speed, fade, t } */

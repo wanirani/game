@@ -110,6 +110,37 @@ export class Girdle {
     return Math.max(n, (1 - ease(G.body[0], G.body[1], Math.sqrt(a * a * 0.7 + b * b) / u)) * (1 - ease(0.2, 0.3, c / u)));
   }
 
+  /** 팔이 뻗은 쪽(바깥 dx · 앞 dz, 든 각 lift)을 보고 어깨뼈가 더 돌 몫 → R, 돌려주는 값은 그 각. E = 어깨뼈에서 위팔까지. w = 몫, late = 올리기만 한다 */
+  _owe(d, lift, dx, dz, w, late) {
+    const G = GIRDLE, X = d.X, s = d.s;
+    const a = lift - G.from, up = a > 0 ? Math.min(G.top, G.rate * a * a / (a + G.soft)) : 0;
+    const fw = (dz > 0 ? G.fwd : G.back) * dz + (dx < 0 && dz > 0 ? -dx * dz * 2 * G.over : 0);
+    const ex = s * (E[0] * X[0] + E[1] * X[1] + E[2] * X[2]), ey = E[0] * X[3] + E[1] * X[4] + E[2] * X[5], ez = E[0] * X[6] + E[1] * X[7] + E[2] * X[8];
+    const hu = (Math.atan2(ey, Math.sqrt(ex * ex + ez * ez)) - d.up0) / D2R, hf = (Math.atan2(ez, ex) - d.fw0) / D2R;      // 클립이 이미 올리고 내민 도
+    let r = up - hu; r = r < 0 ? 0 : r > 4 * up ? 4 * up : r;
+    let f = fw - hf; f = fw > 0 ? (f < 0 ? 0 : f > 1.4 * fw ? 1.4 * fw : f) : (f > 0 ? 0 : f < 1.4 * fw ? 1.4 * fw : f);
+    const e = hu - up;      // 클립이 사람보다 더 으쓱한 도: shrug 까지는 그대로, 그 위로는 그만큼만 더 (팔짱 · 안기에서 목이 어깨에 묻히지 않게)
+    r = e > G.shrug && !this.hands ? Math.min(G.max, up + G.shrug * (2 - Math.exp(1 - e / G.shrug))) - hu : hu > G.max ? G.max - hu : hu < 0 ? Math.min(r, this.share * up - hu) : r * this.share;      // 클립이 어깨를 쉬는 자리보다 떨어뜨린 채 팔을 들면 떨어진 만큼은 몫 없이 되돌린다
+    if (late && r < 0) r = 0;
+    r *= D2R * s * w; f *= -this.share * D2R * s * w;
+    const n = Math.sqrt(r * r + f * f);
+    if (n > 1e-5) { const h = Math.sin(0.5 * n) / n; R._x = (X[3] * f + X[6] * r) * h; R._y = (X[4] * f + X[7] * r) * h; R._z = (X[5] * f + X[8] * r) * h; R._w = Math.cos(0.5 * n); }
+    return n;
+  }
+
+  /**
+   * 자세를 다 잡은 뒤에 팔이 또 옮겨 갔다 (안는 두 사람: embrace.js 가 손을 상대의 등에 얹는다). run 이 본 팔은 낮았고 지금의 팔은 높다: 지금 뻗은 쪽을 보고 모자란 어깨뼈만 w (0 … 1) 만큼 더 올린다.
+   * i = 0 왼 · 1 오른. true 면 어깨가 옮겨 갔으니 부른 쪽이 손을 제자리에 다시 놓는다. 더한 것은 out 에 적어 다음 그림에 되돌린다
+   */
+  late(i, w) {
+    const d = this.side[i]; if (!d) return false;
+    const S = d.bone[0].quaternion, X = d.X, s = d.s;
+    mul(S, d.bone[1].quaternion, QA); rot(S, d.pa.x, d.pa.y, d.pa.z, E); rot(QA, d.pf.x, d.pf.y, d.pf.z, U);
+    const l = Math.sqrt(U[0] * U[0] + U[1] * U[1] + U[2] * U[2]) || 1, dy = (U[0] * X[3] + U[1] * X[4] + U[2] * X[5]) / l;
+    if (this._owe(d, Math.acos(dy < -1 ? 1 : dy > 1 ? -1 : -dy) / D2R, s * (U[0] * X[0] + U[1] * X[1] + U[2] * X[2]) / l, (U[0] * X[6] + U[1] * X[7] + U[2] * X[8]) / l, w, true) <= 1e-5) return false;
+    mul(R, S, S); const o = d.out; o[0] = S._x; o[1] = S._y; o[2] = S._z; o[3] = S._w; return true;
+  }
+
   _one(d, hold, calm, on) {
     const B = d.bone, was = d.was, out = d.out, G = GIRDLE;
     // 믹서가 새로 쓰지 않은 뼈(그 클립에 줄이 없다)는 지난 그림에 우리가 쓴 값 그대로다: 더하기 전으로 되돌린다
@@ -135,18 +166,8 @@ export class Girdle {
         mul(T, QA, QA); back(S, QA, A); rot(QA, d.pf.x, d.pf.y, d.pf.z, U);
       }
     }
-    const a = lift - G.from, up = a > 0 ? Math.min(G.top, G.rate * a * a / (a + G.soft)) : 0;
-    const fw = (dz > 0 ? G.fwd : G.back) * dz + (dx < 0 && dz > 0 ? -dx * dz * 2 * G.over : 0);
-    const ex = s * (E[0] * X[0] + E[1] * X[1] + E[2] * X[2]), ey = E[0] * X[3] + E[1] * X[4] + E[2] * X[5], ez = E[0] * X[6] + E[1] * X[7] + E[2] * X[8];
-    const hu = (Math.atan2(ey, Math.sqrt(ex * ex + ez * ez)) - d.up0) / D2R, hf = (Math.atan2(ez, ex) - d.fw0) / D2R;      // 클립이 이미 올리고 내민 도
-    let r = up - hu; r = r < 0 ? 0 : r > 4 * up ? 4 * up : r;
-    let f = fw - hf; f = fw > 0 ? (f < 0 ? 0 : f > 1.4 * fw ? 1.4 * fw : f) : (f > 0 ? 0 : f < 1.4 * fw ? 1.4 * fw : f);
-    const e = hu - up;      // 클립이 사람보다 더 으쓱한 도: shrug 까지는 그대로, 그 위로는 그만큼만 더 (팔짱 · 안기에서 목이 어깨에 묻히지 않게)
-    r = e > G.shrug && !this.hands ? Math.min(G.max, up + G.shrug * (2 - Math.exp(1 - e / G.shrug))) - hu : hu > G.max ? G.max - hu : hu < 0 ? Math.min(r, this.share * up - hu) : r * this.share;      // 클립이 어깨를 쉬는 자리보다 떨어뜨린 채 팔을 들면 떨어진 만큼은 몫 없이 되돌린다
-    r *= D2R * s; f *= -this.share * D2R * s;
-    const n = Math.sqrt(r * r + f * f);
+    const n = this._owe(d, lift, dx, dz, 1, false);
     if (n > 1e-5) {
-      const h = Math.sin(0.5 * n) / n; R._x = (X[3] * f + X[6] * r) * h; R._y = (X[4] * f + X[7] * r) * h; R._z = (X[5] * f + X[8] * r) * h; R._w = Math.cos(0.5 * n);
       mul(QA, F, QF); rot(QF, d.ph.x, d.ph.y, d.ph.z, W); mul(R, S, S);
       const l2 = Math.sqrt(W[0] * W[0] + W[1] * W[1] + W[2] * W[2]) || 1, cb = (U[0] * W[0] + U[1] * W[1] + U[2] * W[2]) / (l1 * l2), b0 = Math.acos(cb > 1 ? 1 : cb < -1 ? -1 : cb);
       let k = (b0 / D2R - G.bend[0]) / (G.bend[1] - G.bend[0]); k = k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k); if (k > 0) k *= this._near(d, lift); if (hold > k) k = hold;

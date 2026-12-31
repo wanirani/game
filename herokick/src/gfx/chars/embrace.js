@@ -26,7 +26,8 @@ function arm(mo, b, s, over, w) {
   for (; a > 0.15; a -= 0.1) { _p.set(_c.x + lx * wide * Math.cos(a) - fx * deep * Math.sin(a), y, _c.z + lz * wide * Math.cos(a) - fz * deep * Math.sin(a)); if (_p.distanceTo(_s) <= len) break; }
   _n.set(-lx * Math.cos(a) / wide + fx * Math.sin(a) / deep, 0, -lz * Math.cos(a) / wide + fz * Math.sin(a) / deep).normalize();                     // 손바닥이 볼 쪽 = 상대의 몸 안쪽
   _f.set(-lx * Math.sin(a) * wide - fx * Math.cos(a) * deep, 0, -lz * Math.sin(a) * wide - fz * Math.cos(a) * deep).normalize(); _f.y = over ? -0.45 : 0.15; _f.normalize();      // 손끝: 등을 따라 가운데로
-  mo.actor.root.worldToLocal(_t.copy(_p)); mo._limb(A, F, H, _t.x * sc, _t.y * sc, _t.z * sc, s, over ? -0.35 : -0.8, 0.1, sc);
+  mo.actor.root.worldToLocal(_t.copy(_p)); const px = _t.x * sc, py = _t.y * sc, pz = _t.z * sc, ky = over ? -0.35 : -0.8; mo._limb(A, F, H, px, py, pz, s, ky, 0.1, sc);
+  if (mo.gd && mo.gd.late(s > 0 ? 0 : 1, w)) { B['shoulder' + k].bone.updateMatrixWorld(true); mo._limb(A, F, H, px, py, pz, s, ky, 0.1, sc); }      // 등에 얹으며 오른 팔에 어깨뼈가 따라 오르고, 손은 그 자리에 다시 (shoulder.js)
   // 손바닥: 아래팔을 비틀고 → 손목을 꺾는다 (둘 다 사람의 한도 안)
   H.bone.quaternion.copy(H.Lrest); H.bone.updateMatrixWorld(true);
   F.bone.getWorldPosition(_t); H.bone.getWorldPosition(_u); _u.sub(_t).normalize();

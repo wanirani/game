@@ -270,6 +270,9 @@ const LG = new Float64Array(8), G_DT = 0, G_VS = 1, G_TURN = 2;
 // ───────────────────────── 동작 층 ─────────────────────────
 
 /** 애니메이터 하나에 붙는다 (animator.mo). opts = { quality } */
+/** 땅볼을 퍼 올리는 두 손 (_scoop): max 손을 옮기는 한도 m · up 위로는 이만큼까지 (튀어 오른 공은 밑에서 받는다: 더 올리면 숙인 얼굴로 들어간다) · out 팔꿈치를 바깥으로 여는 도 · back · fold 잡은 뒤 손 · 팔꿈치가 클립으로 돌아가는 초 */
+const SCOOP = Object.freeze({ max: 0.36, up: 0.02, out: 40, back: 0.2, fold: 0.35 });
+
 export class Motion {
   constructor(animator, opts = {}) {
     const A = (this.A = animator);
@@ -1849,6 +1852,34 @@ export class Motion {
     for (let k = 0; k < 2; k++) {
       const h = B[k ? 'handR' : 'handL'].bone, g = k ? _g1 : _g0;
       g.x += sn * push; g.z += cs * push; _qFoot.copy(h.quaternion); this._solve(B[k ? 'armR' : 'armL'].bone, B[k ? 'forearmR' : 'forearmL'].bone, h, g); h.quaternion.copy(_qFoot);
+    }
+  }
+
+  /**
+   * 땅볼을 퍼 올리는 골키퍼의 두 손 (gk_gather, airmap.js 의 airTouch 가 부른다). 몸을 다 옮기고도 공이 옆에 남으면 클립의 두 손을 그만큼 함께 옮기고, 팔꿈치는 어깨와 손을 잇는 줄 둘레로 바깥으로 연다.
+   * 전에는 두 팔을 펴서 공을 겨누었다: 웅크린 몸의 어깨는 낮아서 먼 쪽 팔꿈치가 턱 밑을 지나 아래팔이 목에 묻혔다. 클립의 두 팔꿈치도 턱 바로 밑에 모여 있다 (12-31). 잡은 뒤에는 천천히 클립으로 되돌린다
+   */
+  _scoop(A, sn, cs) {
+    const G = SCOOP, B = this.rig.bones, R = this.actor.root.position;
+    if (A.gaF) {
+      A.gaF = false; A.gaW = A.gaN;
+      if (A.tr === 1) {      // 만날 자리 − 클립의 손이 공을 잡는 자리 (몸에서 본 왼쪽 · 위 · 앞)
+        const x = A.tx - A.vx - R.x, z = A.tz - A.vz - R.z, l = x * cs - z * sn - A.lx, u = clamp(A.ty - A.ly, -G.max, G.up), f = x * sn + z * cs - A.lz, k = Math.min(1, G.max / Math.max(1e-3, Math.sqrt(l * l + u * u + f * f)));
+        A.gaX = l * k; A.gaY = u * k; A.gaZ = f * k;
+      }
+    } else { A.gaW = Math.max(0, A.gaW - this.ikDt / G.back); A.gaO = Math.max(0, A.gaO - this.ikDt / G.fold); }
+    const w = smoothstep(0, 1, A.gaW), o = smoothstep(0, 1, A.gaO) * G.out * D2R, x = (A.gaX * cs + A.gaZ * sn) * w, y = A.gaY * w, z = (A.gaZ * cs - A.gaX * sn) * w;
+    if (w < 0.01 && o < 0.01) return;
+    for (let k = 0; k < 2; k++) {
+      const a = B[k ? 'armR' : 'armL'], e = B[k ? 'forearmR' : 'forearmL'], h = B[k ? 'handR' : 'handL']; if (!a || !e || !h) continue;
+      if (w >= 0.01) {
+        h.bone.getWorldPosition(_g0); _g0.x += x; _g0.y += y; _g0.z += z; this._solve(a.bone, e.bone, h.bone, _g0);
+        if (this.gd && this.gd.late(k, w)) this._solve(a.bone, e.bone, h.bone, _g0);      // 팔이 더 뻗은 만큼 어깨뼈가 따라가고 손은 그 자리에 (shoulder.js)
+      }
+      if (o < 0.01) continue;
+      a.bone.getWorldPosition(_g1); h.bone.getWorldPosition(_g2); h.bone.getWorldQuaternion(_qFoot);
+      rotateWorld(a.bone, _q.setFromAxisAngle(_g2.sub(_g1).normalize(), k ? o : -o));
+      h.bone.quaternion.copy(e.bone.getWorldQuaternion(_qa).invert().multiply(_qFoot));      // 손바닥은 공 쪽 그대로
     }
   }
 

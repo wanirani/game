@@ -363,7 +363,7 @@ class Walk {
       const n = [...c.el.querySelectorAll('button,[role=button],.k2-btn')].find((e) => e.textContent.replace(/\s+/g, ' ').includes(x) && e.getBoundingClientRect().width);
       return box(n);
     }, want2);
-    if (!at) throw new Error(`누를 것이 없다: ${want2} (${await this.cur()}: ${await this.p.evaluate(() => window.__hk.ctx.ui.cur.items.map((i) => i.key || i.value).join(' '))})`);
+    if (!at) throw new Error(`누를 것이 없다: ${want2} (${await this.cur()}: ${await this.p.evaluate(() => ((window.__hk.ctx.ui.cur || {}).items || []).map((i) => i.key || i.value).join(' '))})`);
     await this.p.touchscreen.tap(at[0], at[1]);
     if (rest) await wait(rest);
   }
@@ -428,11 +428,11 @@ async function quickMatch(w, { home = TEAMS[0], away = TEAMS[1], pitch = PITCH, 
   if ((await w.cur()) === 'vs') {
     // 한 번 고른 뒤로는 대결 화면에서 시작한다 (POLISH_SPEC 7.1): 작은 단추로 팀 둘과 경기장만 바꾼다
     for (const [chip, id, screen] of [['team', home, 'teamselect'], ['foe', away, 'teamselect'], ['pitch', pitch, 'pitchselect']]) {
-      await w.tap(chip, 0); await w.until(screen, 1200); await w.tap(id, 700); await w.tap('act', 0); await w.until('vs', 1200);
+      await w.tap(chip, 0); await w.until(screen, 1200); await w.tap(id, 700); await w.tap('act', 0); await w.until('vs', chip === 'pitch' ? 200 : 1200);
     }
   } else {
     await choose(w, home, 'teamselect'); await choose(w, away, 'pitchselect'); await choose(w, pitch, 'matchoptions');
-    await w.tap('next', 0); await w.until('vs', 1200);
+    await w.tap('next', 0); await w.until('vs', 200);       // 대결 화면은 잠시 뒤 스스로 넘어간다: 그 앞에 누른다
   }
   await start(w, n, 'go');
 }
@@ -448,7 +448,7 @@ async function choose(w, id, next) {
 /** 경기를 여는 단추 → 로딩 → 첫 그림 → 킥오프 */
 async function start(w, n, key) {
   await w.sec(n + ':로딩', 'wait');
-  await w.tap(key, 0);
+  if (key !== 'go' || (await w.cur()) === 'vs') await w.tap(key, 0).catch(async (e) => { if (key !== 'go' || await w.cur()) throw e; });   // 대결 화면이 먼저 스스로 넘어갔으면 누를 것이 없다
   const t = Date.now();
   await w.p.waitForFunction(() => { const h = window.__hk; return h.match && h.scene === 'match' && h.readyState === 'ready' && h.ctx.loop && h.match.tick > 1; }, null, { timeout: 120000 });
   (w.times ||= {})['match' + n] = Date.now() - t;
@@ -656,7 +656,11 @@ RUN.load = async (w) => {
   const at = () => Date.now() - w.t0;
   await w.open(); await w.ready(); T.title = at(); T.titleMB = Math.round(w.net / 104857.6) / 10;
   await wait(1200); await w.at(W / 2, HT * 0.55, 0); let t = Date.now();
-  for (let i = 0; i < 60 && (await w.cur()) !== 'menu'; i++) await w.at(W / 2, HT * 0.55, 350);
+  // 한 번 누르고 화면이 바뀌기를 기다린다: 바쁜 컴퓨터에서 늦게 뜬 메뉴의 단추까지 누르지 않게
+  for (let i = 0; i < 60 && (await w.cur()) !== 'menu'; i++) {
+    const was = await w.cur(); await w.at(W / 2, HT * 0.55, 0);
+    for (let k = 0; k < 18 && (await w.cur()) === was; k++) await wait(50);
+  }
   await w.until('menu'); T.menu = Date.now() - t; await wait(1500);
   await quickMatch(w); T.firstMB = Math.round(w.net / 104857.6) / 10;
   await wait(1500); await order(w, { type: 'phase', phase: 'fulltime' }); await w.p.waitForFunction(() => !window.__hk.ctx.match, null, { timeout: 60000 });

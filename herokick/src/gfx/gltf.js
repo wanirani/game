@@ -109,7 +109,7 @@ export async function loadGLB(path) {
 }
 
 /**
- * 나눠 준 복제가 하나도 남지 않은 원본을 내려놓는다 (영웅 한 명 = 도형과 1024² 질감, 약 7 MB). 받은 바이트는 assets 가 Blob 으로 맡아 두므로(stow) 다시 부르면 풀기만 한다.
+ * 나눠 준 복제가 하나도 남지 않은 원본을 내려놓는다 (영웅 한 명 = 도형과 1536² 질감, 약 14 MB). 받은 바이트는 assets 가 Blob 으로 맡아 두므로(stow) 다시 부르면 풀기만 한다.
  * 부르는 쪽이 모든 복제를 disposeObject 로 치운 뒤에 부른다
  */
 export async function forgetGLB(path) {
