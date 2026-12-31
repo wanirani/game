@@ -1,0 +1,141 @@
+/* kit.css — 한 벌의 규칙
+   1. 하얀 판은 언제나 하나뿐이다: 지금 누르면 되는 것.
+   2. 기울기(.3 = 16.7도)는 그림을 자르는 선과 하얀 판의 끝에만 쓴다. 표 · 칸 · 막대 · 레이더 · 단추는 반듯하다.
+   3. 고른 영웅만 제 색으로 살아나고 나머지는 흑백이다. 색은 그 영웅의 팀 색 하나.
+   4. 글자는 언제나 바로 선다. 이름은 띄어쓴 곳에서만 줄을 바꾼다. */
+@font-face { font-family: "HK Cut"; src: url(../fonts/cut-black.woff2) format("woff2"); font-display: block; }
+@font-face { font-family: "HK Text"; src: url(../fonts/cut-text.woff2) format("woff2"); font-display: block; }
+:root {
+  --a: 16.699deg;
+  --u: min(100vw / 1000, 100vh / 609);
+  --ink: #0b0c10; --plate: #15171e; --plate2: #262a35; --plate3: #434958;
+  --paper: #fff; --soft: #dfe2ea; --dim: #b6bbc8; --mute: #8e94a3; --rule: rgba(255, 255, 255, .14);
+  --good: #58e08a; --bad: #ff6b6b; --gold: #ffc93c;
+  --c: #d6182c; --on: #fff; --c0: #d6182c; --c1: #1c5ae6;
+  --t0: calc(104 * var(--u)); --t1: calc(72 * var(--u)); --t2: calc(46 * var(--u)); --t3: calc(32 * var(--u)); --t4: calc(23 * var(--u));
+  --t5: max(14px, calc(17 * var(--u))); --t6: max(13px, calc(14 * var(--u)));
+  --edge: calc(40 * var(--u)); --top: calc(62 * var(--u)); --row: max(44px, calc(56 * var(--u)));
+  --actw: calc(212 * var(--u)); --acth: max(46px, calc(64 * var(--u)));
+  --snap: cubic-bezier(.16, 1, .3, 1);
+}
+@media (max-height: 480px) { :root { --u: calc(100vh / 440); --edge: calc(28 * var(--u)); --top: 48px; --row: max(44px, calc(50 * var(--u))); } }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--ink); overflow: hidden; }
+body { font-family: "HK Text", sans-serif; font-size: var(--t5); line-height: 1.42; color: var(--paper); letter-spacing: -.01em; word-break: keep-all; -webkit-font-smoothing: antialiased; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
+button { font: inherit; color: inherit; background: none; border: 0; text-align: left; cursor: pointer; letter-spacing: inherit; touch-action: none; }
+:focus { outline: none; }
+img { display: block; -webkit-user-drag: none; }
+[hidden] { display: none !important; }
+.cut { font-family: "HK Cut", sans-serif; letter-spacing: -.025em; line-height: 1.04; font-weight: 400; }
+.num { font-family: "HK Cut", sans-serif; font-feature-settings: "tnum"; letter-spacing: -.01em; line-height: 1; font-weight: 400; }
+#app, .scr { position: absolute; inset: 0; overflow: hidden; }
+.scr { background: var(--ink); }
+
+/* ── 배경 그림: 한 화면에 하나. 글자가 서는 쪽을 어둡게 누른다 ── */
+.bg { position: absolute; inset: 0; background-size: cover; background-position: 50% 50%; }
+.bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11, 12, 16, .9) 0%, rgba(11, 12, 16, .66) 36%, rgba(11, 12, 16, .12) 72%, rgba(11, 12, 16, .3) 100%); }
+.bg.flat::after { background: rgba(11, 12, 16, .7); }
+.bg.deep::after { background: linear-gradient(90deg, rgba(11, 12, 16, .95) 0%, rgba(11, 12, 16, .88) 60%, rgba(11, 12, 16, .62) 100%); }
+.bg.low::after { background: linear-gradient(180deg, rgba(11, 12, 16, .72) 0%, rgba(11, 12, 16, .08) 24%, rgba(11, 12, 16, .1) 46%, rgba(11, 12, 16, .9) 88%); }
+
+/* ── 칼날: 바깥은 기울고 안은 되돌린다. 기준점은 왼쪽 아래 ── */
+.bl { position: absolute; left: 0; top: 0; bottom: 0; overflow: hidden; transform-origin: 0 100%; transform: translateX(var(--x, 0px)) skewX(calc(-1 * var(--a))); }
+.bl > .in { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; transform-origin: 0 100%; transform: skewX(var(--a)); }
+.bl .in > img { position: absolute; max-width: none; }
+.bl.gray { background: var(--ink); }
+.bl.gray::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 12, 16, .3), rgba(11, 12, 16, .12) 35%, rgba(11, 12, 16, .55) 66%, rgba(11, 12, 16, .94) 100%); box-shadow: inset calc(3 * var(--u)) 0 0 var(--ink); }
+.slab { background: var(--c); }
+.paint { position: absolute; left: 0; bottom: 0; width: 170%; height: 100%; background-size: cover; background-position: 30% 40%; }
+.slab .lit { position: absolute; inset: 0; z-index: 2; border-left: calc(5 * var(--u)) solid #fff; }
+.slab .flash { position: absolute; inset: 0; z-index: 3; background: #fff; opacity: 0; }
+.hero img { filter: drop-shadow(0 0 calc(20 * var(--u)) rgba(11, 12, 16, .5)); }
+.hero .foot { position: absolute; left: -50%; right: -50%; bottom: 0; height: 40%; background: linear-gradient(180deg, rgba(11, 12, 16, 0), rgba(11, 12, 16, .84) 55%, rgba(11, 12, 16, .95)); }
+
+/* ── 위 띠 ── */
+.bar { position: absolute; left: 0; right: 0; top: 0; height: var(--top); display: flex; align-items: center; z-index: 5; }
+.back { flex: none; width: calc(60 * var(--u)); min-width: 48px; height: 100%; position: relative; }
+.chev { position: absolute; left: 50%; top: 50%; width: calc(12 * var(--u)); height: calc(12 * var(--u)); border-left: calc(4 * var(--u)) solid currentColor; border-bottom: calc(4 * var(--u)) solid currentColor; transform: translate(-30%, -50%) rotate(45deg); }
+.chev.r { transform: translate(-70%, -50%) rotate(-135deg); }
+.bar h1 { font-size: calc(27 * var(--u)); font-weight: 400; white-space: nowrap; }
+.bar .note { margin-left: calc(14 * var(--u)); color: var(--dim); white-space: nowrap; }
+.bar .crest { height: calc(40 * var(--u)); margin-right: calc(10 * var(--u)); }
+.bar .end { margin-left: auto; display: flex; height: 100%; align-items: center; padding-right: var(--edge); gap: calc(22 * var(--u)); }
+.coin { display: flex; align-items: baseline; gap: calc(6 * var(--u)); white-space: nowrap; }
+.coin b { font-size: var(--t4); }
+.coin span { font-size: var(--t6); color: var(--dim); }
+
+/* 묶음 이름표: 반듯한 칸. 고른 것은 밑줄 하나와 흰 글자 (흰 판은 줄에게 남겨 둔다) */
+.tabs { display: flex; height: 100%; margin-left: calc(20 * var(--u)); }
+.tab { position: relative; height: 100%; min-width: max(48px, calc(74 * var(--u))); padding: 0 calc(12 * var(--u)); text-align: center; font-size: calc(19 * var(--u)); color: var(--dim); white-space: nowrap; }
+.tab.on { color: #fff; }
+.tab.on::after { content: ""; position: absolute; left: calc(12 * var(--u)); right: calc(12 * var(--u)); bottom: calc(9 * var(--u)); height: calc(4 * var(--u)); background: var(--c); }
+.tab:active { background: rgba(255, 255, 255, .12); }
+
+/* ── 결정: 하얀 판, 왼쪽 끝만 비스듬히 ── */
+.act { position: absolute; right: 0; bottom: 0; z-index: 6; width: var(--actw); height: var(--acth); color: var(--ink); overflow: visible; }
+.act i { position: absolute; left: 0; top: 0; bottom: 0; right: 0; background: #fff; clip-path: polygon(calc(var(--acth) * .3) 0, 100% 0, 100% 100%, 0 100%); }
+.act i::after { content: ""; position: absolute; inset: 0; background: var(--c); clip-path: polygon(calc(var(--acth) * .3) 0, calc(var(--acth) * .3 + 9 * var(--u)) 0, calc(9 * var(--u)) 100%, 0 100%); }
+.act span { position: absolute; left: calc(var(--acth) * .3 + 4 * var(--u)); right: calc(10 * var(--u)); top: 50%; transform: translateY(-50%); text-align: center; font-size: calc(27 * var(--u)); white-space: nowrap; }
+.act:active i { background: var(--c); } .act:active { color: var(--on); }
+.act.off { opacity: .35; }
+.subs { position: absolute; right: var(--actw); bottom: 0; height: var(--acth); z-index: 6; display: flex; }
+.sub { height: 100%; min-width: 48px; padding: 0 calc(18 * var(--u)); font-size: calc(18 * var(--u)); color: var(--soft); white-space: nowrap; }
+.sub.on { color: #fff; box-shadow: inset 0 calc(-4 * var(--u)) 0 var(--c); }
+.sub:active { background: rgba(255, 255, 255, .14); }
+
+/* ── 반듯한 틀: 왼쪽 목록 · 오른쪽 자세히 · 오른쪽 아래 결정 ── */
+.left { position: absolute; left: var(--edge); top: calc(var(--top) + 6 * var(--u)); bottom: calc(14 * var(--u)); width: calc(560 * var(--u)); }
+.right { position: absolute; right: var(--edge); top: calc(var(--top) + 6 * var(--u)); bottom: calc(var(--acth) + 14 * var(--u)); width: calc(312 * var(--u)); }
+.line { position: relative; display: flex; align-items: center; height: var(--row); width: 100%; box-shadow: inset 0 -1px 0 var(--rule); padding: 0 calc(14 * var(--u)); }
+.line .lb { flex: 1; font-size: calc(19 * var(--u)); color: var(--soft); white-space: nowrap; }
+.line.on { background: rgba(38, 42, 53, .92); }
+.line.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(5 * var(--u)); background: var(--c); }
+.line.on .lb { color: #fff; }
+.line:active { background: var(--plate2); }
+/* 고르는 목록의 줄: 고른 줄이 하얀 판 */
+.pickrow.on { background: #fff; color: var(--ink); } .pickrow.on .lb, .pickrow.on .sm { color: var(--ink); }
+.sm { font-size: var(--t6); color: var(--dim); white-space: nowrap; }
+
+/* 다섯 이하의 고르기: 다 펼친 칸. 한 번 누르면 정해진다 */
+.cells { display: flex; gap: 2px; }
+.cell { height: max(44px, calc(44 * var(--u))); min-width: max(56px, calc(72 * var(--u))); padding: 0 calc(8 * var(--u)); text-align: center; font-size: calc(17 * var(--u)); color: var(--dim); background: rgba(38, 42, 53, .7); white-space: nowrap; }
+.cell.on { background: var(--plate3); color: #fff; }
+.line.on .cell { background: rgba(11, 12, 16, .55); color: var(--soft); }
+.line.on .cell.on { background: #fff; color: var(--ink); }
+.cell:active { background: var(--c) !important; color: var(--on) !important; }
+/* 0 – 100 과 여섯 이상: 화살표 */
+.stepper { display: flex; align-items: center; }
+.st { position: relative; width: max(44px, calc(46 * var(--u))); height: max(44px, calc(44 * var(--u))); color: var(--soft); }
+.st:active { background: var(--c); color: var(--on); } .st.end { opacity: .25; }
+.stepper .mid { display: flex; align-items: center; justify-content: center; gap: calc(12 * var(--u)); min-width: calc(226 * var(--u)); height: max(44px, calc(44 * var(--u))); text-align: center; }
+.stepper .mid b { font-weight: 400; font-size: calc(18 * var(--u)); min-width: calc(50 * var(--u)); }
+.ticks { display: flex; gap: calc(3 * var(--u)); height: calc(20 * var(--u)); }
+.ticks i { width: calc(12 * var(--u)); background: rgba(255, 255, 255, .18); } .ticks i.f { background: var(--dim); } .line.on .ticks i.f { background: #fff; }
+
+/* 판 · 표 · 막대 */
+.plate { background: rgba(21, 23, 30, .92); }
+.h { font-size: var(--t6); color: var(--dim); margin-bottom: calc(6 * var(--u)); }
+.tb { width: 100%; border-collapse: collapse; }
+.tb th { font-weight: 400; font-size: var(--t6); color: var(--dim); text-align: right; height: calc(26 * var(--u)); padding: 0 calc(5 * var(--u)); }
+.tb td { height: calc(38 * var(--u)); text-align: right; padding: 0 calc(5 * var(--u)); border-top: 1px solid var(--rule); font-size: max(13px, calc(16 * var(--u))); white-space: nowrap; }
+.tb .n { font-family: "HK Cut"; font-feature-settings: "tnum"; }
+.tb td.l, .tb th.l { text-align: left; } .tb img { height: calc(24 * var(--u)); margin: 0 auto; }
+.tb tr.me td { background: var(--c); color: var(--on); border-top-color: transparent; }
+.meter { position: relative; height: calc(8 * var(--u)); background: rgba(255, 255, 255, .18); } .meter i { position: absolute; left: 0; top: 0; bottom: 0; background: #fff; } .meter i.add { background: var(--c); }
+.fig b { display: block; font-size: var(--t3); } .fig span { font-size: var(--t6); color: var(--dim); }
+.keyc { display: inline-flex; align-items: center; justify-content: center; min-width: calc(30 * var(--u)); height: calc(28 * var(--u)); padding: 0 calc(8 * var(--u)); background: #fff; color: var(--ink); font-size: calc(16 * var(--u)); font-family: "HK Cut"; margin-right: calc(5 * var(--u)); vertical-align: middle; }
+.dm { display: inline-flex; gap: calc(3 * var(--u)); align-items: center; height: 100%; }
+.dm i { width: calc(8 * var(--u)); height: 70%; background: currentColor; transform: skewX(calc(-1 * var(--a))); }
+.shirt { position: relative; } .shirt canvas { width: 100%; display: block; }
+.shirt .nn { position: absolute; left: 0; right: 0; top: 21%; text-align: center; font-family: "HK Cut"; letter-spacing: .06em; line-height: 1; }
+.shirt .no { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-family: "HK Cut"; line-height: 1; letter-spacing: -.03em; }
+
+/* ── 화면 바꾸기 ── */
+.wipe { position: fixed; inset: 0; z-index: 50; overflow: hidden; pointer-events: none; }
+.wipe i { position: absolute; left: 0; top: 0; bottom: 0; width: 145vw; transform-origin: 0 100%; } .wipe i:last-child { background: var(--ink); overflow: hidden; } .wipe b { position: absolute; left: -30vw; right: -45vw; top: 0; bottom: 0; background-size: cover; background-position: 40% 40%; transform-origin: 0 100%; transform: skewX(var(--a)); }
+.hit { position: fixed; inset: 0; background: #fff; z-index: 60; pointer-events: none; }
+.strike { position: fixed; inset: 0; z-index: 49; overflow: hidden; pointer-events: none; background: rgba(11, 12, 16, .55); }
+.strike .band { position: absolute; left: 0; right: 0; top: 22.5%; height: 55%; background: #fff; }
+.strike .wedge { position: absolute; right: 0; top: 22.5%; height: 55%; width: 56%; background: var(--c); clip-path: polygon(18% 0, 100% 0, 100% 100%, 0 100%); }
+.strike img { position: absolute; height: 74%; bottom: 22.5%; right: -3%; }
+.strike b { position: absolute; left: var(--edge); top: 50%; transform: translateY(-50%); font-size: calc(96 * var(--u)); color: var(--ink); }

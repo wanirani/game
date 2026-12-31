@@ -1,0 +1,121 @@
+{
+ "batch": "menu_art_b2",
+ "requests": [
+  {
+   "index": 0,
+   "key": "bg_quick",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "Scene: a grand stone stadium tunnel at dusk, seen from deep inside the shadowed tunnel looking out through its arched mouth toward a glowing floodlit football pitch and huge packed stands far beyond, warm orange and gold sunset sky, long red and blue war banners hanging from the tunnel walls, light shafts full of golden dust. Wide cinematic background painting for a premium fighting-game menu screen, semi-realistic hand-painted style with bold ink-brush accents, black lacquer and gold-leaf palette with warm golden highlights, drifting gold-leaf flecks, a few sweeping East Asian ink brush strokes framing the outer edges. Composition: the left 45 percent of the image is deep calm shadow, very dark and low in detail, ready for a menu column; the lit main subject sits in the right half. No people facing the camera, no characters, no text, no letters, no logo, no watermark."
+   }
+  },
+  {
+   "index": 1,
+   "key": "bg_cup",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "Scene: an ancient hall of champions, a tall ornate golden cup with dragon handles on a black lacquer pedestal lit by one shaft of warm light on the right, rows of hanging silk banners in many colours, bronze braziers with small flames, a polished dark stone floor reflecting the gold. Wide cinematic background painting for a premium fighting-game menu screen, semi-realistic hand-painted style with bold ink-brush accents, black lacquer and gold-leaf palette with warm golden highlights, drifting gold-leaf flecks, a few sweeping East Asian ink brush strokes framing the outer edges. Composition: the left 45 percent of the image is deep calm shadow, very dark and low in detail, ready for a menu column; the lit main subject sits in the right half. No people facing the camera, no characters, no text, no letters, no logo, no watermark."
+   }
+  },
+  {
+   "index": 2,
+   "key": "bg_dream",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "Scene: a war-camp command tent at night, on the right a large wooden tactics table covered with a painted map of a football field, carved wooden game pieces in two colours, a brass compass, candles and rolled scrolls, a folded war banner, warm lantern light against the dark canvas walls. Wide cinematic background painting for a premium fighting-game menu screen, semi-realistic hand-painted style with bold ink-brush accents, black lacquer and gold-leaf palette with warm golden highlights, drifting gold-leaf flecks, a few sweeping East Asian ink brush strokes framing the outer edges. Composition: the left 45 percent of the image is deep calm shadow, very dark and low in detail, ready for a menu column; the lit main subject sits in the right half. No people facing the camera, no characters, no text, no letters, no logo, no watermark."
+   }
+  },
+  {
+   "index": 3,
+   "key": "bg_practice",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "Scene: an open-air martial training ground at dawn on a misty mountain plateau, on the right wooden training posts, straw practice targets and a worn leather football resting on packed earth, twisted pine trees and distant blue peaks, pale gold sunrise glow through the mist. Wide cinematic background painting for a premium fighting-game menu screen, semi-realistic hand-painted style with bold ink-brush accents, black lacquer and gold-leaf palette with warm golden highlights, drifting gold-leaf flecks, a few sweeping East Asian ink brush strokes framing the outer edges. Composition: the left 45 percent of the image is deep calm shadow, very dark and low in detail, ready for a menu column; the lit main subject sits in the right half. No people facing the camera, no characters, no text, no letters, no logo, no watermark."
+   }
+  },
+  {
+   "index": 4,
+   "key": "bg_settings",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "Scene: a quiet armourer's workshop, on the right racks of polished bronze and steel armour pieces and helmets, a craftsman's workbench with hammers, tongs and the gears of a wooden clockwork mechanism, warm oil-lamp light and soft smoke haze. Wide cinematic background painting for a premium fighting-game menu screen, semi-realistic hand-painted style with bold ink-brush accents, black lacquer and gold-leaf palette with warm golden highlights, drifting gold-leaf flecks, a few sweeping East Asian ink brush strokes framing the outer edges. Composition: the left 45 percent of the image is deep calm shadow, very dark and low in detail, ready for a menu column; the lit main subject sits in the right half. No people facing the camera, no characters, no text, no letters, no logo, no watermark."
+   }
+  },
+  {
+   "index": 5,
+   "key": "bg_vs",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "Abstract versus-screen background for a fighting game: the frame is split by one bold diagonal slash running from the lower left corner to the upper right corner; the left half and the right half are both a neutral dark graphite grey with subtle brushed ink texture so that each half can be tinted later; crackling white-gold energy, lightning and sparks burst along the diagonal seam, ink brush splatters and gold-leaf flecks fly outward, radial speed lines converge toward the centre, high contrast, painted semi-realistic game art, no people, no text, no letters, no logo."
+   }
+  },
+  {
+   "index": 6,
+   "key": "bg_bracket",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "Background for a tournament bracket screen of a premium fighting-sports game: a very dark black lacquer wall with faint gold-leaf cloud-scroll patterns and a few sweeping ink brush strokes, at the top centre far in the distance a soft glowing golden championship cup silhouette, dim warm stadium-light bokeh, the large centre area calm, even and dark for overlaid bracket lines, painted semi-realistic game art, no people, no text, no letters, no logo."
+   }
+  },
+  {
+   "index": 7,
+   "key": "trophy",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "3:4",
+    "use_case": "product",
+    "prompt": "A legendary championship trophy cup for a fantasy football fighting game, front view: a tall polished gold cup with two curling dragon-shaped handles, a band of gold cloud-scroll relief around the bowl, a polished golden ball resting on the rim of the cup, a stepped black lacquer base with gold trim. Painted semi-realistic premium game asset, warm rim light, not any real-world trophy. Premium black-lacquer and gold-leaf game UI in an East Asian ink-brush martial style, light from the top left, crisp clean edges, isolated on a fully transparent background, no text, no letters, no numbers."
+   }
+  },
+  {
+   "index": 8,
+   "key": "icon_fire",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "1:1",
+    "use_case": "info_ui",
+    "prompt": "Round game element icon medallion, one of a matching set of ten: a perfect circle seen straight on, a thick polished gold-leaf rim with a subtle bevel and a fine inner gold ring, an inner field of glossy deep black lacquer, and in the centre one bold simple symbol: a single stylised flame with three tongues, blazing orange-red with a golden-yellow centre. The symbol is painted with a white-hot core, glows slightly and has a crisp ink brush-stroke edge. Light from the top left, centred, large bold shapes that read at 32 pixels, isolated on a fully transparent background, no text, no letters, no numbers."
+   }
+  },
+  {
+   "index": 9,
+   "key": "ink_splat",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "1:1",
+    "use_case": "info_ui",
+    "prompt": "One raw ink splash burst and nothing else: a dense black ink splash with radiating droplets and fine spray dots, a few tiny gold-leaf flecks, irregular and roughly round, centred. No frame, no panel, no plate, no border, no ornament, no circle, only raw splashed ink. Isolated on a fully transparent background, no paper texture, no text."
+   }
+  }
+ ]
+}

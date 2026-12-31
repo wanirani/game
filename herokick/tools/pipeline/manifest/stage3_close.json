@@ -1,0 +1,299 @@
+{
+ "v": 1,
+ "_doc": "아트 3단계 redo-and-close(그림 묶음 마감) 기록. heroes 는 3D 묶음이 네 면 시트를 만들 때 쓰는 참고 그림(sheetReference)의 최신 값이다. 디자인을 나중에 바꾼 영웅이 있어 stage3_designs_*.json 의 job id 보다 이 표가 우선한다. kind: job = 생성 job id, media = 손질해서 올려 둔 그림의 media id, upload = 올려 둔 것이 없어 design.png 를 먼저 올려야 함. sheetAdd 는 시트 프롬프트에 더할 영어 문구(앞 묶음들이 권한 것을 최신 디자인에 맞게 정리. 아직 돌려 보지 않음). 주장은 승인된 디자인이라 바꾸는 문구를 두지 않는다.",
+ "date": "2026-12-23",
+ "credits": 0,
+ "ledger": [],
+ "fixes": [
+  {
+   "hero": "minamoto_yoshitsune",
+   "team": "jpn",
+   "item": "full",
+   "key": "portraits/minamoto_yoshitsune_full.webp",
+   "what": "마감 손질(0 크레딧): 새끼손가락 끝에 하나 더 붙어 있던 손끝과 앞 정강이 뒤의 청록 · 갈색 조각을 지우고 윤곽을 다시 그림. 오른쪽 끝의 떨어진 점도 지움 (고치기 전 pictures_candidates/full_before_close.png)",
+   "before": ".work/inbox/jpn/minamoto_yoshitsune/pictures_candidates/full_before_close.png",
+   "credits": 0
+  },
+  {
+   "hero": "guan_yu",
+   "team": "chn",
+   "item": "full",
+   "key": "portraits/guan_yu_full.webp",
+   "what": "마감 손질(0 크레딧): 뒤쪽 다리와 장화에 낀 옅은 회색 안개를 걷어 앞쪽 다리와 같은 어두운 색으로 맞춤. 금장식은 그대로 (고치기 전 pictures_candidates/full_before_close.png)",
+   "before": ".work/inbox/chn/guan_yu/pictures_candidates/full_before_close.png",
+   "credits": 0
+  },
+  {
+   "hero": "ramesses_ii",
+   "team": "egy",
+   "item": "cutin",
+   "key": "cutins/ramesses_ii.webp",
+   "what": "마감 손질(0 크레딧): 앞으로 내민 손에 빠져 있던 새끼손가락을 약지 오른쪽에 그려 넣음(엄지가 왼쪽 아래이므로 새끼손가락은 오른쪽). 틈에 걸친 불꽃 꼬리는 지움 (고치기 전 pictures_candidates/cutin_before_close.png)",
+   "before": ".work/inbox/egy/ramesses_ii/pictures_candidates/cutin_before_close.png",
+   "credits": 0
+  }
+ ],
+ "reconciliation": {
+  "when": "2026-12-23",
+  "ledgerLines": 151,
+  "ledgerRange": "L0344 ~ L0494",
+  "ledgerCredits": 220.5,
+  "accountImageSpends": 151,
+  "accountImageCredits": 220.5,
+  "split": {
+   "1.5": 121,
+   "1.0": 24,
+   "2.5": 6
+  },
+  "window": "2026-12-23T04:09:43Z ~ 04:52:02Z",
+  "note": "모델 · 값 · 개수로 맞춤(거래 내역에는 job id 가 없음). 같은 날 04:06 ~ 04:25 에 이 장부에 없는 다른 청구(GPT Image 2.5 Flare · Tripo H3.1 · 3D Rigging)가 계정에 있다. 이 묶음의 것이 아니며 누가 썼는지는 확인하지 않았다."
+ },
+ "heroes": {
+  "kintaro": {
+   "team": "jpn",
+   "design": ".work/inbox/jpn/kintaro/design.png",
+   "sha1": "54594631af77f7e2c056d86cba7f76cbecb6209b",
+   "sheetReference": "a20b2638-f25b-4f0c-8c16-3383ae47bfe2",
+   "kind": "job",
+   "sheetAdd": "the hem equally short at the back; smooth bob with the side ends turned inwards"
+  },
+  "tomoe_gozen": {
+   "team": "jpn",
+   "design": ".work/inbox/jpn/tomoe_gozen/design.png",
+   "sha1": "b98e01dd8cdcdcd31c38ac5dfe905665acf31b73",
+   "sheetReference": "41b0e773-69d1-4cc6-bab9-6cc2f66fa7ff",
+   "kind": "media",
+   "sheetAdd": "the back panel of the armour skirt as short as the front; tied hair as one short solid mass ending above the shoulders; light grey shin guards"
+  },
+  "katsushika_hokusai": {
+   "team": "jpn",
+   "design": ".work/inbox/jpn/katsushika_hokusai/design.png",
+   "sha1": "a9a9c8c1c885902fd3b1eaefe84c53e2336b840e",
+   "sheetReference": "78fae492-5adc-490d-bc58-e7b16cee65ab",
+   "kind": "media",
+   "sheetAdd": "short brush case lying flat against the sash; boots without laces; the hem equally short at the back"
+  },
+  "miyamoto_musashi": {
+   "team": "jpn",
+   "design": ".work/inbox/jpn/miyamoto_musashi/design.png",
+   "sha1": "d43208e173f5496cf27edbae8ff16a45513752dd",
+   "sheetReference": "17a03dc8-9810-4394-b5ed-985f8ccecd5c",
+   "kind": "job",
+   "captain": true,
+   "sheetAdd": null
+  },
+  "minamoto_yoshitsune": {
+   "team": "jpn",
+   "design": ".work/inbox/jpn/minamoto_yoshitsune/design.png",
+   "sha1": "0d61bcd9afe75c4ebd8f246edc9c6237ba10decd",
+   "sheetReference": "59e612ef-0560-4f7d-8a71-030218a2f57d",
+   "kind": "job",
+   "sheetAdd": "chin cord ends in a small flat knot without loose ends; cream inner collar; no loose hair at the ears"
+  },
+  "qin_shi_huang": {
+   "team": "chn",
+   "design": ".work/inbox/chn/qin_shi_huang/design.png",
+   "sha1": "217aec7dd88cbd8077bdbd49868b8cb5355dec60",
+   "sheetReference": "9dfa027a-e1bb-4b60-baf9-45adf560b168",
+   "kind": "job",
+   "sheetAdd": "the hem is equally short at the front, the sides and the back, only plain background is visible between the two legs; long brown trousers, no bare skin"
+  },
+  "xiang_yu": {
+   "team": "chn",
+   "design": ".work/inbox/chn/xiang_yu/design.png",
+   "sha1": "5ed103db1c0a9f163bc105d093ebf9ea2ca15f0b",
+   "sheetReference": "c440d6b9-e2d4-469c-aa28-7bb99834c625",
+   "kind": "media",
+   "sheetAdd": "the hem is equally short at the front, the sides and the back, only plain background is visible between the two legs; armour, shin guards and boots in mid grey and mid brown; no hairpin"
+  },
+  "zhuge_liang": {
+   "team": "chn",
+   "design": ".work/inbox/chn/zhuge_liang/design.png",
+   "sha1": "36a03fcee01b347ead35809ed592b01cda0fc1b9",
+   "sheetReference": "c033cc29-c695-4e5e-a27f-faa6bdec1261",
+   "kind": "media",
+   "sheetAdd": "the hem is equally short at the front, the sides and the back, only plain background is visible between the two legs; cream inner collar; no loose hair at the ears"
+  },
+  "guan_yu": {
+   "team": "chn",
+   "design": ".work/inbox/chn/guan_yu/design.png",
+   "sha1": "021a11805120ed88f41880a2bd488f0a7d3d9aa7",
+   "sheetReference": "bb043ca7-a5fd-4889-b11a-2f2038580ef6",
+   "kind": "job",
+   "captain": true,
+   "sheetAdd": null
+  },
+  "hua_mulan": {
+   "team": "chn",
+   "design": ".work/inbox/chn/hua_mulan/design.png",
+   "sha1": "95c1e22d21f731a3cc4f781e31f22837b2ebc3ea",
+   "sheetReference": "8c6c5154-290f-4ff9-80da-6dfc0f122ea7",
+   "kind": "media",
+   "sheetAdd": "the hem is equally short at the front, the sides and the back, only plain background is visible between the two legs; no hair in front of the ears; arms about 40 degrees below horizontal"
+  },
+  "nelson": {
+   "team": "eng",
+   "design": ".work/inbox/eng/nelson/design.png",
+   "sha1": "68e2e5a754094f47df07111473749916a0f5c866",
+   "sheetReference": null,
+   "kind": "upload",
+   "sheetAdd": "plain navy chest with no badge; short pigtail exactly at the centre of the back of the neck; coat equally short at the back"
+  },
+  "boudica": {
+   "team": "eng",
+   "design": ".work/inbox/eng/boudica/design.png",
+   "sha1": "8c626da1132053195cbb042663b24028aeb95b1b",
+   "sheetReference": "270f5207-ffbc-40d8-b722-2900f08cdbdd",
+   "kind": "job",
+   "sheetAdd": "braids wound flat around the head and pinned, nothing hanging at the back; fur collar only on the shoulders; large simple two-colour check; plain wool trousers"
+  },
+  "elizabeth_i": {
+   "team": "eng",
+   "design": ".work/inbox/eng/elizabeth_i/design.png",
+   "sha1": "7677b14ce4254ff7ad10f3ebf6214dbcd63eaa63",
+   "sheetReference": "96dd73c9-9e94-4cd2-bf25-e48578502db2",
+   "kind": "job",
+   "sheetAdd": "navy trousers tucked into mid-tan leather knee boots; the skirt split front and back and equally short all round"
+  },
+  "king_arthur": {
+   "team": "eng",
+   "design": ".work/inbox/eng/king_arthur/design.png",
+   "sha1": "ce2ef4dfea45b8df32d8388ff1fb13df5aef1c6a",
+   "sheetReference": "cc7235e9-937d-462c-822f-19cdfa17b4db",
+   "kind": "job",
+   "captain": true,
+   "sheetAdd": null
+  },
+  "robin_hood": {
+   "team": "eng",
+   "design": ".work/inbox/eng/robin_hood/design.png",
+   "sha1": "cfbe2f4ea408c7071c9b24b437e5adfcbe5ee9c5",
+   "sheetReference": "24f0e861-7e52-41c3-bfaf-d994c9f5ae37",
+   "kind": "job",
+   "sheetAdd": "feather lying flat against the side of the hat; no shoulder flaps on the jerkin; both bracers in the same mid brown"
+  },
+  "marcus_aurelius": {
+   "team": "ita",
+   "design": ".work/inbox/ita/marcus_aurelius/design.png",
+   "sha1": "6b4582fc5ad120bcf06aed396156db229c075bf7",
+   "sheetReference": "13572beb-ea9d-495c-a044-fd420a3dba92",
+   "kind": "job",
+   "sheetAdd": "tunic hem a little higher, clear split at the front centre"
+  },
+  "spartacus": {
+   "team": "ita",
+   "design": ".work/inbox/ita/spartacus/design.png",
+   "sha1": "1c7bf2bc9e8bfca654df91c197cc7686c4036b5e",
+   "sheetReference": "959163ba-1378-49d3-af62-4ba96ad5ffa5",
+   "kind": "job",
+   "sheetAdd": "kilt split exactly at the front centre; breeches tucked into the shin guards with no bare skin; smooth round shoulder guard; dark brown hair"
+  },
+  "leonardo_da_vinci": {
+   "team": "ita",
+   "design": ".work/inbox/ita/leonardo_da_vinci/design.png",
+   "sha1": "6cc4a87b5550193013f57aab4c0e127ce1143cb9",
+   "sheetReference": "b9972818-8cae-4bf8-9aee-5f76e6f8a46e",
+   "kind": "job",
+   "sheetAdd": "notebook no larger than the palm and lying flat against the belt; purple shoulder yoke lying flat on the shoulders; beard ending in a soft rounded shape"
+  },
+  "julius_caesar": {
+   "team": "ita",
+   "design": ".work/inbox/ita/julius_caesar/design.png",
+   "sha1": "eb39027c10d337b0f24446195d76c89f393072ac",
+   "sheetReference": "60fd4b2f-2699-428e-aaf2-080762cb10ce",
+   "kind": "job",
+   "captain": true,
+   "sheetAdd": null
+  },
+  "romulus": {
+   "team": "ita",
+   "design": ".work/inbox/ita/romulus/design.png",
+   "sha1": "c029bcfc36a3c97cddf4e3b50df5410895161337",
+   "sheetReference": "9d56f13a-e55f-45ca-aacc-3e901315c7d2",
+   "kind": "job",
+   "sheetAdd": "plain flat purple sash without button or slot; no shoulder flaps; mid-brown trousers; fur in large smooth clumps; the wolf hood ends at the neck, no pelt down the back"
+  },
+  "leonidas": {
+   "team": "gre",
+   "design": ".work/inbox/gre/leonidas/design.png",
+   "sha1": "609af2e2e649e353a0334bbe5b433ec61748e4ab",
+   "sheetReference": "96bdf910-0b79-4b8d-b572-ac4f72b02cd7",
+   "kind": "job",
+   "sheetAdd": "short sash fully tucked in; all boot leather one mid chestnut brown; tunic hem split at the front and back centre, equally short at the back"
+  },
+  "heracles": {
+   "team": "gre",
+   "design": ".work/inbox/gre/heracles/design.png",
+   "sha1": "01f0ac208e37682229b1df8eda7fa0b7bbe9aa13",
+   "sheetReference": "81453997-e5f5-4861-956f-e570272dc142",
+   "kind": "media",
+   "sheetAdd": "skirt split exactly at the front and back centre; lion fur short and flat with one smooth edge, no loose tufts; back of the hood ends at the shoulder blades (no pelt hanging down the back)"
+  },
+  "odysseus": {
+   "team": "gre",
+   "design": ".work/inbox/gre/odysseus/design.png",
+   "sha1": "f0d21ee50d4273081b1a397069f83c7c5a7345e4",
+   "sheetReference": "4317643d-9d5d-458f-b1fc-701fe908a653",
+   "kind": "job",
+   "sheetAdd": "hem at mid-thigh all round, split at the back centre; boot laces flat without loops; rope belt is a plain ring"
+  },
+  "alexander": {
+   "team": "gre",
+   "design": ".work/inbox/gre/alexander/design.png",
+   "sha1": "f083b6b2e18a49477d1af3d49072a71453402318",
+   "sheetReference": "64adc72a-faf3-43f9-8957-3bad14513fde",
+   "kind": "job",
+   "captain": true,
+   "sheetAdd": null
+  },
+  "achilles": {
+   "team": "gre",
+   "design": ".work/inbox/gre/achilles/design.png",
+   "sha1": "e50701129c91550374bbb42c99d9839ab1dc98c8",
+   "sheetReference": "95626738-7d69-4cec-b767-c89819d8a17a",
+   "kind": "media",
+   "sheetAdd": "the leather strips form one closed short skirt that ends at mid-thigh all round; plain smooth bronze knee guards without engraving; the cloth behind the greaves is mid-tone slate; ankle wrap without loose ends"
+  },
+  "khufu": {
+   "team": "egy",
+   "design": ".work/inbox/egy/khufu/design.png",
+   "sha1": "878e4b235b569aa0694841f2af7ed6da385fed1b",
+   "sheetReference": "b4420acb-0f17-4820-acc4-7cccdbd64bcb",
+   "kind": "media",
+   "sheetAdd": "the headcloth is one smooth cap without knot or cloth ends; hem split front and back and equally short; the figure fills nine tenths of the picture height"
+  },
+  "hatshepsut": {
+   "team": "egy",
+   "design": ".work/inbox/egy/hatshepsut/design.png",
+   "sha1": "22f0520d0d466cca54407e38da35263f877e2435",
+   "sheetReference": "df33553c-3bbd-48bd-9195-d4b71e58165d",
+   "kind": "media",
+   "sheetAdd": "tunic hem split at the front centre and at the back centre, equally short at the back, only plain background between the legs"
+  },
+  "cleopatra": {
+   "team": "egy",
+   "design": ".work/inbox/egy/cleopatra/design.png",
+   "sha1": "d571e805e9da19af376cbfa36524e28264631575",
+   "sheetReference": "de170620-4972-490b-a2ed-cdf7bf827750",
+   "kind": "job",
+   "sheetAdd": "the braided bob is one solid rounded mass that ends at the jaw; collar necklace with plain stripes only; hem split front and back"
+  },
+  "ramesses_ii": {
+   "team": "egy",
+   "design": ".work/inbox/egy/ramesses_ii/design.png",
+   "sha1": "605922cd0d8f13d4231264568766455fdd1a1fd1",
+   "sheetReference": "8a26db6f-ef9f-462e-8eb0-7972d4341e78",
+   "kind": "job",
+   "captain": true,
+   "sheetAdd": null
+  },
+  "tutankhamun": {
+   "team": "egy",
+   "design": ".work/inbox/egy/tutankhamun/design.png",
+   "sha1": "b5c4ed9036845483fd4872dc4166fe98b6a799a2",
+   "sheetReference": "1f9c2dfd-b4f1-43d7-9f36-d71fcf1b8005",
+   "kind": "job",
+   "sheetAdd": "headcloth ends just above the collar; back of the headcloth ends at the nape (no tail down the back); hem split front and back"
+  }
+ }
+}

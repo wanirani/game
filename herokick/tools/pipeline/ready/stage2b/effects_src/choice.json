@@ -1,0 +1,14 @@
+{
+ "water_burst":  {"gif": "water_burst_a.gif", "order": [2, 4, 5, 5.5, 6, 6.5, 7, 8, 8.5, 9, 10, -1], "fps": 22},
+ "wind_burst":   {"gif": "wind_burst_b.gif", "lift": 0.68, "sat": 1.2, "toward": [[216, 255, 240], 0.5], "order": [2, 4, 5, 5.5, 6, 6.5, 7, 8, 8.5, 9, 10, -1], "fps": 22, "entry": {"occlude": 0.85}},
+ "spirit_burst": {"gif": "spirit_burst_c.gif", "order": [2, 3, 4, 4.5, 5, 5.5, 6, 6.5, 7, 8, 9, -1], "fps": 22},
+ "light_burst":  {"gif": "light_burst_b.gif", "order": [2, 4, 5, 5.5, 6, 6.5, 7, 8, 8.5, 9, 10, -1], "fps": 22},
+ "earth_burst":  {"gif": "earth_burst_a.gif", "matte": 3, "median": 5, "order": [2, 4, 5, 6, 7, 8, 9, 10, 11, -1], "fps": 18},
+ "steel_burst":  {"gif": "steel_burst_b.gif", "order": [2, 3, 4, 4.5, 5, 5.5, 6, 6.5, 7, 8, 9, -1], "fps": 22},
+ "thunder_burst": {"gif": "thunder_burst_c.gif", "bolt": [3, 6], "order": [3, 4, 5, 5.5, 6, 6.5, 7, 8, 9, 10, 11, -1], "fps": 24},
+ "ice_burst":    {"gif": "ice_burst_a.gif", "order": [3, 5, 6, 7, 7.5, 8, 8.5, 9, 9.5, 10, 11, -1], "fps": 22},
+ "imp_burst":    {"gif": "imp_burst_a.gif", "grey": true, "lift": 0.78, "order": [2, 3, 4, 4.5, 5, 5.5, 6, 6.5, 7, 8, 9, -1], "fps": 22},
+ "imp_crack":    {"gif": "imp_crack_b.gif", "grey": true, "matte": 3, "lift": 0.68, "order": [2, 4, 5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 10, -1], "fps": 18},
+ "imp_freeze":   {"gif": "imp_freeze_a.gif", "grey": true, "lift": 0.72, "order": [3, 5, 6, 7, 8, 9, 9.5, 10, 10.5, 11, 12, -1], "fps": 18, "entry": {"size": 10.4, "occlude": 0.8}},
+ "hit_spark":    {"gif": "hit_spark_a.gif", "grey": true, "keep": 12, "fps": 25}
+}

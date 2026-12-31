@@ -1,0 +1,87 @@
+{
+ "id": "heracles",
+ "design": {
+  "job_id": "9c967267-5616-4326-8fe4-cd2edfd19e3d",
+  "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME man: same cheerful broad face with the short curly chestnut beard and the closed-mouth smile, same golden lion-head fur hood with two rounded ears, same turquoise cyan sleeveless tunic, same two crossed leather straps, same wide tan belt with the round bronze buckle, same muscular bare arms and tan wrist bands, same sand-brown trousers, same wide symmetrical pose with both arms far away from the body and open empty hands, same hand-painted style, same plain flat light grey background. Change only this: (1) the lower part of the tunic is ONE simple clean skirt, its hem ends at mid-thigh, level all the way round, with one single short split at the front centre, no separate front panel, no side slits; (2) remove the cyan cloth tails that hang behind the legs completely, only the plain light grey background is visible between the two legs, the back hem is as short as the front hem; (3) the curly hair is short and ends at the ears, the neck is free, no curls beside the neck or on the shoulders; (4) the lion fur on the shoulders is short and flat with a smooth rounded edge that ends at the shoulder line, no long spiky tufts; (5) the boots are light chestnut-brown leather, clearly mid-value, not dark and not red. Nothing darker than dark grey and no pure white. No cape, no weapon, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "af516084-b7f1-49cc-ae78-8d5909b95ef7",
+  "credits": 9,
+  "tris": 13650,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "40919a05-20aa-43fa-956e-f9a013c5a5b7",
+  "credits": 8,
+  "clipId": 259,
+  "clipName": "Step_Forward_and_Push"
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/heracles/upload/heracles_front.png",
+    "tools/pipeline/.work/heracles/upload/heracles_left.png",
+    "tools/pipeline/.work/heracles/upload/heracles_back.png",
+    "tools/pipeline/.work/heracles/upload/heracles_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/heracles/upload/heracles_oriented.glb",
+    "bytes": 1945752
+   },
+   "heroes/heracles.glb": {
+    "path": "assets/heroes/heracles.glb",
+    "bytes": 443672,
+    "budgetKB": 600,
+    "tris": 13650,
+    "candidate": "tools/pipeline/.work/heracles/heracles.packed.glb",
+    "result": "replaced"
+   },
+   "views4": "tools/pipeline/.work/heracles/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 1,
+  "replaced": [
+   {
+    "key": "heroes/heracles.glb",
+    "old": {
+     "sha": "9cf11e9b3226",
+     "bytes": 443672,
+     "backup": "tools/pipeline/.work/_replaced/heroes/heracles.2026-12-23T0620.glb"
+    },
+    "new": {
+     "sha": "1b2e9059804b",
+     "bytes": 443672
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
+  "kept": [],
+  "albedo": {
+   "before": 0,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "1374d443-c8ec-448d-aeba-6d310d1006c4",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a wide clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image, face, chest, hips and both feet pointing straight at the camera; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, a clear gap between the arms and the torso, legs apart, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: gigantic cheerful muscular Greek hero with a broad face, a closed-mouth smile, short curly chestnut hair and a short curly chestnut beard, golden lion-head fur hood with two small rounded ears worn on the head, the golden lion fur lies short and flat over the tops of the shoulders with one smooth rounded edge and no loose tufts, bright turquoise cyan sleeveless tunic, two crossed flat brown leather straps on the chest, wide tan leather belt with a round bronze buckle, very muscular bare arms held well away from the torso with clear background visible in the armpits, tan leather wrist bands, sand-brown trousers tucked into light chestnut-brown laced leather boots with a folded cuff. The tunic skirt is one simple clean skirt that ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split exactly at the front centre and at the back centre so both legs are fully visible and apart in every view. On the back the lion hood ends in one short smooth rounded edge at the shoulder blades, no pelt and no tail hanging down the back, below it the plain cyan tunic with the two crossed straps and the belt, no emblem on the back, no cape, no weapon, nothing hanging. Colour values: every material is clearly readable and mid-value, nothing darker than dark grey and no pure white. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "assets/heroes/heracles.glb",
+  "bytes": 443672
+ },
+ "localRepairs": {
+  "sheet": "0 크레딧: 장화·바지·띠·수염·튜닉 밝힘(sheet_lift.py 방식) + 네 그림을 넓은 판에 다시 놓음(원본은 팔이 옆 그림 칸을 넘어 자르기가 실패) + 뒷모습은 오른쪽 절반을 거울로 옮겨 오므린 왼손을 편 손으로 (원본 sheet_raw.png)",
+  "rig": "0 크레딧: 쉬는 팔이 다른 영웅보다 낮아(위팔 67.6° · 아래팔 45.6°) rest_arms.py --arm 61 --fore 41 로 맞춤. phVsHero 0.105 → 0.095 (원본 rigged_raw.glb) / 0 크레딧: 둘레 면과 반대로 향한 꼭짓점 법선 55개만 면 평균 법선으로 바로잡음(작은 검은 얼룩이 사라짐, 원본 rigged_raw.glb)"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/heracles.glb",
+  "bytes": 443672,
+  "sha256": "1b2e9059804b042dfd96ac661f6e3f746993d8fd8124d48de1fb8d6c6c2ae2c0"
+ }
+}

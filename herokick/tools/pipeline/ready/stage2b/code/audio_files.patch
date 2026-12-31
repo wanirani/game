@@ -1,0 +1,234 @@
+--- a/src/audio/index.js
++++ b/src/audio/index.js
+@@ -19,6 +19,11 @@
+ 
+ const MAX_VOICES = 40;               // 맨 위 상한 (화질 등급별 상한은 BALANCE.feel.audio.voiceCap)
+ const TIER_RANK = { C: 0, B: 1, A: 2, S: 3 };
++/** 파일의 '쾅'이 있는 자리 (초, tools/pipeline/ready/stage2b/sounds.json 의 hitAt). 파일을 바꾸면 이 값도 다시 잰다 */
++const HIT_AT = Object.freeze({ cutin_in: 0.183, cutin_ult: 0.317, cutin_clash: 0.116 });
++/** 박자에 맞추는 파일은 높낮이를 흔들지 않는다 (흔들면 '쾅'의 자리도 움직인다) */
++const STEADY = new Set([...Object.keys(HIT_AT), 'cross_drop']);
++const HEAVY = /^(hit|shot|kick)_/;
+ const dB = (db) => Math.pow(10, db / 20);
+ const SAME_NAME_GAP = 0.03;          // 초 — 같은 이름이 이보다 가깝게 겹치면 버린다
+ const PAN_SPAN = 16;                 // m — 카메라 목표점에서 이만큼 옆이면 끝까지 기운다
+@@ -153,6 +158,7 @@
+   /** 음악 · 관중의 예약과 끝난 목소리 치우기 (타이머) */
+   _pump() {
+     if (!this.ac || this.ac.state !== 'running') return;
++    if (this._lineUntil && this.ac.currentTime > this._lineUntil) { this._lineUntil = 0; this.mix.release('voice'); }
+     this.tracks.pump();
+     this.crowd.pump();
+     this._reap(false);
+@@ -197,7 +203,7 @@
+ 
+     const A = BALANCE.feel.audio;
+     const jitter = BALANCE.feel.sound.pitchJitter;
+-    let pitch = (opts.pitch ?? 1) * (1 + (Math.random() * 2 - 1) * jitter);
++    let pitch = (opts.pitch ?? 1) * (1 + (Math.random() * 2 - 1) * (STEADY.has(name) ? 0 : jitter));
+     if (world && this._vis > 0 && this._vis < 1) pitch *= 0.8 + 0.2 * this._vis;    // 슬로모션의 세계 소리는 낮게
+     const t = now + Math.max(0, opts.delay || 0);
+     // 큰 순간(A · S) 뒤 잠깐은 작은 소리를 낮춘다 (F-06)
+@@ -208,13 +214,23 @@
+     const file = this._file('sfx/' + name);
+     let end;
+     if (file) {
++      // 파일은 한 가지 소리뿐이라, 세기(power)와 공 무게(body)를 크기 · 빠르기로 옮긴다: 셀수록 크고 낮다
++      const power = Number.isFinite(opts.power) ? clamp(opts.power, 0, 1) : null;
++      const rate = pitch * (power === null ? 1 : 1.04 - 0.08 * power) * (Number.isFinite(opts.body) ? Math.sqrt(clamp(opts.body, 0.7, 1.4)) : 1);
+       const src = ac.createBufferSource();
+       src.buffer = file;
+-      src.playbackRate.value = pitch;
+-      src.connect(out);
+-      src.start(t);
+-      end = t + file.duration / pitch;
+-      if (opts.low > 0) renderSfx(ac, out, 'sub_thump', t, { pitch: 1, power: opts.power });   // 파일에도 키보드의 낮은 층 (F-28)
++      src.playbackRate.value = rate;
++      // '쾅'의 자리(HIT_AT)를 화면의 박자(opts.beat)에 맞춘다: 늦으면 파일의 앞을 건너뛰고, 이르면 기다린다
++      const lead = HIT_AT[name] !== undefined && Number.isFinite(opts.beat) ? HIT_AT[name] / rate - opts.beat : 0;
++      const at = t + Math.max(0, -lead);
++      const skip = Math.max(0, lead) * rate;
++      const g = ac.createGain();
++      const level = power === null ? 1 : 0.8 + 0.3 * power;
++      if (skip > 0) { g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(level, at + 0.005); } else g.gain.value = level;
++      src.connect(g).connect(out);
++      src.start(at, skip);
++      end = at + (file.duration - skip) / rate;
++      if (opts.low > 0 || (power !== null && power >= 0.7 && HEAVY.test(name))) renderSfx(ac, out, 'sub_thump', at, { pitch: 1, power: opts.power });   // 파일에도 낮은 층 (F-28)
+     } else {
+       end = renderSfx(ac, out, name, t, { pitch, power: opts.power, body: opts.body, low: opts.low, beat: opts.beat });
+     }
+--- a/src/audio/music.js
++++ b/src/audio/music.js
+@@ -23,6 +23,19 @@
+ const PUMP_MS = 40;
+ const ONE_SHOT_TAIL = 2.2;         // 한 번 도는 곡이 끝난 뒤 울림이 사라질 때까지
+ 
++/**
++ * 녹음 파일의 박자와 조성 (파일로 도는 동안에만 쓴다 — 합성 곡의 값은 TRACKS). bpm = 똑딱의 박, lead = 첫 박이 파일에서 오는 자리(초),
++ * root · scale = 스팅어의 조. 값은 tools/pipeline/ready/stage2b/music.json 에서 잰 것
++ */
++export const FILE_TRACKS = Object.freeze({
++  menu: { bpm: 127, lead: 0.014, root: 50, scale: 'gung' },          // 라장조
++  match_a: { bpm: 140, lead: 0.014, root: 40, scale: 'gyemyeon' },   // 마단조
++  golden: { bpm: 156, lead: 0.014, root: 41, scale: 'gyemyeon' },    // 바단조
++  victory: { bpm: 0, lead: 0, root: 50, scale: 'gung' },
++  defeat: { bpm: 0, lead: 0, root: 40, scale: 'gyemyeon' },
++});
++const HARD_START = new Set(['match_a', 'match_b', 'match_c', 'match_d', 'golden', 'victory']);   // 첫 박이 센 곡: 서서히 키우지 않는다
++
+ const hz = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+ 
+ // ── 곡 데이터 ────────────────────────────────────────────────────────────────
+@@ -367,10 +380,10 @@
+ export const STINGER_IDS = Object.freeze(Object.keys(STINGERS));
+ 
+ /** 스팅어 하나를 trackId 곡의 조성으로 t 부터 낸다 → 끝 시각 (모르는 이름이면 −1). 실시간 · 오프라인이 같이 쓴다 */
+-export function renderStinger(ac, out, kind, trackId, t = 0, level = 1) {
++export function renderStinger(ac, out, kind, trackId, t = 0, level = 1, key = null) {
+   const st = STINGERS[kind];
+   if (!st) return -1;
+-  const spec = TRACKS[trackId] || TRACKS.match_a;
++  const spec = { ...(TRACKS[trackId] || TRACKS.match_a), ...(key ? { root: key.root, scale: key.scale } : null) };   // 파일로 도는 곡은 그 파일의 조로
+   const scale = SCALES[spec.scale] || SCALES.gung;
+   const step = Math.max(0.085, Math.min(0.125, 60 / spec.bpm / 4));
+   const g = ac.createGain();
+@@ -411,7 +424,7 @@
+   /** 스팅어를 지금 곡의 조성으로 낸다 (out 이 없으면 음악 출력으로) → 끝 시각 | −1 */
+   stinger(kind, out, level = 1) {
+     const id = this.cur ? this.cur.id : this.want;
+-    return renderStinger(this.ac, out || this.out, kind, id, this.ac.currentTime + 0.03, level);
++    return renderStinger(this.ac, out || this.out, kind, id, this.ac.currentTime + 0.03, level, this.cur && this.cur.src ? FILE_TRACKS[this.cur.fileId] || null : null);
+   }
+ 
+   /** 한 번 도는 곡이 끝나면 부른다: fn(id, next) */
+@@ -422,7 +435,7 @@
+     if (this.cur && this.cur.id === id && !this.cur.stopping) return;
+     if (id === 'golden' && this.cur && this.cur.src && !this.file('golden')) {
+       // 파일로 도는 경기 음악에 골든골 파일이 없다: 같은 파일을 빠르게 (13.6절 "golden 에는 빠르기를 올리고")
+-      this.cur.src.playbackRate.setTargetAtTime(1.08, this.ac.currentTime, 0.5);
++      this.cur.base = 1.08;      // 빠르기는 _follow 가 옮긴다
+       this.cur.id = 'golden';
+       return;
+     }
+@@ -447,8 +460,16 @@
+         src.buffer = buf;
+         src.loop = run.spec.loop;
+         src.connect(g);
++        const now = this.ac.currentTime;
++        if (HARD_START.has(id)) { g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(TRACK_LEVEL, now); }
+         src.start();
+         run.src = src;
++        run.fileId = id;
++        run.base = 1;              // 파일의 바탕 빠르기
++        run.rate = 1;
++        run.pos = 0;               // 파일의 어디쯤인가 (초) — 똑딱을 박에 맞춘다
++        run.posAt = now;
++        run.beat = 0;              // 다음에 낼 박
+         if (!run.spec.loop) run.endAt = this.ac.currentTime + buf.duration + 0.2;
+       }, () => { run.loading = false; });
+     }
+@@ -478,6 +499,25 @@
+     this._timer = setInterval(() => this.pump(), PUMP_MS);
+   }
+ 
++  /** 파일로 도는 곡: 빠르기(재생 속도)와 마지막 10초의 똑딱. 세기(intensity) 층은 파일에 없다 */
++  _follow(r, now) {
++    r.pos += (now - r.posAt) * r.rate;
++    r.posAt = now;
++    const rate = r === this.cur ? r.base * this.tempo : r.rate;
++    if (Math.abs(rate - r.rate) > 0.0005) { r.rate = rate; r.src.playbackRate.setValueAtTime(rate, now); }
++    const f = FILE_TRACKS[r.fileId];
++    if (!f || !f.bpm || r !== this.cur || r.stopping) return;
++    const beat = 60 / f.bpm;
++    const next = Math.ceil((r.pos - f.lead) / beat);          // 똑딱이 꺼져 있던 박은 몰아 내지 않는다
++    if (r.beat < next) r.beat = next;
++    for (;;) {
++      const at = now + (f.lead + r.beat * beat - r.pos) / r.rate;
++      if (at >= now + 0.12) break;
++      if (this.urgency > 0) DRUM.tak(this.ac, r.gain, at, 0.4 + 0.5 * this.urgency);
++      r.beat++;
++    }
++  }
++
+   /** 앞으로 LOOKAHEAD 초 안의 칸을 예약한다. 타이머가 부르고, 시험은 직접 부른다 */
+   pump() {
+     const ac = this.ac;
+@@ -485,7 +525,8 @@
+     const now = ac.currentTime;
+     this.tempo += (this.tempoTarget - this.tempo) * 0.2;
+     for (const r of this.runs) {
+-      if (r.src || r.loading) continue;
++      if (r.src) { this._follow(r, now); continue; }
++      if (r.loading) continue;
+       // 타이머가 오래 멈췄다(탭 가림 · 긴 프레임): 지난 칸을 몰아 내지 않고 지금으로 건너뛴다
+       if (r.time < now - 0.1) r.time = now + 0.02;
+       const last = r.spec.loop ? Infinity : r.spec.bars * STEPS;
+--- a/src/audio/voice.js
++++ b/src/audio/voice.js
+@@ -196,6 +196,7 @@
+     this.volume = 1;
+     this._last = new Map();
+     this._busyUntil = 0;
++    this._lines = new Map();      // 선수 → 지금 울리는 녹음 { end, gain, kind }
+   }
+ 
+   /** Web Speech 를 쓸지 (기본 끔). 쓸 수 있는 한국어 기기 안 음성이 없으면 false */
+@@ -236,6 +237,18 @@
+     return true;
+   }
+ 
++  /** 영웅의 녹음: 골 · 필살기 대사는 그 선수가 내던 소리를 0.06초에 지우고 나오고, 맞는 소리는 대사를 끊지 않는다 → 끝 시각 | null */
++  _heroFile(buf, at, key, kind) {
++    const old = this._lines.get(key);
++    if (old && old.end > at) {
++      if (kind === 'hit') return null;
++      old.gain.gain.setTargetAtTime(0, at, 0.02);
++    }
++    const end = this._playFile(buf, at);
++    this._lines.set(key, { end, gain: this._lastGain, kind });
++    return end;
++  }
++
+   _playFile(buf, at, gain = 1) {
+     const ac = this.ac;
+     const src = ac.createBufferSource();
+@@ -243,6 +256,7 @@
+     const g = ac.createGain();
+     g.gain.value = gain;
+     src.connect(g).connect(this.out);
++    this._lastGain = g;
+     src.start(at);
+     return at + buf.duration;
+   }
+@@ -292,7 +306,7 @@
+     const at = this.ac.currentTime + (opts.delay || 0);
+     const sp = opts.specialId ? this.getSpecial(opts.specialId) : null;
+     const buf = (sp && this.file('voice/sp_' + sp.id)) || this.file('voice/' + heroId + '_' + kind);
+-    if (buf) return this._playFile(buf, at);
++    if (buf) return this._heroFile(buf, at, opts.key ?? heroId, kind);
+     const hero = this.getHero(heroId);
+     const v = heroVoice(hero || { id: heroId });
+     const line = kind === 'shout' && sp ? sp.name : hero && hero.voice ? hero.voice[kind] : '';
+--- a/src/audio/matchfx.js
++++ b/src/audio/matchfx.js
+@@ -37,6 +37,7 @@
+ 
+ /** 음악의 덕킹: 컷인. 등급별 값(A · S · 격돌)은 BALANCE.feel.audio.duck (F-32) */
+ const DUCK = { cutin: -9 };
++const VOICE_DUCK = -4;             // 대사 동안의 음악 (dB)
+ 
+ /** 이 사건의 이름을 원소 · 표면으로 푼다 */
+ function elementName(prefix, element) {
+@@ -610,7 +611,10 @@
+     const m = this.match;
+     const p = m && m.players && Number.isInteger(playerId) && playerId >= 0 ? m.players[playerId] : null;
+     if (!p) return null;
+-    return this.voice.hero(p.heroId, kind, { key: playerId, delay, specialId });
++    const end = this.voice.hero(p.heroId, kind, { key: playerId, delay, specialId });
++    // 필살기 · 골의 대사가 끝날 때까지 음악만 낮춘다 (타격 소리는 그대로). index.js _pump 가 푼다
++    if (end && (specialId || kind === 'goal')) { this._lineUntil = Math.max(this._lineUntil || 0, end); this.mix.hold('voice', VOICE_DUCK); }
++    return end;
+   }
+ }
+ 

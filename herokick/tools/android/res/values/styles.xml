@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="dark">#0B0D12</color>
+    <!-- 처음부터 어둡다: 흰 번쩍임이 없다. 첫 그림이 나올 때까지 제목 그림이 떠 있다 -->
+    <style name="Game" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/start</item>
+        <item name="android:colorBackground">@color/dark</item>
+        <item name="android:colorAccent">#FFC64A</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

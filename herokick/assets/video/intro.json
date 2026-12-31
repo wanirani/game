@@ -1,0 +1,25 @@
+{
+ "v": 1,
+ "pathsRelativeTo": "assets/",
+ "clips": [
+  {
+   "id": "intro_01",
+   "file": "video/intro_01.mp4",
+   "small": "video/intro_01_s.mp4",
+   "last": "video/intro_01_last.webp",
+   "duration": 5.041667,
+   "fps": 24,
+   "frames": 121,
+   "endsOnKeyArt": true,
+   "impactAt": 2.958,
+   "freezeAt": 3.625,
+   "keyArt": "ui/bg_title.webp",
+   "size": [1280, 720],
+   "smallSize": [854, 480],
+   "bytes": 1281075,
+   "smallBytes": 590512,
+   "lastBytes": 97866,
+   "audio": false
+  }
+ ]
+}

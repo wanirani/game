@@ -1,0 +1,17 @@
+/* css/resultfx.css — 결과 화면의 박자와 아케이드 기록 넷 (src/ui/resultfx.js, FEEL F-38). 머리말 rf-. 주인: ui-hud. 결과 화면의 자리는 css/match_menus.css 의 k2-result */
+
+/* 박자가 아직 부르지 않은 것. 자리는 차지한다 */
+.k2-result .rf-wait { visibility: hidden; }
+
+.k2-result .rf-arcade { position: absolute; left: var(--edge); bottom: calc(10 * var(--u) + var(--safe-b)); width: calc(452 * var(--u)); display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.25fr; }
+.k2-result .rf-cell b { display: block; font-size: calc(19 * var(--u)); line-height: 1.15; white-space: nowrap; }
+.k2-result .rf-cell span { display: block; font-size: max(13px, calc(13 * var(--u))); line-height: 1.2; color: var(--dim); white-space: nowrap; }
+.k2-result .rf-cell em { display: block; font-style: normal; color: var(--gold); }
+.k2-result .rf-best b { color: var(--gold); }
+@media (max-height: 480px) {
+  .k2-result .rf-arcade { bottom: calc(5 * var(--u)); width: calc(436 * var(--u)); }
+  .k2-result .rf-cell b { font-size: 17px; line-height: 1.05; }
+  .k2-result .rf-best { position: relative; }
+  .k2-result .rf-cell em { position: absolute; left: 0; top: -14px; }
+  .k2-result .rf-best b { margin-top: 0; }
+}

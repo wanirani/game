@@ -1,0 +1,88 @@
+{
+ "id": "xiang_yu",
+ "design": {
+  "job_id": "ddd37315-0418-4498-8be5-80681fa111f8",
+  "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view, both feet inside the frame. Keep the face, thick eyebrows, short rough beard, topknot, giant broad build, armour design, colours of the armour and the red cloth, lion-face buckle, pose with open empty hands, plain flat light grey background and framing exactly. Change only this: (1) all armour skirt panels are shorter and end at mid-thigh, a full hand width above the knees, level all the way round, the side panels exactly as short as the front panel and the back exactly as short as the front; the yellow cloth tails between the legs are completely removed, only the plain light grey background is visible between the two legs, and the red trousers are visible from mid-thigh down to the knees; (2) the boots are light chestnut-brown leather and the shin guards are mid-grey steel, clearly mid-value, not dark; the steel of the armour and forearm guards is a clear mid-tone grey; (3) the yellow sash is wrapped flat, its ends are tucked in, nothing hangs; (4) no hairpin, only the small flat steel hairpiece around the topknot; the sideburns and the hair at the temples are combed back smooth without loose strands. Soft hand-painted semi-realistic shading with visible cloth folds, not flat cartoon shading, about 7 heads tall. Nothing darker than dark grey and no pure white. Hands empty. No cape, no hanging cloth or straps, no weapon, no text, no letters, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "sheet": {
+  "job_id": "48822ce1-c763-4143-ae67-0192ca78b6da",
+  "prompt": "Edit of the first reference image, a character turnaround sheet with four full-body views of one armoured warlord standing in one row. The second reference image shows the correct arm pose. Keep the four figures, their order from left to right (front view, left profile, back view, right profile), their size, faces, hair, armour, cloth, colours, painting style and the plain flat light grey background exactly. Change only this: (1) in the FRONT view (first figure) and in the BACK view (third figure) both arms are lifted far out to the sides exactly as in the second reference image: upper arm and forearm in one straight line about 45 degrees below horizontal, the hands far away from the hips at waist height, open and empty with straight spread fingers; a wide open gap of plain background is visible between each arm and the body, reaching all the way up to the armpit; sleeves and forearm guards do not touch the chest armour or the waist armour; the shoulder guards stay flat on the shoulders and follow the arms; (2) the figures are placed with wider spacing so that every hand stays clear of the neighbouring figure, with an empty vertical strip of background between neighbours, head to feet fully inside the frame, all four figures the same height with their feet on one line; (3) no loose hair strands outside the smooth outline of the head. The two profile views keep their arms hanging straight down beside the body. The armour skirt keeps its short hem at mid-thigh. No cape, no weapon, nothing hanging, no ground shadow, no text, no labels, no border, no props.\n",
+  "credits": 3
+ },
+ "model": {
+  "job_id": "8d80f32a-fad1-450e-9285-7bc8024fa2ab",
+  "credits": 9,
+  "tris": 13948,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "6967901a-94b4-4f5c-b251-fd3b164cef0e",
+  "credits": 8,
+  "clipId": 190,
+  "clipName": "Knock_Down_1"
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/xiang_yu/upload/xiang_yu_front.png",
+    "tools/pipeline/.work/xiang_yu/upload/xiang_yu_left.png",
+    "tools/pipeline/.work/xiang_yu/upload/xiang_yu_back.png",
+    "tools/pipeline/.work/xiang_yu/upload/xiang_yu_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/xiang_yu/upload/xiang_yu_oriented.glb",
+    "bytes": 1150864
+   },
+   "heroes/xiang_yu.glb": {
+    "path": "assets/heroes/xiang_yu.glb",
+    "bytes": 438544,
+    "budgetKB": 600,
+    "tris": 13948,
+    "candidate": "tools/pipeline/.work/xiang_yu/xiang_yu.packed.glb",
+    "result": "replaced"
+   },
+   "views4": "tools/pipeline/.work/xiang_yu/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [
+   {
+    "key": "heroes/xiang_yu.glb",
+    "old": {
+     "sha": "1cd8053b9c40",
+     "bytes": 439728,
+     "backup": "tools/pipeline/.work/_replaced/heroes/xiang_yu.2026-12-23T0916.glb"
+    },
+    "new": {
+     "sha": "6304ff32c95a",
+     "bytes": 438544
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
+  "kept": [],
+  "albedo": {
+   "before": 0.0064,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 21.5,
+ "files": {
+  "glb": "assets/heroes/xiang_yu.glb",
+  "bytes": 438544
+ },
+ "localRepairs": {
+  "sheet": "0 크레딧: 머리 둘레 잔머리 지움, 머리·강철·가죽·붉은 천·장화를 밝힘(lift.py), 원본 sheet_candidates/A.png",
+  "model": "0 크레딧: 리깅에 올리기 전 옷단 밑 바지에 흘러내린 노란 자국을 붉은 천 색으로(fix_xiang.py)",
+  "rig": "0 크레딧: 둘레 면과 반대로 향한 법선 바로잡음(manifest/repair/fixnormals.py). 원본 rigged_service.glb 검수 뒤 색 고침(0 크레딧, manifest/repair/recolor.py): 갑옷을 은색에서 어두운 쇠색으로, 머리 · 수염 · 눈썹을 검정으로. 고치기 전 rigged_before_recolor.glb"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/xiang_yu.glb",
+  "bytes": 438544,
+  "sha256": "6304ff32c95aca366ca50c62cb576b3ece6924ce2eb665406649b0f44d232ad6"
+ }
+}

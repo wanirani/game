@@ -1,0 +1,4 @@
+const { chromium } = require('playwright'); const D='/tmp/claude-0/s/784790624879/scratchpad/look/final';
+(async()=>{const b=await chromium.launch({args:['--allow-file-access-from-files']});const p=await b.newPage({viewport:{width:844,height:390},hasTouch:true});await p.goto(`file://${D}/index.html?s=practice&still=1`);await p.waitForFunction(()=>document.documentElement.dataset.ready);
+const vis=()=>p.evaluate(()=>{const e=document.querySelector('.practice .line.on'),r=e.getBoundingClientRect();return [__c.now.at(),Math.round(r.top),Math.round(r.bottom),r.top>=48&&r.bottom<=391];});console.log('처음',await vis());for(let i=0;i<3;i++)await p.keyboard.press('ArrowDown');console.log('아래 세 번',await vis());await p.keyboard.press('ArrowDown');console.log('처음으로',await vis());
+const bx=await p.locator('.practice .line').nth(4).boundingBox();await p.touchscreen.tap(bx.x+80,bx.y+20);console.log('다섯째 누르기',await vis());await b.close();})();

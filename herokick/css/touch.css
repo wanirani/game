@@ -1,0 +1,185 @@
+/* css/touch.css — 주인: ui (ARCHITECTURE 2.6 · 12.6 · 17.5 · 20.12절, GDD 17.2). 클래스 머리말 tp-.
+   터치 패드: 왼쪽 떠 있는 스틱 + 오른쪽 엄지 호의 단추. 자리 · 크기는 touch.js 의 PAD (720 기준 px)를 변수로 받고
+   여기서 --tp-k (= max(--hk-scale, 바닥) × 설정의 크기, 가장 작은 단추가 56 px 아래로 줄지 않는 --tp-min 이상) 를 곱한다. #hk-touch 는 이미 안전 영역만큼 안으로 들어와 있다 (base.css).
+   모양: 반쯤 비치는 먹색 동그라미에 흰 테, 하는 일의 이름만 또렷하게. 슛은 내 구단의 색, 누르면 흰색, 지금 누를 단추와 다 찬 궁극기는 금색. 빛 번짐과 글자(A · B)는 없다. */
+
+.tp-root {
+  --tp-size: 1;
+  --tp-floor: 0.72;
+  --tp-min: 0.718;
+  --tp-opacity: 0.7;
+  --tp-press: 1.12;
+  --tp-zone: 45%;
+  --tp-stick-r: 60;
+  --tp-home-l: 150;
+  --tp-home-b: 196;
+  --tp-team: #262a35;
+  --tp-on: #fff;
+  --tp-k: max(calc(max(var(--hk-scale), var(--tp-floor)) * var(--tp-size)), var(--tp-min));
+  --tp-pane: rgba(11, 12, 16, calc(var(--tp-opacity) * 0.83));      /* 판: 설정의 진하기를 따른다 (기본 0.7 → 0.58 — 얼음 위의 흰 글자도 읽힌다) */
+  --tp-line: rgba(255, 255, 255, var(--tp-opacity));
+  --tp-word: rgba(255, 255, 255, calc(var(--tp-opacity) + 0.35));
+  position: absolute;
+  inset: 0;
+  pointer-events: none !important;   /* 빈 판은 아래(HUD 의 일시정지 단추)를 가리지 않는다. 받는 것은 두 구역뿐 */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: var(--txt);
+  font-weight: 400;
+  color: #fff;
+}
+.tp-root[hidden] { display: none !important; }
+
+.tp-zone { position: absolute; pointer-events: auto; touch-action: none; }
+/* 스틱 구역: 왼쪽 45% (GDD 17.2). 위쪽의 얼굴 줄은 누르는 것이 아니라 가려도 된다 */
+.tp-zone-stick { left: 0; top: 0; bottom: 0; width: var(--tp-zone); }
+/* 단추 구역: 나머지 오른쪽. 위 띠(hud.css .hud-pausebtn: 위 6u, 크기 max(44px, 48u))는 비워 둔다 — 덮으면 일시정지를 누를 수 없다 */
+.tp-zone-btns { left: var(--tp-zone); right: 0; bottom: 0; top: calc(6 * var(--u) + max(44px, 48 * var(--u)) + 4px); }
+
+/* ── 스틱 ── */
+.tp-stick {
+  position: absolute;
+  left: calc(var(--tp-home-l) * var(--tp-k) * 1px);
+  top: calc(100% - var(--tp-home-b) * var(--tp-k) * 1px);
+  width: calc(var(--tp-stick-r) * 2 * var(--tp-k) * 1px);
+  height: calc(var(--tp-stick-r) * 2 * var(--tp-k) * 1px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: opacity .15s;
+  will-change: transform, opacity;
+}
+.tp-stick.tp-idle { opacity: var(--tp-opacity); }
+.tp-stick.tp-live { opacity: 1; transition: none; }
+.tp-stick-ring { position: absolute; inset: 0; border-radius: 50%; background: rgba(11, 12, 16, .3); box-shadow: inset 0 0 0 calc(2.5px * var(--tp-k)) rgba(255, 255, 255, .62); }
+.tp-stick-knob { position: absolute; left: 50%; top: 50%; width: 44%; height: 44%; border-radius: 50%; transform: translate(-50%, -50%); background: rgba(255, 255, 255, .86); will-change: transform; }
+/* 끝까지 밀면(92%) 달리기: 테가 굵어지고 손잡이가 꽉 찬 흰색이 된다 */
+.tp-stick.tp-sprint .tp-stick-ring { box-shadow: inset 0 0 0 calc(6px * var(--tp-k)) #fff; }
+.tp-stick.tp-sprint .tp-stick-knob { background: #fff; }
+
+/* ── 단추 ── */
+.tp-btn {
+  --tp-d: 80;
+  --tp-r: 0;
+  --tp-b: 0;
+  --tp-w: 2.4;                          /* 테의 굵기 */
+  --tp-ring: var(--tp-line);
+  position: absolute;
+  right: calc(var(--tp-r) * var(--tp-k) * 1px);
+  bottom: calc(var(--tp-b) * var(--tp-k) * 1px);
+  width: calc(var(--tp-d) * var(--tp-k) * 1px);
+  height: calc(var(--tp-d) * var(--tp-k) * 1px);
+  pointer-events: none;                 /* 구역이 손가락 자리로 고른다 (미끄러짐 처리) */
+  transition: opacity .12s;
+  will-change: transform, opacity;      /* 단추마다 작은 층 하나: 누르고 이름이 바뀔 때 그 단추만 다시 칠한다 (층을 그때그때 만들면 화면만 한 층이 다시 칠해졌다) */
+  contain: layout size;                 /* 크기는 위에서 정해졌다: 이름이 바뀌고 눌릴 때 자리를 그 단추 안에서만 다시 센다 */
+}
+.tp-btn-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--tp-pane);
+  box-shadow: inset 0 0 0 calc(var(--tp-w) * var(--tp-k) * 1px) var(--tp-ring);
+  color: var(--tp-word);
+  transition: transform .09s ease-out, background .09s, box-shadow .09s;
+}
+.tp-btn-label { font-family: var(--cut); font-size: max(13px, calc(var(--tp-fs, 20) * var(--tp-k) * 1px)); line-height: 1.04; letter-spacing: -.03em; text-align: center; word-break: keep-all; max-width: 88%; text-shadow: 0 1px 3px #0b0c10; }
+.tp-btn-label.tp-two { width: min-content; }
+.tp-btn-b { --tp-w: 3.6; --tp-ring: #fff; }
+.tp-btn-b .tp-btn-face { background: var(--tp-team); color: var(--tp-on); }
+.tp-btn-b .tp-btn-label { text-shadow: none; }
+.tp-btn-switch, .tp-btn-sprint { --tp-w: 1.8; --tp-ring: rgba(255, 255, 255, calc(var(--tp-opacity) * .72)); }
+/* 공을 가진 패스 단추의 둘째 줄: 누르고 있으면 되는 것 (길게 로빙 · 길게 크로스) */
+.tp-btn-sub { margin-top: calc(2px * var(--tp-k)); font-size: max(13px, calc(13.5px * var(--tp-k))); line-height: 1.05; letter-spacing: -.06em; white-space: nowrap; text-shadow: 0 1px 3px #0b0c10; }
+.tp-btn-sub:empty { display: none; }
+/* 위로 밀면 스루: 단추 어깨에 얹은 작은 먹색 표. 눌리지 않는다 (누르는 자리는 단추 그대로) */
+.tp-btn-up { position: absolute; left: 50%; bottom: calc(100% - 5px * var(--tp-k)); transform: translateX(-50%); display: flex; align-items: center; gap: calc(4px * var(--tp-k)); padding: calc(1px * var(--tp-k)) calc(7px * var(--tp-k)) calc(2px * var(--tp-k)); background: rgba(11, 12, 16, .76); white-space: nowrap; pointer-events: none; font-size: max(13px, calc(13.5px * var(--tp-k))); line-height: 1.2; color: #fff; }
+.tp-btn-up[hidden] { display: none; }
+.tp-btn-up::before { content: ""; border: solid transparent; border-width: 0 calc(5px * var(--tp-k)) calc(8px * var(--tp-k)); border-bottom-color: #fff; }
+/* 필살기 단추: 옆으로 밀면 돌파. 양옆의 화살표 */
+.tp-btn-side::before { border-width: calc(5px * var(--tp-k)) calc(8px * var(--tp-k)) calc(5px * var(--tp-k)) 0; border-bottom-color: transparent; border-right-color: #fff; }
+.tp-btn-side::after { content: ""; border: solid transparent; border-width: calc(5px * var(--tp-k)) 0 calc(5px * var(--tp-k)) calc(8px * var(--tp-k)); border-left-color: #fff; }
+/* 누르는 동안 차오르는 고리: 다 차면 로빙이 나간다 */
+.tp-btn-fill {
+  display: none;
+  position: absolute;
+  inset: calc(-9px * var(--tp-k));
+  border-radius: 50%;
+  background: conic-gradient(#ffffff calc(var(--tp-fill, 0) * 1turn), rgba(11, 12, 16, .5) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px * var(--tp-k)), #000 calc(100% - 6px * var(--tp-k)));
+  mask: radial-gradient(closest-side, transparent calc(100% - 7px * var(--tp-k)), #000 calc(100% - 6px * var(--tp-k)));
+}
+.tp-btn-a.tp-filling > .tp-btn-fill { display: block; }
+
+/* 지금 못 하는 일: 이름은 읽히고 판만 물러난다 · 다른 단추가 연타일 때 */
+.tp-btn.tp-off { --tp-ring: rgba(255, 255, 255, .3); --tp-word: #c8ccd8; --tp-on: #c8ccd8; }
+.tp-btn-b.tp-off .tp-btn-face { background: var(--tp-pane); }
+.tp-btn.tp-dim { opacity: .3; }
+.tp-root.tp-mashing .tp-stick { opacity: .2; }                             /* 격돌의 연타: 누를 단추 하나만 또렷하게 */
+.tp-btn.tp-gone { display: none; }
+
+/* 필살기: 기력 칸 셋. 쓸 수 있으면 금빛 테와 금빛 글자, 켜지는 순간 한 번 커진다 */
+.tp-ki { display: flex; gap: calc(3px * var(--tp-k)); margin-top: calc(5px * var(--tp-k)); }
+.tp-ki-dot { position: relative; overflow: hidden; width: calc(13px * var(--tp-k)); height: calc(6px * var(--tp-k)); background: rgba(255, 255, 255, .32); }
+.tp-ki-fill { position: absolute; inset: 0; background: #fff; transform: scaleX(0); transform-origin: 0 50%; }
+.tp-ki-dot.tp-on .tp-ki-fill { background: #ffc93c; }
+.tp-btn-s.tp-ready { --tp-w: 4.6; --tp-ring: #ffc93c; --tp-word: #ffc93c; }
+.tp-btn-s.tp-ready .tp-btn-face { animation: tp-lit .32s cubic-bezier(.16, 1, .3, 1); }
+@keyframes tp-lit { from { transform: scale(1.3); background: #ffc93c; } }
+.tp-btn.tp-far { --tp-word: #fff; }
+
+/* 궁극기: 주장의 기력만큼 금빛 고리가 돈다. 다 차면 단추 전체가 금색 */
+.tp-btn-ult { --tp-ring: rgba(255, 255, 255, .3); --tp-word: #dfe2ea; }
+.tp-btn-ult::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 50%;
+  background: conic-gradient(#ffc93c calc(var(--tp-ult, 0) * 1turn), transparent 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5.6px * var(--tp-k)), #000 calc(100% - 4.8px * var(--tp-k)));
+  mask: radial-gradient(closest-side, transparent calc(100% - 5.6px * var(--tp-k)), #000 calc(100% - 4.8px * var(--tp-k)));
+}
+.tp-btn-ult.tp-full { --tp-w: 3.6; --tp-ring: #fff; }
+.tp-btn-ult.tp-full::before { display: none; }
+.tp-btn-ult.tp-wait::before { opacity: .45; }        /* 다 찼지만 주장이 공을 잡아야 쓴다 */
+.tp-btn-ult.tp-full .tp-btn-face { background: #ffc93c; color: #0b0c10; animation: tp-beat .6s ease-in-out infinite alternate; }
+
+/* 닿는 태클 · 헤딩 때: 지금 누를 단추가 금색이 된다 (tp-soon = 다가가는 중 — 금빛 테만) */
+.tp-btn.tp-soon { --tp-w: 4.6; --tp-ring: #ffc93c; --tp-word: #fff; }
+.tp-btn.tp-now { --tp-w: 4.6; --tp-ring: #fff; }
+.tp-btn.tp-now .tp-btn-face { background: #ffc93c; color: #0b0c10; animation: tp-beat .16s ease-in-out infinite alternate; }
+
+/* 드리블 기술이 맞는 자리: 회피 단추가 켜진다 (움직이지 않는다) */
+.tp-btn.tp-ab { --tp-w: 4.6; --tp-ring: #fff; }
+.tp-btn.tp-ab .tp-btn-face { background: #b9a7ff; color: #0b0c10; }
+
+/* 격돌 연타: 금색 맥박 (20.12절, touch.pressScale) */
+.tp-btn.tp-mash { --tp-ring: #fff; --tp-w: 3.6; }
+.tp-btn.tp-mash .tp-btn-face { background: #ffc93c; color: #0b0c10; animation: tp-beat .16s ease-in-out infinite alternate; }
+@keyframes tp-beat { from { transform: scale(1); } to { transform: scale(var(--tp-press)); } }
+.tp-btn-ult.tp-full .tp-btn-label, .tp-btn.tp-now .tp-btn-label, .tp-btn.tp-mash .tp-btn-label, .tp-btn.tp-now .tp-btn-sub, .tp-btn.tp-ab .tp-btn-label { text-shadow: none; }
+
+/* 누름: 12% 커지며 흰색으로 바뀐다 (GDD 17.2). 진동은 touch.js 가 input.rumble 로 */
+.tp-btn.tp-held .tp-btn-face { transform: scale(var(--tp-press)); background: #fff !important; color: #0b0c10 !important; animation: none; transition: none; }
+.tp-btn.tp-held .tp-btn-label, .tp-btn.tp-held .tp-btn-sub { text-shadow: none; }
+.tp-btn.tp-held .tp-ki-dot { background: rgba(11, 12, 16, .25); }
+.tp-btn.tp-held .tp-ki-fill { background: #0b0c10 !important; }
+
+/* 골 장면 · 다시보기: 단추와 스틱을 걷는다 (손가락을 받는 구역은 그대로라 톡 치면 넘어간다) */
+.tp-root.tp-scene .tp-btn, .tp-root.tp-scene .tp-stick { opacity: 0; }
+
+/* ── 타이밍 고리 (20.12절): 필살기 단추 위에 겹친다. 줄어드는 고리가 단추에 닿을 때가 맞는 때 ── */
+.tp-ring { position: absolute; inset: 0; pointer-events: none; }
+.tp-ring.tp-off { display: none; }
+.tp-ring-win, .tp-ring-line { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; transform: translate(-50%, -50%); }
+.tp-ring-win { border: calc(6px * var(--tp-k)) solid rgba(255, 201, 60, .4); }
+.tp-ring-line { border: calc(4px * var(--tp-k)) solid #fff; filter: drop-shadow(0 0 1px #0b0c10) drop-shadow(0 0 1px #0b0c10); }
+.tp-ring.tp-z-ok .tp-ring-line { border-color: #ffe49a; }
+.tp-ring.tp-z-good .tp-ring-line { border-color: #58e08a; }
+.tp-ring.tp-z-perfect .tp-ring-line { border-color: #ffc93c; border-width: calc(8px * var(--tp-k)); }

@@ -1,0 +1,161 @@
+{
+ "batch": "menu_art_kit",
+ "requests": [
+  {
+   "index": 0,
+   "key": "frame_panel",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "1:1",
+    "use_case": "info_ui",
+    "prompt": "Ornate game menu panel frame, a large square frame seen straight on. HOLLOW: only the border is drawn, the whole inside of the frame is completely empty and transparent. The border is a thin double gold-leaf bevel line with a narrow black lacquer band between the two lines, exactly the same width along all four straight sides, the middle of every side plain and simple so it can be stretched. The top-right corner is cut off by a short straight diagonal chamfer. The other three corners each carry a small gold cloud-scroll ornament that stays inside the corner. Premium black-lacquer and gold-leaf game UI in an East Asian ink-brush martial style: deep blue-black lacquer with a faint glossy sheen, thin bevelled gold-leaf lines with warm pale-gold highlights and deep amber-gold shadows, light from the top left, crisp clean edges, flat straight-on front view, isolated on a fully transparent background, no drop shadow outside the shape, no text, no letters, no numbers."
+   }
+  },
+  {
+   "index": 1,
+   "key": "btn_sheet",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "2:3",
+    "use_case": "info_ui",
+    "prompt": "Three game menu button plates stacked vertically with wide empty transparent gaps between them, all three exactly the same size and the same shape: a long horizontal bar about five times wider than tall whose left and right ends are slanted at about 12 degrees, solid glossy black lacquer face with a faint brushed-ink grain, thin bevelled gold-leaf edge all around. TOP: normal state, calm satin gold edge. MIDDLE: hover state, the same plate with a brighter gleaming gold edge, a soft warm gold glow hugging the edge and one diagonal glossy light streak across the lacquer. BOTTOM: pressed state, the same plate looking pushed in, slightly darker lacquer, inner bevel shadow along the top edge, gold edge a little dimmer. The faces are empty, ready for a label. Premium black-lacquer and gold-leaf game UI in an East Asian ink-brush martial style: deep blue-black lacquer with a faint glossy sheen, thin bevelled gold-leaf lines with warm pale-gold highlights and deep amber-gold shadows, light from the top left, crisp clean edges, flat straight-on front view, isolated on a fully transparent background, no drop shadow outside the shape, no text, no letters, no numbers."
+   }
+  },
+  {
+   "index": 2,
+   "key": "frame_card",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "3:4",
+    "use_case": "info_ui",
+    "prompt": "Ornate game selection card frame, an upright portrait rectangle seen straight on. HOLLOW: only the border is drawn, the inside is completely empty and transparent. Thin gold-leaf bevel border with a narrow black lacquer band, small gold cloud-scroll ornaments inside the four corners, the top-right corner cut by a short diagonal chamfer, the middle of every side plain and even so it can be stretched. Premium black-lacquer and gold-leaf game UI in an East Asian ink-brush martial style: deep blue-black lacquer with a faint glossy sheen, thin bevelled gold-leaf lines with warm pale-gold highlights and deep amber-gold shadows, light from the top left, crisp clean edges, flat straight-on front view, isolated on a fully transparent background, no drop shadow outside the shape, no text, no letters, no numbers."
+   }
+  },
+  {
+   "index": 3,
+   "key": "frame_score",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "21:9",
+    "use_case": "info_ui",
+    "prompt": "Ornate scoreboard plaque for a fighting-sports game, a wide horizontal plaque seen straight on: a long black lacquer centre panel, at its far left and far right two round empty sockets that are fully transparent circles ringed in thick polished gold, a thin gold-leaf bevel outline around the whole plaque, the outer ends slanted, small gold brush-stroke flourishes at both ends, a small trapezoid tab hanging under the centre. All panels are plain empty dark lacquer. Premium black-lacquer and gold-leaf game UI in an East Asian ink-brush martial style: deep blue-black lacquer with a faint glossy sheen, thin bevelled gold-leaf lines with warm pale-gold highlights and deep amber-gold shadows, light from the top left, crisp clean edges, flat straight-on front view, isolated on a fully transparent background, no drop shadow outside the shape, no text, no letters, no numbers."
+   }
+  },
+  {
+   "index": 4,
+   "key": "frame_hero",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "2:3",
+    "use_case": "info_ui",
+    "prompt": "Ornate hero portrait card frame for a fighting-game HUD, upright rectangle seen straight on: the upper three quarters is an empty fully transparent window for a portrait, framed by a thin gold-leaf bevel border; below the window a black lacquer strip holding three empty gold-rimmed lozenge-shaped gauge slots in a row; small gold cloud-scroll ornaments in the corners, the top-right corner cut by a short diagonal chamfer. Premium black-lacquer and gold-leaf game UI in an East Asian ink-brush martial style: deep blue-black lacquer with a faint glossy sheen, thin bevelled gold-leaf lines with warm pale-gold highlights and deep amber-gold shadows, light from the top left, crisp clean edges, flat straight-on front view, isolated on a fully transparent background, no drop shadow outside the shape, no text, no letters, no numbers."
+   }
+  },
+  {
+   "index": 5,
+   "key": "frame_cutin",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "21:9",
+    "use_case": "info_ui",
+    "prompt": "A long horizontal banner band for a special-move cut-in, perfectly horizontal: a wide black lacquer strip bordered top and bottom by thin bright gold-leaf lines, the left end dissolves into dry ink brush-stroke bristle fibres, the right end is cut clean on a slant, faint horizontal speed streaks and tiny gold dust flecks inside. The middle of the band is plain dark lacquer for a caption. Premium black-lacquer and gold-leaf game UI in an East Asian ink-brush martial style: deep blue-black lacquer with a faint glossy sheen, thin bevelled gold-leaf lines with warm pale-gold highlights and deep amber-gold shadows, light from the top left, crisp clean edges, flat straight-on front view, isolated on a fully transparent background, no drop shadow outside the shape, no text, no letters, no numbers."
+   }
+  },
+  {
+   "index": 6,
+   "key": "frame_corner",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "1:1",
+    "use_case": "info_ui",
+    "prompt": "A single ornate corner ornament for a game UI frame, made to sit in the TOP-LEFT corner: two straight gold-leaf bevel bars meeting at a right angle, a gold cloud-scroll curl and a small black lacquer diamond at the corner point, both bar ends tapering into thin brush strokes. Only the ornament is drawn, everything else transparent. Premium black-lacquer and gold-leaf game UI in an East Asian ink-brush martial style: deep blue-black lacquer with a faint glossy sheen, thin bevelled gold-leaf lines with warm pale-gold highlights and deep amber-gold shadows, light from the top left, crisp clean edges, flat straight-on front view, isolated on a fully transparent background, no drop shadow outside the shape, no text, no letters, no numbers."
+   }
+  },
+  {
+   "index": 7,
+   "key": "frame_divider",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "21:9",
+    "use_case": "info_ui",
+    "prompt": "A horizontal decorative divider for a game menu: one thin straight gold-leaf bar, perfectly level, long and slim, with a small ornate centre knot of gold cloud scrolls around a tiny black lacquer diamond, both ends tapering into fine dry-brush strokes. Centred, nothing else. Premium black-lacquer and gold-leaf game UI in an East Asian ink-brush martial style: deep blue-black lacquer with a faint glossy sheen, thin bevelled gold-leaf lines with warm pale-gold highlights and deep amber-gold shadows, light from the top left, crisp clean edges, flat straight-on front view, isolated on a fully transparent background, no drop shadow outside the shape, no text, no letters, no numbers."
+   }
+  },
+  {
+   "index": 8,
+   "key": "frame_cursor",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "1:1",
+    "use_case": "info_ui",
+    "prompt": "A menu selection cursor: a bold right-pointing arrowhead of polished gold leaf with a black lacquer inlay and a glowing warm gold edge, a short ink brush flick trailing behind it to the left. Centred, nothing else. Premium black-lacquer and gold-leaf game UI in an East Asian ink-brush martial style: deep blue-black lacquer with a faint glossy sheen, thin bevelled gold-leaf lines with warm pale-gold highlights and deep amber-gold shadows, light from the top left, crisp clean edges, flat straight-on front view, isolated on a fully transparent background, no drop shadow outside the shape, no text, no letters, no numbers."
+   }
+  },
+  {
+   "index": 9,
+   "key": "frame_combo",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "21:9",
+    "use_case": "info_ui",
+    "prompt": "A horizontal ribbon banner for combo announcements in a fighting game, perfectly horizontal: a bold ink brush-stroke band in deep crimson and black lacquer with torn dry-brush edges, gold-leaf flecks along the top and bottom edges, swallow-tail notches cut into both ends. The middle is plain for a caption. Premium black-lacquer and gold-leaf game UI in an East Asian ink-brush martial style: deep blue-black lacquer with a faint glossy sheen, thin bevelled gold-leaf lines with warm pale-gold highlights and deep amber-gold shadows, light from the top left, crisp clean edges, flat straight-on front view, isolated on a fully transparent background, no drop shadow outside the shape, no text, no letters, no numbers."
+   }
+  },
+  {
+   "index": 10,
+   "key": "ink_swash",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "21:9",
+    "use_case": "info_ui",
+    "prompt": "One single bold horizontal ink brush stroke, swept left to right in one fast motion with a large calligraphy brush: dense glossy black ink, dry-brush streaks and split bristle fibres at the tail on the right, a few fine gold-leaf flecks inside the stroke. Only the stroke, no paper texture, everything else transparent. Premium black-lacquer and gold-leaf game UI in an East Asian ink-brush martial style: deep blue-black lacquer with a faint glossy sheen, thin bevelled gold-leaf lines with warm pale-gold highlights and deep amber-gold shadows, light from the top left, crisp clean edges, flat straight-on front view, isolated on a fully transparent background, no drop shadow outside the shape, no text, no letters, no numbers."
+   }
+  },
+  {
+   "index": 11,
+   "key": "ink_splat",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "1:1",
+    "use_case": "info_ui",
+    "prompt": "One ink splash burst: a dense black ink splash with radiating droplets and fine spray dots, a few tiny gold-leaf flecks, roughly round, centred. Only the ink, no paper texture, everything else transparent. Premium black-lacquer and gold-leaf game UI in an East Asian ink-brush martial style: deep blue-black lacquer with a faint glossy sheen, thin bevelled gold-leaf lines with warm pale-gold highlights and deep amber-gold shadows, light from the top left, crisp clean edges, flat straight-on front view, isolated on a fully transparent background, no drop shadow outside the shape, no text, no letters, no numbers."
+   }
+  }
+ ]
+}

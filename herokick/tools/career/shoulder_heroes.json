@@ -1,0 +1,362 @@
+{
+ "achilles": {
+  "root": 0.757,
+  "waist": 0.397,
+  "cap": 0.568,
+  "edge": 62.475,
+  "turned": 6.25,
+  "web": 244,
+  "bad": 8
+ },
+ "alexander": {
+  "root": 0.521,
+  "waist": 0.564,
+  "cap": 0.565,
+  "edge": 98.87,
+  "turned": 6.938,
+  "web": 544,
+  "bad": 13
+ },
+ "boudica": {
+  "root": 0.78,
+  "waist": 0.558,
+  "cap": 0.597,
+  "edge": 51.276,
+  "turned": 4.375,
+  "web": 307,
+  "bad": 11
+ },
+ "charlemagne": {
+  "root": 0.54,
+  "waist": 0.419,
+  "cap": 0.543,
+  "edge": 102.591,
+  "turned": 50.188,
+  "web": 617,
+  "bad": 14
+ },
+ "cleopatra": {
+  "root": 0.79,
+  "waist": 0.318,
+  "cap": 0.458,
+  "edge": 73.729,
+  "turned": 1.313,
+  "web": 28,
+  "bad": 7
+ },
+ "dartagnan": {
+  "root": 0.65,
+  "waist": 0.66,
+  "cap": 0.501,
+  "edge": 87.375,
+  "turned": 16.813,
+  "web": 184,
+  "bad": 10
+ },
+ "elizabeth_i": {
+  "root": 0.694,
+  "waist": 0.531,
+  "cap": 0.51,
+  "edge": 81.975,
+  "turned": 3.25,
+  "web": 186,
+  "bad": 12
+ },
+ "gang_gamchan": {
+  "root": 0.508,
+  "waist": 0.58,
+  "cap": 0.549,
+  "edge": 49.165,
+  "turned": 32.75,
+  "web": 660,
+  "bad": 13
+ },
+ "guan_yu": {
+  "root": 0.585,
+  "waist": 0.628,
+  "cap": 0.499,
+  "edge": 99.705,
+  "turned": 31.562,
+  "web": 544,
+  "bad": 11
+ },
+ "gwanggaeto": {
+  "root": 0.7,
+  "waist": 0.597,
+  "cap": 0.543,
+  "edge": 55.477,
+  "turned": 20.625,
+  "web": 172,
+  "bad": 9
+ },
+ "hatshepsut": {
+  "root": 0.748,
+  "waist": 0.325,
+  "cap": 0.655,
+  "edge": 60.492,
+  "turned": 1,
+  "web": 63,
+  "bad": 7
+ },
+ "heracles": {
+  "root": 0.596,
+  "waist": 0.637,
+  "cap": 0.51,
+  "edge": 45.809,
+  "turned": 38.375,
+  "web": 761,
+  "bad": 14
+ },
+ "hua_mulan": {
+  "root": 0.733,
+  "waist": 0.424,
+  "cap": 0.642,
+  "edge": 57.454,
+  "turned": 2.813,
+  "web": 235,
+  "bad": 12
+ },
+ "jeanne_darc": {
+  "root": 0.813,
+  "waist": 0.436,
+  "cap": 0.577,
+  "edge": 66.379,
+  "turned": 6,
+  "web": 192,
+  "bad": 9
+ },
+ "julius_caesar": {
+  "root": 0.568,
+  "waist": 0.585,
+  "cap": 0.53,
+  "edge": 149.755,
+  "turned": 11.063,
+  "web": 581,
+  "bad": 14
+ },
+ "katsushika_hokusai": {
+  "root": 0.741,
+  "waist": 0.625,
+  "cap": 0.69,
+  "edge": 52.662,
+  "turned": 15.438,
+  "web": 275,
+  "bad": 10
+ },
+ "khufu": {
+  "root": 0.625,
+  "waist": 0.628,
+  "cap": 0.476,
+  "edge": 48.258,
+  "turned": 28.687,
+  "web": 402,
+  "bad": 14
+ },
+ "king_arthur": {
+  "root": 0.786,
+  "waist": 0.63,
+  "cap": 0.587,
+  "edge": 149.309,
+  "turned": 14.5,
+  "web": 273,
+  "bad": 11
+ },
+ "kintaro": {
+  "root": 0.589,
+  "waist": 0.512,
+  "cap": 0.528,
+  "edge": 56.275,
+  "turned": 44.125,
+  "web": 753,
+  "bad": 13
+ },
+ "leonardo_da_vinci": {
+  "root": 0.671,
+  "waist": 0.597,
+  "cap": 0.627,
+  "edge": 72.536,
+  "turned": 15.438,
+  "web": 523,
+  "bad": 11
+ },
+ "leonidas": {
+  "root": 0.64,
+  "waist": 0.612,
+  "cap": 0.504,
+  "edge": 134.161,
+  "turned": 30.25,
+  "web": 798,
+  "bad": 12
+ },
+ "marcus_aurelius": {
+  "root": 0.483,
+  "waist": 0.63,
+  "cap": 0.604,
+  "edge": 59.153,
+  "turned": 18.125,
+  "web": 251,
+  "bad": 14
+ },
+ "minamoto_yoshitsune": {
+  "root": 0.847,
+  "waist": 0.513,
+  "cap": 0.509,
+  "edge": 57.373,
+  "turned": 7.188,
+  "web": 267,
+  "bad": 9
+ },
+ "miyamoto_musashi": {
+  "root": 0.57,
+  "waist": 0.55,
+  "cap": 0.504,
+  "edge": 142.417,
+  "turned": 6.625,
+  "web": 271,
+  "bad": 14
+ },
+ "napoleon": {
+  "root": 0.487,
+  "waist": 0.591,
+  "cap": 0.583,
+  "edge": 74.229,
+  "turned": 30.25,
+  "web": 159,
+  "bad": 14
+ },
+ "nelson": {
+  "root": 0.74,
+  "waist": 0.534,
+  "cap": 0.66,
+  "edge": 70.404,
+  "turned": 18.75,
+  "web": 286,
+  "bad": 11
+ },
+ "odysseus": {
+  "root": 0.742,
+  "waist": 0.601,
+  "cap": 0.657,
+  "edge": 99.276,
+  "turned": 9.063,
+  "web": 330,
+  "bad": 10
+ },
+ "qin_shi_huang": {
+  "root": 0.505,
+  "waist": 0.574,
+  "cap": 0.514,
+  "edge": 38.503,
+  "turned": 28.75,
+  "web": 643,
+  "bad": 14
+ },
+ "ramesses_ii": {
+  "root": 0.788,
+  "waist": 0.661,
+  "cap": 0.526,
+  "edge": 51.452,
+  "turned": 11.75,
+  "web": 192,
+  "bad": 5
+ },
+ "robin_hood": {
+  "root": 0.631,
+  "waist": 0.583,
+  "cap": 0.471,
+  "edge": 84.106,
+  "turned": 18.125,
+  "web": 212,
+  "bad": 11
+ },
+ "roland": {
+  "root": 0.74,
+  "waist": 0.439,
+  "cap": 0.526,
+  "edge": 68.219,
+  "turned": 12.188,
+  "web": 369,
+  "bad": 9
+ },
+ "romulus": {
+  "root": 0.707,
+  "waist": 0.48,
+  "cap": 0.493,
+  "edge": 84.229,
+  "turned": 13.875,
+  "web": 320,
+  "bad": 11
+ },
+ "sejong": {
+  "root": 0.549,
+  "waist": 0.555,
+  "cap": 0.483,
+  "edge": 115.717,
+  "turned": 48.188,
+  "web": 559,
+  "bad": 14
+ },
+ "seondeok": {
+  "root": 0.755,
+  "waist": 0.355,
+  "cap": 0.611,
+  "edge": 73.172,
+  "turned": 5.125,
+  "web": 106,
+  "bad": 8
+ },
+ "spartacus": {
+  "root": 0.584,
+  "waist": 0.694,
+  "cap": 0.525,
+  "edge": 94.205,
+  "turned": 34.375,
+  "web": 806,
+  "bad": 13
+ },
+ "tomoe_gozen": {
+  "root": 0.735,
+  "waist": 0.603,
+  "cap": 0.582,
+  "edge": 114.221,
+  "turned": 9.063,
+  "web": 174,
+  "bad": 9
+ },
+ "tutankhamun": {
+  "root": 0.683,
+  "waist": 0.3,
+  "cap": 0.631,
+  "edge": 66.498,
+  "turned": 1.875,
+  "web": 81,
+  "bad": 8
+ },
+ "xiang_yu": {
+  "root": 0.521,
+  "waist": 0.611,
+  "cap": 0.5,
+  "edge": 94.764,
+  "turned": 26.188,
+  "web": 614,
+  "bad": 14
+ },
+ "yi_sunsin": {
+  "root": 0.643,
+  "waist": 0.61,
+  "cap": 0.556,
+  "edge": 39.184,
+  "turned": 24.438,
+  "web": 420,
+  "bad": 12
+ },
+ "zhuge_liang": {
+  "root": 0.623,
+  "waist": 0.608,
+  "cap": 0.454,
+  "edge": 85.284,
+  "turned": 6.563,
+  "web": 274,
+  "bad": 12
+ }
+}

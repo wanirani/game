@@ -1,0 +1,86 @@
+{
+ "id": "spartacus",
+ "design": {
+  "job_id": "959163ba-1378-49d3-af62-4ba96ad5ffa5",
+  "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME man: same broad square face with short black hair and stubble, same very massive muscular build, same sand-coloured sleeveless leather torso armour with two crossed tan chest straps, same bronze shoulder guard and cream quilted arm wrap on the left arm, same bronze bracer on the right forearm, same bright purple waist sash and kilt, same bronze shin guards and light brown boots, same pose with straight arms well away from the body and open empty hands, same plain flat light grey background and same soft hand-painted semi-realistic shading. Change only this: (1) the bright purple kilt is one simple short kilt with a level hem at mid-thigh, a full hand width above the knees, equally short at the front, the sides and the back, one small split at the front centre, no longer middle panel and nothing hanging lower between the legs; the warm-grey breeches cover the whole thighs under it, no bare skin on the legs; (2) all hanging strap ends are removed from the belt, the chest and the arm; the wide tan belt with round bronze plates is one clean band; (3) the bronze shoulder guard is smooth and rounded with a plain rim, no animal picture, and the bronze knee plates are smooth; (4) clean healthy smooth face, no scratches, no scars, no red marks. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "1b75baf1-5660-4ab7-b964-1c948ef94609",
+  "credits": 9,
+  "tris": 13936,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "8df88b29-bd61-4b5f-a84f-4c4f29b08914",
+  "credits": 8,
+  "clipId": 12,
+  "clipName": "Idle_03"
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/spartacus/upload/spartacus_front.png",
+    "tools/pipeline/.work/spartacus/upload/spartacus_left.png",
+    "tools/pipeline/.work/spartacus/upload/spartacus_back.png",
+    "tools/pipeline/.work/spartacus/upload/spartacus_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/spartacus/upload/spartacus_oriented.glb",
+    "bytes": 1092676
+   },
+   "heroes/spartacus.glb": {
+    "path": "assets/heroes/spartacus.glb",
+    "bytes": 432956,
+    "budgetKB": 600,
+    "tris": 13936,
+    "candidate": "tools/pipeline/.work/spartacus/spartacus.packed.glb",
+    "result": "replaced"
+   },
+   "views4": "tools/pipeline/.work/spartacus/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [
+   {
+    "key": "heroes/spartacus.glb",
+    "old": {
+     "sha": "61b6cae62be8",
+     "bytes": 433044,
+     "backup": "tools/pipeline/.work/_replaced/heroes/spartacus.2026-12-23T0756.glb"
+    },
+    "new": {
+     "sha": "141fd8dd25b0",
+     "bytes": 432956
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
+  "kept": [],
+  "albedo": {
+   "before": 0.0239,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "d98349e4-91cd-45fd-a944-3eaa9b46a9d0",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: very tall, massive, very muscular ancient Thracian fighter of about thirty with a broad square face, determined eyes, very short dark brown hair and short stubble, clean smooth skin, sand-coloured sleeveless leather torso armour with two crossed flat tan straps on the chest, one smooth round bronze shoulder guard with a plain rim on his LEFT shoulder only, cream quilted cloth wrap fitted closely around his whole LEFT arm down to the wrist, bare muscular RIGHT arm with one bronze forearm guard, bare hands, both arms held well away from the torso with clear background visible in the armpits, bright purple waist sash without ends, wide tan belt with round bronze plates, short bright purple cloth kilt, warm-grey breeches covering the whole thighs and tucked into the shin guards, smooth bronze knee plates and bronze shin guards on light brown leather boots, the calves behind the shin guards fully covered by light brown leather, no bare skin anywhere on the legs. All leather is light tan-brown and all bronze is bright warm bronze, clearly mid-value, not dark. The purple kilt ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split exactly at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view. On the back the plain sand-coloured leather back plate with the two crossed tan straps, the same sash, belt and plain purple kilt, no emblem, no cape, no weapon, no hanging strap ends, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "assets/heroes/spartacus.glb",
+  "bytes": 432956
+ },
+ "localRepairs": {
+  "rig": "flank.py: 겨드랑이 아래 옆구리가 위팔 뼈를 따라 날개처럼 늘어나던 무게를 척추로 옮김(점 580개, 높이 1.17~1.30 m) · spots.py: 정강이받이의 회색 얼룩(텍셀 13,636)과 오른 팔찌의 보라 얼룩(1,162)을 가까운 청동색으로 채움 · 조각 둘레 여백 8,033 텍셀도 새 색으로 넓힘(여백에 남은 옛 색이 줄무늬로 비침) · fixnormals.py: 뒤집힌 법선 35개. 서비스 원본은 3d_candidates/rigged_service.glb (0 크레딧)"
+ },
+ "readyCopy": {
+  "path": "tools/pipeline/ready/stage3/assets/heroes/spartacus.glb",
+  "bytes": 432956,
+  "sha256": "141fd8dd25b02b318ba067ac2d2294f61e7640242abda54caea551026040bc43"
+ }
+}

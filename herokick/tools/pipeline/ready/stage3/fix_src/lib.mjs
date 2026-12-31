@@ -1,0 +1,8 @@
+import fs from 'node:fs'; import { createRequire } from 'node:module';
+export const ROOT=process.env.HK_ROOT||new URL('../../../../../',import.meta.url).pathname.replace(/\/$/,''); const { startServer } = await import(ROOT+'/tools/serve.mjs');
+const pw = createRequire(ROOT+'/tools/shot.mjs')('playwright');
+export async function start(){ const server=await startServer({port:0,assets:true,quiet:true,root:ROOT}); const browser=await pw.chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required','--enable-precise-memory-info']}); return {server,browser}; }
+export const SIZES={d:{viewport:{width:1280,height:720},deviceScaleFactor:1},t:{viewport:{width:1000,height:609},deviceScaleFactor:2,hasTouch:true,isMobile:true}};
+export async function open(S,q,size){ const ctx=await S.browser.newContext({...SIZES[size],locale:'ko-KR'}); const page=await ctx.newPage(); const errs=[],warns=[]; page.on('pageerror',e=>errs.push('P '+String(e.message||e))); page.on('console',m=>{ if(m.type()==='error') errs.push('C '+m.text()); if(m.type()==='warning') warns.push(m.text().slice(0,160)); }); page.on('response',r=>{ if(r.status()>=400) errs.push('H '+r.status()+' '+r.url()); });
+  let st=''; for(let a=0;a<3;a++){ await page.goto(S.server.url+'index.html?'+q+(size==='t'?'&touch=1':''),{timeout:180000}); await page.waitForFunction(()=>document.documentElement.dataset.hk!=='loading',null,{timeout:180000}).catch(()=>{}); st=await page.evaluate(()=>document.documentElement.dataset.hk); if(st==='ready')break; await page.waitForTimeout(3000); }
+  return {ctx,page,errs,warns,st}; }

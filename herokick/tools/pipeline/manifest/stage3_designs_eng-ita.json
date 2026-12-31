@@ -1,0 +1,498 @@
+{
+ "v": 1,
+ "_doc": "아트 3단계 designs(잉글랜드·이탈리아): 새 영웅 8명 정면 디자인(확정 절차 1번) 기록. 받은 함(.work)은 git 밖이라 job id·프롬프트·고름·흠을 여기 남긴다. 그림은 docs/img/artdir/stage3/designs_eng-ita.jpg. 주장(king_arthur, julius_caesar)은 승인된 그림을 그대로 썼다.",
+ "date": "2026-12-23",
+ "credits": 24.0,
+ "cap": 24,
+ "ledger": [
+  "L0348",
+  "L0349",
+  "L0350",
+  "L0351",
+  "L0352",
+  "L0353",
+  "L0354",
+  "L0355",
+  "L0370",
+  "L0371",
+  "L0372",
+  "L0373",
+  "L0374",
+  "L0375",
+  "L0390",
+  "L0391"
+ ],
+ "heroes": {
+  "nelson": {
+   "team": "eng",
+   "job_id": "d03bd29b-ef5a-430c-a49c-75d2592aee95",
+   "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, both arms straight and lowered to about 40 degrees below the horizontal, well away from the body, feet shoulder-width apart with clear background visible between the legs, empty open hands with palms to the front and separated fingers, neutral calm heroic expression. Character: slim lean British naval admiral of about forty-five with a narrow clean-shaven weathered face, hollow cheeks, a long straight nose and calm pale blue eyes, silver-grey hair combed back and tied in a short queue behind the neck, slate-blue bicorne hat with gold trim worn front-to-back, so its narrow pointed front end faces the camera above the forehead and the hat looks tall and slim, never wide from side to side, fitted navy-blue naval coat with two short gold epaulettes, plain gold buttons, a rose-pink standing collar, rose-pink lapels and wide rose-pink cuffs, broad rose-pink silk sash worn flat diagonally across the chest, cream waistcoat, fitted wrist-length sleeves, fitted cream breeches tucked into knee-high mid-grey leather boots, thick padded cream leather goalkeeper gloves, no medals, no star badges. The coat is a short jacket that ends level at the hips all the way round, no coat tails at the front or back, so both legs are fully visible and apart. Colour values: the coat is a clear mid-tone navy blue with soft highlights, the sash, lapels and cuffs are bright rose-pink, the boots are mid grey, the breeches are warm cream, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging down the back, nothing hanging below the knees, no loose hair strands, no earrings. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+   "credits": 1.5,
+   "model": "seedream_5_5",
+   "params": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "use_case": "characters",
+    "background": "opaque"
+   },
+   "reference": null,
+   "date": "2026-12-23",
+   "stage": "아트 3단계 designs (확정 절차 1번)",
+   "ledger": [
+    "L0348"
+   ],
+   "pick": "A",
+   "pickWhy": "몸 정면·두 다리·두 팔이 규칙대로 떨어져 있고 분홍 어깨띠·깃·소매가 120픽셀에서도 읽힌다. 앞이 V자로 높은 모자라 나폴레옹(프랑스)과 다르게 보인다. 다시 뽑지 않고 가슴의 금색 장미꼴 배지만 이 컴퓨터에서 옆 천으로 메웠다(0 크레딧)",
+   "candidates": [
+    {
+     "id": "A",
+     "job_id": "d03bd29b-ef5a-430c-a49c-75d2592aee95",
+     "credits": 1.5,
+     "picked": true,
+     "file": "design_candidates/A.png",
+     "ledger": "L0348",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, both arms straight and lowered to about 40 degrees below the horizontal, well away from the body, feet shoulder-width apart with clear background visible between the legs, empty open hands with palms to the front and separated fingers, neutral calm heroic expression. Character: slim lean British naval admiral of about forty-five with a narrow clean-shaven weathered face, hollow cheeks, a long straight nose and calm pale blue eyes, silver-grey hair combed back and tied in a short queue behind the neck, slate-blue bicorne hat with gold trim worn front-to-back, so its narrow pointed front end faces the camera above the forehead and the hat looks tall and slim, never wide from side to side, fitted navy-blue naval coat with two short gold epaulettes, plain gold buttons, a rose-pink standing collar, rose-pink lapels and wide rose-pink cuffs, broad rose-pink silk sash worn flat diagonally across the chest, cream waistcoat, fitted wrist-length sleeves, fitted cream breeches tucked into knee-high mid-grey leather boots, thick padded cream leather goalkeeper gloves, no medals, no star badges. The coat is a short jacket that ends level at the hips all the way round, no coat tails at the front or back, so both legs are fully visible and apart. Colour values: the coat is a clear mid-tone navy blue with soft highlights, the sash, lapels and cuffs are bright rose-pink, the boots are mid grey, the breeches are warm cream, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging down the back, nothing hanging below the knees, no loose hair strands, no earrings. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+     "faults": [
+      "가슴에 시키지 않은 금색 장미꼴 배지(훈장처럼 보임) → design.png 에서 지움",
+      "코트 자락이 엉덩이가 아니라 허벅지 위쪽까지 오고 다리 사이로 뒤판이 조금 보임",
+      "얼굴과 모자가 아주 조금 돌아가 묶은 머리가 한쪽에만 보임"
+     ]
+    }
+   ],
+   "creditsAllCandidates": 1.5,
+   "next": [
+    "design.png 는 job 그림에서 배지를 지운 것이라 job 그림과 다르다. 시트를 만들 때 job id 를 그대로 참고로 쓰지 말고 design.png 를 올려서 쓴다",
+    "시트 프롬프트: plain navy chest with no badge, short pigtail exactly at the centre of the back of the neck, coat equally short at the back"
+   ],
+   "localEdit": "가슴 배지 타원(중심 1007,672, 약 83x95픽셀)을 옆 천 색으로 메움, 0 크레딧. 원본은 design_candidates/A.png"
+  },
+  "boudica": {
+   "team": "eng",
+   "job_id": "270f5207-ffbc-40d8-b722-2900f08cdbdd",
+   "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME woman and the SAME costume. Change only this: (1) below the belt the rose-pink and navy checked tunic has one straight open split at the front centre, from a hand width below the buckle down to the hem, so the two front panels stand slightly apart like an upside-down narrow V and the plain slate-blue trousers are visible in the gap; the hem keeps its present height at mid-thigh, level on both sides, and nothing of the back panel hangs lower between the legs; (2) one broad bronze band around each upper arm on top of the cream sleeve. Everything else stays exactly the same: same face, same pose with straight arms and open empty hands, same colours, same boots, same plain flat light grey background, same soft hand-painted semi-realistic shading. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+   "credits": 1.5,
+   "model": "seedream_5_5",
+   "params": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "use_case": "characters",
+    "background": "opaque"
+   },
+   "reference": "job cae1bd33-e599-428f-abe6-08147ce43140 (고쳐 그리기)",
+   "date": "2026-12-23",
+   "stage": "아트 3단계 designs (확정 절차 1번)",
+   "ledger": [
+    "L0349",
+    "L0370",
+    "L0390"
+   ],
+   "pick": "C",
+   "pickWhy": "A 의 긴 털가죽·잔머리·긴 뒷단을 B 에서 고쳤고, B 에서 사라진 앞트임과 청동 팔고리를 C 에서 되살렸다. 두 다리가 허벅지 중간까지 보이고 분홍 체크가 멀리서 읽힌다",
+   "candidates": [
+    {
+     "id": "A",
+     "job_id": "bf39b4ea-cdcd-4184-96d5-57c6ef8169b4",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/A.png",
+     "ledger": "L0349",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, both arms straight and lowered to about 40 degrees below the horizontal, well away from the body, feet shoulder-width apart with clear background visible between the legs, empty open hands with palms to the front and separated fingers, neutral calm heroic expression. Character: tall strong broad-shouldered ancient Celtic warrior queen of about thirty-five with a strong square jaw, sun-tanned freckled skin and fierce green eyes, copper-red hair in one thick braid wound around the head like a crown and pinned tightly, thick twisted gold neck ring, tunic of rose-pink wool with a large simple navy-blue check pattern closed high at the neck, fitted cream wool sleeves closed at the wrist with one broad bronze band around each upper arm and tan leather bracers on the forearms, wide tan leather belt with one round bronze buckle, short thick reddish-brown fur collar resting only on the shoulders and ending at the shoulder line, no fur hanging down the back, plain slate-blue wool trousers tucked into light chestnut-brown leather boots with fur trim at the top, practical modest warrior clothing, fully covered from neck to boots, no bare legs, no bare midriff. The tunic ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart. Colour values: the tunic is bright rose-pink with mid-tone navy checks, the trousers are mid-tone slate blue, the leather is light chestnut and tan, clearly mid-value, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging down the back, nothing hanging below the knees, no loose hair strands, no earrings. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+     "faults": [
+      "털가죽이 등 뒤로 허리까지 늘어짐",
+      "귀 옆 잔머리",
+      "뒷단이 앞보다 조금 김",
+      "팔 보호대가 어두움"
+     ]
+    },
+    {
+     "id": "B",
+     "job_id": "cae1bd33-e599-428f-abe6-08147ce43140",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/B.png",
+     "ledger": "L0370",
+     "reference": "job bf39b4ea-cdcd-4184-96d5-57c6ef8169b4 (고쳐 그리기)",
+     "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME woman: same freckled face with fierce green eyes, same copper-red braid wound around the head like a crown, same twisted gold neck ring, same rose-pink and navy checked tunic with the high closed collar, same cream sleeves with bronze arm bands, same wide belt with the round buckle, same slate-blue trousers, same fur-topped boots, same pose with straight arms well away from the body and open empty hands, same plain flat light grey background and same soft hand-painted semi-realistic shading. Change only this: (1) the reddish-brown fur is only a SHORT thick collar lying on top of the shoulders and ending at the shoulder line; there is no fur behind the body at all, so the plain grey background is visible between each arm and the waist; (2) no loose hair strands beside the face or the ears, every hair is pinned into the braid; (3) the tunic hem is level all the way round at mid-thigh and the back is exactly as short as the front, no part of the back panel hangs lower between the legs; (4) the forearm bracers and the belt are light tan leather, clearly mid-value, and the fitted cream sleeves start directly at the shoulder seam without any flared shoulder flap. Practical modest warrior clothing, fully covered from neck to boots. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+     "faults": [
+      "앞트임이 사라져 치마처럼 막힘",
+      "청동 팔고리가 사라짐"
+     ]
+    },
+    {
+     "id": "C",
+     "job_id": "270f5207-ffbc-40d8-b722-2900f08cdbdd",
+     "credits": 1.5,
+     "picked": true,
+     "file": "design_candidates/C.png",
+     "ledger": "L0390",
+     "reference": "job cae1bd33-e599-428f-abe6-08147ce43140 (고쳐 그리기)",
+     "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME woman and the SAME costume. Change only this: (1) below the belt the rose-pink and navy checked tunic has one straight open split at the front centre, from a hand width below the buckle down to the hem, so the two front panels stand slightly apart like an upside-down narrow V and the plain slate-blue trousers are visible in the gap; the hem keeps its present height at mid-thigh, level on both sides, and nothing of the back panel hangs lower between the legs; (2) one broad bronze band around each upper arm on top of the cream sleeve. Everything else stays exactly the same: same face, same pose with straight arms and open empty hands, same colours, same boots, same plain flat light grey background, same soft hand-painted semi-realistic shading. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+     "faults": [
+      "눈에 눈꼬리 선이 또렷해 눈화장처럼 보임",
+      "체크무늬가 가늘어 3D 텍스처에서 뭉갤 수 있음",
+      "앞트임 사이로 뒤판이 옷단과 같은 높이에 조금 보임",
+      "원안의 쪽머리 대신 땋은 머리를 두른 모양"
+     ]
+    }
+   ],
+   "creditsAllCandidates": 4.5,
+   "next": [
+    "시트 프롬프트: braids wound flat around the head and pinned, nothing hanging at the back; fur collar only on the shoulders",
+    "체크는 큰 칸 두 색으로만(large simple two-colour check)"
+   ]
+  },
+  "elizabeth_i": {
+   "team": "eng",
+   "job_id": "4ddc41b9-07b4-4b29-9fe1-2b5a9a99311e",
+   "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME woman: same pale oval face, same high auburn curled hair with the small gold and pearl crown, same cream ruff collar, same rose-pink doublet with vertical gold bands, pearl buttons and gold shoulder rolls, same rose-pink sleeves with cream cuffs, same pose with straight arms well away from the body and open empty hands, same plain flat light grey background and same soft hand-painted semi-realistic shading. Change only this: (1) both legs are completely covered: she wears long fitted warm cream breeches in one continuous piece from the waist over the thighs and over the knees, tucked into the cream knee-high riding boots that end just below the knee, with no gap, no bare skin and no bands around the thighs; (2) the navy-blue sash is one flat smooth wrapped band around the waist, without a bow and without hanging ends; (3) no loose curls beside the ears and no earrings, all hair pinned up neatly; (4) the skirt of the doublet is level at mid-thigh and the back is exactly as short as the front, nothing hangs lower between the legs. Modest and dignified, fully covered from neck to boots, no bare legs. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+   "credits": 1.5,
+   "model": "seedream_5_5",
+   "params": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "use_case": "characters",
+    "background": "opaque"
+   },
+   "reference": "job f50c1a48-1563-4004-9af7-ba732d3aa9de (고쳐 그리기)",
+   "date": "2026-12-23",
+   "stage": "아트 3단계 designs (확정 절차 1번)",
+   "ledger": [
+    "L0350",
+    "L0371"
+   ],
+   "pick": "B",
+   "pickWhy": "A 의 맨살 허벅지·늘어진 띠 끝·귀 옆 곱슬머리를 모두 고쳤다. 팀에서 가장 가늘고 작은 윤곽이라 구별이 확실하다",
+   "candidates": [
+    {
+     "id": "A",
+     "job_id": "f50c1a48-1563-4004-9af7-ba732d3aa9de",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/A.png",
+     "ledger": "L0350",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, both arms straight and lowered to about 40 degrees below the horizontal, well away from the body, feet shoulder-width apart with clear background visible between the legs, empty open hands with palms to the front and separated fingers, neutral calm heroic expression. Character: slender regal English Renaissance queen of about forty with a long pale oval face, a high forehead, thin arched eyebrows, a fine narrow nose and composed intelligent dark eyes, light auburn-red curly hair pinned up high into one compact rounded heart-shaped mass, small gold crown set with pearls, small stiff cream ruff collar close around the neck, fitted rose-pink silk doublet closed up to the neck with broad vertical gold bands and one row of pearl buttons down the centre, small tight gold shoulder rolls, fitted rose-pink sleeves closed at the wrist with small cream cuffs, broad navy-blue silk sash belt tied flat, fitted warm cream breeches tucked into knee-high cream riding boots with gold trim and light brown soles, modest dignified costume, fully covered from neck to boots, no bare legs, no pendant. The short skirt of the doublet ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart. Colour values: the doublet is bright rose-pink with gold bands, the sash is mid-tone navy blue, the breeches and boots are warm ivory cream and never pure white, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging down the back, nothing hanging below the knees, no loose hair strands, no earrings. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+     "faults": [
+      "허벅지와 무릎 맨살이 보임(규칙 위반)",
+      "허리띠 끝이 늘어짐",
+      "귀 옆 곱슬머리"
+     ]
+    },
+    {
+     "id": "B",
+     "job_id": "4ddc41b9-07b4-4b29-9fe1-2b5a9a99311e",
+     "credits": 1.5,
+     "picked": true,
+     "file": "design_candidates/B.png",
+     "ledger": "L0371",
+     "reference": "job f50c1a48-1563-4004-9af7-ba732d3aa9de (고쳐 그리기)",
+     "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME woman: same pale oval face, same high auburn curled hair with the small gold and pearl crown, same cream ruff collar, same rose-pink doublet with vertical gold bands, pearl buttons and gold shoulder rolls, same rose-pink sleeves with cream cuffs, same pose with straight arms well away from the body and open empty hands, same plain flat light grey background and same soft hand-painted semi-realistic shading. Change only this: (1) both legs are completely covered: she wears long fitted warm cream breeches in one continuous piece from the waist over the thighs and over the knees, tucked into the cream knee-high riding boots that end just below the knee, with no gap, no bare skin and no bands around the thighs; (2) the navy-blue sash is one flat smooth wrapped band around the waist, without a bow and without hanging ends; (3) no loose curls beside the ears and no earrings, all hair pinned up neatly; (4) the skirt of the doublet is level at mid-thigh and the back is exactly as short as the front, nothing hangs lower between the legs. Modest and dignified, fully covered from neck to boots, no bare legs. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+     "faults": [
+      "바지와 장화가 거의 같은 크림색이라 경계가 약함",
+      "장화의 금테가 사라짐",
+      "작은 관의 진주는 3D 에서 뭉갤 만큼 작음",
+      "종아리·발목이 가늘어 3D 에서 약해 보일 수 있음"
+     ]
+    }
+   ],
+   "creditsAllCandidates": 3.0,
+   "next": [
+    "시트 프롬프트: knee boots in warm tan leather with one gold band at the top, clearly darker than the cream breeches"
+   ]
+  },
+  "robin_hood": {
+   "team": "eng",
+   "job_id": "24f0e861-7e52-41c3-bfaf-d994c9f5ae37",
+   "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, both arms straight and lowered to about 40 degrees below the horizontal, well away from the body, feet shoulder-width apart with clear background visible between the legs, empty open hands with palms to the front and separated fingers, neutral calm heroic expression. Character: slim nimble young English forest archer of about twenty-five with a narrow fox-like face, a playful closed-mouth smile, bright hazel eyes, short tousled chestnut-brown hair and a short brown chin beard with a thin moustache, small pointed warm-brown felt cap with the brim turned up and one short rose-pink feather lying back flat along its side, bright rose-pink cloth hood collar lying flat around the neck and shoulders only and ending at the shoulder line, russet-orange wool tunic with fitted wrist-length sleeves and broad rose-pink bands at the cuffs and the hem, fitted hip-length sleeveless tan leather jerkin laced at the front, leather archery bracer on the left forearm, light brown leather belt with a small brass buckle, fitted olive-grey trousers tucked into soft tan leather boots with folded tops, no quiver, no bow. The tunic ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart. Colour values: the hood collar and the bands are bright rose-pink, the tunic is warm mid-tone russet, the leather is light tan and clearly mid-value, the trousers are mid-tone olive grey, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging down the back, nothing hanging below the knees, no loose hair strands, no earrings. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+   "credits": 1.5,
+   "model": "seedream_5_5",
+   "params": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "use_case": "characters",
+    "background": "opaque"
+   },
+   "reference": null,
+   "date": "2026-12-23",
+   "stage": "아트 3단계 designs (확정 절차 1번)",
+   "ledger": [
+    "L0351"
+   ],
+   "pick": "A",
+   "pickWhy": "첫 장에서 규칙을 모두 지켰다. 분홍 두건 깃·소매 끝·옷단 띠가 읽히고 깃 달린 모자로 윤곽이 뚜렷하다",
+   "candidates": [
+    {
+     "id": "A",
+     "job_id": "24f0e861-7e52-41c3-bfaf-d994c9f5ae37",
+     "credits": 1.5,
+     "picked": true,
+     "file": "design_candidates/A.png",
+     "ledger": "L0351",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, both arms straight and lowered to about 40 degrees below the horizontal, well away from the body, feet shoulder-width apart with clear background visible between the legs, empty open hands with palms to the front and separated fingers, neutral calm heroic expression. Character: slim nimble young English forest archer of about twenty-five with a narrow fox-like face, a playful closed-mouth smile, bright hazel eyes, short tousled chestnut-brown hair and a short brown chin beard with a thin moustache, small pointed warm-brown felt cap with the brim turned up and one short rose-pink feather lying back flat along its side, bright rose-pink cloth hood collar lying flat around the neck and shoulders only and ending at the shoulder line, russet-orange wool tunic with fitted wrist-length sleeves and broad rose-pink bands at the cuffs and the hem, fitted hip-length sleeveless tan leather jerkin laced at the front, leather archery bracer on the left forearm, light brown leather belt with a small brass buckle, fitted olive-grey trousers tucked into soft tan leather boots with folded tops, no quiver, no bow. The tunic ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart. Colour values: the hood collar and the bands are bright rose-pink, the tunic is warm mid-tone russet, the leather is light tan and clearly mid-value, the trousers are mid-tone olive grey, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging down the back, nothing hanging below the knees, no loose hair strands, no earrings. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+     "faults": [
+      "조끼 어깨 덮개가 소매에서 조금 떠 있음",
+      "모자 깃이 짧지만 위로 뻗어 얇은 조각이 됨",
+      "머리 끝이 조금 헝클어짐",
+      "왼팔 보호대가 다른 가죽보다 어두움",
+      "갈색이 많아 팀 색 넓이는 팀에서 가장 작음"
+     ]
+    }
+   ],
+   "creditsAllCandidates": 1.5,
+   "next": [
+    "시트 프롬프트: feather lying flat against the side of the hat; no shoulder flaps on the jerkin; both bracers in the same mid brown"
+   ]
+  },
+  "marcus_aurelius": {
+   "team": "ita",
+   "job_id": "13572beb-ea9d-495c-a044-fd420a3dba92",
+   "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME man: same gentle face with heavy-lidded kind eyes, same thick curly dark-brown hair with grey temples and full short curly beard, same thin gold leaf wreath, same bright royal purple tunic with gold borders, same tan belt with the round buckle, same tan padded leather gloves, same warm-grey trousers and laced brown boots, same pose with straight arms well away from the body and open empty hands, same plain flat light grey background and same soft hand-painted semi-realistic shading. Change only this: (1) the purple tunic is SLEEVELESS and ends neatly at the shoulder seams with close-fitting armholes, no loose short over-sleeves and no flared purple flaps; the fitted cream sleeves come straight out of the armholes and follow the arms closely down to the gloves, with clear open space under both armpits; (2) the diagonal cream cloth band is one flat smooth narrow band whose end is tucked behind the belt at the right hip, nothing hangs below the belt; (3) the tunic hem is level all the way round at mid-thigh, a full hand width above the knees, equally short at the back, with a slightly wider split at the front centre so both legs are clearly visible and apart; (4) the figure is a little larger so that it fills the height of the frame with a small margin above the head and below the feet. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+   "credits": 1.5,
+   "model": "seedream_5_5",
+   "params": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "use_case": "characters",
+    "background": "opaque"
+   },
+   "reference": "job 545ca8a5-95f1-4237-a234-420ddde93789 (고쳐 그리기)",
+   "date": "2026-12-23",
+   "stage": "아트 3단계 designs (확정 절차 1번)",
+   "ledger": [
+    "L0352",
+    "L0372"
+   ],
+   "pick": "B",
+   "pickWhy": "A 의 헐렁한 짧은 덧소매(겨드랑이가 붙을 위험)와 늘어진 천 끝을 고쳤다. 보라 옷 넓이가 커서 팀 색이 가장 잘 읽힌다",
+   "candidates": [
+    {
+     "id": "A",
+     "job_id": "545ca8a5-95f1-4237-a234-420ddde93789",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/A.png",
+     "ledger": "L0352",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, both arms straight and lowered to about 40 degrees below the horizontal, well away from the body, feet shoulder-width apart with clear background visible between the legs, empty open hands with palms to the front and separated fingers, neutral calm heroic expression. Character: calm thoughtful ancient Roman ruler of about fifty-five with a long gentle face, deep heavy-lidded kind eyes, a large rounded mass of thick curly dark-brown hair with grey at the temples and a full short curly beard, thin gold leaf wreath on the head, bright royal purple tunic with one broad plain gold border at the neck and at the hem, one flat smooth folded cream cloth band worn diagonally from the left shoulder to the right hip and tucked into the belt, fitted cream undershirt sleeves closed at the wrist, tan leather belt with a round gold buckle, thick padded tan leather goalkeeper gloves, fitted warm-grey trousers tucked into light chestnut-brown laced leather boots up to the calf, normal medium build. The tunic ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart. Colour values: the tunic is a vivid mid-tone royal purple, the cloth band and sleeves are warm cream, the hair is dark brown with soft highlights, the leather is light chestnut and tan, clearly mid-value, the trousers are mid-tone warm grey, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging down the back, nothing hanging below the knees, no loose hair strands, no earrings. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+     "faults": [
+      "헐렁한 짧은 덧소매",
+      "허리 아래로 늘어진 천 끝"
+     ]
+    },
+    {
+     "id": "B",
+     "job_id": "13572beb-ea9d-495c-a044-fd420a3dba92",
+     "credits": 1.5,
+     "picked": true,
+     "file": "design_candidates/B.png",
+     "ledger": "L0372",
+     "reference": "job 545ca8a5-95f1-4237-a234-420ddde93789 (고쳐 그리기)",
+     "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME man: same gentle face with heavy-lidded kind eyes, same thick curly dark-brown hair with grey temples and full short curly beard, same thin gold leaf wreath, same bright royal purple tunic with gold borders, same tan belt with the round buckle, same tan padded leather gloves, same warm-grey trousers and laced brown boots, same pose with straight arms well away from the body and open empty hands, same plain flat light grey background and same soft hand-painted semi-realistic shading. Change only this: (1) the purple tunic is SLEEVELESS and ends neatly at the shoulder seams with close-fitting armholes, no loose short over-sleeves and no flared purple flaps; the fitted cream sleeves come straight out of the armholes and follow the arms closely down to the gloves, with clear open space under both armpits; (2) the diagonal cream cloth band is one flat smooth narrow band whose end is tucked behind the belt at the right hip, nothing hangs below the belt; (3) the tunic hem is level all the way round at mid-thigh, a full hand width above the knees, equally short at the back, with a slightly wider split at the front centre so both legs are clearly visible and apart; (4) the figure is a little larger so that it fills the height of the frame with a small margin above the head and below the feet. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+     "faults": [
+      "그림 안에서 사람이 다른 영웅보다 작음(키 1983픽셀, 다른 영웅은 2150~2205)",
+      "앞트임이 좁고 옷단 가운데가 허벅지 중간보다 조금 낮음",
+      "월계관이 카이사르와 비슷함(수염·머리·옷으로 구별)"
+     ]
+    }
+   ],
+   "creditsAllCandidates": 3.0,
+   "next": [
+    "시트 전에 사람을 잘라 같은 키로 맞춘다(넘어갈 때 크기만 키우면 됨)",
+    "시트 프롬프트: tunic hem a little higher, clear split at the front centre"
+   ]
+  },
+  "spartacus": {
+   "team": "ita",
+   "job_id": "959163ba-1378-49d3-af62-4ba96ad5ffa5",
+   "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME man: same broad square face with short black hair and stubble, same very massive muscular build, same sand-coloured sleeveless leather torso armour with two crossed tan chest straps, same bronze shoulder guard and cream quilted arm wrap on the left arm, same bronze bracer on the right forearm, same bright purple waist sash and kilt, same bronze shin guards and light brown boots, same pose with straight arms well away from the body and open empty hands, same plain flat light grey background and same soft hand-painted semi-realistic shading. Change only this: (1) the bright purple kilt is one simple short kilt with a level hem at mid-thigh, a full hand width above the knees, equally short at the front, the sides and the back, one small split at the front centre, no longer middle panel and nothing hanging lower between the legs; the warm-grey breeches cover the whole thighs under it, no bare skin on the legs; (2) all hanging strap ends are removed from the belt, the chest and the arm; the wide tan belt with round bronze plates is one clean band; (3) the bronze shoulder guard is smooth and rounded with a plain rim, no animal picture, and the bronze knee plates are smooth; (4) clean healthy smooth face, no scratches, no scars, no red marks. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+   "credits": 1.5,
+   "model": "seedream_5_5",
+   "params": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "use_case": "characters",
+    "background": "opaque"
+   },
+   "reference": "job 67f809fe-6e78-4824-b07e-656af94ceb54 (고쳐 그리기)",
+   "date": "2026-12-23",
+   "stage": "아트 3단계 designs (확정 절차 1번)",
+   "ledger": [
+    "L0353",
+    "L0373"
+   ],
+   "pick": "B",
+   "pickWhy": "A 의 늘어진 끈·긴 가운데 판·맨살 틈·얼굴 상처·사자 무늬를 모두 고쳤다. 팀에서 가장 큰 덩치가 120픽셀에서도 확실하다",
+   "candidates": [
+    {
+     "id": "A",
+     "job_id": "67f809fe-6e78-4824-b07e-656af94ceb54",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/A.png",
+     "ledger": "L0353",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, both arms straight and lowered to about 40 degrees below the horizontal, well away from the body, feet shoulder-width apart with clear background visible between the legs, empty open hands with palms to the front and separated fingers, neutral calm heroic expression. Character: very tall massive ancient Thracian arena fighter of about thirty with a very broad chest, a thick neck, huge shoulders and powerful bare arms, a broad square face with a broken nose, short cropped black hair, dark stubble and determined brown eyes, no helmet, sleeveless fitted sand-coloured leather torso armour fully covering the chest and belly up to the collarbones, two tan leather straps crossing over the chest, one large rounded bronze shoulder guard on the left shoulder, cream quilted cloth wrap covering the left arm down to the wrist, wide bronze bracer on the right forearm, very wide tan leather belt with bronze plates over a broad bright purple waist sash, short bright purple cloth kilt, warm-grey knee-length breeches, bronze shin guards strapped over light brown leather boots, clean healthy skin without scars. The kilt ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart. Colour values: the kilt and the sash are a vivid mid-tone royal purple, the leather is light sand and tan, clearly mid-value, the bronze is warm and bright, the breeches are mid-tone warm grey, the hair is dark brown-black with soft highlights, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging down the back, nothing hanging below the knees, no loose hair strands, no earrings. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+     "faults": [
+      "늘어진 끈이 많음",
+      "가운데 옷판과 뒷단이 김",
+      "옷단과 바지 사이 맨살",
+      "어깨 보호대에 사자 돋을새김",
+      "얼굴에 작은 붉은 긁힌 자국"
+     ]
+    },
+    {
+     "id": "B",
+     "job_id": "959163ba-1378-49d3-af62-4ba96ad5ffa5",
+     "credits": 1.5,
+     "picked": true,
+     "file": "design_candidates/B.png",
+     "ledger": "L0373",
+     "reference": "job 67f809fe-6e78-4824-b07e-656af94ceb54 (고쳐 그리기)",
+     "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME man: same broad square face with short black hair and stubble, same very massive muscular build, same sand-coloured sleeveless leather torso armour with two crossed tan chest straps, same bronze shoulder guard and cream quilted arm wrap on the left arm, same bronze bracer on the right forearm, same bright purple waist sash and kilt, same bronze shin guards and light brown boots, same pose with straight arms well away from the body and open empty hands, same plain flat light grey background and same soft hand-painted semi-realistic shading. Change only this: (1) the bright purple kilt is one simple short kilt with a level hem at mid-thigh, a full hand width above the knees, equally short at the front, the sides and the back, one small split at the front centre, no longer middle panel and nothing hanging lower between the legs; the warm-grey breeches cover the whole thighs under it, no bare skin on the legs; (2) all hanging strap ends are removed from the belt, the chest and the arm; the wide tan belt with round bronze plates is one clean band; (3) the bronze shoulder guard is smooth and rounded with a plain rim, no animal picture, and the bronze knee plates are smooth; (4) clean healthy smooth face, no scratches, no scars, no red marks. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+     "faults": [
+      "치마 앞트임이 가운데가 아니라 한쪽으로 치우침",
+      "정강이 보호대와 신발 사이 종아리 맨살이 조금 보임",
+      "허리띠 위 작은 가죽 띠가 어두움",
+      "머리가 거의 검정",
+      "오른팔은 맨살(왼팔만 천 소매) — 가슴은 옷으로 덮임",
+      "어깨 보호대 끝이 작게 뾰족함"
+     ]
+    }
+   ],
+   "creditsAllCandidates": 3.0,
+   "next": [
+    "시트 프롬프트: kilt split exactly at the front centre, breeches tucked into the shin guards with no bare skin, smooth round shoulder guard, dark brown hair"
+   ]
+  },
+  "leonardo_da_vinci": {
+   "team": "ita",
+   "job_id": "b9972818-8cae-4bf8-9aee-5f76e6f8a46e",
+   "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME elderly man and the SAME costume. Change only this: (1) below the belt the terracotta tunic with the purple hem band has one straight open split at the front centre, from a hand width below the belt down to the hem, so the two front panels stand slightly apart like an upside-down narrow V and the plain grey trousers are visible in the gap; the hem keeps its present height at mid-thigh, level on both sides, and nothing of the back panel hangs lower between the legs; (2) the belt has a small plain brass buckle at the centre. Everything else stays exactly the same: same face, same pose with straight arms and open empty hands, same colours, same boots, same plain flat light grey background, same soft hand-painted semi-realistic shading. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+   "credits": 1.5,
+   "model": "seedream_5_5",
+   "params": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "use_case": "characters",
+    "background": "opaque"
+   },
+   "reference": "job 22c2c94b-0483-4ef7-9390-9a4bacb06bfb (고쳐 그리기)",
+   "date": "2026-12-23",
+   "stage": "아트 3단계 designs (확정 절차 1번)",
+   "ledger": [
+    "L0354",
+    "L0374",
+    "L0391"
+   ],
+   "pick": "C",
+   "pickWhy": "A 의 긴 옷단·큰 책·날리는 머리를 B 에서 고쳤고, B 에서 사라진 앞트임을 C 에서 되살렸다. 보라 베레모·어깨 덮개·흰 수염으로 팀에서 가장 쉽게 구별된다",
+   "candidates": [
+    {
+     "id": "A",
+     "job_id": "70de9d56-134d-4ff5-be07-28edc1c9eed2",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/A.png",
+     "ledger": "L0354",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, both arms straight and lowered to about 40 degrees below the horizontal, well away from the body, feet shoulder-width apart with clear background visible between the legs, empty open hands with palms to the front and separated fingers, neutral calm heroic expression. Character: slim elderly Italian Renaissance inventor of about sixty-five with a kind wrinkled face, a long straight nose, bushy white eyebrows and bright curious eyes, wavy white hair ending at the jawline and a full white beard trimmed neatly at the collarbone as one compact mass, small flat soft bright purple beret, terracotta rust-red tunic with a wide bright purple shoulder yoke and collar, wide purple cuffs and one wide purple band at the hem, fitted sleeves closed at the wrist, light brown leather belt with one small closed plain sketchbook and one small leather tool pouch fixed flat against the hip, fitted mid-grey trousers tucked into soft light chestnut-brown leather boots up to the calf. The tunic ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart. Colour values: the tunic is warm mid-tone terracotta, the beret, yoke, cuffs and hem band are vivid mid-tone royal purple, the hair and beard are soft silver white with grey shading, the leather is light brown and clearly mid-value, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging down the back, nothing hanging below the knees, no loose hair strands, no earrings. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+     "faults": [
+      "옷단이 무릎 바로 위까지 오고 뒤가 더 김",
+      "책과 주머니가 큼",
+      "머리가 날림"
+     ]
+    },
+    {
+     "id": "B",
+     "job_id": "22c2c94b-0483-4ef7-9390-9a4bacb06bfb",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/B.png",
+     "ledger": "L0374",
+     "reference": "job 70de9d56-134d-4ff5-be07-28edc1c9eed2 (고쳐 그리기)",
+     "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME elderly man: same kind wrinkled face with bushy white eyebrows, same purple beret, same terracotta tunic with the wide purple shoulder yoke, purple cuffs and purple hem band, same grey trousers and brown folded-top boots, same pose with straight arms well away from the body and open empty hands, same plain flat light grey background and same soft hand-painted semi-realistic shading. Change only this: (1) the terracotta tunic is much SHORTER, the hem ends at mid-thigh, a full hand width above the knees, level all the way round and exactly as short at the back as at the front, nothing hangs lower behind or between the legs, so both knees and the grey trousers above them are completely visible; (2) one single light brown leather belt with one small thin closed sketchbook and one small thin tool pouch, each no bigger than the palm of his hand, lying flat against the hips; (3) the white hair is smooth and neat and ends at the jawline without flying strands, the full white beard is one compact rounded mass trimmed at the collarbone; (4) the sleeves are narrow and fitted along the whole arm. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+     "faults": [
+      "앞트임이 없음"
+     ]
+    },
+    {
+     "id": "C",
+     "job_id": "b9972818-8cae-4bf8-9aee-5f76e6f8a46e",
+     "credits": 1.5,
+     "picked": true,
+     "file": "design_candidates/C.png",
+     "ledger": "L0391",
+     "reference": "job 22c2c94b-0483-4ef7-9390-9a4bacb06bfb (고쳐 그리기)",
+     "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME elderly man and the SAME costume. Change only this: (1) below the belt the terracotta tunic with the purple hem band has one straight open split at the front centre, from a hand width below the belt down to the hem, so the two front panels stand slightly apart like an upside-down narrow V and the plain grey trousers are visible in the gap; the hem keeps its present height at mid-thigh, level on both sides, and nothing of the back panel hangs lower between the legs; (2) the belt has a small plain brass buckle at the centre. Everything else stays exactly the same: same face, same pose with straight arms and open empty hands, same colours, same boots, same plain flat light grey background, same soft hand-painted semi-realistic shading. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+     "faults": [
+      "허리의 책이 아직 손바닥보다 조금 큼(3D 에서 몸에서 떨어진 조각이 될 수 있음)",
+      "어깨 덮개 끝이 소매에서 조금 떠 있음",
+      "수염 끝이 뾰족하게 어깨 덮개 위에 놓임",
+      "안쪽 허벅지 그늘이 어두움"
+     ]
+    }
+   ],
+   "creditsAllCandidates": 4.5,
+   "next": [
+    "시트 프롬프트: notebook no larger than the palm and lying flat against the belt, purple shoulder yoke lying flat on the shoulders, beard ending in a soft rounded shape"
+   ]
+  },
+  "romulus": {
+   "team": "ita",
+   "job_id": "9d56f13a-e55f-45ca-aacc-3e901315c7d2",
+   "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME young man: same tanned angular clean-shaven face with amber eyes, same light-grey wolf-head fur hood with two upright ears, same warm cream tunic with the bright purple hem band, same bright purple forearm wraps, same light brown fur-topped boots, same pose with straight arms well away from the body and open empty hands, same plain flat light grey background and same soft hand-painted semi-realistic shading. Change only this: (1) the tunic hem is level all the way round at mid-thigh, a full hand width above the knees, and exactly as short at the back as at the front, no part of the back panel hangs lower between the legs; (2) the bright purple sash is one broad flat wrapped band with a small flat knot and no hanging ends, no button; (3) one plain solid tan leather chest guard covers the whole upper chest over the tunic, and the tunic is closed up to the base of the neck; (4) the wolf hood is a little smaller and closer to the head with simple compact fur, the mouth is closed with no visible teeth, and the fur ends at the shoulder line; (5) the hair is short and tucked inside the hood without flying strands; (6) the trousers are a lighter mid-tone warm brown. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+   "credits": 1.5,
+   "model": "seedream_5_5",
+   "params": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "use_case": "characters",
+    "background": "opaque"
+   },
+   "reference": "job 48663ab3-fd3f-4889-b65d-59257e982206 (고쳐 그리기)",
+   "date": "2026-12-23",
+   "stage": "아트 3단계 designs (확정 절차 1번)",
+   "ledger": [
+    "L0355",
+    "L0375"
+   ],
+   "pick": "B",
+   "pickWhy": "A 의 긴 뒷단·늘어진 띠 끝·벌어진 깃·늑대 송곳니를 고쳤다. 늑대 머리 두건의 귀 덕분에 윤곽이 팀에서 가장 독특하다",
+   "candidates": [
+    {
+     "id": "A",
+     "job_id": "48663ab3-fd3f-4889-b65d-59257e982206",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/A.png",
+     "ledger": "L0355",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, both arms straight and lowered to about 40 degrees below the horizontal, well away from the body, feet shoulder-width apart with clear background visible between the legs, empty open hands with palms to the front and separated fingers, neutral calm heroic expression. Character: wild athletic lean young man of about twenty with tanned skin, a lean angular clean-shaven face with high cheekbones, shaggy dark-brown hair and sharp amber wolf-like eyes, small light-grey wolf-fur hood shaped like a wolf head with two upright ears, its short muzzle resting above the forehead with the mouth closed, the fur ending at the shoulder line and covering only the shoulders, no fur hanging down the back, no paws, no tail, plain tan leather chest guard over a warm cream tunic with one wide bright purple band at the hem, fitted cream sleeves closed at the wrist, bright purple cloth wraps wound tightly around both forearms, broad bright purple cloth sash tied flat at the waist with very short ends, fitted warm-brown trousers tucked into light brown leather boots with grey fur trim up to the calf. The tunic ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart. Colour values: the sash, forearm wraps and hem band are a vivid mid-tone royal purple, the tunic is warm cream, the fur is light grey with soft shading, the leather is light tan and clearly mid-value, the trousers are mid-tone brown, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging down the back, nothing hanging below the knees, no loose hair strands, no earrings. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+     "faults": [
+      "뒷단이 앞보다 뚜렷이 김",
+      "띠 끝이 옷단까지 늘어짐",
+      "깃이 벌어짐",
+      "늑대 두건에 작은 송곳니",
+      "가슴 보호대가 얇음"
+     ]
+    },
+    {
+     "id": "B",
+     "job_id": "9d56f13a-e55f-45ca-aacc-3e901315c7d2",
+     "credits": 1.5,
+     "picked": true,
+     "file": "design_candidates/B.png",
+     "ledger": "L0375",
+     "reference": "job 48663ab3-fd3f-4889-b65d-59257e982206 (고쳐 그리기)",
+     "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view. Keep the SAME young man: same tanned angular clean-shaven face with amber eyes, same light-grey wolf-head fur hood with two upright ears, same warm cream tunic with the bright purple hem band, same bright purple forearm wraps, same light brown fur-topped boots, same pose with straight arms well away from the body and open empty hands, same plain flat light grey background and same soft hand-painted semi-realistic shading. Change only this: (1) the tunic hem is level all the way round at mid-thigh, a full hand width above the knees, and exactly as short at the back as at the front, no part of the back panel hangs lower between the legs; (2) the bright purple sash is one broad flat wrapped band with a small flat knot and no hanging ends, no button; (3) one plain solid tan leather chest guard covers the whole upper chest over the tunic, and the tunic is closed up to the base of the neck; (4) the wolf hood is a little smaller and closer to the head with simple compact fur, the mouth is closed with no visible teeth, and the fur ends at the shoulder line; (5) the hair is short and tucked inside the hood without flying strands; (6) the trousers are a lighter mid-tone warm brown. Nothing darker than dark grey and no pure white. No cape, nothing hanging down the back, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+     "faults": [
+      "띠 가운데 작은 어두운 틈과 금단추가 남음",
+      "가죽 어깨 덮개가 새로 생겨 조금 떠 있음",
+      "바지가 아직 어두운 갈색",
+      "털 끝이 잘게 갈라져 3D 에서 뭉갤 수 있음",
+      "보라색이 띠·소매·옷단뿐이라 팀 색 넓이가 작은 편"
+     ]
+    }
+   ],
+   "creditsAllCandidates": 3.0,
+   "next": [
+    "시트 프롬프트: plain flat purple sash without button or slot, no shoulder flaps, mid-brown trousers, fur in large smooth clumps"
+   ]
+  }
+ }
+}

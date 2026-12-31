@@ -1,0 +1,93 @@
+{
+ "batch": "menu_art_pitch",
+ "requests": [
+  {
+   "index": 0,
+   "key": "pitch_grass",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "A grand traditional-roofed stone stadium at golden hour, lush striped green grass pitch, packed stands with curved tiled roofs and red and blue silk pennants, warm floodlights starting to glow. Wide establishing view of a fantasy football arena for a premium fighting-sports game, slightly elevated three-quarter angle, the pitch with clean white field lines in the middle ground, semi-realistic hand-painted style with bold ink-brush accents, gold-leaf flecks drifting in the light, a few sweeping East Asian ink brush strokes at the outer edges, dramatic cinematic light, rich colour. No people, no players, no characters, no text, no letters, no logo, no advertising boards with writing, no watermark."
+   }
+  },
+  {
+   "index": 1,
+   "key": "pitch_dirt",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "A packed-earth football ground in the middle of an old village market square, wooden stalls with cloth awnings, paper lanterns strung overhead, thatched and tiled houses, warm afternoon sun and dust in the air. Wide establishing view of a fantasy football arena for a premium fighting-sports game, slightly elevated three-quarter angle, the pitch with clean white field lines in the middle ground, semi-realistic hand-painted style with bold ink-brush accents, gold-leaf flecks drifting in the light, a few sweeping East Asian ink brush strokes at the outer edges, dramatic cinematic light, rich colour. No people, no players, no characters, no text, no letters, no logo, no advertising boards with writing, no watermark."
+   }
+  },
+  {
+   "index": 2,
+   "key": "pitch_beach",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "A sand football pitch on a wide beach at sunrise, gentle surf on one side, rocky islets and pine trees, the sun just above the sea painting the sky gold and pink, bamboo goal posts. Wide establishing view of a fantasy football arena for a premium fighting-sports game, slightly elevated three-quarter angle, the pitch with clean white field lines in the middle ground, semi-realistic hand-painted style with bold ink-brush accents, gold-leaf flecks drifting in the light, a few sweeping East Asian ink brush strokes at the outer edges, dramatic cinematic light, rich colour. No people, no players, no characters, no text, no letters, no logo, no advertising boards with writing, no watermark."
+   }
+  },
+  {
+   "index": 3,
+   "key": "pitch_moon",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "A football pitch on a quiet moon base, grey regolith ground with a glowing field outline, a transparent dome and futuristic white modules around it, the blue Earth hanging in a black starry sky. Wide establishing view of a fantasy football arena for a premium fighting-sports game, slightly elevated three-quarter angle, the pitch with clean white field lines in the middle ground, semi-realistic hand-painted style with bold ink-brush accents, gold-leaf flecks drifting in the light, a few sweeping East Asian ink brush strokes at the outer edges, dramatic cinematic light, rich colour. No people, no players, no characters, no text, no letters, no logo, no advertising boards with writing, no watermark."
+   }
+  },
+  {
+   "index": 4,
+   "key": "pitch_ice",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "A football pitch on a frozen mountain lake, clear blue ice surface with white field lines, snowy pine forest and icy peaks around, pale morning light and drifting snow sparkles. Wide establishing view of a fantasy football arena for a premium fighting-sports game, slightly elevated three-quarter angle, the pitch with clean white field lines in the middle ground, semi-realistic hand-painted style with bold ink-brush accents, gold-leaf flecks drifting in the light, a few sweeping East Asian ink brush strokes at the outer edges, dramatic cinematic light, rich colour. No people, no players, no characters, no text, no letters, no logo, no advertising boards with writing, no watermark."
+   }
+  },
+  {
+   "index": 5,
+   "key": "pitch_volcano",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "A football pitch of dark basalt inside a volcano crater, rivers of glowing orange lava around the edges, black rock spires, ember sparks and red smoke in a dark sky. Wide establishing view of a fantasy football arena for a premium fighting-sports game, slightly elevated three-quarter angle, the pitch with clean white field lines in the middle ground, semi-realistic hand-painted style with bold ink-brush accents, gold-leaf flecks drifting in the light, a few sweeping East Asian ink brush strokes at the outer edges, dramatic cinematic light, rich colour. No people, no players, no characters, no text, no letters, no logo, no advertising boards with writing, no watermark."
+   }
+  },
+  {
+   "index": 6,
+   "key": "pitch_palace",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "A football pitch on the stone-paved courtyard of a grand East Asian palace, a great hall with sweeping tiled roofs and red pillars behind, granite paving, clear blue sky with soft clouds. Wide establishing view of a fantasy football arena for a premium fighting-sports game, slightly elevated three-quarter angle, the pitch with clean white field lines in the middle ground, semi-realistic hand-painted style with bold ink-brush accents, gold-leaf flecks drifting in the light, a few sweeping East Asian ink brush strokes at the outer edges, dramatic cinematic light, rich colour. No people, no players, no characters, no text, no letters, no logo, no advertising boards with writing, no watermark."
+   }
+  },
+  {
+   "index": 7,
+   "key": "pitch_desert",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "A football pitch of packed sand among ancient desert ruins, broken sandstone columns and a half-buried colossal stone head, golden dunes, a sandstorm haze glowing in the late sun. Wide establishing view of a fantasy football arena for a premium fighting-sports game, slightly elevated three-quarter angle, the pitch with clean white field lines in the middle ground, semi-realistic hand-painted style with bold ink-brush accents, gold-leaf flecks drifting in the light, a few sweeping East Asian ink brush strokes at the outer edges, dramatic cinematic light, rich colour. No people, no players, no characters, no text, no letters, no logo, no advertising boards with writing, no watermark."
+   }
+  }
+ ]
+}

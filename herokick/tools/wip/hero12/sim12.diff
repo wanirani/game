@@ -1,0 +1,334 @@
+diff -ruN a/src/career/gen.js b/src/career/gen.js
+--- a/src/career/gen.js	2026-12-29 03:50:44.741167182 +0000
++++ b/src/career/gen.js	2026-12-30 09:53:26.366691722 +0000
+@@ -13,6 +13,7 @@
+ import { genName } from './names.js';
+ import { bodyOf } from './body.js';
+ import { PEOPLE } from '../data/career/people.js';
++import { withHeroes } from './hero.js';
+ 
+ const G = CB.gen;
+ /** 다섯 칸의 포지션 (sim 의 GK · DF · MF · FW1 · FW2) */
+@@ -234,7 +235,7 @@
+   const mate = list.find((d, i) => i !== slot && d.no === state.me.no);
+   if (mate) mate.no = list[slot].no;             // 내 번호는 내가 고른 대로 간다. 같은 번호를 달던 동료는 내가 밀어낸 선수의 번호를 받는다
+   list[slot] = myDef(state);
+-  return list;
++  return withHeroes(state, list, slot, ace);
+ }
+ 
+ /** 다섯 선수의 포지션 OVR 평균 (5.3) */
+diff -ruN a/src/career/hero.js b/src/career/hero.js
+--- a/src/career/hero.js	1970-01-01 00:00:00.000000000 +0000
++++ b/src/career/hero.js	2026-12-30 09:53:26.366885264 +0000
+@@ -0,0 +1,68 @@
++// src/career/hero.js — 시제품(시험판 12 의 재기): 우리 팀의 동료 자리에 로스터의 영웅을 세운다. 저장 · 영입 · 합성은 없다.
++//# allFunctionsCalledOnLoad
++// 넣는 것: 이미 만든 우리 다섯(에이스 효과까지 받은 뒤), 내 자리, 영웅의 목록 [{ id, g, slot? }], 리그. 나오는 것: 같은 다섯에서 그 자리만 바뀐 목록. 영웅이 없으면 받은 목록 그대로다.
++import * as DATA from '../data/index.js';
++import { heroToDef, POWER_MAX } from '../data/playerdef.js';
++import { CB } from '../data/career/career_balance.js';
++import { simScale } from './attrs.js';
++
++const STATS = ['speed', 'power', 'shot', 'pass', 'defense', 'tech'];
++const SEATS = { GK: [0], DF: [1, 2], MF: [2, 1], FW: [4, 3] };           // 공격수 영웅은 나와 다른 공격수 칸에
++/** 포지션마다 필살기가 열리는 차례. 수비수는 슛 필살기를 거의 쓰지 않으므로(재기: 경기마다 0.02번) 수비 필살기가 먼저다 */
++export const OPEN = { FW: ['shot', 'dribble', 'defense'], MF: ['shot', 'dribble', 'defense'], DF: ['defense', 'dribble', 'shot'], GK: ['save'] };
++/** 40명의 여섯 필살기 (LOOK.md 6장) */
++const LIST = globalThis.__openings || {};
++const r2 = (v) => Math.round(v * 100) / 100;
++
++/** 그 영웅이 설 자리. 없으면 -1 (내가 그 자리의 하나뿐인 주인이거나, 다른 영웅이 먼저 섰다) */
++export function seatOf(id, mySlot, taken = []) {
++  const s = SEATS[DATA.getHero(id).role].find((i) => i !== mySlot && !taken.includes(i));
++  return s === undefined ? -1 : s;
++}
++
++/**
++ * mate 의 자리에 서는 영웅의 정의. mate 는 에이스 효과까지 받은 동료, eff 는 그 효과의 세기(gen.js aceOf).
++ * R = { capA: 능력 상한(99 눈금. 도전 모드 선수와 같은 식으로 바꾼다), add: 등급 덤(sim 눈금), floor: 동료보다 낮아지지 않는다, ace: 에이스 효과를 함께 받는다, open: 열린 필살기 수, pow: 위력 덤, ult: 궁극기,
++ *       grade · cap: heroToDef 그대로(7.7 의 글자 그대로), over: 재기 전용(동료 + over) }
++ */
++export function heroAt(mate, id, R = {}, eff = 0) {
++  const h = heroToDef(id, R.grade || null, R.cap == null ? null : R.cap), st = {}, avg = STATS.reduce((a, k) => a + h.stats[k], 0) / 6;
++  for (const k of STATS) {
++    let v = h.stats[k] + (R.add || 0);
++    if (R.mean != null) v = simScale(R.mean + Math.max(-10, Math.min(10, (h.stats[k] - avg) * 10 * R.shape)), k);
++    else if (R.capA != null) v = Math.min(v, simScale(R.capA, k));
++    if (R.ace) v += eff * (CB.ace.by[k] || 0);
++    if (R.over != null) v = mate.stats[k] + R.over;
++    st[k] = r2(Math.max(1, Math.min(10, R.floor ? Math.max(v, mate.stats[k]) : v)));
++  }
++  const order = R.byRole ? OPEN[h.role] : h.role === 'GK' ? ['save'] : ['shot', 'defense', 'dribble'], own = R.byRole ? heroToDef(id, 'SSS').specials : DATA.getHero(id).specials, src = R.grade ? h.specials : { ...own, ultimate: heroToDef(id, 'SSS').specials.ultimate }, sp = { shot: null, dribble: null, defense: null, save: null, ultimate: null }, pow = {};
++  order.slice(0, R.open == null ? (R.grade ? 9 : 3) : R.open).forEach((k) => { if (src[k]) { sp[k] = src[k]; pow[k] = Math.min(POWER_MAX[k], (R.grade && h.spPow ? h.spPow[k] : DATA.getSpecial(src[k]).power) + (R.pow || 0)); } });
++  let alt = null;
++  if (R.list) { for (const k in sp) sp[k] = null; for (const k in pow) delete pow[k];
++    LIST[id].slice(0, R.list).forEach((x) => { if (x.kind === 'ultimate') return; if (!sp[x.kind]) { sp[x.kind] = x.id; pow[x.kind] = DATA.getSpecial(x.id) ? DATA.getSpecial(x.id).power : 60; } else { alt = alt || {}; (alt[x.kind] = alt[x.kind] || []).push(x.id); } }); }
++  if (R.ult && src.ultimate) { sp.ultimate = src.ultimate; pow.ultimate = Math.min(POWER_MAX.ultimate, DATA.getSpecial(src.ultimate).power + (R.pow || 0)); }
++  if (R.powA != null) for (const k in pow) pow[k] = Math.min(pow[k], k === 'ultimate' ? R.powA + (R.ultUp || 20) : R.powA);
++  if (R.power != null) for (const k in pow) pow[k] = Math.max(40, Math.min(POWER_MAX[k], k === 'ultimate' ? pow[k] : pow[k] + R.power));
++  return { ...h, ...(alt ? { alt } : null), ...(R.kiBy ? { kiMul: R.kiBy[h.role] } : R.ki != null ? { kiMul: R.ki } : null), stats: st, specials: sp, spPow: pow, grade: R.grade || 'C', no: mate.no, ovr: mate.ovr, ult: Boolean(R.ult && (sp.ultimate || h.role === 'GK')) };
++}
++
++/** 다섯에 영웅들을 세운다 → { list, seats, captain } */
++export function placeHeroes(list, mySlot, heroes, eff = 0) {
++  const out = list.slice(), seats = []; let captain = null;
++  for (const x of heroes) {
++    const at = seatOf(x.id, mySlot, seats);
++    if (at < 0) continue;
++    out[at] = heroAt(list[at], x.id, x.R, eff); seats.push(at);
++    if (out[at].ult && !captain) captain = x.id; else if (out[at].ult) out[at] = { ...out[at], ult: false, specials: { ...out[at].specials, ultimate: null } };
++  }
++  return { list: out, seats, captain };
++}
++
++/** 재기 전용: 도전 모드의 길에 끼우는 표. RULE.of(tier, g) → R. 도구가 채운다 */
++export const RULE = { of: null };
++/** mySquad 의 끝에서: 저장의 heroes 가운데 서 있는(slot >= 0) 영웅을 동료의 자리에. 없으면 받은 목록 그대로 */
++export function withHeroes(state, list, mySlot, eff) {
++  const on = Array.isArray(state.heroes) ? state.heroes.filter((h) => h.slot >= 0) : [];
++  if (!on.length || !RULE.of) return list;
++  return placeHeroes(list, mySlot, on.slice().sort((a, b) => b.g - a.g).map((h, i) => ({ id: h.id, R: RULE.of(state.club.tier, h.g, on.length, i) })), eff).list;
++}
+diff -ruN a/src/career/match.js b/src/career/match.js
+--- a/src/career/match.js	2026-12-29 10:44:53.166837014 +0000
++++ b/src/career/match.js	2026-12-30 09:53:26.366979323 +0000
+@@ -85,7 +85,7 @@
+ 
+ function sideOf(clubId, lineup) {
+   const c = getClub(clubId);
+-  return { id: clubId, name: clubName(c), short: clubShort(c), colors: { primary: c.colors[0], secondary: c.colors[1], accent: c.colors[1] }, lineup, captain: null };
++  return { id: clubId, name: clubName(c), short: clubShort(c), colors: { primary: c.colors[0], secondary: c.colors[1], accent: c.colors[1] }, lineup, captain: (lineup.find((d) => d.ult) || { id: null }).id };
+ }
+ 
+ const plus = (d, more) => { const keys = Object.keys(more).filter((k) => more[k]); return keys.length ? { ...d, ...Object.fromEntries(keys.map((k) => [k, more[k]])) } : d; };
+@@ -96,7 +96,7 @@
+   const cupStar = state.book.seasons.some((x) => x.s === state.season.n - 1 && x.cup === 4);      // 지난 시즌에 컵을 든 선수의 구단: 가슴의 금색 별 (3.6). 그림만 읽는다
+   const foe = foeGear(state, oppId, ace), foeA = foeAbil(state, oppId, ace), sp = foeSp(state, oppId, ace);
+   return [
+-    mine.map((d, i) => (i === me ? withSp(plus(d, { gear: wear, abil: A.abil, cupStar }), spDef(state)) : plus(d, { gear: kit, abilHand: i ? A.hand : null, cupStar }))),
++    mine.map((d, i) => (i === me ? withSp(plus(d, { gear: wear, abil: A.abil, cupStar }), spDef(state)) : d.kind === 'hero' ? d : plus(d, { gear: kit, abilHand: i ? A.hand : null, cupStar }))),
+     opp.map((d, i) => withSp(plus(d, { gear: foe[i], abil: foeA[i] }), i === spSeat(state, oppId, ace) ? sp : null)),
+   ];
+ }
+diff -ruN a/src/data/playerdef.js b/src/data/playerdef.js
+--- a/src/data/playerdef.js	2026-12-29 10:44:53.167491105 +0000
++++ b/src/data/playerdef.js	2026-12-30 09:53:26.367111213 +0000
+@@ -252,7 +252,7 @@
+ // ── 검사 ──────────────────────────────────────────────────────────────────────
+ 
+ const REQUIRED = ['id', 'kind', 'heroId', 'name', 'role', 'stats', 'height', 'build', 'atkStyle', 'specials'];
+-const OPTIONAL = ['nameEn', 'no', 'ext', 'look', 'spPow', 'cry', 'voice', 'ult', 'grade', 'club', 'ovr', 'style', 'abil', 'abilHand', 'gear', 'cupStar', 'body', 'kiMul'];
++const OPTIONAL = ['nameEn', 'no', 'ext', 'look', 'spPow', 'cry', 'voice', 'ult', 'grade', 'club', 'ovr', 'style', 'abil', 'abilHand', 'gear', 'cupStar', 'body', 'kiMul', 'alt'];
+ // kiMul 은 필살기 셋을 낀 도전 모드 선수의 기력이 차는 빠르기(0.5 ~ 1). 없으면 1 이다
+ // abil · abilHand 는 도전 모드의 기술 [[id, 단계] …] 이고 sim/ability.js 만 읽는다. gear 는 꾸밈 { 자리: id } 이고 그림만 읽는다. 비어 있으면 칸 자체를 넣지 않는다 (SHOP_SPEC 8.4)
+ // club · ovr 는 화면이 쓰는 꼬리표 (gen.js), style 은 동작의 이름표 (career/style.js). sim 은 셋 다 읽지 않는다
+@@ -396,14 +396,14 @@
+     if (!isObj(def.spPow)) bad('spPow', '객체가 아님');
+     else for (const k of Object.keys(def.spPow)) if (!KINDS.includes(k) || !num(def.spPow[k], 40, POWER_MAX[k])) bad(`spPow.${k}`, '필살기 칸이 아니거나 위력이 범위 밖');
+   }
+-  if (def.kiMul != null && (def.kind !== 'custom' || !num(def.kiMul, 0.5, 1))) bad('kiMul', '도전 모드의 내 선수에게만, 0.5–1');
++  if (def.kiMul != null && !(def.kind === 'custom' ? num(def.kiMul, 0.5, 1) : def.kind === 'hero' && def.grade != null && num(def.kiMul, 0.3, 1))) bad('kiMul', '도전 모드의 내 선수 0.5–1, 등급 영웅 0.3–1');
+   if (def.cry != null) {
+     if (!isObj(def.cry)) bad('cry', '객체가 아님');
+     else for (const k of Object.keys(def.cry)) if (!KINDS.includes(k) || typeof def.cry[k] !== 'string' || Array.from(def.cry[k]).length > CRY_MAX) bad(`cry.${k}`, `${CRY_MAX}자 이하의 글자여야 함`);
+   }
+   if (hero ? def.voice != null : !int(def.voice, 0, 2)) bad('voice', hero ? '영웅에게는 없어야 함' : '0–2 여야 함');
+   if (def.ult != null && typeof def.ult !== 'boolean') bad('ult', '참 · 거짓이어야 함');
+-  if (def.ult && !(isObj(def.specials) && def.specials.ultimate)) bad('ult', '궁극기가 없는 선수의 완장');
++  if (def.ult && !(isObj(def.specials) && (def.specials.ultimate || (def.grade != null && def.specials.save)))) bad('ult', '궁극기가 없는 선수의 완장');
+   if (def.club != null && typeof def.club !== 'string') bad('club', '글자여야 함');
+   if (def.ovr != null && !num(def.ovr, 0, 99)) bad('ovr', '0–99 여야 함');
+   if (def.style != null && !(isObj(def.style) && Array.isArray(def.style.cele))) bad('style', '{ cele: [], shot, drib, turn } 이어야 함');
+diff -ruN a/src/data/text_hud.js b/src/data/text_hud.js
+--- a/src/data/text_hud.js	2026-12-27 11:58:13.584453207 +0000
++++ b/src/data/text_hud.js	2026-12-30 10:15:07.361265504 +0000
+@@ -27,6 +27,7 @@
+   'cue.deny.calm': '조금 뒤에 쓸 수 있어요',
+   'cue.deny.kickoff': '킥오프 직후에는 못 써요',
+   'cue.deny.none': '쓸 필살기가 없어요',
++  'cue.deny.ult': '궁극기는 공을 잡고 쓸 수 있어요',
+   'cue.deny.captain': '궁극기는 주장이 공을 잡았을 때 써요',
+ 
+   'tip.move': '움직이기: {MOVE}',
+diff -ruN a/src/sim/ai/field.js b/src/sim/ai/field.js
+--- a/src/sim/ai/field.js	2026-12-27 12:23:42.518153388 +0000
++++ b/src/sim/ai/field.js	2026-12-30 09:53:26.367294510 +0000
+@@ -726,10 +726,13 @@
+ }
+ 
+ /** 앞 필살기를 다 볼 때까지 쉬는 중인데(special.calm) 곧 풀리고 필살 슛을 찰 자리인가: 그때는 보통 슛을 서두르지 않고 제 차례를 기다린다. */
++/** 도전 모드의 등급 영웅(기술의 칸이 있는 경기의 영웅): 전반에는 궁극기를 가져도 보통 필살기를 쓴다. 후반은 기력 세 칸으로 시작하고(rules.js) 지금의 주장처럼 궁극기만 쓴다. 다른 경기의 주장은 지금 그대로다 */
++const mixes = (match, p) => !!match.core.ab && !!p.heroId && !!p.d.spPow && match.period < 2;
++
+ function waitsForSpecial(match, p, dGoal, xr, near) {
+   const sp = p.d.sp;
+   if (!sp || (!sp.shot && !sp.ultimate) || near < SPU.waitRoom || isCarrierBlockedFromSpecials(match, p)) return false;
+-  const ult = !!sp.ultimate;
++  const ult = !!sp.ultimate && !(mixes(match, p) && p.ki < BALANCE.ki.cost.ultimate);
+   if (goalCos(p.team, p.x, p.z) < (ult ? SPU.ultCos : SPU.shotCos) || dGoal > (ult ? SPU.ultDist : SPU.shotMaxDist) || xr <= BALANCE.special.shotZoneMinX) return false;
+   if (!specialSoon(match, p, ult ? 'ultimate' : 'shot', SPU.waitTicks)) return false;
+   return specialGoalOdds(match, p, getSpecial(ult ? sp.ultimate : sp.shot), dGoal, 0) >= (ult ? SPU.ultOdds : giantShot(p) ? SPU.giantOdds : SPU.shotOdds);
+@@ -813,7 +816,7 @@
+         const v = S.ultimate + (rnd(match) * 2 - 1) * noise;
+         if (v > bestV) { bestV = v; bestPlan = PLAN.ULT; }
+       }
+-    } else if (!ultId && xr > BALANCE.special.shotZoneMinX && dGoal <= SPU.shotMaxDist && cosA >= SPU.shotCos
++    } else if ((!ultId || (mixes(match, p) && p.d.sp.shot)) && xr > BALANCE.special.shotZoneMinX && dGoal <= SPU.shotMaxDist && cosA >= SPU.shotCos
+       && ai.spPoss !== T.ai.poss && specialReady(match, p, false) === 'shot'
+       && specialGoalOdds(match, p, getSpecial(p.d.sp.shot), dGoal, charge) >= (giantShot(p) ? SPU.giantOdds : SPU.shotOdds)) {
+       ai.spPoss = T.ai.poss;
+@@ -859,7 +862,7 @@
+     }
+   }
+   // 필살 돌파: 자기 진영에서 앞 6 m 에 상대 둘 이상(GDD 11.3), 또는 앞을 막은 수비를 넘을 좋은 패스가 없을 때 (계약과 다름: 둘째 조건을 더했다)
+-  if (attackAllowed && spOk && !isCarrierBlockedFromSpecials(match, p) && !(p.d.sp && p.d.sp.ultimate) && xr <= 0 && ai.dsPoss !== T.ai.poss) {
++  if (attackAllowed && spOk && !isCarrierBlockedFromSpecials(match, p) && (!(p.d.sp && p.d.sp.ultimate) || mixes(match, p)) && xr <= 0 && ai.dsPoss !== T.ai.poss) {
+     const S = UT.dribbleSpecial;
+     const crowd = opponentsWithin(match, p, S.radius, dir, 0) >= S.minOpponentsAhead;
+     // 사람이 조종하는 상대가 다가오면 돌파로 벗어난다 (PLAY3 2.10 · G-M6: 기력을 쌓아 두고 뺏기기만 하지 않게).
+@@ -1385,7 +1388,7 @@
+   const vsHuman = match.teams[1 - p.team].human >= 0;
+   const X = match.cfg.humans.length ? SPU : SPU.aiOnly;   // 사람이 없는 경기에서만 낮춘 문턱 (사람 팀의 동료도 원래 값을 쓴다)
+   const key = spDef.archetype + 'Danger';
+-  const need = Math.max(X[key] ?? SPU[key] ?? SPU.defDanger, p.d.sp.ultimate ? X.captainDefDanger : 0);
++  const need = Math.max(X[key] ?? SPU[key] ?? SPU.defDanger, p.d.sp.ultimate && !mixes(match, p) ? X.captainDefDanger : 0);
+   if (danger < need) return false;
+   TM.dfPoss = oppPoss;
+   TM.dfT = n + (vsHuman ? BALANCE.special.ai.defCap[match.cfg.difficulty[p.team]] * 60 : X.defGap);
+diff -ruN a/src/sim/match.js b/src/sim/match.js
+--- a/src/sim/match.js	2026-12-28 05:49:28.718197137 +0000
++++ b/src/sim/match.js	2026-12-30 09:53:26.367503481 +0000
+@@ -209,7 +209,7 @@
+ function anyAbility(cfg) {
+   for (const T of [cfg.home, cfg.away]) for (const s of T.slots) {
+     const d = s.def;
+-    if (d && ((d.abil && d.abil.length) || (d.abilHand && d.abilHand.length) || (d.kind !== 'hero' && d.spPow && SP_KINDS.some((k) => d.spPow[k] > 0)))) return true;
++    if (d && ((d.abil && d.abil.length) || (d.abilHand && d.abilHand.length) || ((d.kind !== 'hero' || d.grade != null) && d.spPow && SP_KINDS.some((k) => d.spPow[k] > 0)))) return true;
+   }
+   return false;
+ }
+@@ -321,7 +321,8 @@
+     ...mixCore(cfg),
+     alive: 0,
+     story: { how: '', team: -1, tick: -9999, gk: -1 },
+-    ...(ab ? { ab: true, abSlowAt: -999 } : null),       // 기술의 느린 장면을 마지막으로 건 simTick (ability.js)
++    ...(ab ? { ab: true, abSlowAt: -999 } : null),
++    ...([cfg.home, cfg.away].some((T) => T.slots.some((s) => s.def && s.def.grade != null)) ? { hc: { at: [-1e6, -1e6], n: new Array(10).fill(0), max: cfg.halfTicks >= 5000 ? 3 : 2 } } : null),       // 기술의 느린 장면을 마지막으로 건 simTick (ability.js)
+     ...(anyBody(cfg) ? { own: true } : null),            // 열 명의 p.d 에 own 칸이 있다: 내 선수의 숫자 | null (players.js derived)
+     ...(cfg.options.keeper && cfg.humans.length ? { mineGK: true, gate: { turn: 0, warn: -1, warnK: 0, ring: 0, x: 0, y: 0, z: 0, k: 1, say: '', sayAt: -1 } } : null),        // 골문의 순간에 골키퍼를 넘겨받는 경기. gate 는 human_gk.js 가 적고 HUD 가 읽는다
+   };
+diff -ruN a/src/sim/players.js b/src/sim/players.js
+--- a/src/sim/players.js	2026-12-29 10:44:53.167915438 +0000
++++ b/src/sim/players.js	2026-12-30 09:53:26.367619423 +0000
+@@ -249,6 +249,7 @@
+     cleanSteal: statLerp(BALANCE.combat.slide.cleanSteal, s.defense),
+     ...(hero.ext ? { foot: feet(hero.ext) } : null),
+     ...(own ? { own: null } : null),
++    ...(hero.alt ? { alt: Object.fromEntries(Object.entries(hero.alt).map(([k, v]) => [k, [].concat(v)])) } : null),
+   };
+   const B = own ? hero.body : null;
+   if (B) {
+diff -ruN a/src/sim/rules.js b/src/sim/rules.js
+--- a/src/sim/rules.js	2026-12-28 16:16:29.013404235 +0000
++++ b/src/sim/rules.js	2026-12-30 09:53:26.367734082 +0000
+@@ -29,6 +29,8 @@
+ const KI = BALANCE.ki;
+ const IN = BALANCE.input;
+ const DL = BALANCE.combat.deliberate;
++/** 도전 모드에서 완장을 찬 등급 영웅(SS · SSS 가 혼자 선 경기)은 후반을 기력 세 칸으로 시작한다: 필드는 궁극기, 골키퍼는 필살 세이브. 다른 경기에서는 거짓이다 */
++const wakes = (match, p) => !!match.core.ab && !!p.heroId && !!p.d.spPow && p.isCaptain;
+ 
+ // ── 단계 ───────────────────────────────────────────────────────────────────────
+ 
+@@ -227,7 +229,7 @@
+     emit(match, 'whistle', { kind: 'half' });
+     leavePlay(match, -1, null);
+     enterPhase(match, 'halftime');
+-    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_]; addKiRaw(match, p, KI.halftimeBonus, 'halftime'); }
++    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_]; addKiRaw(match, p, wakes(match, p) ? KI.max : KI.halftimeBonus, 'halftime'); }
+     return;
+   }
+   if (match.period === 2 && match.score[0] === match.score[1] && opt.golden) {
+@@ -682,7 +684,7 @@
+   if (which === 'halftime') {
+     match.period = 1;
+     enterPhase(match, 'halftime');
+-    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_]; addKiRaw(match, p, KI.halftimeBonus, 'halftime'); }
++    for (let i_ = 0, l_ = match.players; i_ < l_.length; i_++) { const p = l_[i_]; addKiRaw(match, p, wakes(match, p) ? KI.max : KI.halftimeBonus, 'halftime'); }
+     return true;
+   }
+   if (which === 'fulltime') { enterFulltime(match); return true; }
+diff -ruN a/src/sim/specials/common.js b/src/sim/specials/common.js
+--- a/src/sim/specials/common.js	2026-12-27 15:21:55.960219429 +0000
++++ b/src/sim/specials/common.js	2026-12-30 09:53:26.367873926 +0000
+@@ -350,6 +350,9 @@
+   if (i < 0) return;
+   spx.live.splice(i, 1);
+   if (R.phase !== 'cutin' && R.phase !== 'queued') { spx.calm.at = match.simTick; if (R.kind !== 'save') spx.calm.own[R.team] = match.simTick; }   // 시작도 못 한 것은 쉬는 까닭이 아니다
++  const who = match.players[R.by], used = R.phase !== 'cutin' && R.phase !== 'queued', more = used && who && who.d.alt ? who.d.alt[R.kind] : null, hc = match.core.hc;
++  if (more && who.d.sp[R.kind] === R.id) { more.push(R.id); who.d.sp[R.kind] = more.shift(); }
++  if (used && hc && who) { if (R.kind !== 'save' && !who.heroId) hc.at[R.team] = match.simTick; if (R.kind !== 'save' && R.kind !== 'ultimate') hc.n[R.by] += 1; }
+   const cut = reason === 'interrupted' || reason === 'expired' || reason === 'duel';
+   for (let i_ = 0, l_ = R.ents; i_ < l_.length; i_++) { const id = l_[i_];
+     const e = entById(match, id);
+diff -ruN a/src/sim/specials/request.js b/src/sim/specials/request.js
+--- a/src/sim/specials/request.js	2026-12-26 14:52:19.133761231 +0000
++++ b/src/sim/specials/request.js	2026-12-30 10:15:07.357617625 +0000
+@@ -28,10 +28,14 @@
+ const LOCK_AFTER = 600;
+ const PRIORITY = SP.queuePriority;
+ 
++/** 도전 모드의 등급 영웅을 사람이 조종하고 있는가. 다른 경기에서는 언제나 거짓이다 */
++const heldHero = (match, p) => p.ctrl >= 0 && !!match.core.ab && !!p.heroId && !!p.d.spPow;
++
+ /** GDD 9.1. 골키퍼의 세이브는 S 로 나가지 않는다(타이밍 버튼 · AI) — null. */
+ export function specialKindFor(match, p, wantUlt) {
+   if (!p || p.isGK) return null;
+   const has = (k) => !!specialIdOf(p, k);
++  if (match.period >= 2 && heldHero(match, p) && has('ultimate') && p.ki + 1e-9 >= KI.cost.ultimate) return 'ultimate';      // 후반의 세 칸은 궁극기에만 쓴다. 쓸 수 없는 곳이면 canUseSpecial 이 까닭을 말한다
+   if (p.hasBall) {
+     if (wantUlt) return has('ultimate') ? 'ultimate' : null;
+     const xr = p.x * dirOf(p.team);
+@@ -89,7 +93,9 @@
+   const spx = match.spx; const C = SP.calm;
+   for (let i_ = 0, l_ = spx.live; i_ < l_.length; i_++) { const R = l_[i_]; if (!(kind === 'defense' && R.team !== p.team && answerable(R))) return Infinity; }
+   if (kind === 'defense' && spx.live.some((R) => R.team !== p.team && answerable(R))) return 0;
+-  const until = p.ctrl >= 0 ? spx.calm.at + C.human : Math.max(spx.calm.at + C.ai, spx.calm.own[p.team] + C.aiOwn);
++  const hc = match.core.hc;
++  if (hc && p.ctrl < 0 && p.heroId && p.d.spPow) return kind !== 'ultimate' && hc.n[p.id] >= hc.max ? Infinity : Math.max(0, Math.max(spx.calm.at + C.aiOwn, hc.at[p.team] + 300) - match.simTick);
++  const until = p.ctrl >= 0 ? spx.calm.at + (heldHero(match, p) ? C.aiOwn : C.human) : Math.max(spx.calm.at + C.ai, spx.calm.own[p.team] + C.aiOwn);
+   return Math.max(0, until - match.simTick);
+ }
+ 
+@@ -159,7 +165,7 @@
+   if (!can.ok) {
+     // 같은 틱에 같은 선수가 한 번 더 누른 것(디버그 시나리오의 요청 + AI 의 S 등)은 새 요청이 아니다 — 앞의 것이 선다
+     const dup = can.reason === 'busy' && match.spx.req.some((q) => q.by === p.id);
+-    if (!dup && !locked(match, p, false)) emit(match, 'specialDenied', { by: p.id, kind: kind || null, reason: can.reason });
++    if (!dup && !locked(match, p, false)) emit(match, 'specialDenied', { by: p.id, kind: kind || null, reason: can.reason === 'state' && kind === 'ultimate' && !p.hasBall && heldHero(match, p) ? 'ult' : can.reason });
+     return false;
+   }
+   const cost = can.cost;                              // 낸 값을 요청에 적어 둔다: 컷인 동안 조종이 바뀌어도 돌려줄 때 같은 값이다
+diff -ruN a/src/ui/hudhelp.js b/src/ui/hudhelp.js
+--- a/src/ui/hudhelp.js	2026-12-28 16:16:29.188842146 +0000
++++ b/src/ui/hudhelp.js	2026-12-30 10:15:07.361183752 +0000
+@@ -58,7 +58,7 @@
+ const MATE = Object.freeze({ far: 24, wait: 10, apart: 46 });
+ const ZONE_EVERY = 60;                 // HUD 판 · 터치 단추의 자리는 바뀌었다고 들은 다음 그림(moved)에, 아니면 이만큼의 그림마다 다시 잰다
+ const ZONE_SEL = '.hud-card, .hud-radar, .hud-score, .hud-panel, .hud-pausebtn, .hud-hints, .k2-drill-box, .nt-sp.nt-on, .nt-alert.nt-on, .nt-chain.nt-on';
+-const DENY = ['ki', 'range', 'zone', 'state', 'busy', 'calm', 'kickoff', 'none'];
++const DENY = ['ki', 'range', 'zone', 'state', 'busy', 'calm', 'kickoff', 'none', 'ult'];
+ const CAPS_TICKS = 480;                // 단추 안내를 다 보이는 때: 킥오프 · 장치 바꿈 뒤 8초
+ const FILL = { low: '#ffffff', gold: '#ffc93c', late: '#ff9a2e', over: '#ff4a3c' };      // 게이지 채움: 칸 앞 · 칸 안 · 지나침 · 넘침
+ const GRADES = ['perfect', 'good', 'weak', 'over'];
+--- a/tools/career/human_setup.mjs	2026-12-29 10:45:07.590473051 +0000
++++ b/tools/career/human_setup.mjs	2026-12-30 10:10:17.561600399 +0000
+@@ -101,6 +101,7 @@
+   if (!s || SE.seasonOver(s)) s = stock.shift();
+   if (GROW.hand) { const cup = CU.dayOf(s); s = G11.day(cup && cup.kind === 'cup' ? G11.cupDay(s) : s); }
+   s = CU.restCup(s).state;                                        // 재는 것은 리그의 경기다 (컵은 --cup)
++  if (globalThis.__heroes) s = { ...s, heroes: globalThis.__heroes(s, k) };      // 시제품: 영웅을 세운다
+   const ko = M.kickoff(s, { device: 'kb', autoSwitch, intro: false });
+   s = ko.state; ctx = ko.intent.context.career; meet = tier > 3 ? { opp: ko.intent.config.away.id, style: ko.intent.config.options.foeStyle || null, mix: ko.intent.config.options.aiMix || null } : null;
+   cnt = newCounter({ slot: ctx.mySlot, half: ctx.half, star: ctx.ace });

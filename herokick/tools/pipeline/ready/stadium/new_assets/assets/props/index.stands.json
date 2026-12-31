@@ -1,0 +1,509 @@
+{
+ "set": "stands",
+ "file": "assets/props/stands_kit.glb",
+ "bay": 2.0,
+ "tread": 0.8,
+ "rise": 0.48,
+ "floor": 0.75,
+ "parapet": 1.28,
+ "bytes": 523804,
+ "tris": 4395,
+ "modules": [
+  {
+   "id": "row_chair",
+   "tris": 12,
+   "width": 2.0,
+   "size": [
+    2.0,
+    0.8,
+    0.8
+   ],
+   "meta": {
+    "hip": [
+     0.44,
+     -0.5
+    ]
+   }
+  },
+  {
+   "id": "row_bench",
+   "tris": 12,
+   "width": 2.0,
+   "size": [
+    2.0,
+    0.48,
+    0.8
+   ],
+   "meta": {
+    "hip": [
+     0.44,
+     -0.5
+    ]
+   }
+  },
+  {
+   "id": "aisle",
+   "tris": 8,
+   "width": 1.0,
+   "size": [
+    1.0,
+    0.48,
+    0.8
+   ]
+  },
+  {
+   "id": "handrail",
+   "tris": 20,
+   "width": 0.1,
+   "size": [
+    0.06,
+    1.43,
+    0.83
+   ]
+  },
+  {
+   "id": "tunnel",
+   "tris": 38,
+   "width": 2.0,
+   "size": [
+    2.0,
+    2.02,
+    3.22
+   ],
+   "meta": {
+    "rows": 4
+   }
+  },
+  {
+   "id": "para_panel",
+   "tris": 48,
+   "width": 2.0,
+   "size": [
+    2.07,
+    1.65,
+    0.29
+   ]
+  },
+  {
+   "id": "para_timber",
+   "tris": 70,
+   "width": 2.0,
+   "size": [
+    2.13,
+    1.56,
+    0.4
+   ]
+  },
+  {
+   "id": "para_stone",
+   "tris": 68,
+   "width": 2.0,
+   "size": [
+    2.15,
+    1.7,
+    0.3
+   ]
+  },
+  {
+   "id": "para_clay",
+   "tris": 56,
+   "width": 2.0,
+   "size": [
+    2.0,
+    1.39,
+    0.5
+   ]
+  },
+  {
+   "id": "para_deck",
+   "tris": 102,
+   "width": 2.0,
+   "size": [
+    2.08,
+    1.7,
+    0.2
+   ]
+  },
+  {
+   "id": "para_hull",
+   "tris": 58,
+   "width": 2.0,
+   "size": [
+    2.06,
+    1.62,
+    0.3
+   ]
+  },
+  {
+   "id": "para_basalt",
+   "tris": 84,
+   "width": 2.0,
+   "size": [
+    2.0,
+    1.52,
+    0.36
+   ]
+  },
+  {
+   "id": "para_pylon",
+   "tris": 24,
+   "width": 2.0,
+   "size": [
+    2.16,
+    1.38,
+    0.41
+   ]
+  },
+  {
+   "id": "back_wall",
+   "tris": 20,
+   "width": 2.0,
+   "size": [
+    2.07,
+    2.46,
+    0.32
+   ]
+  },
+  {
+   "id": "back_low",
+   "tris": 18,
+   "width": 2.0,
+   "size": [
+    2.07,
+    1.2,
+    0.25
+   ]
+  },
+  {
+   "id": "back_skin",
+   "tris": 2,
+   "width": 2.0,
+   "size": [
+    2.0,
+    1.0,
+    0.0
+   ]
+  },
+  {
+   "id": "fascia",
+   "tris": 46,
+   "width": 2.0,
+   "size": [
+    2.0,
+    1.59,
+    4.26
+   ]
+  },
+  {
+   "id": "end_row",
+   "tris": 16,
+   "width": 0.2,
+   "size": [
+    0.18,
+    2.54,
+    0.85
+   ],
+   "meta": {
+    "note": "one row of the closing wall at a free end, faces -x, x = 0"
+   }
+  },
+  {
+   "id": "roof_steel",
+   "tris": 70,
+   "width": 4.0,
+   "size": [
+    4.13,
+    5.83,
+    6.94
+   ],
+   "meta": {
+    "front": 5.6,
+    "y": 5.0
+   }
+  },
+  {
+   "id": "roof_lodge",
+   "tris": 128,
+   "width": 4.0,
+   "size": [
+    4.84,
+    6.05,
+    4.35
+   ],
+   "meta": {
+    "front": 3.2,
+    "y": 4.3
+   }
+  },
+  {
+   "id": "roof_giwa",
+   "tris": 192,
+   "width": 4.0,
+   "size": [
+    4.2,
+    6.5,
+    4.97
+   ],
+   "meta": {
+    "front": 3.4,
+    "y": 4.6
+   }
+  },
+  {
+   "id": "roof_thatch",
+   "tris": 204,
+   "width": 4.0,
+   "size": [
+    4.68,
+    5.32,
+    4.25
+   ],
+   "meta": {
+    "front": 3.0,
+    "y": 3.9
+   }
+  },
+  {
+   "id": "roof_awning",
+   "tris": 204,
+   "width": 4.0,
+   "size": [
+    4.1,
+    5.95,
+    4.46
+   ],
+   "meta": {
+    "front": 3.6,
+    "y": 4.0
+   }
+  },
+  {
+   "id": "roof_dome",
+   "tris": 118,
+   "width": 4.0,
+   "size": [
+    4.2,
+    5.76,
+    5.5
+   ],
+   "meta": {
+    "front": 4.4,
+    "y": 6.0
+   }
+  },
+  {
+   "id": "roof_lintel",
+   "tris": 128,
+   "width": 4.0,
+   "size": [
+    4.37,
+    5.46,
+    4.04
+   ],
+   "meta": {
+    "front": 3.0,
+    "y": 4.4
+   }
+  },
+  {
+   "id": "dugout",
+   "tris": 30,
+   "width": 4.0,
+   "size": [
+    4.12,
+    2.22,
+    2.62
+   ],
+   "meta": {
+    "rows": 3
+   }
+  },
+  {
+   "id": "gate",
+   "tris": 68,
+   "width": 4.0,
+   "size": [
+    4.16,
+    2.71,
+    3.46
+   ]
+  },
+  {
+   "id": "screen",
+   "tris": 156,
+   "width": 9.4,
+   "size": [
+    8.9,
+    9.38,
+    2.8
+   ],
+   "meta": {
+    "screen": [
+     0,
+     6.35,
+     0.31
+    ]
+   }
+  },
+  {
+   "id": "mast",
+   "tris": 190,
+   "width": 1,
+   "size": [
+    3.16,
+    11.0,
+    0.95
+   ]
+  },
+  {
+   "id": "brazier",
+   "tris": 150,
+   "width": 1,
+   "size": [
+    0.85,
+    2.18,
+    0.84
+   ]
+  },
+  {
+   "id": "parasol",
+   "tris": 61,
+   "width": 1,
+   "size": [
+    2.94,
+    2.96,
+    2.94
+   ]
+  },
+  {
+   "id": "snowbank",
+   "tris": 30,
+   "width": 2.0,
+   "size": [
+    2.0,
+    0.44,
+    0.62
+   ]
+  },
+  {
+   "id": "banner_l",
+   "tris": 56,
+   "width": 4.0,
+   "size": [
+    3.8,
+    0.86,
+    0.08
+   ]
+  },
+  {
+   "id": "banner_s",
+   "tris": 28,
+   "width": 2.0,
+   "size": [
+    1.7,
+    0.98,
+    0.08
+   ]
+  },
+  {
+   "id": "flag",
+   "tris": 46,
+   "width": 1,
+   "size": [
+    1.79,
+    3.72,
+    0.24
+   ]
+  },
+  {
+   "id": "streamer",
+   "tris": 54,
+   "width": 0.9,
+   "size": [
+    1.02,
+    5.45,
+    0.2
+   ]
+  },
+  {
+   "id": "bunting",
+   "tris": 140,
+   "width": 4.0,
+   "size": [
+    4.0,
+    0.78,
+    0.03
+   ]
+  },
+  {
+   "id": "photo_kneel",
+   "tris": 276,
+   "width": 1,
+   "size": [
+    0.57,
+    1.38,
+    0.82
+   ]
+  },
+  {
+   "id": "photo_sit",
+   "tris": 277,
+   "width": 1,
+   "size": [
+    0.57,
+    1.33,
+    0.97
+   ]
+  },
+  {
+   "id": "ballkid",
+   "tris": 273,
+   "width": 1,
+   "size": [
+    0.6,
+    1.75,
+    0.58
+   ]
+  },
+  {
+   "id": "steward",
+   "tris": 262,
+   "width": 1,
+   "size": [
+    0.74,
+    1.76,
+    0.4
+   ]
+  },
+  {
+   "id": "coach",
+   "tris": 231,
+   "width": 1,
+   "size": [
+    0.74,
+    1.75,
+    0.29
+   ]
+  },
+  {
+   "id": "sub",
+   "tris": 241,
+   "width": 1,
+   "size": [
+    0.57,
+    1.33,
+    0.86
+   ]
+  },
+  {
+   "id": "tvcam",
+   "tris": 80,
+   "width": 1.4,
+   "size": [
+    1.4,
+    1.62,
+    1.37
+   ]
+  }
+ ]
+}

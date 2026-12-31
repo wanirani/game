@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 풍운축구 안드로이드 앱 (docs/ANDROID.md). package 는 영원히 바꾸지 않는다: 바꾸면 다른 앱이 되어 저장이 따라오지 않는다.
+     versionCode · versionName · minSdk · targetSdk 는 build.mjs 가 넣는다. INTERNET 권한은 없다: 게임이 바깥에 닿을 길이 없다. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="kr.pungun.footkick">
+
+    <!-- 설정의 '진동'. 묻지 않는 권한이다. 없으면 웹 화면의 진동이 말없이 아무 일도 하지 않는다 -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.screen.landscape" android:required="false" />
+
+    <!-- appCategory 는 적지 않는다: 게임으로 적으면 안드로이드 15 부터 화면이 60 Hz 로 묶여 120 Hz 의 60 · 40 · 30 박자가 깨진다 -->
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/backup"
+        android:enableOnBackInvokedCallback="true"
+        android:fullBackupContent="@xml/backup_old"
+        android:hardwareAccelerated="true"
+        android:icon="@mipmap/icon"
+        android:label="@string/app_name"
+        android:resizeableActivity="true"
+        android:supportsRtl="false"
+        android:theme="@style/Game"
+        android:usesCleartextTraffic="false">
+
+        <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+        <!-- 큰 화면(펼친 폴더블 · 태블릿)에서도 가로를 지킨다 (안드로이드 16 의 큰 화면 규칙에서 빠진다) -->
+        <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />
+
+        <!-- configChanges: 접기 · 돌리기 · 글쇠판 · 패드 · 글자 크기 · 밝고 어두움이 바뀌어도 화면을 새로 만들지 않는다 -->
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|touchscreen|uiMode|fontScale|locale|layoutDirection|colorMode|mcc|mnc|fontWeightAdjustment|grammaticalGender"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:windowSoftInputMode="stateHidden|adjustPan">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
