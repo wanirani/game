@@ -60,13 +60,13 @@ class AirState {
     this.gy = NaN;                                                                    // 격돌에서 버티던 몸의 방향: 밀려 쓰러지는 동안에도 지킨다 (motion.js 의 yaw)
     this.gt = 0.5; this.gc = ''; this.cT = 0.5; this.hit = false; this.base = ''; this.lie = false; this.stood = false; this.full = false; this.fl = 0.5; this.ly = 0.5; this.hop = 0.5;                                                      // 골키퍼 클립의 시각
     // 받기: 0 없음 · 1 오는 공을 기다림 · 2 닿은 뒤. 클립(서서 받을 때만) · 면 · 오른쪽인가 · 닿기까지 / 닿은 뒤의 틱 · 공의 자리 · 그 클립에서 공의 자리(몸 기준) · 몸을 옮긴 거리 (세계 m)
-    this.tr = 0; this.trClip = ''; this.trSurf = ''; this.trRight = true; this.trN = 0.5; this.trQ = 0.5; this.trLead = 0.5; this.trT = 0.5; this.trC = 0.5; this.trMax = 0.5;
+    this.tr = 0; this.trClip = ''; this.trSurf = ''; this.trRight = true; this.trN = 0.5; this.trQ = 0.5; this.trLead = 0.5; this.trT = 0.5; this.trC = 0.5; this.trMax = 0.5; this.rbW = 0.5; this.rbT = -9;
     this.tx = 0.5; this.ty = 0.5; this.tz = 0.5; this.lx = 0.5; this.lz = 0.5; this.sx = 0.5; this.sz = 0.5; this.trMiss = 0.5; this.vx = 0.5; this.vz = 0.5; this.bx = 0.5; this.bz = 0.5; this.by2 = 0.5; this.bt = -9; this.yS = 0.5;
     this.y0 = 0.5; this.re = false;                                                    // 고를 때의 공 높이 · 다시 골랐는가
     this.fq = null;                                                                   // 발목의 빌린 회전 (airBake 가 한 번 만든다)
     this.clear();
   }
-  clear() { this.tail = ''; this.own = false; this.Y = 0; this.q = 0; this.tt = 0; this.gt = 0; this.gc = ''; this.K = null; this.clip = ''; this.tr = 0; this.sx = this.sz = 0; this.stood = false; this.fl = 0; this.gy = NaN; }
+  clear() { this.tail = ''; this.own = false; this.Y = 0; this.q = 0; this.tt = 0; this.gt = 0; this.gc = ''; this.K = null; this.clip = ''; this.tr = 0; this.sx = this.sz = 0; this.stood = false; this.fl = 0; this.gy = NaN; this.rbW = 0; this.rbT = -9; }
 }
 
 /** 이 배우가 쓸 새 클립을 하나씩 굽고 닿는 자리를 잰다 (한 걸음에 하나). fx = 이 선수의 필살 발동들의 본 동작 */
@@ -391,7 +391,11 @@ function trapRow(o, p, match, view, A) {
   const Y = u >= 1 || Math.abs(A.hop) < 0.03 ? 0 : A.hop * (1 - u * u);
   if (!A.full) { o.upper = A.trClip; o.upperMode = 'hold'; o.upperAt = A.trT; o.upperW = 0.92; if (Y > 0) { o.liftKind = 'own'; o.lift = Y - view.py; } return false; }
   own(o, view, A.trClip, A.trT, 'air', 0, Y); o.key = 'trap'; o.overlay = 'look_ball'; o.ovW = 0.12;
-  if (gk && A.stood) { const w = 0.6 * (A.tr === 1 ? smooth(1 - A.trN / 5) : 1 - smooth(A.trQ / 6)) * farBall(A, p, b, Y, view); if (w > 0.02) { o.overlay = 'reach_ball'; o.ovW = w; } }      // 클립의 손이 닿는 높이와 공의 높이가 다른 만큼 팔이 공으로 뻗는다
+  if (gk && A.stood) {      // 뻗은 팔은 한 틱에 다 거두지 않는다: 빠른 공이 품으로 들어오는 틱에 무게가 0.6 → 0 으로 뛰어 팔이 툭 떨어졌다 (12-31)
+    let w = 0.6 * (A.tr === 1 ? smooth(1 - A.trN / 5) : 1 - smooth(A.trQ / 6)) * farBall(A, p, b, Y, view);
+    if (match.tick - A.rbT <= 1) w = Math.max(w, A.rbW - 0.12 * view.adt);
+    A.rbT = match.tick; A.rbW = w; if (w > 0.02) { o.overlay = 'reach_ball'; o.ovW = w; }
+  }      // 클립의 손이 닿는 높이와 공의 높이가 다른 만큼 팔이 공으로 뻗는다
   return true;
 }
 
