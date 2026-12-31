@@ -11,6 +11,7 @@ import { flatMat, paint, alike } from '../flat.js';
 import { canvasTexture, disposeObject } from '../gltf.js';
 import { BALANCE } from '../../data/index.js';
 import { ArcBatch, ArrowBatch, TAU } from './markbatch.js';
+import { hyp2, hyp3 } from '../../core/math.js';
 
 const RING = BALANCE.hud.controlRing;           // { radius, width, arrowY }
 const CHEVRON_Y = BALANCE.hud.passTargetChevronY;
@@ -221,7 +222,7 @@ export class Markers {
     out.H = H; out.ppm = 34; out.tilt = 0.66;
     if (!cam || !cam.isPerspectiveCamera) return out;
     const dx = this._cam.x - x, dy = this._cam.y, dz = this._cam.z - z;
-    const d = Math.max(1, Math.hypot(dx, dy, dz));
+    const d = Math.max(1, hyp3(dx, dy, dz));
     out.ppm = H / (2 * d * Math.tan((cam.fov * Math.PI) / 360));
     out.tilt = Math.min(1, Math.max(0.25, Math.abs(dy) / d));
     return out;
@@ -277,7 +278,7 @@ export class Markers {
     const M = L.meet;
     let on = !!(h && h.rv);
     if (on) { U.mx = h.rvX; U.mz = h.rvZ; }
-    if (on && this.cross && this.cross.on && Math.hypot(this.cross.group.position.x - h.rvX, this.cross.group.position.z - h.rvZ) < M.nearCross) on = false;
+    if (on && this.cross && this.cross.on && hyp2(this.cross.group.position.x - h.rvX, this.cross.group.position.z - h.rvZ) < M.nearCross) on = false;
     U.meetA = Math.min(1, Math.max(0, U.meetA + ((on ? 1 : -1) * dt) / M.fadeTicks));
     Q.meet.visible = U.meetA > 0.01;
     if (Q.meet.visible) {
@@ -321,7 +322,7 @@ export class Markers {
     this.end();
     if (!this.geos) { this.geos = sharedGeos(); this.mats = sharedMats(); }
     const meHex = match.teams.some((t) => yellowish((t.colors && t.colors.primary) || '#ffffff')) ? 0xffffff : GOLD;
-    for (const p of match.players) {
+    for (let pI = 0, pS = match.players; pI < pS.length; pI++) { const p = pS[pI];
       const t = match.teams[p.team];
       const who = this.ctx.data && this.ctx.data.whoOf ? this.ctx.data.whoOf(match, p) : null;
       const m = new PlayerMarker(this.geos, this.mats, p.team, names[p.id] || p.heroId, (t.colors && t.colors.primary) || '#ffffff', !!who && who.kind === 'custom', meHex);
@@ -377,7 +378,7 @@ export class Markers {
     const mine = humanTeam(match), U = this.cue, S = this._s;
     const pop = popScale((match.tick | 0) - U.popT0);
     const hd = mine >= 0 && match.teams[mine].hint ? match.teams[mine].hint.hd : -1;
-    for (const p of match.players) {
+    for (let pI = 0, pS = match.players; pI < pS.length; pI++) { const p = pS[pI];
       const m = this.list[p.id];
       if (!m) continue;
       const team = match.teams[p.team];
@@ -488,12 +489,12 @@ export class Markers {
     const at = X ? X.group.position : null, far = at ? -(at.x * this._back.x + at.z * this._back.z) : -Infinity;
     let x = 0;                                                 // 낙하지점의 고리를 이 겹까지 담았다
     A.begin(); V.begin(this._q);
-    for (const m of L) {
+    for (let mI = 0, mS = L; mI < mS.length; mI++) { const m = mS[mI];
       if (x < 1 && far > m.far) { X.draw(A, 1); x = 1; }
       if (m.ring.visible) { const g = m.group.position; A.arc(g.x, 0.018, g.z, R - THIN.width - THIN.back, R + THIN.back, 0, TAU, INK, THIN.backOpacity); }
     }
     if (X && x < 1) { X.draw(A, 1); x = 1; }
-    for (const m of L) {
+    for (let mI = 0, mS = L; mI < mS.length; mI++) { const m = mS[mI];
       const g = m.group.position, T = m.thick;
       if (x < 2 && far > m.far) { X.draw(A, 2); x = 2; }
       if (m.ring.visible) A.arc(g.x, 0.02, g.z, R - THIN.width, R, 0, TAU, m.color, THIN.opacity);
@@ -501,7 +502,7 @@ export class Markers {
       if (T.visible) A.arc(g.x, 0.021, g.z, (T.r - T.w * 1.3) * T.k, (T.r + T.w * 0.3) * T.k, 0, TAU, WHITE, 1);
     }
     if (X && x < 2) { X.draw(A, 2); x = 2; }
-    for (const m of L) {
+    for (let mI = 0, mS = L; mI < mS.length; mI++) { const m = mS[mI];
       const g = m.group.position, T = m.thick, E = m.meRing;
       if (x < 3 && far > m.far) { X.draw(A, 3); x = 3; }
       if (T.visible) A.arc(g.x, 0.024, g.z, (T.r - T.w) * T.k, T.r * T.k, 0, TAU, m.color, T.op);

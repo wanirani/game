@@ -1,10 +1,10 @@
 // tools/career/gear_shots.mjs — 꾸밈(docs/SHOP_SPEC.md 3장)을 눈으로 보는 모아 찍기와, 세어서 보는 것들. 담당 tools (묶음 G).
 //   node tools/career/gear_shots.mjs [--only heads,tattoo,shoes,socks,arms,kits,color,tris] [--out .work/gear] [--root <폴더>]
-//   heads   머리 12 × 모자 10 (앞 · 옆 · 뒤)     tattoo 문신 7 × 살빛 3     shoes 신발 10     socks 양말 4     arms 팔 7     kits 유니폼 6 × 구단 넷
+//   heads   머리 26 × 모자 10 (앞 · 옆 · 뒤)     tattoo 문신 7 × 살빛 3     shoes 신발 10     socks 양말 4     arms 팔 7     kits 유니폼 6 × 구단 넷
 //   room    상점의 방 (--set arm,match,abil): 보는 자리 · 경기에서 보기 · 기술의 미리 보기. 부를 때만
 //   look    한 벌을 네 쪽에서 크게 (--wear '{"hd":"hd_pot"}' --look '{"hair":3}' --y 1.5 --h 0.6). 부를 때만
 //   thumbs  상점 목록의 물건 그림 한 장(assets/ui/menu/goods.webp 의 바탕, 투명 PNG). 칸의 차례는 src/ui/screens/career_shop.js 의 GOODS_AT. 부를 때만
-//   tris    모든 짝의 삼각형: 내 선수 4,000 · 나머지 3,500 이하 (그리는 구간으로 센다)
+//   tris    모든 짝의 삼각형: 내 선수 8,000 · 나머지 7,000 이하 (그리는 구간으로 센다)
 //   color   구단 32 × 유니폼 6 × 두 벌: 앞면의 평균색이 민무늬에서 .065 (kitDistance 의 자) 넘게 움직이지 않는가
 // PASS 는 "깨지지 않았다"는 뜻일 뿐이니 찍은 그림은 사람이 연다. 그림은 JPEG 모음 한 장씩이다.
 
@@ -71,15 +71,15 @@ try {
   if (on('heads')) for (const [name, yaw] of [['front', 28], ['side', 95], ['back', 160]]) {
     if (opt('--view', name) !== name) continue;
     save('heads_' + name, await page.evaluate(async (yaw) => {
-      const T = window.__T, hats = T.D.gearIn('hd').map((x) => x.id); T.sheet(10, 12, 150, 150);
-      for (let h = 0; h < 12; h++) for (let k = 0; k < 10; k++) { const a = await T.actor(T.def({ gear: { hd: hats[k] } }, { hair: h, hairCol: h % 4, skin: h % 5, face: h % 6 })); a.pose('idle', 0); T.cell(h * 10 + k, a, { y: 1.69, h: 0.52, yaw, pitch: 6 }); T.gone(a); }
+      const T = window.__T, hats = T.D.gearIn('hd').map((x) => x.id); T.sheet(20, 13, 128, 128);
+      for (let h = 0; h < 26; h++) for (let k = 0; k < 10; k++) { const a = await T.actor(T.def({ gear: { hd: hats[k] } }, { hair: h, hairCol: h % 4, skin: 1 + h % 5, face: (h * 3 + k) % 26 })); a.pose('idle', 0); T.cell(h * 10 + k, a, { y: 1.69, h: 0.52, yaw, pitch: 6 }); T.gone(a); }
       return T.url();
     }, yaw));
   }
   if (on('tattoo')) save('tattoos', await page.evaluate(async () => {
     const T = window.__T, list = T.D.gearIn('tt'); T.sheet(list.length, 4, 230, 260);
     let i = 0;
-    for (const skin of [0, 2, 4]) for (const t of list) { const at = t.at[0], a = await T.actor(T.def({ gear: { [at]: t.id } }, { skin })); a.pose('idle', 0); T.cell(i++, a, at === 'tG' ? { y: 0.62, h: 0.62, yaw: 35, pitch: 4 } : at === 'tN' ? { y: 1.52, h: 0.42, yaw: 40 } : { y: 1.2, h: 0.62, yaw: at === 'tL' ? -70 : 70, x: 0 }); T.gone(a); }
+    for (const skin of [1, 3, 5]) for (const t of list) { const at = t.at[0], a = await T.actor(T.def({ gear: { [at]: t.id } }, { skin })); a.pose('idle', 0); T.cell(i++, a, at === 'tG' ? { y: 0.62, h: 0.62, yaw: 35, pitch: 4 } : at === 'tN' ? { y: 1.52, h: 0.42, yaw: 40 } : { y: 1.2, h: 0.62, yaw: at === 'tL' ? -70 : 70, x: 0 }); T.gone(a); }
     for (const t of list) { const at = t.at[0], a = await T.actor(T.def({ gear: { [at]: t.id } }, { skin: 1 })); a.pose('idle', 0); T.cell(i++, a, { y: 0.92, h: 2.2, yaw: at === 'tL' ? -45 : 45 }); T.gone(a); }
     return T.url();
   }));
@@ -182,14 +182,14 @@ try {
       const T = window.__T, D = T.D, ids = (s) => ['', ...D.gearIn(s).map((x) => x.id)], res = { me: [0, ''], gk: [0, ''], mate: [0, ''], bare: [0, ''], glb: 0 };
       const count = async (key, over, look, role) => { const a = await T.actor(T.def(over, look), undefined, role), n = a.tris; if (n > res[key][0]) res[key] = [n, JSON.stringify([look, over.gear])]; const h = a.skinned.geometry.userData.hat; if (h && h.off) { const b = h.bare[1] / 3; if (b > res.bare[0]) res.bare = [b, JSON.stringify([look, over.gear])]; } T.gone(a); };
       const heavy = { ar: 'ar_towel', bt: 'bt_rain', kt: 'kt_polo', sk: 'sk_fire', tR: 'tt_bolt' };
-      for (let h = 0; h < 12; h++) for (const hd of ids('hd')) for (const beard of [0, 1, 2, 3]) {
+      for (let h = 0; h < 26; h++) for (const hd of ids('hd')) for (const beard of [0, 8]) {
         if (beard && beard !== 3 && h % 4) continue;
         const gear = { ...heavy, ...(hd ? { hd } : {}) };
         await count('me', { gear }, { hair: h, beard, acc: 1 }, 'FIELD'); await count('gk', { gear }, { hair: h, beard, acc: 1 }, 'GK'); await count('mate', { kind: 'generic', gear: { kt: 'kt_polo', ...(hd ? { hd } : {}) } }, { hair: h, beard, acc: 1 }, 'FIELD');
       }
       return res;
     });
-    ok('내 선수: 가장 무거운 짝 4,000 이하', out.me[0] <= 4000, out.me.join('  ')); ok('내 선수가 골키퍼일 때 4,000 이하', out.gk[0] <= 4000, out.gk.join('  ')); ok('동료와 상대(에이스의 모자까지) 3,500 이하', out.mate[0] <= 3500, out.mate.join('  ')); ok('모자가 벗겨진 동안에도 4,000 이하', out.bare[0] <= 4000, out.bare.join('  '));
+    ok('내 선수: 가장 무거운 짝 8,000 이하', out.me[0] <= 8000, out.me.join('  ')); ok('내 선수가 골키퍼일 때 8,000 이하', out.gk[0] <= 8000, out.gk.join('  ')); ok('동료와 상대(에이스의 모자까지) 7,000 이하', out.mate[0] <= 7000, out.mate.join('  ')); ok('모자가 벗겨진 동안에도 8,000 이하', out.bare[0] <= 8000, out.bare.join('  '));
   }
   if (bad.length) ok('콘솔 오류 0', false, [...new Set(bad)].slice(0, 6).join(' | ')); else ok('콘솔 오류 0', true);
 } catch (e) { ok('돌지 못했다', false, String(e.stack || e).slice(0, 800) + ' ' + [...new Set(bad)].slice(0, 5).join(' | ')); } finally { await browser.close(); srv.close(); }

@@ -35,8 +35,8 @@ import path from 'node:path';
 import * as C from './core.mjs';
 
 /** 이 도구가 만드는 묶음 (옛 묶음 locomotion · combat · reactions · magic · story · enemy 는 건드리지 않는다) */
-export const NEW_GROUPS = ['soccer', 'fight', 'keeper', 'special', 'emote', 'react', 'party'];
-export const GROUP_KO = { soccer: '축구 (슛 · 패스 · 드리블 · 헤더 · 태클)', fight: '격투 (잽 · 훅 · 발차기)', keeper: '골키퍼', special: '필살기 발동 동작', emote: '세리머니 · 감정', react: '피격 · 넉다운', locomotion: '이동', combat: '전투(옛)', reactions: '피격(옛)', magic: '마법(옛)', story: '이야기(옛)', enemy: '적 전용(옛)', party: '골 장면 (영웅마다 다른 세리머니 · 동료의 환호 · 진 편의 몸짓) — 경기가 시작된 뒤에 받는다' };
+export const NEW_GROUPS = ['soccer', 'fight', 'keeper', 'special', 'emote', 'react'];
+export const GROUP_KO = { soccer: '축구 (슛 · 패스 · 드리블 · 헤더 · 태클)', fight: '격투 (잽 · 훅 · 발차기)', keeper: '골키퍼', special: '필살기 발동 동작', emote: '세리머니 · 감정', react: '피격 · 넉다운', locomotion: '이동', combat: '전투(옛)', reactions: '피격(옛)', magic: '마법(옛)', story: '이야기(옛)', enemy: '적 전용(옛)' };
 
 /**
  * kind → 이벤트 찾는 규칙.

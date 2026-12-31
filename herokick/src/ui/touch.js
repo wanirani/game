@@ -68,7 +68,7 @@ const TIN = BALANCE.input.touch;
 const CROSS = BALANCE.pass.cross.zone;
 const TRAP = BALANCE.trap;
 const OT_S = BALANCE.pass.oneTouch.bufferTicks / 60;
-const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+const CLOCK = typeof performance !== 'undefined' ? performance : Date, nowMs = () => CLOCK.now();      // 온 세상의 이름 performance 를 묻는 것이 시각을 묻는 것보다 비싸다
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 

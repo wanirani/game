@@ -67,7 +67,7 @@ const NEW = {
   'perf.copy': '기록 복사하기', 'perf.copied': '복사했습니다', 'perf.hand': '복사가 막혀 있습니다. 글을 길게 눌러 복사해 주세요.',
   // ── 게임 정보 ──
   'about.title': '게임 정보',
-  'about.ver': '버전 11.1, 2026년 12월',
+  'about.ver': '버전 12.0, 2026년 12월',
   'about.names': '이름과 인물',
   'about.names.1': '구단, 선수, 대회 이름은 모두 지어낸 것입니다. 실제와 관계가 없습니다.',
   'about.names.2': '영웅은 역사 속 인물에서 따왔지만, 모습과 기술과 대사는 게임에 맞게 지어냈습니다.',
@@ -83,6 +83,7 @@ const NEW = {
   'about.free.1': 'three.js: MIT 사용 허락',
   'about.free.2': 'Wanted Sans 글꼴: SIL OFL 1.1',
   'about.free.3': 'East Sea Dokdo 글꼴: SIL OFL 1.1',
+  'about.free.4': '동작 자료의 일부: mocap.cs.cmu.edu (NSF EIA-0196217)',
   'help.r.spin.touch': '{SPIN}',
   'help.d.lob.touch': '골문 옆에서는 크로스. 공이 오면 {B}을 눌러 헤딩',
   'help.r.clash.touch': '{MASH} 빠르게 누르기',

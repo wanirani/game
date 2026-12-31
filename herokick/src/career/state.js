@@ -12,7 +12,7 @@ import { checkName, checkBackName, backName, genName, hasPool } from './names.js
 import { genLook } from './gen.js';
 import { SHIP, SP_OPEN, SP_CRY } from '../data/career/loop.js';
 import { PEOPLE } from '../data/career/people.js';
-import { parseCommonId, LOOK_RANGE } from '../data/playerdef.js';
+import { parseCommonId, LOOK_RANGE, LOOK_PICK } from '../data/playerdef.js';
 import { initLeagues, repairLeagues, roundCount, seasonOver, myLeague, calendar, gamesOf, _planSeason } from './season.js';
 import { addResult, emptyRow } from './table.js';
 import { _inviteNow } from './transfer.js';
@@ -96,7 +96,7 @@ export function checkDraft(d) {
   const L = C.look;
   const k = d.look || {};
   const inRange = (v, n0, from = 0) => Number.isInteger(v) && v >= from && v < from + n0;
-  if (!inRange(k.skin, L.skin[1], 1) || !inRange(k.hair, L.hair) || !inRange(k.hairCol, L.hairCol) || !inRange(k.boots, L.boots) || !inRange(k.face, L.face) || !inRange(k.beard, L.beard)
+  if (!inRange(k.skin, L.skin[1], 1) || !inRange(k.hair, LOOK_PICK.hair) || !inRange(k.hairCol, L.hairCol) || !inRange(k.boots, L.boots) || !inRange(k.face, LOOK_PICK.face) || !inRange(k.beard, LOOK_PICK.beard)
     || ['acc', 'brow', 'sock', 'tint'].some((x) => k[x] !== undefined && !inRange(k[x], L[x]))) bad(5, 'look');
   if (!errors.length && !checkPoints(d).ok) bad(6, 'points');
   return { ok: errors.length === 0, errors };

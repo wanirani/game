@@ -79,11 +79,12 @@ export function readRig(model) {
   for (const [k, i] of canonKeyMap(bones)) {
     if (!CANON_KEYS.includes(k)) continue;
     const b = bones[i], PW = parentWorld(b);
-    const o = { bone: b, W: new THREE.Quaternion(), P: new THREE.Quaternion(), Pinv: null, Lrest: null, pos: new THREE.Vector3() };
+    const o = { bone: b, W: new THREE.Quaternion(), P: new THREE.Quaternion(), Pinv: null, Lrest: null, pos: new THREE.Vector3(), ax: new Float64Array(9) };
     W[i].decompose(o.pos, o.W, s);
     PW.decompose(p, o.P, s);
     o.Pinv = o.P.clone().invert();
     o.Lrest = o.Pinv.clone().multiply(o.W);
+    for (let i = 0; i < 3; i++) new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0).applyQuaternion(o.Pinv).toArray(o.ax, i * 3);      // 정규의 세 축을 부모 좌표로 (motion.js 의 turn)
     rig.bones[k] = o;
     if (k === 'hips') {
       const Minv = PW.clone().invert();
@@ -284,7 +285,7 @@ const PROC_OF_LIST = {
   flip: ['overhead_kick', 'sp_overhead', 'celebrate_backflip', 'sp_scissor'],
   fly: ['sp_flying', 'sp_header'],
   cheer: ['cheer', 'victory', 'flex', 'celebrate_slide', 'burn_hop'],
-  kneel: ['kneel_down', 'defeat_tantrum', 'bow'],
+  kneel: ['kneel_down', 'defeat_tantrum', 'bow', 'joy_sad_down', 'joy_sad_down2', 'joy_gk_down', 'joy_gk_down2'],
   sit: ['sit_down', 'sit_idle'],
   stunned: ['stun', 'block'],
   shocked: ['shocked'],
@@ -292,6 +293,9 @@ const PROC_OF_LIST = {
   run: ['run'],
   sprint: ['sprint', 'charge_run'],
   dribble: ['dribble'],
+  // 'joy2' 묶음이 오기 전
+  mt_arms: ['joy_cheer_arms', 'joy_keeper'], mt_clap: ['joy_cheer_clap'], mt_fist: ['joy_cheer_fist'], mt_stop: ['joy_arrive'], mt_part: ['joy_part'], st_baby: ['joy_cradle'], st_clap: ['joy_five', 'joy_fivet', 'joy_fives'],
+  mt_hug: ['joy_hug'], mt_hugt: ['joy_hugt'], mt_hugs: ['joy_hugs'], mt_hugb: ['joy_hugb'], mt_hugbt: ['joy_hugbt'], mt_hugbs: ['joy_hugbs'],
   backpedal: ['backpedal'],
   strafe_l: ['strafe_l'],
   strafe_r: ['strafe_r'],
@@ -459,6 +463,20 @@ function applyCanon(rig, k, r, weight) {
 function applyChest(rig, r, weight) { for (const k of ['spine', 'spine1', 'spine2']) applyCanon(rig, k, [r[0] / 3, r[1] / 3, r[2] / 3], weight); }
 function applyDy(rig, dy) { if (!dy || !rig.hips) return; rig.hips.bone.position.addScaledVector(rig.hips.up, dy * rig.hipY); }
 
+/**
+ * 슛을 모으는 몸: 차는 쪽 어깨와 골반을 뒤로 감고, 반대 팔을 앞 옆으로 뻗고, 얼굴은 앞을 본다. 게이지가 찰수록 깊어지고 끝에서는 잘게 떨린다.
+ * k = 서 있는 몫 (0..1): 서서 모을 때는 무릎을 눌렀다 폈다 하며 무게를 싣는다
+ */
+const COIL = Object.freeze({ R: coilOf(1), L: coilOf(-1) });
+function coilOf(f) { return Object.freeze({ chest: [10, -38 * f, 8 * f], head: [-9, 30 * f, -5 * f], near: f > 0 ? 'armL' : 'armR', nearA: [-34, 0, 46 * f], nearF: [-16, 0, 0], far: f > 0 ? 'armR' : 'armL', farA: [38, 0, -26 * f], farF: [-24, 0, 0], shake: [0, 1.6 * f, 0], bob: [2.2, 0, 0] }); }
+function coil(rig, C, w, t, k, g) {      // g = 이쪽 발의 몫 (발이 바뀌는 사이에는 두 쪽을 섞는다)
+  const u = Math.min(1, w / 0.45), e = u * u * (3 - 2 * u) * g, bob = Math.sin(2 * Math.PI * 1.9 * t) * k;      // 보통 슛은 게이지의 넷 가운데 하나쯤에서 뗀다: 그때 벌써 감겨 있게
+  applyChest(rig, C.chest, e); applyChest(rig, C.shake, Math.sin(2 * Math.PI * 13 * t) * w * w * w * g); if (k > 0.01) applyChest(rig, C.bob, bob * e);
+  applyCanon(rig, 'head', C.head, e);
+  applyCanon(rig, C.near, C.nearA, e); applyCanon(rig, C.near === 'armL' ? 'forearmL' : 'forearmR', C.nearF, e);
+  applyCanon(rig, C.far, C.farA, e); applyCanon(rig, C.far === 'armL' ? 'forearmL' : 'forearmR', C.farF, e);
+}
+
 /** 세계 기준으로 뼈를 돌려 from 쪽 방향을 to 쪽으로 (팔 뻗기) */
 function aimBone(bone, fromW, toW, weight) {
   OV.a.copy(fromW).normalize();
@@ -587,8 +605,7 @@ export function createProcAnim(_three) {
           break;
         }
         case 'charge_lean':
-          applyChest(rig, [-8, -12, 0], weight);
-          applyCanon(rig, 'armL', [0, 0, 20], weight);
+          { const g = args.f === undefined ? 1 : 0.5 + 0.5 * args.f; if (g > 0.002) coil(rig, COIL.R, weight, args.t || 0, args.k || 0, g); if (g < 0.998) coil(rig, COIL.L, weight, args.t || 0, args.k || 0, 1 - g); }
           break;
         case 'charge_ki':
           applyDy(rig, -0.10 * weight);

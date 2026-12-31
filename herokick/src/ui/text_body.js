@@ -100,8 +100,9 @@ export const TEXT_BODY = Object.freeze({
   // 외형 방의 새 줄 (GROW_SPEC 8.5). 염색은 머리 색 줄의 여덟 색 뒤에 선다
   'career.look.tab.face': '얼굴', 'career.look.tab.wear': '차림', 'career.look.brow': '눈썹', 'career.look.brow.0': '보통', 'career.look.brow.1': '짙은 눈썹', 'career.look.brow.2': '가는 눈썹',
   'career.look.beard': '수염', 'career.look.beard.0': '없음', 'career.look.beard.1': '덥수룩한 수염', 'career.look.beard.2': '콧수염', 'career.look.beard.3': '까칠한 수염',
+  'career.look.beard.4': '짧게 다듬은 수염', 'career.look.beard.5': '턱수염', 'career.look.beard.6': '콧수염과 턱수염', 'career.look.beard.7': '얇게 이은 수염', 'career.look.beard.8': '길고 꽉 찬 수염',
   'career.look.tint.1': '파랑 염색', 'career.look.tint.2': '분홍 염색', 'career.look.tint.3': '초록 염색',
-  'career.look.acc': '꾸밈', 'career.look.acc.0': '없음', 'career.look.acc.1': '머리띠', 'career.look.acc.2': '손목 밴드', 'career.look.acc.3': '긴 소매', 'career.look.acc.braid': '땋은 머리에는 머리띠를 쓸 수 없습니다.',
+  'career.look.acc': '꾸밈', 'career.look.acc.0': '없음', 'career.look.acc.1': '머리띠', 'career.look.acc.2': '손목 밴드', 'career.look.acc.3': '긴 소매', 'career.look.acc.braid': '땋은 머리와 드레드에는 머리띠를 쓸 수 없습니다.',
   'career.look.sock': '양말', 'career.look.sock.0': '보통', 'career.look.sock.1': '길게', 'career.look.sock.2': '짧게',
 
   // 업데이트 소식과 새 이름 (GROW_SPEC 8.7): gear.fresh 의 up.110 · up.111 · up.sp2 · up.sp3 이 남아 있는 동안 구단 화면이 한 장씩 보인다 (up.rebuild 는 career.rebuild.hub)
@@ -141,6 +142,9 @@ export const TEXT_BODY = Object.freeze({
   'career.look.hair.4': '뾰족 세운 머리', 'career.look.hair.5': '바가지 머리',
   'career.look.hair.6': '묶은 머리', 'career.look.hair.7': '올림 머리', 'career.look.hair.8': '긴 머리', 'career.look.hair.9': '곱슬 둥근 머리',
   'career.look.hair.10': '땋은 머리', 'career.look.hair.11': '옆을 민 긴 머리',
+  // 머리 12 … 25 와 얼굴 스물여섯의 이름은 한 줄씩이다: career_parts.js 가 | 로 나눈다 (얼굴의 앞 열은 옛 번호 그대로)
+  'career.look.hairs': '짧은 크롭 페이드|투블럭 가르마|옆 가르마|곱슬 페이드|드레드|콘로우|맨번|길게 뒤로 묶은 머리|멀릿|탈색한 윗머리|물결 커튼 머리|앞을 세워 넘긴 머리|짧은 트위스트|민머리',
+  'career.look.faces': '순한|듬직한|날렵한|소년 같은|날카로운|시원한|둥근|긴|각진|순박한|또렷한|든든한|선이 굵은|묵직한|부드러운|콧대 높은|환한|강인한|매끈한|푸근한|서글서글한|매서운|싱그러운|눈이 깊은|굳센|말쑥한',
   'career.look.col.0': '검정', 'career.look.col.1': '짙은 갈색', 'career.look.col.2': '갈색', 'career.look.col.3': '밝은 갈색',
   'career.look.col.4': '금발', 'career.look.col.5': '붉은 갈색', 'career.look.col.6': '회색', 'career.look.col.7': '흰색',
   'career.look.boots.0': '검정', 'career.look.boots.1': '하양', 'career.look.boots.2': '빨강', 'career.look.boots.3': '파랑', 'career.look.boots.4': '노랑', 'career.look.boots.5': '초록',

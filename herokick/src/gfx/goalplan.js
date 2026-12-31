@@ -5,7 +5,7 @@
 //   비키기  상대는 축하 화면 밖으로 걸어 나가고, 공을 가리는 사람은 옆으로 비킨다. 동료 둘은 달려와 곁에 선다
 // 보기 전용이다: 시뮬레이션의 자리 · 상태는 하나도 고치지 않는다. 난수를 쓰지 않는다.
 
-import { BALANCE } from '../data/index.js';
+import { BALANCE, getHero, whoOf } from '../data/index.js';
 
 const F = BALANCE.field;
 const GS = (BALANCE.feel && BALANCE.feel.goalSeq) || {};
@@ -82,6 +82,10 @@ export function goalPlan(match, ev, view, cam, opts = {}) {
   return plan;
 }
 
+/** 영웅의 몸은 넓고 팔이 굵다: 넣은 선수가 벌린 팔이 곁의 동료 얼굴을 가리지 않게 그만큼 더 떨어져 선다 (m) */
+const ROOM = Object.freeze({ slim: 0.1, normal: 0.2, big: 0.44 });
+const roomOf = (match, p) => { const h = getHero(whoOf(match, p)); return (h && h.team && ROOM[h.build]) || 0; };
+
 /** 가까운 동료 둘이 달려와 선다: 카메라에서 본 주인공의 옆과 등 뒤. 자기가 오던 쪽으로 서므로 카메라와 그 사이를 가로지르지 않는다 */
 function pickJoiners(match, plan) {
   const s = match.players[plan.star], fr = { fwd: 0, lat: 0 };
@@ -98,7 +102,7 @@ function pickJoiners(match, plan) {
     const side = Math.sin(Math.atan2(p.x - s.x, p.z - s.z) - plan.yaw) >= 0 ? 1 : -1;
     const far = side === taken;
     const a = plan.yaw + side * (far ? JOIN.behindDeg : JOIN.sideDeg) * DEG;
-    const stop = (JOIN.stop ?? 1.9) + (far ? 0.4 : 0);
+    const stop = (JOIN.stop ?? 1.9) + (far ? 0.4 : 0) + roomOf(match, s) + roomOf(match, p);
     if (!taken) taken = side;
     const tx = clamp(s.x + Math.sin(a) * stop, -F.halfLength + 0.3, F.halfLength - 0.3), tz = clamp(s.z + Math.cos(a) * stop, -F.halfWidth - 0.6, F.halfWidth + 0.6);
     const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);

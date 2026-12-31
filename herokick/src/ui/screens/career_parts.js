@@ -15,6 +15,7 @@ import { again } from '../../core/retry.js';
 import { s as svg, crest, cupMark, kitOf, dressShirt, shirtInk, swatch } from '../career_art.js';
 import { CB } from '../../data/career/career_balance.js';
 import { SHIP } from '../../data/career/loop.js';
+import { LOOK_PICK, NO_BAND } from '../../data/playerdef.js';
 import { getClub, getLeague, clubShort, leagueTag } from '../../data/career/leagues.js';
 import { num, clubName, signed, around, rankText } from '../career_view.js';
 import { buildOf } from '../../career/attrs.js';
@@ -372,13 +373,13 @@ export function lookRows(kit, list, look, onChange, onView, own = []) {
 /** 외형 방의 이름표 둘과 줄 (GROW_SPEC 6.10). (WHY xmgm) */
 const LOOK_TABS = [['face', ['skin', 'face', 'brow', 'hair', 'hairCol', 'beard']], ['wear', ['acc', 'sock', 'boots']]];
 function lookTabs(kit, list, look, onChange, onView, own) {
-  const L = CB.create.look, n = (k, from = 0) => Array.from({ length: k }, (_, i) => i + from), rows = {}, BAND = 1, BRAID = 10;
+  const L = { ...CB.create.look, ...LOOK_PICK }, n = (k, from = 0) => Array.from({ length: k }, (_, i) => i + from), rows = {}, BAND = 1, bare = () => NO_BAND.includes(look.hair);   // 고를 수 있는 수는 LOOK_PICK, 뽑는 수는 CB 그대로
   const vals = { skin: n(5, 1), hairCol: n(8 + L.tint - 1), boots: [...n(L.boots), ...own.filter((i) => i >= L.boots).sort((a, b) => a - b)] };
-  const label = { skin: (i) => t('career.look.skin.n', { n: i }), face: (i) => t('career.look.face.n', { n: i + 1 }), hairCol: (i) => (i < 8 ? t('career.look.col.' + i) : t('career.look.tint.' + (i - 7))) };
+  const label = { skin: (i) => t('career.look.skin.n', { n: i }), face: (i) => t('career.look.face.n', { n: i + 1, kind: t('career.look.faces').split('|')[i] }), hair: (i) => (i < 12 ? t('career.look.hair.' + i) : t('career.look.hairs').split('|')[i - 12]), hairCol: (i) => (i < 8 ? t('career.look.col.' + i) : t('career.look.tint.' + (i - 7))) };
   const now = (key) => (key === 'hairCol' && look.tint ? 7 + look.tint : look[key]);
-  const why = el('p', 'cr-look-why', list.el.parentNode), veil = () => { const off = look.hair === BRAID; rows.acc.el.querySelectorAll('.k2-cell')[BAND].classList.toggle('k2-off', off); why.textContent = off && list.wear ? t('career.look.acc.braid') : ''; };
+  const why = el('p', 'cr-look-why', list.el.parentNode), veil = () => { const off = bare(); rows.acc.el.querySelectorAll('.k2-cell')[BAND].classList.toggle('k2-off', off); why.textContent = off && list.wear ? t('career.look.acc.braid') : ''; };
   const put = (key, v) => {
-    if (key === 'acc' && v === BAND && look.hair === BRAID) { rows.acc.choice.set(look.acc === BAND ? 0 : look.acc, true); kit.refuse(rows.acc.el); return; }
+    if (key === 'acc' && v === BAND && bare()) { rows.acc.choice.set(look.acc === BAND ? 0 : look.acc, true); kit.refuse(rows.acc.el); return; }
     if (key === 'hairCol') { if (v > 7) look.tint = v - 7; else { look.tint = 0; look.hairCol = v; } } else look[key] = v;
     veil(); onChange(key);
   };
@@ -392,7 +393,7 @@ function lookTabs(kit, list, look, onChange, onView, own) {
     }
   }
   const A = rows.acc.choice, m = L.acc;
-  rows.acc.change = (d) => { let k = (A.at + d + m) % m; if (k === BAND && look.hair === BRAID) k = (k + d + m) % m; A.set(k); }; // 글쇠는 흐린 칸을 건너뛴다
+  rows.acc.change = (d) => { let k = (A.at + d + m) % m; if (k === BAND && bare()) k = (k + d + m) % m; A.set(k); }; // 글쇠는 흐린 칸을 건너뛴다
   const show = (at) => {
     list.wear = at === 1;
     kit.root.classList.toggle('cr-look2-wear', list.wear);
@@ -410,7 +411,7 @@ function lookTabs(kit, list, look, onChange, onView, own) {
 }
 
 /** 외형의 줄 → 선수를 보는 자리 … (WHY cmsf) */
-export const lookView = (key) => (['face', 'hair', 'hairCol', 'brow', 'beard'].includes(key) ? 'head' : key === 'boots' || key === 'sock' ? 'feet' : 'body');
+export const lookView = (key) => (['skin', 'face', 'hair', 'hairCol', 'brow', 'beard'].includes(key) ? 'head' : key === 'boots' || key === 'sock' ? 'feet' : 'body');
 
 /** 옆으로 밀면 방의 선수가 돌고 … (WHY uvqr) */
 export function spinRoom(kit, box, of, turned) {

@@ -576,7 +576,7 @@ export class HudHelp {
 
   _hints(m, p, play) {
     let team = null;
-    for (const tm of m.teams) if (tm.human >= 0 && tm.hint) { team = tm; break; }
+    for (let i = 0, L = m.teams; i < L.length; i++) { const tm = L[i]; if (tm.human >= 0 && tm.hint) { team = tm; break; } }
     const inp = this.ctx.input;
     const device = keyDevice(this.ctx);
     const can = !!team && device !== 'touch' && !this._touchOn() && play;

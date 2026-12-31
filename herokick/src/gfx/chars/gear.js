@@ -1,7 +1,7 @@
 // src/gfx/chars/gear.js — 꾸밈의 그림: 조각 붙이기 · 머리카락 누르기 · 칠하기 (docs/SHOP_SPEC.md 3.3–3.7). 담당 gfx-chars.
 //# allFunctionsCalledOnLoad
 //   loadGear() → Promise<{ 이름: 조각 } | null>     assets/chars/gear.glb. 차림(def.gear)에 조각이 드는 선수가 처음 나올 때 한 번만 받는다. 없으면 칠만 한다
-//   fuseGear(parts, def, look, o) → { parts, press, drop, tune, cells, … } | null     generic.js 의 bodyGeometry 가 몸 하나로 합칠 것들
+//   fuseGear(def, look, o) → { parts, press, drop, tune, cells, … } | null     generic.js 의 bodyGeometry 가 몸 하나로 합칠 것들
 //   paintGear(g, cells, def, kit, layer, x) → 그 층을 대신 칠했는가     generic_paint.js 가 제 차례마다 층의 이름으로 부른다. layer 가 없으면 옷 위에 얹을 수 있는 것을 모두 칠한다
 //   capAt(actor) → { id, node, top } | null       CapFly · BootFx 는 capfly.js 의 것을 여기서 다시 내보낸다
 // 모자는 몸에 합친 조각이고 제 뼈 하나(HAT_BONE, 머리 뼈의 자식)를 가진다. 튀고 날아가는 것은 그 뼈의 행렬만 바꾼다: 그리기 호출 · 셰이더 · 버퍼가 하나도 늘지 않는다.
@@ -30,11 +30,10 @@ const W0 = '#ffffff', K0 = '#000000';
 const SRC = Object.freeze({ hat: [408, 224, 64, 32], brim: [472, 224, 34, 16], spot: [506, 224, 6, 16], inn: [472, 240, 40, 16], ring: [484, 160, 28, 22] });
 /** 골키퍼가 모자와 손목 고리를 함께 쓸 때: 장갑 칸을 비켜 남는 칸을 나눈다 */
 const TIGHT = Object.freeze({ hat: [408, 224, 44, 32], brim: [452, 224, 24, 16], spot: [476, 224, 4, 16], inn: [452, 240, 28, 16], ring: [480, 224, 32, 32] });
-/** 크게 보이는 한 사람(내 선수): 두 배로 그리고, 그림 아래에 모자의 자리를 넉넉히 붙인다 */
-const FINE = Object.freeze({ hat: [0, 258, 232, 78], brim: [236, 258, 112, 38], spot: [352, 258, 22, 78], inn: [236, 300, 112, 36], ring: [378, 258, 90, 60] });
-const FINE_SIZE = Object.freeze([512, 340]);
-/** 짝짝이 양말: 왼쪽 짝을 따로 칠할 자리 (그때만 그림이 더 길다) */
-const SOCK_L = Object.freeze([0, 340, 88, 96]), ODD_SIZE = Object.freeze([512, 436]);
+/** 크게 보이는 한 사람(내 선수): 두 배로 그리는 질감의 차림 칸 (men.js 의 SHEET.own.gear = 256, 384 부터 256×128) */
+const FINE = Object.freeze({ hat: [258, 386, 172, 60], brim: [258, 450, 96, 30], spot: [358, 450, 16, 60], inn: [258, 482, 96, 28], ring: [378, 474, 72, 36] });
+/** 짝짝이 양말: 왼쪽 짝을 따로 칠할 자리 */
+const SOCK_L = Object.freeze([434, 386, 76, 84]);
 /** 왼팔만 따로 칠할 때의 자리: 필드 선수는 장갑 칸이 비어 있다 */
 export const ARM_L = Object.freeze([408, 160, 76, 64]);
 
@@ -89,12 +88,14 @@ const topOf = (p) => { let y = 0; for (let i = 1; i < p.pos.length; i += 3) y = 
 const EXP = 2.25;                        // 밑둘레는 네모난 타원 (gear_parts.py 의 oval)
 const spread = (x, z, b) => Math.pow(Math.pow(Math.abs(x) / b[0], EXP) + Math.pow(Math.abs(z - HAT_AT[2]) / (z >= HAT_AT[2] ? b[1] : b[2]), EXP), 1 / EXP);
 
-/** 머리카락을 모자 선에서 자르고 끝을 모자 안으로 당긴다 → 새 조각. 선 아래는 그대로 */
+/** 머리카락을 모자 선에서 자르고 끝을 모자 안으로 당긴다 → 새 조각. 선 아래는 그대로. 올려 묶은 덩이(bun)는 뺀다 */
 function press(p, base, open) {
+  if (!p) return null;
+  if (p.bun) p = { ...p, index: p.index.filter((_, i) => i < p.bun[0] * 3 || i >= (p.bun[0] + p.bun[1]) * 3) };
   const top = (i) => { const x = p.pos[i * 3], z = p.pos[i * 3 + 2]; return lineY(z) + (open ? arch(x, z) : 0); };
-  const above = new Uint8Array(p.n), index = [], pos = p.pos.slice(), nor = p.nor.slice();
+  const above = new Uint8Array(p.n), pos = p.pos.slice(), nor = p.nor.slice();
   for (let i = 0; i < p.n; i++) above[i] = p.pos[i * 3 + 1] > top(i) ? 1 : 0;
-  for (let t = 0; t < p.index.length; t += 3) { const a = p.index[t], b = p.index[t + 1], c = p.index[t + 2]; if (!(above[a] && above[b] && above[c])) index.push(a, b, c); }
+  const cut = (ix) => { const o = []; for (let t = 0; t < ix.length; t += 3) { const a = ix[t], b = ix[t + 1], c = ix[t + 2]; if (!(above[a] && above[b] && above[c])) o.push(a, b, c); } return Uint32Array.from(o); };
   for (let i = 0; i < p.n; i++) {
     const y = p.pos[i * 3 + 1], x = p.pos[i * 3], z = p.pos[i * 3 + 2], L = top(i), k = spread(x, z, base) / (HAT_MOVE.inset * 0.965);      // 모자는 열여섯 모라 면의 가운데가 모서리보다 2% 안쪽이다
     if (above[i]) pos[i * 3 + 1] = Math.min(y, L + 0.004);
@@ -104,7 +105,7 @@ function press(p, base, open) {
     const near = Math.max(low, Math.min(1, 1 - (L - y) / 0.026));
     if (k > 1 && near > 0) { const s = 1 + (1 / k - 1) * near; pos[i * 3] = x * s; pos[i * 3 + 2] = HAT_AT[2] + (z - HAT_AT[2]) * s; }
   }
-  return { ...p, pos, nor, index: Uint32Array.from(index) };
+  return { ...p, pos, nor, index: cut(p.index), low: p.low && !p.bun ? [null, cut(p.low[1])] : null };
 }
 
 /** 머리카락과 머리의 겉이 방향 d 로 얼마나 나와 있는가 (O 에서) */
@@ -119,7 +120,7 @@ function reachOf(list, O, x, y, z, cos) {
 
 /** 팝콘 머리띠: 공 위에 적어 둔 높이를 그 선수의 머리카락 위로 옮긴다. 팝콘은 알마다 통째로 */
 function layOnHair(p, hair, head) {
-  const pos = p.pos.slice(), O = [0, 1.7, -0.012], list = [hair, head], uv = p.share.uv, band = new Map(), corn = new Map();
+  const pos = p.pos.slice(), O = [0, 1.7, -0.012], list = hair ? [hair, head] : [head], uv = p.share.uv, band = new Map(), corn = new Map();
   const dir = (i) => { const x = pos[i * 3] - O[0], y = pos[i * 3 + 1] - O[1], z = pos[i * 3 + 2] - O[2], l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
   for (let i = 0; i < p.n; i++) {
     const u = uv.getX(i) * 512, v = uv.getY(i) * 256, on = v > 200;      // 팝콘은 모자 칸, 띠는 머리띠 칸
@@ -135,6 +136,31 @@ function layOnHair(p, hair, head) {
     for (const i of ids) { const d = box === corn ? m : dir(i); for (let c = 0; c < 3; c++) pos[i * 3 + c] += d[c] * lift; }
   }
   return { ...p, pos };
+}
+
+/** 깃을 윗옷의 겉에 얹는다: 깃의 세모 밑으로 지나는 옷의 점이 2.5 mm 아래에 있을 때까지 세 점을 든다 (어깨 · 목덜미가 깃을 뚫지 않는다). 옷마다 한 번 */
+const LAID = new WeakMap();
+function layOnShirt(p, shirt) {
+  if (LAID.has(shirt)) return LAID.get(shirt);
+  const I = weld(p), pos = p.pos.slice(), S = shirt.pos, lift = new Float32Array(p.n), pts = [], mid = [0, 1.35, 0];      // 겉의 쪽 = 몸통 가운데에서 바깥으로
+  const near = (y) => y > 1.3;
+  for (let i = 0; i < shirt.n; i++) if (near(S[i * 3 + 1])) pts.push([S[i * 3], S[i * 3 + 1], S[i * 3 + 2]]);
+  for (let t = 0; t < shirt.index.length; t += 3) { const a = shirt.index[t] * 3, b = shirt.index[t + 1] * 3, c = shirt.index[t + 2] * 3; if (near(Math.min(S[a + 1], S[b + 1], S[c + 1]))) for (const [u, v, w] of [[1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5]]) pts.push([0, 1, 2].map((k) => S[a + k] * u + S[b + k] * v + S[c + k] * w)); }
+  for (let turn = 0; turn < 5; turn++) {
+    lift.fill(0); let any = 0;
+    for (let t = 0; t < I.length; t += 3) {
+      const [A, B, C] = [I[t], I[t + 1], I[t + 2]].map((i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]), e = B.map((v, k) => v - A[k]), f = C.map((v, k) => v - A[k]);
+      const N = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...N); if (l < 1e-9) continue;
+      const s = N[0] * (A[0] - mid[0]) + N[1] * (A[1] - mid[1]) + N[2] * (A[2] - mid[2]) < 0 ? -1 : 1, n = N.map((v) => v / l * s), ee = e[0] * e[0] + e[1] * e[1] + e[2] * e[2], ff = f[0] * f[0] + f[1] * f[1] + f[2] * f[2], ef = e[0] * f[0] + e[1] * f[1] + e[2] * f[2], det = ee * ff - ef * ef;
+      let over = 0;
+      for (const q of pts) { const d0 = q[0] - A[0], d1 = q[1] - A[1], d2 = q[2] - A[2], h = d0 * n[0] + d1 * n[1] + d2 * n[2]; if (h < -0.0025 || h > 0.03) continue; const x = d0 * e[0] + d1 * e[1] + d2 * e[2], y = d0 * f[0] + d1 * f[1] + d2 * f[2], u = (x * ff - y * ef) / det, v = (y * ee - x * ef) / det; if (u > -0.05 && v > -0.05 && u + v < 1.05) over = Math.max(over, h + 0.0025); }
+      if (over) { any = 1; for (let k = 0; k < 3; k++) lift[I[t + k]] = Math.max(lift[I[t + k]], over); }
+    }
+    if (!any) break;
+    for (let i = 0; i < p.n; i++) { const d = lift[I.same[i]]; if (!d) continue; const x = pos[i * 3], y = pos[i * 3 + 1] - mid[1], z = pos[i * 3 + 2], r = Math.hypot(x, y, z); for (let k = 0; k < 3; k++) pos[i * 3 + k] += [x, y, z][k] / r * d; }
+  }
+  const out = { ...p, pos }; LAID.set(shirt, out);
+  return out;
 }
 
 /** 선캡: 띠가 지나는 높이에서 머리카락의 겉을 재어, 숱이 많으면 띠를 넓히고 그래도 넘치는 숱은 띠 안으로 모은다 */
@@ -156,6 +182,81 @@ function belt(p, hair) {
   const q = p.pos.slice();
   for (let i = 0; i < p.n; i++) { q[i * 3] *= grow; q[i * 3 + 2] = HAT_AT[2] + (q[i * 3 + 2] - HAT_AT[2]) * grow; }
   return [{ ...p, pos: q }, { ...hair, pos }];
+}
+
+const ARCS = 40;                         // 머리 둘레를 나누는 수
+const arcOf = (x, z) => { const a = (Math.atan2(x, z - HAT_AT[2]) / (2 * Math.PI) + 1) * ARCS; return a % ARCS; };
+/** 높이 lo … hi 사이에서 겉이 방향마다 얼마나 나와 있는가 → 마흔 방향의 반지름 (m). 삼각형의 모서리를 잘게 짚는다 */
+function rim(p, lo, hi, tilt = false) {
+  const R = new Float32Array(ARCS), I = p.index, P = p.pos;
+  for (let t = 0; t < I.length; t += 3) {
+    const y0 = P[I[t] * 3 + 1], y1 = P[I[t + 1] * 3 + 1], y2 = P[I[t + 2] * 3 + 1];
+    if ((y0 < lo && y1 < lo && y2 < lo) || (y0 > hi && y1 > hi && y2 > hi)) continue;
+    for (let e = 0; e < 3; e++) {
+      const a = I[t + e] * 3, b = I[t + (e + 1) % 3] * 3, ya = P[a + 1], yb = P[b + 1]; if ((ya < lo && yb < lo) || (ya > hi && yb > hi)) continue;
+      for (let s = 0; s < 5; s++) {
+        const k = s / 5, v = ya + (yb - ya) * k; if (v < lo || v > hi) continue;
+        const x = P[a] + (P[b] - P[a]) * k, z = P[a + 2] + (P[b + 2] - P[a + 2]) * k, c = arcOf(x, z) | 0, r = Math.hypot(x, z - HAT_AT[2]); if (r > R[c] && (!tilt || v > lineY(z) - 0.003)) R[c] = r;
+      }
+    }
+  }
+  for (let i = 0; i < ARCS; i++) if (!R[i]) R[i] = Math.max(R[(i + 1) % ARCS], R[(i + ARCS - 1) % ARCS]);
+  return R;
+}
+/** 같은 자리의 점들을 하나로 본 번호들 (그림의 솔기에서 갈라진 점이 따로 움직이면 틈이 벌어진다). same[점] = 대표 점 */
+function weld(p) {
+  const seen = new Map(), same = new Uint32Array(p.n);
+  for (let i = 0; i < p.n; i++) { const k = (Math.round(p.pos[i * 3] * 1e4) + 3000) * 36e6 + Math.round(p.pos[i * 3 + 1] * 1e4) * 6000 + Math.round(p.pos[i * 3 + 2] * 1e4) + 3000; const v = seen.get(k); if (v === undefined) { seen.set(k, i); same[i] = i; } else same[i] = v; }
+  const I = Uint32Array.from(p.index, (i) => same[i]); I.same = same; return I;
+}
+/**
+ * 머리에 두르는 것(머리띠 · 선캡)을 이 사람의 머리에 맞춘다: 두피에서 gap, 숱이 많으면 room 까지 띄우고, 그보다 많은 숱은 띠 안으로 모은다 → [띠, 머리카락].
+ * band = 조각에서 띠의 높이 [아래, 위] (없으면 조각의 처음과 끝). 챙은 띠의 위쪽만 보아 재고, 띠가 옮긴 만큼 함께 옮긴다
+ */
+export function wearBand(p, hair, head, { band = null, gap = 0.003, room = 0.011, wide = 1 } = {}) {
+  let lo = 9, hi = 0;
+  if (band) [lo, hi] = band; else for (let i = 1; i < p.pos.length; i += 3) { lo = Math.min(lo, p.pos[i]); hi = Math.max(hi, p.pos[i]); }
+  const own = rim(p, band ? hi - 0.0145 : lo, hi), skull = rim(head, lo, hi), fluff = hair ? rim(hair, lo, hi) : null, want = skull.map((r, i) => Math.max(r + gap, fluff ? Math.min(fluff[i] + 0.0015, r + room) : 0));
+  // 이웃과 고르게: 불쑥 나온 곳을 따라 부드러운 고리가 된다
+  const near = Array.from({ length: wide * 2 + 1 }, (_, i) => i - wide), ring = want.map((_, i) => Math.max(...near.map((d) => want[(i + d + ARCS) % ARCS]))), soft = ring.map((_, i) => ([-2, -1, 0, 1, 2].reduce((s, d) => s + ring[(i + d + ARCS) % ARCS], 0) / 5 + ring[i]) / 2);
+  const read = (R, a) => { const i = Math.floor(a), f = a - i; return R[i % ARCS] * (1 - f) + R[(i + 1) % ARCS] * f; }, at = (R, x, z) => read(R, (arcOf(x, z) + ARCS - 0.5) % ARCS);
+  const pos = p.pos.slice();
+  if (!band) {                                                    // 머리띠: 겉은 위까지 곧게, 두께 4.5 mm. 본디 조각은 위로 좁아져 숱이 띠의 윗단을 덮는다
+    const A = Float32Array.from({ length: p.n }, (_, i) => arcOf(pos[i * 3], pos[i * 3 + 2]));
+    for (let i = 0; i < p.n; i++) {
+      let y0 = 9, y1 = 0; for (let j = 0; j < p.n; j++) { const d = Math.abs(A[j] - A[i]); if (Math.min(d, ARCS - d) < 0.6) { y0 = Math.min(y0, p.pos[j * 3 + 1]); y1 = Math.max(y1, p.pos[j * 3 + 1]); } }
+      const x = pos[i * 3], z = pos[i * 3 + 2] - HAT_AT[2], t = (pos[i * 3 + 1] - y0) / (y1 - y0 || 1), k = (at(soft, x, pos[i * 3 + 2]) - (t < 0.04 || t > 0.96 ? 0.0045 : t > 0.5 ? 0.0006 : 0)) / (Math.hypot(x, z) || 1); pos[i * 3] = x * k; pos[i * 3 + 2] = HAT_AT[2] + z * k;
+    }
+  } else for (let i = 0; i < pos.length; i += 3) { const x = pos[i], z = pos[i + 2] - HAT_AT[2], r = Math.hypot(x, z) || 1, k = 1 + (at(soft, x, pos[i + 2]) - at(own, x, pos[i + 2])) / r; pos[i] = x * k; pos[i + 2] = HAT_AT[2] + z * k; }
+  if (!hair) return [{ ...p, pos }, null];
+  // 띠 자리를 지나는 삼각형을 짚어, 띠 밖으로 나온 만큼 세 점을 모두 안으로 당긴다 (점만 보면 큰 삼각형의 가운데가 띠를 뚫는다)
+  const h = hair.pos.slice(), I = weld(hair), off = new Float32Array(hair.n); let todo = [];
+  const out = (x, y, z) => { if (y < lo - 0.002 || y > hi + 0.002) return 0; const r = Math.hypot(x, z - HAT_AT[2]); return r + 0.003 < least ? 0 : r - at(soft, x, z) + 0.003; }, least = Math.min(...soft);
+  for (let t = 0; t < I.length; t += 3) { const a = h[I[t] * 3 + 1], b = h[I[t + 1] * 3 + 1], c = h[I[t + 2] * 3 + 1]; if (Math.max(a, b, c) >= lo - 0.002 && Math.min(a, b, c) <= hi + 0.002) todo.push(t); }      // 높이는 옮기지 않으므로 한 번만 고른다
+  for (let turn = 0; turn < 7 && todo.length; turn++) {
+    off.fill(0); const hit = todo.filter((t) => {
+      const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3; let over = 0;
+      for (let i = 0; i <= 3; i++) for (let j = 0; i + j <= 3; j++) { const p0 = i / 3, p1 = j / 3, p2 = 1 - p0 - p1; over = Math.max(over, out(h[a] * p0 + h[b] * p1 + h[c] * p2, h[a + 1] * p0 + h[b + 1] * p1 + h[c + 1] * p2, h[a + 2] * p0 + h[b + 2] * p1 + h[c + 2] * p2)); }
+      if (over > 0) for (let e = 0; e < 3; e++) off[I[t + e]] = Math.max(off[I[t + e]], over);
+      return over > 0;
+    });
+    for (let i = 0; i < hair.n; i++) if (off[i] = off[I.same[i]]) { const x = h[i * 3], z = h[i * 3 + 2] - HAT_AT[2], r = Math.hypot(x, z) || 1, k = Math.max(0.6, (r - off[i]) / r); h[i * 3] = x * k; h[i * 3 + 2] = HAT_AT[2] + z * k; }
+    todo = hit;                                                   // 안으로 당긴 삼각형만 다시 본다
+  }
+  return [{ ...p, pos }, { ...hair, pos: h }];
+}
+
+/** 쓰는 모자를 이 사람의 머리에 맞춘다: 모자 선 둘레의 두피보다 6 mm, 그 위로는 3 mm 넓게 (너비 · 앞 · 뒤 저마다. 줄이지는 않는다) → [조각을 늘리는 함수, 늘린 밑둘레] */
+/* low = 머리보다 큰 모자를 어디까지 줄이는가 (거꾸로 모자는 이마의 끈이 뜨지 않게 머리에 붙인다) */
+function fitHat(base, head, hat, low = 1) {
+  const slim = low < 1, R = rim(head, HAT_MOVE.line[0], HAT_MOVE.line[1] + 0.012, slim), q = ARCS / 4;
+  const out = (i) => { let r = 0; for (let k = -3; k <= 3; k++) r = Math.max(r, R[(i + k + ARCS) % ARCS] * Math.cos(k / ARCS * 2 * Math.PI)); return r + 0.006; };
+  let kx = Math.max(low, out(q) / base[0], out(q * 3) / base[0]), kf = Math.max(low, out(0) / base[1]), kb = Math.max(low, out(q * 2) / base[2]);
+  for (let y = HAT_MOVE.line[0] + 0.02; y < 1.765; y += 0.018) {      // 위로 갈수록 좁아지는 모자: 층마다 두피가 안에 드는가
+    const a = rim(hat, y - 0.004, y + 0.004), b = rim(head, y - 0.004, y + 0.004), at = (i) => (slim ? Math.max(a[i], 0.985 * a[(i + 1) % ARCS], 0.985 * a[(i + ARCS - 1) % ARCS]) : a[i]), need = (i) => (a[i] > 0.05 && b[i] ? (b[i] + 0.003) / at(i) : 1);
+    for (let i = 0; i < ARCS; i++) if (y > lineY(HAT_AT[2] + Math.cos((i + 0.5) / ARCS * 2 * Math.PI) * b[i]) + 0.008) { const s = Math.abs(Math.sin((i + 0.5) / ARCS * 2 * Math.PI)), k = Math.min(1.12, need(i)); if (s > 0.75) kx = Math.max(kx, k); else if (i < q || i >= q * 3) kf = slim ? kf : Math.max(kf, k); else kb = Math.max(kb, k); }
+  }
+  return [(p) => { const pos = p.pos.slice(); for (let i = 0; i < pos.length; i += 3) { const z = pos[i + 2] - HAT_AT[2]; pos[i] *= kx; pos[i + 2] = HAT_AT[2] + z * (z >= 0 ? kf : kb); } return { ...p, pos }; }, [base[0] * kx, base[1] * kf, base[2] * kb, base[3]]];
 }
 
 /** 조각의 UV 를 이 선수의 자리로 옮기는 함수 (v 는 그림의 높이로 나눈다) */
@@ -180,32 +281,33 @@ const linear = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
  *   drop    빼는 조각의 이름들 (모자 밑의 머리띠)
  *   tune(이름, 배열들, v0, n)   합친 뒤 고칠 것: 왼팔의 UV · 짝짝이 색
  *   size    질감의 크기(512×256 의 픽셀로) · fine 두 배로 그리는가 · cells 모자의 자리들 · hat 물건 | null · armL 왼팔을 따로 칠하는가 }
- * parts = generic.js 의 조각들, look = normLook 을 거친 외형, o = { gk, long, hair 머리카락의 이름, room 더 실을 수 있는 삼각형 }
+ * look = normLook 을 거친 외형, o = { gk, long, head · hair 머리와 머리카락의 조각(민머리면 hair 가 없다), man 새 두상인가, size 질감의 크기, room 더 실을 수 있는 삼각형 }
  */
-export function fuseGear(parts, def, look, o = {}) {
+export function fuseGear(def, look, o = {}) {
   const gear = def && def.gear;
   if (!gear || !Object.keys(gear).length) return null;
   const G = PARTS || {}, hat = hatOf(gear), ar = has(gear, 'ar'), kt = has(gear, 'kt'), sk = has(gear, 'sk'), bt = has(gear, 'bt');
   const fine = def.kind === 'custom', ringed = !!ar && ar.parts.includes('rings');
   const odd = fine && !!sk && !!sk.left;
-  const cells = fine ? FINE : o.gk && ringed && hat ? TIGHT : o.gk && ringed ? { ...SRC, ring: TIGHT.ring } : SRC, size = odd ? ODD_SIZE : fine ? FINE_SIZE : [512, 256];
+  const cells = fine ? FINE : o.gk && ringed && hat ? TIGHT : o.gk && ringed ? { ...SRC, ring: TIGHT.ring } : SRC, size = o.size;
   const out = { parts: [], hair: null, off: false, drop: [], cells, size, fine, hat: null, armL: armsDiffer(gear, o.gk, o.long), odd, tris: 0 };
   const put = (name, onHead) => { if (G[name]) { out.parts.push([name, G[name], onHead]); out.tris += G[name].index.length / 3; } return !!G[name]; };
   if (hat && hat.parts.every((n) => G[n])) {
-    const name = hat.parts[0], base = BASE[name], hair = parts.get(o.hair);
+    const name = hat.parts[0], base = BASE[name], hair = o.hair;
     out.hat = { id: hat.id, part: name, top: Math.max(base[3], ...hat.parts.slice(1).map((n) => topOf(G[n]))) - 1.786 };      // 안테나의 끝까지
     out.drop.push('headband');
-    if (name === 'popband') out.parts.push([name, layOnHair(G.popband, hair, parts.get('head')), true]);
-    else if (name === 'visor') { const [v, h] = belt(G.visor, hair); out.parts.push([name, v, true]); out.hair = h; }
+    if (name === 'popband') out.parts.push([name, layOnHair(G.popband, hair, o.head), true]);
+    else if (name === 'visor') { const [v, h] = o.man ? wearBand(G.visor, hair, o.head, { band: [1.708, 1.738], gap: 0.0075, room: 0.014, wide: 2 }) : belt(G.visor, hair); out.parts.push([name, v, true]); out.hair = h; }
     else {
-      for (const n of hat.parts) out.parts.push([n, G[n], true]);
-      out.hair = press(hair, base, name === 'capB');
+      const [fit, round] = o.man ? fitHat(base, o.head, G[name], name === 'capB' ? 0.89 : 1) : [(p) => p, base];
+      for (const n of hat.parts) out.parts.push([n, fit(G[n]), true]);
+      out.hair = press(hair, round, name === 'capB');
       out.off = true;
     }
   }
   if (ringed) put('rings', false);
   if (bt && bt.parts.includes('cuffs')) put('cuffs', false);
-  if (kt && kt.parts.includes('collar') && (o.room ?? 1e9) >= (G.collar ? G.collar.index.length / 3 : 0)) out.collar = put('collar', false);
+  if (kt && kt.parts.includes('collar') && G.collar && (o.room ?? 1e9) >= G.collar.index.length / 3) { put('collar', false); out.collar = true; if (o.shirt) out.parts[out.parts.length - 1][1] = layOnShirt(G.collar, o.shirt); }
   const move = mover(cells, size), added = new Set(out.parts.map((x) => x[0]));
   const two = [[odd ? null : sk, 'socks'], [bt, 'boots'], [bt, 'cuffs']].filter(([x]) => x && x.left && typeof x.left === 'string').map(([x, n]) => [n, linear(x.left)]);
   out.tune = (name, A, v0, n) => {
@@ -216,7 +318,7 @@ export function fuseGear(parts, def, look, o = {}) {
       for (let i = v0; i < v0 + n; i++) {
         let x = uv[i * 2] / N * 512, y = uv[i * 2 + 1] / N * 256;
         if (arm && pos[i * 3] > 0) { x = ARM_L[0] + (x - r[0]); y = ARM_L[1] + (y - r[1]) * (ARM_L[3] / r[3]); }
-        if (left && pos[i * 3] > 0) { x += SOCK_L[0] - 128; y += SOCK_L[1] - 160; }
+        if (left && pos[i * 3] > 0) { x = SOCK_L[0] + (x - 128) * SOCK_L[2] / 88; y = SOCK_L[1] + (y - 160) * SOCK_L[3] / 96; }
         put(i, x / size[0], y / size[1]);
       }
     }
@@ -496,7 +598,7 @@ export function paintGear(g, cells, def, kit, layer, x = {}) {
       }
       const leg = has(gear, 'tG'), neck = has(gear, 'tN'), [lx, ly, lw] = rect('leg'), [nx, ny, nw, nh] = rect('neck');
       if (leg) paintTattoo(g, leg.art, lx + lw * 0.4 - 13, ly + 14.5, 26, 37, x.skin);
-      if (neck) for (const u of [0.13, 0.62]) paintTattoo(g, neck.art, nx + nw * u - 6.5, ny + nh * 0.12, 13, nh * 0.74, x.skin);
+      if (neck && !x.man) for (const u of [0.13, 0.62]) paintTattoo(g, neck.art, nx + nw * u - 6.5, ny + nh * 0.12, 13, nh * 0.74, x.skin);
       return true;
     }
     case 'panel': {
@@ -550,10 +652,15 @@ export function paintGear(g, cells, def, kit, layer, x = {}) {
     case 'boot': { const bt = has(gear, 'bt'); if (!bt) return false; boot(g, bt, rect('boot'), rect('sole'), x); return true; }
     case 'hat': {
       const ar = has(gear, 'ar'), hat = hatOf(gear);
-      if (F && F.fine) { g.fillStyle = '#808080'; g.fillRect(0, 256, 512, 84); }
+      if (F && F.fine) { g.fillStyle = '#808080'; g.fillRect(256, 384, 177, 128); g.fillRect(433, 471, 79, 41); }
       if (hat && F && F.hat) hatCells(g, hat, F.cells);
       if (hat && hat.id === 'hd_pop') { const [hx, hy, hw, hh] = rect('headband'), B = brandOf(hat.brand); g.fillStyle = B.bg; g.fillRect(hx, hy, hw, hh); g.fillStyle = '#ffffff'; for (let i = 0; i < 12; i++) g.fillRect(hx + hw * i / 12, hy + 1.6, hw / 24, hh - 3.2); }
       if (ar && ar.parts.includes('rings') && F) ringCell(g, ar, F.cells.ring);
+      return true;
+    }
+    case 'over': {                                   // 새 두상(men.js)의 목: 문신은 두상을 칠한 다음. 목은 머리 칸의 아래 띠이고 앞이 x 256, 옆이 ±108
+      const t = has(gear, 'tN'), s = x.sheet && x.sheet.head;
+      if (t && x.man) at(g, () => { g.translate(s[0], s[1]); g.scale(s[2] / 512, s[2] / 512); for (const d of [-108, 108]) paintTattoo(g, t.art, 256 + d - 42, 455, 84, 44, x.skin); });
       return true;
     }
     default: {                                       // 층 없이: 다 칠한 몸 위에 얹을 수 있는 것만 (그림 도구용)

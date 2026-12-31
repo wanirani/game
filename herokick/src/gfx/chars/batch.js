@@ -11,6 +11,9 @@
 // 메뉴 · 초상 · 외형 방 · 대역 인형은 여기 들어오지 않고 예전처럼 저마다 그린다.
 // 모자를 쓴 배우의 도형은 [맨머리 머리카락 | 몸 + 모자 | 눌린 머리카락] 이다 (gear.js · capfly.js). 맨머리의 머리카락은 모두의 몸 뒤, 색인의 맨 끝에 모은다: 쓰고 있는 동안에는 이웃과 한 구간으로 이어진다.
 //   벗겨지면 그 토막만 더 그린다 (눌린 머리카락은 그 안에 묻히므로 그대로 둔다). 모자를 쓴 배우는 묶음의 뒤쪽에, 내 선수는 맨 끝에 선다: 내 모자가 날아가도 제 몸과 이어져서 호출이 늘지 않는다.
+// 성긴 색인: 같은 꼭짓점을 더 적은 세모로 잇는 목록 둘을 도형의 색인 뒤에 함께 담는다 (men.js 의 lowOf). 겉이 4.5 mm(가장 어긋난 점에서 5 mm) 안에서만 다르므로 화면의 한 점보다 작을 때만 쓴다.
+//   갈래 하나가 한꺼번에 고른다: 보이는 배우 가운데 가장 큰 배우가 1 m 에 NEAR 화소를 넘으면 모두 온전한 색인으로. 구간이 끊기지 않으니 호출 수가 그대로다. 몸과 외곽선은 늘 같은 것을 쓴다.
+//   그림자는 해의 판에서 12 mm 가 칸의 0.3 배도 안 될 때 가장 성긴 것(멀리서 볼 때만), 아니면 4.5 mm 의 것. 비치는 배우는 온전한 색인 그대로, 팬텀은 그 갈래의 몸이 지금 쓰는 것으로 그린다.
 // 팬텀의 옅은 모습(phantom): 묶음의 꼭짓점을 나눠 쓰는 한 장. 뼈 행렬 한 줄만 베껴 두므로 새로 만드는 도형 · 셰이더가 없다 (막 뒤에서 미리 짜고 한 번 그려 둔다).
 
 import * as THREE from '../three.js';
@@ -23,6 +26,8 @@ const MEN = 10;                      // 한 묶음의 배우 (경기는 늘 5 �
 const BONES = 26, ROW = BONES * 3;   // 배우 한 줄: 뼈마다 3×4 행렬의 세 줄, 마지막 뼈 자리는 무기
 const VALS = 7;                      // 배우마다의 값: vec4 일곱
 const ROW_W = (BONES - 1) * 3;
+const NEAR = [100, 90];              // 온전한 색인으로 바꾸는 크기 · 성긴 것으로 돌아가는 크기 (그림판의 화소/m): 5 mm × 100 = 0.5 화소. 그림판의 화소 하나가 기기의 점 둘보다 크면 그만큼 낮춘다: 어긋남이 늘 기기의 한 점 안이다
+const SUN = 25;                      // 그림자 판이 이보다 성기면(칸/m) 가장 성긴 색인
 const STRETCH = 1.15;                // 가장 긴 축의 길이에 얹는 여유 (마디마다 다르게 늘어나는 동작)
 
 const NAMES = { uRim: '0].x', uFill: '0].y', uFlash: '0].z', uGhost: '0].w', uRimColor: '1].rgb', uTintAmount: '1].w', uFillColor: '2].rgb', uAlbedoGain: '2].w', uFlashColor: '3].rgb', uSat: '3].w', uTint: '4].rgb', uTeamAmount: '4].w', uTeam: '5].rgb' };
@@ -106,24 +111,31 @@ function joinAttr(geos, name, total, size) {
 
 /** 모자를 벗었을 때만 그리는 색인의 수 (도형의 맨 앞에 있다) */
 const bareOf = (g) => { const h = g.userData && g.userData.hat; return h && h.off ? h.worn[0] : 0; };
-/** 도형들 → 이은 도형. 배우마다 색인의 구간과, 맨 끝에 모은 맨머리 머리카락의 구간(없으면 길이 0)을 준다 */
+/** 도형 하나의 색인 토막 [배열, 처음, 끝, 첫 점]. bare = 맨머리의 머리카락인가. level 0 온전한 것 · 1 · 2 성긴 것 */
+function bits(g, level, bare) {
+  const L = level ? g.userData && g.userData.low : null, n = bareOf(g);
+  if (L) return L.filter((r) => !r[0] === bare).map((r) => { const ix = r[2 + level] || r[2]; return [ix, 0, ix.length, r[1]]; });
+  return [bare ? [g.index.array, 0, n, 0] : [g.index.array, n, g.index.count, 0]];
+}
+/** 도형들 → 이은 도형. 배우마다 색인의 구간과, 맨 끝에 모은 맨머리 머리카락의 구간(없으면 길이 0)을 준다. levels = 그 짝 셋 (성긴 색인이 없으면 하나) */
 function join(geos, names) {
   let nv = 0, ni = 0;
-  for (const g of geos) { nv += g.attributes.position.count; ni += g.index.count; }
-  const out = new THREE.BufferGeometry(), index = new (nv > 65535 ? Uint32Array : Uint16Array)(ni), who = new Uint8Array(nv * 4), spans = [], tails = [];
+  const depth = geos.some((g) => g.userData && g.userData.low) ? 3 : 1, levels = [];
+  for (const g of geos) { nv += g.attributes.position.count; for (let l = 0; l < depth; l++) for (const b of [false, true]) for (const [, a, z] of bits(g, l, b)) ni += z - a; }
+  const out = new THREE.BufferGeometry(), index = new (nv > 65535 ? Uint32Array : Uint16Array)(ni), who = new Uint8Array(nv * 4), first = [];
   for (const [name, size] of names) out.setAttribute(name, joinAttr(geos, name, nv, size));
   let v = 0, k = 0;
   geos.forEach((g, m) => {
-    const src = g.index.array, bare = bareOf(g), n = g.index.count - bare, c = g.attributes.position.count;
-    for (let i = 0; i < n; i++) index[k + i] = src[bare + i] + v;
+    const c = g.attributes.position.count;
     for (let i = v; i < v + c; i++) who[i * 4] = g.hkRow ?? m;
-    spans.push([k, n]); tails.push([v, bare]); v += c; k += n;
+    first.push(v); v += c;
   });
-  for (let m = geos.length - 1; m >= 0; m--) { const T = tails[m], src = geos[m].index.array, from = T[0]; T[0] = k; for (let i = 0; i < T[1]; i++) index[k++] = src[i] + from; }
+  const put = (m, level, bare) => { const at = k; for (const [src, a, z, from] of bits(geos[m], level, bare)) for (let i = a, o = from + first[m]; i < z; i++) index[k++] = src[i] + o; return [at, k - at]; };
+  for (let l = 0; l < depth; l++) { const spans = geos.map((_, m) => put(m, l, false)), tails = []; for (let m = geos.length - 1; m >= 0; m--) tails[m] = put(m, l, true); levels.push({ spans, tails }); }
   out.setAttribute('hkA', new THREE.BufferAttribute(who, 4));
   out.setIndex(new THREE.BufferAttribute(index, 1));
   out.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);      // 고르지도 재지도 않는다
-  return { geo: out, spans, tails };
+  return { geo: out, ...levels[0], levels };
 }
 
 const still = (mesh, name, order = 0) => {
@@ -214,37 +226,51 @@ const frustum = new THREE.Frustum(), clip = new THREE.Matrix4();
 
 /** 메시 하나가 이번에 그릴 색인의 구간들: 이어진 배우는 한 구간으로 잇는다 */
 class Runs {
-  constructor(mesh, spans, who, slots, box, tails = null) {
-    this.spans = spans; this.who = who; this.slots = slots; this.arm = box === 'armBox'; this.tails = tails && tails.some((t) => t[1]) ? tails : null;
-    this.at = new Int32Array(spans.length * 2); this.len = new Int32Array(spans.length * 2); this.n = 0;
+  constructor(mesh, levels, who, slots, box, group = null) {
+    const n = levels[0].spans.length;
+    this.levels = levels; this.group = group; this.who = who; this.slots = slots; this.arm = box === 'armBox'; this.tail = !this.arm && levels[0].tails.some((t) => t[1]);
+    this.at = new Int32Array(n * 2); this.len = new Int32Array(n * 2); this.on = new Uint8Array(n); this.n = 0;
     const g = mesh.geometry, bytes = g.index.array.BYTES_PER_ELEMENT, type = bytes === 4 ? 5125 : 5123;      // UNSIGNED_INT · UNSIGNED_SHORT
     const rest = (r) => { const gl = r.getContext(); for (let i = 1; i < this.n; i++) { gl.drawElements(4, this.len[i], type, this.at[i] * bytes); r.info.update(this.len[i], 4, 1); } };
-    mesh.onBeforeRender = (r, s, cam) => { this.pick(cam, true); g.setDrawRange(this.at[0], this.n ? this.len[0] : 0); };
+    mesh.onBeforeRender = (r, s, cam) => { this.pick(cam, true, r); g.setDrawRange(this.at[0], this.n ? this.len[0] : 0); };
     mesh.onAfterRender = rest;
-    mesh.onBeforeShadow = (r, o, cam, sun) => { this.pick(sun, false); g.setDrawRange(this.at[0], this.n ? this.len[0] : 0); };
+    mesh.onBeforeShadow = (r, o, cam, sun) => { this.pick(sun, false, r); g.setDrawRange(this.at[0], this.n ? this.len[0] : 0); };
     mesh.onAfterShadow = rest;
   }
   /** seen: 본 그림이면 비치는 배우를 뺀다 (제 두 장이 따로 그린다) */
-  pick(cam, seen) {
-    const P = frustum.setFromProjectionMatrix(clip.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).planes;
-    let n = 0, end = -1;
-    for (let k = 0; k < this.spans.length; k++) {
+  pick(cam, seen, r) {
+    const P = frustum.setFromProjectionMatrix(clip.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).planes, on = this.on, many = this.levels.length > 1;
+    let n = 0, end = -1, w = 1e9;
+    for (let k = 0; k < on.length; k++) {
       const s = this.slots[this.who[k]];
-      if (s.blank || (seen && s.veiled) || (this.arm ? !s.armOn || out(P, s.armBox) : out(P, s.box))) continue;
-      const a = this.spans[k][0], c = this.spans[k][1];
+      on[k] = s.blank || (seen && s.veiled) || (this.arm ? !s.armOn || out(P, s.armBox) : out(P, s.box)) ? 0 : 1;
+      if (many && on[k]) w = Math.min(w, closest(clip.elements, s.box));
+    }
+    const { spans, tails } = this.levels[many ? this._level(cam, w, seen, r) : 0];
+    for (let k = 0; k < on.length; k++) {
+      if (!on[k]) continue;
+      const a = spans[k][0], c = spans[k][1];
       if (a === end) this.len[n - 1] += c; else { this.at[n] = a; this.len[n] = c; n += 1; }
       end = a + c;
     }
     // 벗겨진 머리카락. 그림자는 눌린 머리카락의 것으로 넉넉하다
-    if (this.tails && seen) for (let k = this.tails.length - 1; k >= 0; k--) {
-      const s = this.slots[k], T = this.tails[k];
-      if (!s.off || s.blank || s.veiled || out(P, s.box)) continue;
+    if (this.tail && seen) for (let k = tails.length - 1; k >= 0; k--) {
+      const s = this.slots[k], T = tails[k];
+      if (!s.off || !on[k]) continue;
       if (T[0] === end) this.len[n - 1] += T[1]; else { this.at[n] = T[0]; this.len[n] = T[1]; n += 1; }
       end = T[0] + T[1];
     }
     this.n = n;
   }
+  /** 어느 색인으로 그릴까. w = 보이는 배우의 상자 가운데 가장 가까운 깊이 (해의 판에서는 늘 1) */
+  _level(cam, w, seen, r) {
+    const g = this.group, to = r.getRenderTarget(), size = cam.projectionMatrix.elements[5] * (to ? to.height : r.domElement.height) / 2 / Math.max(w, 1e-3);
+    if (seen) { g.near = size > NEAR[g.near ? 1 : 0] * Math.min(1, 2 * r.getPixelRatio() / (globalThis.devicePixelRatio || 1)); return g.near ? 0 : 1; }
+    return !g.near && size < SUN ? 2 : 1;
+  }
 }
+/** 상자에서 가장 가까운 깊이 (나누는 값 w) */
+const closest = (e, b) => (e[3] > 0 ? b[0] : b[3]) * e[3] + (e[7] > 0 ? b[1] : b[4]) * e[7] + (e[11] > 0 ? b[2] : b[5]) * e[11] + e[15];
 /** 상자(x0 y0 z0 x1 y1 z1)가 어느 한 면의 바깥에 다 있는가 */
 function out(P, b) {
   for (let i = 0; i < 6; i++) {
@@ -289,7 +315,7 @@ class Group {
     kind.materials(men[0]);
     const names = [['position', 3], ['normal', 3], ['uv', 2], ['skinIndex', 4], ['skinWeight', 4]];
     if (kind.generic) names.push(['color', 4]);
-    const { geo, spans, tails } = join(men.map((a) => a.skinned.geometry), names);
+    const { geo, spans, tails, levels } = join(men.map((a) => a.skinned.geometry), names);
     this.geo = geo;
     kind.wearMaps([kind.body, kind.veil], kind.bodyMaps, men.map((a) => a.skinned.material.map));
     this.body = still(new THREE.Mesh(geo, kind.body), 'batch_body');
@@ -312,7 +338,7 @@ class Group {
     if (armed.length && kind.arm) {
       const geos = armed.map((a) => { const g = a.weapon.geometry; return { attributes: g.attributes, index: g.index, hkRow: men.indexOf(a) }; });
       const J = join(geos, [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]);
-      this.armGeo = J.geo; this.armSpans = J.spans;
+      this.armGeo = J.geo; this.armLevels = J.levels;
       kind.wearMaps([kind.arm], kind.armMaps, men.map((a) => (armed.includes(a) ? a.weapon.material.map : null)));
       this.arm = still(new THREE.Mesh(this.armGeo, kind.arm), 'batch_weapon');
       root.add(this.arm);
@@ -326,26 +352,10 @@ class Group {
       if (arm && !arm.geometry.boundingSphere) arm.geometry.computeBoundingSphere();
       return { a, i, rig, arm, inv, far: reach(a.skinned.geometry, sk, bind), ball: arm && arm.geometry.boundingSphere, box: new Float64Array(6), armBox: new Float64Array(6), wor: sk.bones.map((b) => b.matrixWorld.elements), armW: arm && arm.matrixWorld.elements, seen: -1, blank: false, veiled: false, armOn: undefined, off: false, kin: null, extra: [a.weapon, a.rig && a.rig.cup, a.rig && a.rig.cam] };
     });
-    this.spans = spans; this.tails = tails;
-    for (const m of [this.body, this.line]) new Runs(m, spans, men.map((_, i) => i), this.slots, 'box', tails);
-    if (this.arm) new Runs(this.arm, this.armSpans, armed.map((a) => men.indexOf(a)), this.slots, 'armBox');
+    this.spans = spans; this.tails = tails; this.levels = levels; this.near = false;
+    for (const m of [this.body, this.line]) new Runs(m, levels, men.map((_, i) => i), this.slots, 'box', this);
+    if (this.arm) new Runs(this.arm, this.armLevels, armed.map((a) => men.indexOf(a)), this.slots, 'armBox');
     this.fresh = true;
-  }
-
-  /** 배우의 상자: 뼈마다의 공(자리 · 끄는 거리 × 늘어난 만큼)을 모두 담는다. 섞인 꼭짓점도 그 공들 사이에 있다 */
-  _box(D, o, s) {
-    const F = s.far, B = s.box, more = 0.06;      // more: 외곽선의 두께
-    let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
-    for (let b = 0; b < F.length; b += 4, o += 12) {
-      const x = F[b], y = F[b + 1], z = F[b + 2];
-      const a0 = D[o], a1 = D[o + 1], a2 = D[o + 2], b0 = D[o + 4], b1 = D[o + 5], b2 = D[o + 6], c0 = D[o + 8], c1 = D[o + 9], c2 = D[o + 10];
-      const r = F[b + 3] * Math.sqrt(Math.max(a0 * a0 + b0 * b0 + c0 * c0, a1 * a1 + b1 * b1 + c1 * c1, a2 * a2 + b2 * b2 + c2 * c2)) * STRETCH + more;
-      const px = a0 * x + a1 * y + a2 * z + D[o + 3], py = b0 * x + b1 * y + b2 * z + D[o + 7], pz = c0 * x + c1 * y + c2 * z + D[o + 11];
-      if (px - r < x0) x0 = px - r; if (px + r > x1) x1 = px + r;
-      if (py - r < y0) y0 = py - r; if (py + r > y1) y1 = py + r;
-      if (pz - r < z0) z0 = pz - r; if (pz + r > z1) z1 = pz + r;
-    }
-    B[0] = x0; B[1] = y0; B[2] = z0; B[3] = x1; B[4] = y1; B[5] = z1;
   }
 
   _armBox(w, s) {
@@ -359,8 +369,8 @@ class Group {
     const { tex, vals } = this.kind, D = tex.image.data;
     let moved = this.fresh, lines = false, arms = false;
     this.fresh = false;
-    for (const s of this.slots) {
-      const a = s.a, root = a.root, E = s.extra, R = a.rig;
+    for (let k = 0, S = this.slots; k < S.length; k++) {
+      const s = S[k], a = s.a, root = a.root, E = s.extra, R = a.rig;
       if (E[0] !== a.weapon || (R && (E[1] !== R.cup || E[2] !== R.cam))) { E[0] = a.weapon; if (R) { E[1] = R.cup; E[2] = R.cam; } s.rig.rebind(); }
       root.updateMatrixWorld();                                                                // 옮겨진 것만 다시 셈한다
       a.model.visible = (!!E[0] && E[0] !== s.arm && E[0].visible) || (!!E[1] && E[1].visible) || (!!E[2] && E[2].visible);
@@ -369,7 +379,7 @@ class Group {
         if (!s.blank) { D.fill(0, base, base + ROW * 4); s.blank = true; s.seen = -1; moved = true; }
       } else {
         this._bare(s, V.g);
-        if (s.seen !== s.rig.count) { this._bones(D, base, s); this._box(D, base, s); s.seen = s.rig.count; s.blank = false; moved = true; }
+        if (s.seen !== s.rig.count) { this._bones(D, base, s); s.seen = s.rig.count; s.blank = false; moved = true; }
         if (s.arm) {
           if (s.arm.visible) { rows(D, base + ROW_W * 4, s.armW); this._armBox(s.armW, s); s.armOn = true; moved = true; arms = true; }
           else if (s.armOn !== false) { D.fill(0, base + ROW_W * 4, base + ROW * 4); s.armOn = false; moved = true; }
@@ -395,7 +405,7 @@ class Group {
     if (s.off !== off) { s.off = off; this._one(s, veil); }
   }
   /** 이 배우 하나만 그리는 구간. 맨 끝에 선 배우(내 선수)는 벗겨진 머리카락까지 한 구간이고, 다른 배우는 눌린 머리카락으로 그린다 */
-  _one(s, g) { const S = this.spans[s.i], T = this.tails[s.i]; g.setDrawRange(S[0], s.off && T[0] === S[0] + S[1] ? S[1] + T[1] : S[1]); }
+  _one(s, g, L = this, off = s.off) { const S = L.spans[s.i], T = L.tails[s.i]; g.setDrawRange(S[0], off && T[0] === S[0] + S[1] ? S[1] + T[1] : S[1]); }
 
   /** 옅은 모습 둘을 마련한다 (팬텀을 쓰는 선수가 있는 경기에서만, 막 뒤에서) */
   makePhantoms(root) {
@@ -408,7 +418,9 @@ class Group {
       tex.needsUpdate = true;
       const mesh = still(new THREE.Mesh(g, m), 'batch_phantom', -2);
       mesh.visible = false; root.add(mesh);
-      return { mesh, g, m, tex, left: 0 };
+      const f = { mesh, g, m, tex, left: 0, s: null, off: false };
+      mesh.onBeforeRender = () => { if (f.s) this._one(f.s, g, this.levels[this.near ? 0 : this.levels.length > 1 ? 1 : 0], f.off); };      // 몸과 같은 색인으로: 겹쳐 선 동안 몸이 비집고 나오지 않는다
+      return f;
     }));
   }
   /** 배우의 지금 자세(마지막 그림)를 그 자리에 남긴다 */
@@ -418,23 +430,35 @@ class Group {
     const f = L.reduce((a, b) => (b.left < a.left ? b : a)), at = s.i * ROW * 4, to = f.tex.image.data, from = this.kind.tex.image.data;
     for (let i = 0; i < ROW * 4; i++) to[i] = from[at + i];
     f.tex.needsUpdate = true; f.left = PHANTOM.ticks; f.m.uniforms.uA.value = PHANTOM.a; f.mesh.visible = true;
-    this._one(s, f.g);
+    f.s = s; f.off = s.off;
     return true;
   }
   fade(ticks) {
     if (this.phantoms) for (const f of this.phantoms) if (f.mesh.visible) { f.left -= ticks; f.m.uniforms.uA.value = PHANTOM.a * Math.max(0, f.left / PHANTOM.ticks); if (f.left <= 0) { f.left = 0; f.mesh.visible = false; } }
   }
 
+  /** 뼈를 텍스처의 한 줄에. 그 길에 배우의 상자(box): 뼈마다의 공(자리 · 끄는 거리 × 늘어난 만큼)을 모두 담는다. 섞인 꼭짓점도 그 공들 사이에 있다 */
   _bones(D, o, s) {
-    const { inv, wor } = s;
-    for (let b = 0, k = 0; b < wor.length; b++, o += 12, k += 12) {
+    const inv = s.inv, wor = s.wor, F = s.far, B = s.box, more = 0.06;      // more: 외곽선의 두께
+    let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+    for (let b = 0, k = 0, f = 0, n = wor.length; b < n; b++, o += 12, k += 12, f += 4) {
       const w = wor[b];
       const i0 = inv[k], i1 = inv[k + 1], i2 = inv[k + 2], i3 = inv[k + 3], i4 = inv[k + 4], i5 = inv[k + 5], i6 = inv[k + 6], i7 = inv[k + 7], i8 = inv[k + 8], i9 = inv[k + 9], i10 = inv[k + 10], i11 = inv[k + 11];
-      for (let r = 0; r < 3; r++) {
-        const x = w[r], y = w[4 + r], z = w[8 + r], q = o + r * 4;
-        D[q] = x * i0 + y * i1 + z * i2; D[q + 1] = x * i3 + y * i4 + z * i5; D[q + 2] = x * i6 + y * i7 + z * i8; D[q + 3] = x * i9 + y * i10 + z * i11 + w[12 + r];
-      }
+      let x = w[0], y = w[4], z = w[8];
+      const a0 = x * i0 + y * i1 + z * i2, a1 = x * i3 + y * i4 + z * i5, a2 = x * i6 + y * i7 + z * i8, a3 = x * i9 + y * i10 + z * i11 + w[12];
+      x = w[1]; y = w[5]; z = w[9];
+      const b0 = x * i0 + y * i1 + z * i2, b1 = x * i3 + y * i4 + z * i5, b2 = x * i6 + y * i7 + z * i8, b3 = x * i9 + y * i10 + z * i11 + w[13];
+      x = w[2]; y = w[6]; z = w[10];
+      const c0 = x * i0 + y * i1 + z * i2, c1 = x * i3 + y * i4 + z * i5, c2 = x * i6 + y * i7 + z * i8, c3 = x * i9 + y * i10 + z * i11 + w[14];
+      D[o] = a0; D[o + 1] = a1; D[o + 2] = a2; D[o + 3] = a3; D[o + 4] = b0; D[o + 5] = b1; D[o + 6] = b2; D[o + 7] = b3; D[o + 8] = c0; D[o + 9] = c1; D[o + 10] = c2; D[o + 11] = c3;
+      x = F[f]; y = F[f + 1]; z = F[f + 2];
+      const n0 = a0 * a0 + b0 * b0 + c0 * c0, n1 = a1 * a1 + b1 * b1 + c1 * c1, n2 = a2 * a2 + b2 * b2 + c2 * c2, r = F[f + 3] * Math.sqrt(n0 > n1 ? (n0 > n2 ? n0 : n2) : n1 > n2 ? n1 : n2) * STRETCH + more;
+      const px = a0 * x + a1 * y + a2 * z + a3, py = b0 * x + b1 * y + b2 * z + b3, pz = c0 * x + c1 * y + c2 * z + c3;
+      if (px - r < x0) x0 = px - r; if (px + r > x1) x1 = px + r;
+      if (py - r < y0) y0 = py - r; if (py + r > y1) y1 = py + r;
+      if (pz - r < z0) z0 = pz - r; if (pz + r > z1) z1 = pz + r;
     }
+    B[0] = x0; B[1] = y0; B[2] = z0; B[3] = x1; B[4] = y1; B[5] = z1;
   }
 
   _vals(v, o, a) {

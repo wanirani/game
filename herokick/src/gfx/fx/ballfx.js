@@ -11,6 +11,7 @@ import { SHAPE } from './particles.js';
 import { Trail } from './trails.js';
 import { archetypeLook, flightFrame, launchFrame } from './archetypes.js';
 import { BALANCE } from '../../data/index.js';
+import { hyp2, hyp3 } from '../../core/math.js';
 
 const FEEL = BALANCE.feel || {};
 
@@ -114,7 +115,7 @@ export class BallFx {
     } else {
       this.spId = null;
       if (b.mode === 'free' && !b.hidden) {
-        const speed = Math.hypot(this.vx, this.vy, this.vz);
+        const speed = hyp3(this.vx, this.vy, this.vz);
         const B = this.boost;
         if (B && (wtime >= this.boostUntil || speed < BOOST_MIN_SPEED)) this.boost = null;
         if (this.boost) {
@@ -129,10 +130,10 @@ export class BallFx {
     // 둘째 줄: 감아차기의 나선 · 무회전의 떨림 (슛 단계 꼬리 위에도 얹는다)
     const S = this.style;
     if (S && (S.helix || S.wobble)) {
-      const v = Math.hypot(this.vx, this.vy, this.vz);
+      const v = hyp3(this.vx, this.vy, this.vz);
       if (v >= STYLE_MIN_SPEED) {
         // 날아가는 방향에 수직인 두 축: 옆(수평) · 위
-        const h = Math.hypot(this.vx, this.vz) || 1;
+        const h = hyp2(this.vx, this.vz) || 1;
         const sx = -this.vz / h, sz = this.vx / h;
         const ux = (-this.vy * this.vx) / (v * h), uy = h / v, uz = (-this.vy * this.vz) / (v * h);
         let a = 0, c = 0;
@@ -169,7 +170,7 @@ export class BallFx {
     if (halo > 0 && !hidden && wdt > 0) {
       // 가까운 샷(격돌 · 세이브)에서 빛무리가 골키퍼 · 시전자를 덮지 않게, 카메라 거리에 비례해 줄인다
       const cam = fx._cam;
-      if (cam) halo = Math.min(halo, HALO_PER_M * Math.hypot(cam.x - this.bx, cam.y - this.by, cam.z - this.bz));
+      if (cam) halo = Math.min(halo, HALO_PER_M * hyp3(cam.x - this.bx, cam.y - this.by, cam.z - this.bz));
       // 빛무리는 프레임마다 하나씩 겹친다: 느린 비행 · 정지에서는 세계 시간이 덜 흘러 몇 배로 쌓이므로, 겹친 합이 같게 진하기를 줄인다
       const a = Math.min(0.8, (this.mode === MODE.special ? HALO_SUM_FLY : HALO_SUM) * wdt / HALO_LIFE);
       brush(fx.glow, this.c1, 1.1, HALO_LIFE, halo, halo * 0.55, SHAPE.dot, 0, 0, false, false, a);

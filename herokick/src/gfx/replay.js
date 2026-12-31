@@ -59,17 +59,12 @@ const lerp = (a, b, t) => a + (b - a) * t;
  * 빈 객체에 칸을 하나씩 달면 엔진이 느린 사전으로 바꾸고, 틱마다 새로 만들면 다섯 초를 산 쓰레기가 쌓인다
  */
 function copy(d, v, depth) {
-  let same = !!d, n = 0;
-  if (same) {
-    for (const k in v) { if (!(k in d)) { same = false; break; } n++; }
-    if (same) { for (const k in d) n--; same = n === 0; }                                  // eslint-disable-line no-unused-vars
-  }
-  if (!same) {
-    d = { ...v };
-    if (depth > 0) for (const k in d) { const x = d[k]; if (typeof x === 'object' && x !== null) d[k] = Array.isArray(x) ? x.slice() : copy(null, x, depth - 1); }
-    return d;
-  }
+  if (d === null || d === undefined) return whole(v, depth);
+  let n = 0;
+  for (const k in d) n++;                                                                  // eslint-disable-line no-unused-vars
   for (const k in v) {
+    if (!(k in d)) return whole(v, depth);
+    n--;
     const x = v[k];
     if (typeof x !== 'object' || x === null || depth <= 0) { d[k] = x; continue; }
     const old = d[k];
@@ -78,46 +73,66 @@ function copy(d, v, depth) {
     old.length = x.length;
     for (let i = 0; i < x.length; i++) old[i] = x[i];
   }
+  return n === 0 ? d : whole(v, depth);
+}
+/** 통째로 베낀 새것 */
+function whole(v, depth) {
+  const d = { ...v };
+  if (depth > 0) for (const k in d) { const x = d[k]; if (typeof x === 'object' && x !== null) d[k] = Array.isArray(x) ? x.slice() : whole(x, depth - 1); }
   return d;
 }
 
 // 모양이 같은 것들(선수 열 명 · 공 하나)을 틱마다 베껴 두는 자리. 이름표(Shape)는 온 고리가 하나를 같이 쓰고, 칸(Shelf)마다 수는 이어진 배열에
 // 그 밖의 값은 참조로 담는다. 틱마다 이름 일흔 개짜리 객체 열하나를 새 객체에 베끼던 것이 이 일의 거의 전부였다. 객체로 되돌리는 것은 볼 때뿐이다.
 class Shape {
-  constructor() { this.keys = []; this.deep = []; this.seen = []; }
-  /** src 에 새 칸이 생겼는가 본다 (칸 수가 달라진 때에만 이름을 훑는다) */
+  constructor() { this.keys = []; this.deep = []; this.rows = []; }
+  /** i 째 것의 이름 차례가 외워 둔 것과 다르다: 다시 적는다. names 이름의 차례 · at 그 이름의 칸 번호 · miss 이것에는 없는 칸 */
   look(i, src) {
-    let n = 0;
-    for (const k in src) n++;                                                             // eslint-disable-line no-unused-vars
-    if (n === this.seen[i]) return;
-    this.seen[i] = n;
-    for (const k in src) if (!this.keys.includes(k)) { this.keys.push(k); this.deep.push(DEEP[k] || 0); }
+    const r = this.rows[i] = { names: [], at: [], miss: [] };
+    for (const k in src) { let j = this.keys.indexOf(k); if (j < 0) { j = this.keys.push(k) - 1; this.deep.push(DEEP[k] || 0); } r.names.push(k); r.at.push(j); }
+    this.rest(i);
   }
+  rest(i) { const r = this.rows[i]; r.miss.length = 0; for (let j = 0; j < this.keys.length; j++) if (!r.at.includes(j)) r.miss.push(j); }
 }
 
 /** 소수 배열에서 읽은 정수를 정수로: 그대로 적으면 산 선수의 번호 칸까지 소수 칸이 된다 (모양이 하나이므로) */
-const whole = (v) => { const i = v | 0; return i === v && (i !== 0 || 1 / v > 0) ? i : v; };
+const intOf = (v) => { const i = v | 0; return i === v && (i !== 0 || 1 / v > 0) ? i : v; };
 
 class Shelf {
   constructor(shape, n) { this.shape = shape; this.n = n; this.cap = 0; this.K = 0; this.objs = null; this.fresh = false; this.like = null; }
 
   /** 같은 모양의 것들을 담는다 (list 의 앞 n 개) */
   put(list) {
-    const { shape, n } = this;
-    for (let i = 0; i < n; i++) shape.look(i, list[i]);
-    const { keys, deep } = shape, K = this.K = keys.length;
-    if (K > this.cap) { this.cap = K + 8; this.num = new Float64Array(this.cap * n); this.ref = new Array(this.cap * n).fill(NUM); this.pool = []; }
-    const { num, ref, cap } = this;
-    for (let i = 0; i < n; i++) {
-      const src = list[i];
-      for (let j = 0, o = i * cap; j < K; j++, o++) {
-        const v = src[keys[j]];
-        if (typeof v === 'number') { num[o] = v; if (ref[o] !== NUM) ref[o] = NUM; continue; }
-        const to = deep[j] > 0 && v !== null && typeof v === 'object' ? (Array.isArray(v) ? v.slice() : (this.pool[o] = copy(this.pool[o], v, deep[j] - 1))) : v;
-        if (ref[o] !== to) ref[o] = to;
+    const shape = this.shape, n = this.n, rows = shape.rows;
+    // 이름을 훑으며 그 자리에서 읽는다 (이름표로 칸을 하나씩 찾아 읽는 것보다 싸다). 이름의 차례가 외운 것과 다르면 다시 외우고 처음부터
+    for (let again = true; again;) {
+      again = false;
+      for (let i = 0; i < n; i++) if (rows[i] === undefined || !this._row(i, list[i])) {
+        const had = shape.keys.length;
+        shape.look(i, list[i]);
+        if (shape.keys.length !== had) for (let k = 0; k < rows.length; k++) if (rows[k] !== undefined) shape.rest(k);
+        again = true;
       }
     }
+    this.K = shape.keys.length;
     this.fresh = false; this.like = list;
+  }
+  /** i 째 것을 적는다. 이름의 차례가 외운 것과 다르면 거짓 */
+  _row(i, src) {
+    const shape = this.shape, R = shape.rows[i], names = R.names, at = R.at, deep = shape.deep, K = shape.keys.length, all = names.length;
+    if (K > this.cap) { this.cap = K + 8; this.num = new Float64Array(this.cap * this.n); this.ref = new Array(this.cap * this.n).fill(NUM); this.pool = []; }
+    const num = this.num, ref = this.ref, base = i * this.cap;
+    let q = 0;
+    for (const k in src) {
+      if (q >= all || names[q] !== k) return false;
+      const j = at[q++], o = base + j, v = src[k];
+      if (typeof v === 'number') { num[o] = v; if (ref[o] !== NUM) ref[o] = NUM; continue; }
+      const to = deep[j] > 0 && v !== null && typeof v === 'object' ? (Array.isArray(v) ? v.slice() : (this.pool[o] = copy(this.pool[o], v, deep[j] - 1))) : v;
+      if (ref[o] !== to) ref[o] = to;
+    }
+    if (q !== all) return false;
+    for (let m = 0; m < R.miss.length; m++) ref[base + R.miss[m]] = undefined;
+    return true;
   }
 
   /** 이름 → 칸 번호. 다시 보기의 각도를 고를 때는 프레임 백 장을 객체로 되돌리지 않고 이 자리만 읽는다 */
@@ -129,7 +144,7 @@ class Shelf {
     this.fresh = true;
     if (!this.objs) this.objs = Array.from({ length: this.n }, (_, i) => ({ ...this.like[i] }));       // 산 선수와 같은 모양으로 (그림의 코드가 둘을 같은 길로 읽는다)
     const keys = this.shape.keys, { num, ref, cap, K } = this;
-    for (let i = 0; i < this.n; i++) { const d = this.objs[i]; for (let j = 0, o = i * cap; j < K; j++, o++) d[keys[j]] = ref[o] === NUM ? whole(num[o]) : ref[o]; }
+    for (let i = 0; i < this.n; i++) { const d = this.objs[i]; for (let j = 0, o = i * cap; j < K; j++, o++) d[keys[j]] = ref[o] === NUM ? intOf(num[o]) : ref[o]; }
     return this.objs;
   }
 }

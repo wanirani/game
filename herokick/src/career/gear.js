@@ -15,6 +15,7 @@ import { isObj, no, yes } from './attrs.js';
 /** 누적해서 세는 칸 (7.4) */
 export const COUNTS = Object.freeze(['g', 'a', 'm', 'st', 'kd', 'sv', 'mvp', 'champ', 'hat', 'mis']);
 const ID = /^[a-z]{2,8}[._][A-Za-z0-9_]{1,24}$/;
+export const NEWS12 = 'up.120';                                          // 시험판 12 의 소식을 본 저장은 gear.seen 에 이것이 있다 (칸은 그대로다)
 const LIST_MAX = 200, COUNT_MAX = 99999, LAST = 5;
 const OLD_WANT = 'ce_punch';               // 이 칸이 없던 판은 모든 저장에 이 스타일을 목표로 적어 두었다. 고른 것이 아니므로 목표로 치지 않는다: 적힌 값은 그대로 두고 unasked 에 적는다
 
@@ -186,6 +187,7 @@ export function wantAny(state, id) {
 /** '새로' 표시를 지운다 (그 줄을 보았다). 새로 열린 기술 칸은 'slot.drib' 처럼 */
 export function sawAny(state, id) {
   if (!has(state)) return no(state, 'unknown');
+  if (id === NEWS12) { if (state.gear.seen.includes(id)) return no(state, 'none'); const x = clone(state); x.gear.seen.push(id); return yes(x); }      // 저장의 단계가 오르지 않은 판의 소식은 본 것을 적는다
   const where = [(s) => s.gear, (s) => s.style].filter((f) => isObj(f(state)) && Array.isArray(f(state).fresh) && f(state).fresh.includes(id));
   if (!where.length) return no(state, 'none');
   const s = clone(state);

@@ -16,6 +16,7 @@ import { loadGLB, canvasTexture, disposeObject } from '../gltf.js';
 import { BALANCE } from '../../data/index.js';
 import { BALL_LOOK, ballScaleFor, easeScale, isShotLook, landingOf, lookKey } from '../flightlook.js';
 import { again } from '../../core/retry.js';
+import { hyp3 } from '../../core/math.js';
 
 const SHRINK = Object.freeze({ from: 0.4, ticks: 5 });      // 배율이 한 틱에 from 넘게 줄면 이 빠르기(틱)로 따라간다
 const SQ = BALANCE.feel.ballSquash;          // { kick, bounce, frames, stretchMax, stretchSpeedRef }
@@ -353,7 +354,7 @@ export class BallView {
     this.squashK = kind === 'glove' ? SQ.glove : hard ? SQ.hard : kind === 'kick' ? SQ.kick : SQ.bounce;
     this.squash = kind === 'glove' ? SQ.gloveFrames : hard ? SQ.hardFrames : SQ.frames;
     const dx = ev.vx ?? 0, dy = ev.vy ?? 1, dz = ev.vz ?? 0;
-    if (kind !== 'bounce' && Math.hypot(dx, dy, dz) > 1e-3) this.squashDir.set(dx, dy, dz).normalize();
+    if (kind !== 'bounce' && hyp3(dx, dy, dz) > 1e-3) this.squashDir.set(dx, dy, dz).normalize();
     else this.squashDir.copy(UP);
     if (kind === 'kick') this.kicked(ev); else if (kind === 'bounce') this.loft = false;
   }
@@ -370,7 +371,7 @@ export class BallView {
   read(b, pos, base = b.scale || 1) {
     this.center.copy(pos);
     this.base = base;
-    this.speed = b.mode === 'free' ? Math.hypot(b.vx || 0, b.vy || 0, b.vz || 0) : 0;
+    this.speed = b.mode === 'free' ? hyp3(b.vx || 0, b.vy || 0, b.vz || 0) : 0;
     this.special = b.mode === 'special' && !!b.sp && b.sp.stage === 'fly';
     this.back = b.mode === 'special' && !!b.sp && b.sp.stage === 'clash';
     if (b.mode !== 'free') this.loft = false;
@@ -458,7 +459,7 @@ export class BallView {
     let k = 1;
     if (this.squash > 0) { k = this.squashK; this.squash -= 1; this.squashGroup.quaternion.setFromUnitVectors(UP, this.squashDir); }
     else {
-      const sp = Math.hypot(b.vx || 0, b.vy || 0, b.vz || 0);
+      const sp = hyp3(b.vx || 0, b.vy || 0, b.vz || 0);
       k = 1 + (SQ.stretchMax - 1) * Math.min(1, sp / SQ.stretchSpeedRef) * (b.mode === 'free' || b.mode === 'special' ? 1 : 0);
       if (sp > 1) { this._axis.set(b.vx, b.vy, b.vz).normalize(); this.squashGroup.quaternion.setFromUnitVectors(UP, this._axis); }
       if (this.back) k = 0.9 + 0.03 * Math.sin(this.time * 38);                                // 만남: 날던 쪽으로 늘어나 있지 않고 손에 눌려 떨린다

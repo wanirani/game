@@ -7,6 +7,7 @@
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
 import { unseenWhen } from '../unseen.js';
+import { hyp2 } from '../../core/math.js';
 
 const CFG = (BALANCE.feel && BALANCE.feel.backNet) || { height: 6, halfWidth: 6, back: 0.35, cols: 16, rows: 8, color: '#E9EEF5', alpha: 0.2, ripple: 0.5, damp: 3.2 };
 const RIPPLES = 3;
@@ -48,6 +49,7 @@ export class BackNet {
       this.nets.push({ side, x: side * (F.halfLength + CFG.back * 0.15), at: this.nets.reduce((k, q) => k + q.n, 0), base, n, rip, live: false });
     }
     const all = this.nets.reduce((k, q) => k + q.n, 0), geo = new THREE.BufferGeometry();
+    this.push = new Float64Array(this.nets.reduce((k, q) => Math.max(k, q.n), 0));      // 줄마다 뒤로 밀린 깊이
     this.pos = new THREE.BufferAttribute(new Float32Array(all * 3), 3).setUsage(THREE.DynamicDrawUsage);
     this.col = new THREE.BufferAttribute(new Float32Array(all * 4).fill(1), 4).setUsage(THREE.DynamicDrawUsage);
     for (const net of this.nets) for (let i = 0; i < net.n; i++) this.pos.setXYZ(net.at + i, net.x, net.base[i * 2], net.base[i * 2 + 1]);
@@ -93,26 +95,28 @@ export class BackNet {
 
   /** 세계 시간으로 흐른다 (슬로모션 · 정지에서 그물도 멈춘다) */
   update(wdt) {
-    for (const net of this.nets) {
+    const N = this.nets;
+    for (let k = 0; k < N.length; k++) {
+      const net = N[k], rip = net.rip;
       let any = false;
       let glow = 0;
-      for (const r of net.rip) { if (!r.on) continue; r.t += wdt; if (r.t > 1.6) r.on = false; else { any = true; glow = Math.max(glow, Math.exp(-CFG.damp * r.t) * Math.min(1, r.amp / (CFG.ripple || 0.5))); } }
+      for (let q = 0; q < rip.length; q++) { const r = rip[q]; if (!r.on) continue; r.t += wdt; if (r.t > 1.6) r.on = false; else { any = true; glow = Math.max(glow, Math.exp(-CFG.damp * r.t) * Math.min(1, r.amp / (CFG.ripple || 0.5))); } }
       if (!any) { this._flat(net); continue; }
       net.live = true;
       this._glow(net, Math.min(1, CFG.alpha + (CFG.flash ?? 0.5) * glow));   // 닿은 순간 그물이 밝게 드러났다가 잦아든다
-      const pos = this.pos.array, base = net.base, out = net.side;
-      for (let i = 0; i < net.n; i++) {
-        const y = base[i * 2], z = base[i * 2 + 1];
-        let d = 0;
-        for (const r of net.rip) {
-          if (!r.on) continue;
-          const dist = Math.hypot(y - r.y, z - r.z);
-          // 닿은 자리가 뒤로 밀렸다가(불룩) 물결이 바깥으로 퍼지며 잦아든다
-          const env = Math.exp(-CFG.damp * r.t) * Math.exp(-(dist * dist) / 9);
-          d += r.amp * env * Math.cos(dist * 2.4 - r.t * 16) * (dist < 5 ? 1 : 0.5);
+      const pos = this.pos.array, base = net.base, out = net.side, n = net.n, at = net.at, nx = net.x, D = this.push;
+      for (let i = 0; i < n; i++) D[i] = 0;
+      for (let q = 0; q < rip.length; q++) {
+        const r = rip[q];
+        if (!r.on) continue;
+        // 닿은 자리가 뒤로 밀렸다가(불룩) 물결이 바깥으로 퍼지며 잦아든다
+        const ry = r.y, rz = r.z, amp = r.amp, fade = Math.exp(-CFG.damp * r.t), run = r.t * 16;
+        for (let i = 0; i < n; i++) {
+          const dist = hyp2(base[i * 2] - ry, base[i * 2 + 1] - rz);
+          D[i] += amp * (fade * Math.exp(-(dist * dist) / 9)) * Math.cos(dist * 2.4 - run) * (dist < 5 ? 1 : 0.5);
         }
-        pos[(net.at + i) * 3] = net.x + out * Math.max(-0.2, d);
       }
+      for (let i = 0; i < n; i++) pos[(at + i) * 3] = nx + out * Math.max(-0.2, D[i]);
       this.pos.needsUpdate = true;
     }
   }

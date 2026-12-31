@@ -132,6 +132,7 @@
 | `src/gfx/chars/procanim.js` | 절차 자세 — 클립이 없거나 대체 클립이 어색할 때 (14.7절, 15.5절) |
 | `src/gfx/chars/placeholder.js` | 대역 인형(기준 뼈대 + 도형 몸) (13.3절) |
 | `src/gfx/chars/outline.js` | 외곽선·림라이트·번쩍임·색조 |
+| `src/gfx/chars/stock.js` `lightact.js` `idle.js` | 이 경기에서 틀 수 있는 클립의 목록, 가벼운 action 과 이어 담은 클립, 메뉴에서 쉬는 동안의 준비 (17.7절) |
 | `src/gfx/chars/markers.js` `markbatch.js` | 발밑 고리, 머리 위 화살표·갈매기 표시, 이름표, 충전 막대. 고리와 화살표는 묶음 둘로 그린다 (17.7절) |
 | `src/gfx/chars/batch.js` `rigfast.js` `posemix.js` | 배우 열 명을 한 번에 그리기, 뼈 행렬의 빠른 셈, 클립의 자세를 뼈에 쓰기 (17.7절) |
 | `src/gfx/matrix.js` `src/gfx/stage/onedraw.js` `src/gfx/dissolve.js` | 그리기 직전의 행렬 셈, 서 있는 것들을 한 번에 그리기, 장면이 바뀔 때의 겹침 (17.7절) |
@@ -140,9 +141,14 @@
 | `src/gfx/flat.js` `src/gfx/skindepth.js` | 표시들이 나눠 쓰는 재질, 몸의 그림자가 나눠 쓰는 재질 (17.7절) |
 | `src/gfx/chars/ball.js` | 공 모델·회전·찌그러짐, 그림자 점 |
 | `src/gfx/chars/motion.js` · `football.js` · `procparty.js` | 몸에 얹는 동작, 축구 동작의 표(공 보기 · 뛰어넘기 · 꺾는 발 · 공 달라는 손), 절차 축하 |
+| `src/gfx/chars/kicks.js` · `contact.js` | 땅의 공을 어떻게 차는가(각 · 세기 · 센 발 → 클립) · 닿는 면을 공에 맞추고 디딤발을 놓는 하나뿐인 해결사 (ANIM.md 14장) |
+| `src/gfx/chars/airmap.js` · `gait.js` · `soft.js` | 공중 · 받기 · 태클 · 골키퍼의 클립과 때 · 걸음의 몸가짐과 드리블의 발 · 팔다리의 튐 막이 |
+| `src/gfx/chars/embrace.js` | 두 사람이 안을 때 손을 상대 등의 겉면에 대는 해결사 (ANIM.md 14.6) |
+| `src/gfx/chars/joy.js` · `joywear.js` | 세리머니의 길(달려 들어와 서기)과 몸마다 입히기 |
 | `src/gfx/chars/party.js` | 누가 어떻게 기뻐하고 아쉬워하는가 (`PARTY` · `POOL` · `MATE` · `SAD`) |
 | `src/gfx/chars/stylemove.js` · `stylecele.js` · `styleform.js` | 스타일 상점의 세리머니 · 슛 폼 · 드리블 (CAREER_SPEC 22장) |
 | `src/gfx/chars/generic.js` · `dolls.js` · `lite.js` | 도전 모드의 일반 선수, 대역, 가장 낮은 화질의 영웅 |
+| `src/gfx/chars/men.js` · `casting.js` | 일반 선수의 두상 묶음(`assets/chars/men`) 열기 · 합치기 · 칠하기, 선수마다의 배역 (CAREER_SPEC 8.1.1) |
 | `src/gfx/chars/weapons.js` · `weapon_data.js` · `weapon_fit.js` | 등과 허리에 멘 무기 (영웅마다 파일 하나) |
 | `src/gfx/lookroom.js` | 외형 고르기와 스타일 상점에 서는 진짜 선수. ui 는 `ctx.portraits.lookRoom()` 으로 부르고, 캔버스가 든 칸에 `cr-room3d` 를 붙여야 크기가 잡힌다. 그린 것을 캔버스로 옮길 때는 `readRenderTargetPixelsAsync` 로 받아 주 스레드가 칩을 기다리지 않는다(안 되는 기기에서만 바로 읽는다). 한 장을 받는 동안에는 다음 장을 그리지 않는다 |
 | `src/gfx/replay.js` · `goalplan.js` · `goalview.js` · `endview.js` | 다시 보기, 골 장면의 자리와 보기 전용 경기, 이긴 경기의 끝 (20.21절) |
@@ -1940,6 +1946,8 @@ export default {
 | 종류 | 경로 | 규격 | 없을 때 | 읽는 쪽 |
 |---|---|---|---|---|
 | 영웅 모델 | `heroes/<heroId>.glb` | 13.3절 | 대역 인형 (13.3절) | gfx-chars |
+| 일반 선수의 몸 | `chars/generic.glb` · `chars/generic_uv.json`, 꾸밈의 조각 `chars/gear.glb` | CAREER_SPEC 8.5 · SHOP_SPEC 3장. 일반 선수가 나오는 화면과 경기에서만 받는다 | 대역 인형 (13.3절) | gfx-chars (`generic.js` · `gear.js`) |
+| 일반 선수의 두상 | `chars/men/men.bin`(HKMN v3: 도형 · 자리표 · 성긴 색인) 과 `skin_` `brow_` `eye_` `scalp_` `hair_` `beard_` `mark_` 의 `.webp` 149장 | CAREER_SPEC 8.1.1. `chars/men/*` 과 위의 몸을 모두 더해 2.5 MB 이하(`tools/career/men_check.mjs`). 고른 번호의 그림만 받는다. 바탕 자료의 권리: CC0 | `generic.glb` 의 옛 머리 | gfx-chars (`men.js` · `casting.js`) |
 | 초상 | `portraits/<heroId>.webp` | 512×512, 얼굴·어깨, 팀 색 배경 | 그려 낸 초상 (13.4절) | ui |
 | 컷인 | `cutins/<heroId>.webp` | 1280×720, 얼굴이 한쪽 1/3 에 | 초상 → 그려 낸 컷인 (13.4절) | ui |
 | 궁극기 컷인 | `cutins/<heroId>_ult.webp` | 1920×1080, 화면 전체 | `cutins/<heroId>.webp` → 위와 같음 | ui |
@@ -3668,8 +3676,13 @@ PerfReport {
 | 일 | 파일 | 하는 것 |
 |---|---|---|
 | 배우 열 명 | `chars/batch.js` `CharBatch` | 몸 · 외곽선 · 무기를 한 번에, 그 그림자를 한 번에 그린다. 꼭짓점마다 몇째 배우인지 적어 두고 뼈 행렬은 그림 한 장(질감)에 모두 담는다 |
+| 막 뒤의 준비 | `chars/stock.js` `chars.js` `prepare` | 그 배우가 이 경기에서 틀 수 있는 클립만 고르고(골키퍼 · 때리기 갈래 · 가진 필살기 · 고른 세리머니) 막 뒤에서 모두 마련한다. 축하 묶음은 시간을 정하지 않고 올 때까지 기다린다. 킥오프 뒤에는 클립을 풀거나 굽거나 묶는 일이 없다. 고르는 표(`animmap` · `airmap` · `kicks` · `party`)에 동작을 더하면 저절로 들어오고, 표 밖에서 이름을 바로 부르면 `stock.js` 의 목록에도 적는다. 섞는 차례(`_cacheIndex`)는 처음 틀 때 정한다 |
+| 가벼운 action | `chars/lightact.js` `Act` `packOf` | three 의 `AnimationAction` 은 줄마다 보간기와 묶음을 둔다(열 사람에 삼만 개). 경기의 배우는 시각 · 몫 · 차례만 둔 `Act` 를 쓴다. 클립의 값은 뼈대마다 한 번 이어 담아 나눠 쓰고, 뼈마다의 배열은 놓는다(물으면 되살린다) |
+| 클립 풀기 | `animlib.js` `openGroup` | 묶음을 통째로 풀지 않고 처음 쓰는 클립만 푼다. 구운 뒤에는 `lib.rest()` 로 목차와 정규 클립을 놓는다. 값은 한 자리도 다르지 않다 |
+| 메뉴에서 쉬는 동안 | `scenes/warm.js` `idle` → `chars/idle.js` `ahead(chars, gap, squads)` · `fx/marks.js` `atlasAhead` | 그림 사이에 남는 틈(`requestIdleCallback`)에만: 다음 경기의 열 사람이 쓸 클립을 빈 몸(`generic.js` `bareMan`: 일반 선수는 모두 한 뼈대다)에 굽고, 얼굴 그림의 바이트와 번호마다의 도형을 마련하고, 바닥 자국의 질감을 한 줄씩 칠한다. 경기를 열기 시작하면 그 자리에서 멈추고 남은 것은 막 뒤에서 한다 |
 | 뼈 행렬 | `chars/rigfast.js` `FastRig` | 뼈마다 `Object3D` 를 돌지 않고 배열로 셈한다. 자리와 크기가 늘 같은 뼈는 한 번만 읽는다. three 의 값과 끝자리까지 같다 |
 | 자세 | `chars/posemix.js` | 클립의 열쇠를 자세마다 이어 담고, 몫이 0 인 클립은 셈하지 않는다. `AnimationMixer` 와 차이가 1e-6 아래다. 켜고 끄는 값(`.visible`, 찻잔과 사진기)은 숫자가 아니라 참 · 거짓으로 쓴다: 빠뜨리면 손에 든 것이 보이지 않는다 (`tools/career/style_proof.mjs`) |
+| 작게 보이는 배우 | `chars/batch.js` `NEAR` · `SUN` ← `men.bin` v3 의 성긴 색인 둘 | 같은 꼭짓점을 더 적은 세모로 잇는다. 어긋남(5 mm)이 기기의 한 점보다 작을 때만, 그리고 그림자에만 쓴다. 가까이 온 배우는 온전한 색인 그대로다. 도전 모드의 삼각형이 한 그림에 17만 3천에서 12만 5천이 된다(11.1 은 10만 7천) |
 | 바닥 고리 · 화살표 | `chars/markbatch.js` | 스물일곱 번이던 그리기를 둘로. 호는 셰이더가 그린다. 겹치는 차례는 three 와 같게 먼 것부터, 검은 테를 모두 그린 뒤에 색을 그린다 |
 | 표시들의 셰이더 | `flat.js` `flatMat` | 호 · 화살표 · 공의 꼬리 · 발밑 그늘 · 공의 표시 · 분신의 빛 · 용암 기둥이 프로그램 하나를 나눠 쓴다. 무엇인지는 도형에 든 꼭짓점 값이 정한다 |
 | 몸의 그림자 | `skindepth.js` | 배우 묶음과 소환물이 그림자 프로그램 하나를 나눠 쓴다 |
@@ -3678,6 +3691,7 @@ PerfReport {
 | 자리 셈 | `matrix.js` `placeAll` | three 는 그림마다 600개 남짓의 행렬을 새로 짓는다. `placeAll` 은 보이는 것 가운데 달라진 것과 그 아래만 셈한다. `scene.matrixWorldAutoUpdate` 는 꺼 둔다 |
 | 그릴 것의 목록 | `matrix.js` `placeAll` · `stage.js` `render` | 같은 순회가 그릴 것만 한 줄로 적어 돌려준다. 그리는 동안만 `scene.children` 을 그 목록으로 바꿔 three 가 빈 묶음을 다시 돌지 않게 한다. 차례(`renderOrder` 가 있는 묶음)는 그대로다 |
 | 화면 밖의 배우 | `chars/batch.js` `Runs` | 뼈마다 그 뼈가 끄는 가장 먼 꼭짓점까지를 외워 두고 배우의 상자를 짓는다. 상자가 화면에 닿는 배우의 색인 구간만 그린다. 그림자는 해의 상자로 따로 고른다. 영웅 경기의 삼각형이 넷에 하나쯤 준다. 모두 그린 그림과 한 점도 다르지 않다(60번 견줌) |
+| 화면 밖 배우의 마무리 | `chars.js` `_cone` · `_outside` · `_late` | 경기 중에 화면에서 2.2 m 넘게 벗어난 몸은 자세만 셈하고 발 · 공 맞추기, 시선, 튐 막이는 쉰다. 카메라가 자리를 잡은 뒤 다시 보고, 화면에 든 몸은 그때 마무리한다. 재는 도구는 `chars.all = true` 로 모두 하게 한다 |
 | 입자 | `fx/particles.js` | 산 점만 앞으로 모아 그 몫만 올린다. 빈 풀은 보이지 않는 물체다. 모으기는 **그리기 직전**(`points.updateMatrixWorld`)이다: `update()` 뒤에 난 점(공의 기운)도 그 그림에 나와야 한다 |
 | 다시보기 | `replay.js` | 장면을 미리 잡아 둔 배열에 적는다. 카메라 자리를 고를 때 이미 진 자리는 끝까지 세지 않는다. 고르는 자리는 같다 |
 | 장면의 겹침 | `dissolve.js` | 떠나는 그림을 칩 안에서 베껴(`copyFramebufferToTexture`) 네모 하나로 덮는다. 캔버스로 읽어 오던 때는 한 번에 9~12 ms 가 걸렸다. `stage.over` 에 걸리고 `stage.render` 의 끝에서 그린다 |
@@ -4571,7 +4585,7 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 무엇 | 자리 | 계약 |
 |---|---|---|
 | 타이틀까지의 받기 | `core/scenes.js` `LIGHT` · `scenes/late.js` · `ui/matchhud.js` · `ui/dom.js` | 타이틀과 메뉴는 이펙트 · 카메라 · HUD 없이 돈다: 그동안 `ctx.fx` · `ctx.camera` · `ctx.ui.hud` 는 `null` 이고, 쓰는 쪽은 있는지 보고 쓴다. 메뉴가 쉬는 동안 `ctx.loadLate()` 로 받고, 메뉴가 아닌 장면은 `scenes.go()` 가 기다린 뒤에 연다. 타이틀이 닿는 파일에서 HUD 를 정적으로 들여오면 예산(17.4절)이 바로 넘친다: 칸을 만들 때는 `hud.js` 말고 `dom.js` 를 쓴다 |
-| 쉬는 동안 받기 | `scenes/warm.js` ← `ctx.warmMatch({ tier, special })`(special = 필살기를 쓰는 도전 모드의 경기: `sfx_special` 도) ← `ui.warmMatch()` | 팀 고르기 · 경기장 고르기 · 도전 모드의 허브와 경기 전 화면이 잠깐 쉬면 부른다. 경기가 스스로도 받는 것만 두 줄로 하나씩 받고, 경기가 시작되면 멈춘다. 부르지 않아도, 실패해도 경기는 그대로다. 받는 양은 줄지 않고 기다리는 때가 옮겨 간다 |
+| 쉬는 동안 받기 | `scenes/warm.js` ← `ctx.warmMatch({ tier, special, squads })`(special = 필살기를 쓰는 도전 모드의 경기: `sfx_special` 도. squads = 다음 경기의 두 팀: 그 사람들의 동작과 얼굴을 틈틈이, 17.7절) ← `ui.warmMatch()` | 팀 고르기 · 경기장 고르기 · 도전 모드의 허브와 경기 전 화면이 잠깐 쉬면 부른다. 경기가 스스로도 받는 것만 두 줄로 하나씩 받고, 경기가 시작되면 멈춘다. 부르지 않아도, 실패해도 경기는 그대로다. 받는 양은 줄지 않고 기다리는 때가 옮겨 간다 |
 | 셰이더 · 메모리 | `stage/util.js` `whiteDot` · `gltf.js` `forgetGLB` `sweepGLB` · `chars.js` `_evict` · `stage.js` `_arenas` | 그림이 없는 재질은 1×1 흰 그림을 나눠 써서 셰이더의 가짓수를 늘리지 않는다. 앞 경기의 영웅과 구장은 놓아준다. 궁극기 컷인은 쓸 수 있게 되기 한 칸 앞에서 받는다. 메뉴의 그림은 다 풀린 뒤에만 보인다 |
 | 글자 크기 | `core/textzoom.js` `fz()` | 기기의 글자 크기 설정이 px 글자에 곱해지는 브라우저가 있다. 시트는 저절로 고쳐진다. **스크립트가 `style.fontSize` 를 적는 곳은 모두 `fz(px)`** 를 거친다(캔버스의 글꼴은 상관없다) |
 | 카메라 거리 셋 | `BALANCE.camera.views.<시점>.frame.zoom` · `.least` · `camera/follow.js` `sizeZoom` · `shapeZoom` | 설정과 일시정지 메뉴의 '카메라 거리'(저장 열쇠 `camera`). `zoom` 이 가까이 0.78 · 기본 1 · 멀리 1.2 배로 거리 전부(near · mid · far · setup · cap… · distanceMax)를 키운다. `least` 는 공이 있는 곳에서 보이는 너비의 아래 끝(m)이라 몸싸움에서도 이보다 다가가지 않는다. 표의 거리는 16:9 화면의 값이고, 16:9 보다 네모난 화면은 (16/9) ÷ 화면비만큼 더 물러나(1 … 1.7) 같은 너비를 보고, 16:9 보다 긴 화면(전화)은 다가가지 않고 그만큼 더 넓게 본다. 대각 시점의 너비 중앙값은 태블릿(1000x755 · 1000x609)에서 약 20 · 25 · 29 m, 전화(844x390)에서 약 24 · 30 · 34 m 다. 멀리 설수록 조금 더 내려다보고(`pitchFrom` … `pitchTo`), 골 장면은 다가가며 그만큼을 되돌린다(`follow.steep` → `goalseq.js`: 그물의 뒤 가로대가 공을 가리지 않게). 멈춘 경기 뒤에서도 실제 시간으로 옮겨 간다(`camera.js` `_refit`) |
@@ -4581,7 +4595,7 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 느린 화면 | `sim/time.js` · `feel.slowRamp` | 느려짐 한 줄은 길이 · 들어가고 나오는 틱 · 시작 빠르기를 함께 갖는다. 한꺼번에 느려지거나 풀리지 않는다 |
 | 태클 · 몸싸움 | `sim/combat.js` · `physics.js` · `act.hitAt` `near` `wonAt` `from` `loose` | 슬라이딩은 몸에 걸리면 느려지고(`bodyBrake`), 흘린 공은 미는 쪽으로 구르고(`looseKnock`), 걸어 넘기기와 뺏기가 갈린다. 서서 뺏기와 어깨치기도 맞은 틱에 제 몸이 멎는다(`hitBrake`) |
 | 축구 동작 | `chars/football.js` `FOOT` · `motion.js` | 달리며 공을 본다, 쓰러진 사람을 뛰어넘는다, 방향을 꺾는 발을 딛는다, 공을 달라고 손을 든다, 던질 곳을 본다 |
-| 환호 | `chars/party.js` · `stylemove.js` `styleMove(id, 'cele' · 'shot' · 'drib', has)` | 넣은 사람의 환호는 영웅이 정하고, 도전 모드의 내 선수는 산 세리머니다. 클립은 `clips/party.glb`(경기가 시작된 뒤에 받는다). 경기 밖에서 쓰면 먼저 `chars.loadParty()` 를 기다린다. 스타일은 그림만 바꾼다: sim 의 해시가 같아야 한다 |
+| 환호 | `chars/party.js` · `stylemove.js` `styleMove(id, 'cele' · 'shot' · 'drib', has)` | 넣은 사람의 환호는 영웅이 정하고, 도전 모드의 내 선수는 산 세리머니다. 클립은 `clips/joy2.glb`(메뉴에서 쉬는 동안, 늦어도 막 뒤에서 받는다), 달려 들어오는 길은 `joy.js`. 경기 밖에서 쓰면 먼저 `chars.loadParty()` 를 기다린다. 스타일은 그림만 바꾼다: sim 의 해시가 같아야 한다 |
 | 이긴 경기의 끝 | `gfx/endview.js` · `camera/goalseq.js` `onWin()` · `fx/index.js` `endHold` `endTick` · `scenes/match.js` `skipEnd()` | 우리 편이 이기면 휘슬 56 틱 뒤에 한 번 겹쳐 넘어가 160 틱(2.7초) 동안 우리 선수와 동료의 환호를 본다. 도전 모드는 내 선수(산 세리머니), 영웅들의 경기는 골 · 도움이 가장 많은 사람. 진짜 경기 위에 골 단계인 척하는 껍데기를 씌운 것이라 sim 의 값과 틱은 그대로다. 넘어간 뒤 40 틱부터 단추나 화면을 새로 누르면 넘긴다. 진 경기 · 비긴 경기 · 관전 · 수련에는 없다 |
 | 미션 줄 | `ui/misline.js` · `career/counter.js` | 매 틱의 사건을 읽어 세기만 한다. 같은 경기면 화면이 있든 없든 같은 수다. 해낸 순간의 소리는 `mission.done` · `mission.special` |
 | 슛 막대 | `ui/cuelook_hud.js` `releaseHold` 8 · `releaseFade` 4 | 뗀 자리를 8 틱 보이고 4 틱에 걷는다(예전 18 + 8). 가까워진 카메라에서는 막대가 날아가는 공의 길에 남아 있었다 |

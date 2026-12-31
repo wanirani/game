@@ -4,8 +4,12 @@
 // 실제로 틀 것(대신 트는 클립 · 절차 자세)은 animator.js 의 pick() 이 정한다 — 시각 계산은 view 가 고른 클립으로 한다.
 
 import { BALANCE } from '../../data/index.js';
-import { PARTY, HUG, parting, partyOf, sadOf, habitOf } from './party.js';
-import { FOOT, CUTBACK_TICKS, hopNow, cutSide, callTime, throwMate } from './football.js';
+import { SLIDE, THROW_LAG, airRow, airTail, airWatch, airStay, airLaunch, arcLift, tackleClip, diveRow, holdStart, throwClip, hugClip, setClip } from './airmap.js';
+import { PARTY, HUG, SAD_THEN, parting, partyOf, pickOf, sadOf, worstOf, sideOf, habitOf } from './party.js';
+import { joyOf, runOf } from './joy.js';
+import { FOOT, CUTBACK_TICKS, hopNow, cutSide, stopNow, callTime, throwMate } from './football.js';
+import { KICKS, kickPlan, primeRow } from './kicks.js';
+import { hyp2 } from '../../core/math.js';
 
 const B = BALANCE;
 const PI = Math.PI;
@@ -17,11 +21,11 @@ const wrap = (a) => a - 2 * PI * Math.floor((a + PI) / (2 * PI));
 
 /** 14.4절: atkStyle → sub → 클립. counter 는 반격. 더 사기로 한 이름(knee · elbow · hammer)은 있으면 쓴다 */
 export const STRIKE_ANIM = Object.freeze({
-  fist: { jab: 'punch1', hook: 'punch2', roundhouse: 'kick_high', counter: 'kick_high', airJab: 'punch1', airHook: 'punch2', spike: 'heavy' },
-  kick: { jab: 'chip', hook: ['knee', 'tackle_stand'], roundhouse: 'kick_high', counter: 'volley', airJab: 'chip', airHook: 'kick_high', spike: 'heavy' },
-  sword: { jab: 'atk1', hook: 'atk2', roundhouse: 'atk3', counter: 'launcher', airJab: 'combo_a1', airHook: 'combo_a2', spike: 'plunge' },
-  heavy: { jab: ['elbow', 'thrust'], hook: 'combo_a3', roundhouse: ['hammer', 'heavy'], counter: 'launcher', airJab: 'stab', airHook: 'thrust', spike: 'plunge' },
-  magic: { jab: 'cast_quick', hook: 'parry', roundhouse: 'gk_punch', counter: 'cast_raise', airJab: 'cast_quick', airHook: 'parry', spike: 'heavy' },
+  fist: { jab: ['tk_block', 'punch1'], hook: ['tk_poke', 'punch2'], roundhouse: ['tk_sweep', 'kick_high'], counter: 'kick_high', airJab: 'punch1', airHook: 'punch2', spike: 'heavy' },
+  kick: { jab: ['tk_block', 'chip'], hook: ['tk_poke', 'tackle_stand'], roundhouse: ['tk_sweep', 'kick_high'], counter: 'volley', airJab: 'chip', airHook: 'kick_high', spike: 'heavy' },
+  sword: { jab: ['tk_block', 'atk1'], hook: 'atk2', roundhouse: 'atk3', counter: 'launcher', airJab: 'combo_a1', airHook: 'combo_a2', spike: 'plunge' },
+  heavy: { jab: ['tk_block', 'thrust'], hook: 'combo_a3', roundhouse: ['hammer', 'heavy'], counter: 'launcher', airJab: 'stab', airHook: 'thrust', spike: 'plunge' },
+  magic: { jab: ['tk_block', 'cast_quick'], hook: 'parry', roundhouse: 'gk_punch', counter: 'cast_raise', airJab: 'cast_quick', airHook: 'parry', spike: 'heavy' },
 });
 
 /**
@@ -44,16 +48,16 @@ export const LAUNCH_ROOT = Object.freeze({
   sp_heel: Object.freeze({ yaw: -2.21, tilt: 0 }),
 });
 export const LAUNCH_ANIM = Object.freeze({
-  overhead: { pre: null, main: 'sp_overhead', ev: 'contact', yawOffset: 0, lift: 0.6, fallback: [null, 'overhead_kick'] },
-  volley: { pre: null, main: 'sp_volley', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'volley'] },
-  spin: { pre: null, main: 'sp_spin', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'atk3'] },
-  stomp: { pre: { clip: 'sp_stomp', t0: 0, ev: 'land' }, main: 'sp_axe', ev: 'contact', yawOffset: 0, lift: 0, fallback: [{ clip: 'ground_slam', t0: 0, ev: 'hit' }, 'heavy'] },
-  charge: { pre: { clip: 'power_up', t0: 0, t1: 0.80 }, main: 'sp_charge', ev: 'contact', yawOffset: 0, lift: 0, fallback: [{ clip: 'cast_big', t0: 0, ev: 'release' }, 'shot'] },
-  heel: { pre: null, main: 'sp_heel', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'shot'] },
-  flying: { pre: { clip: 'sprint', cycles: 2 }, main: 'sp_flying', ev: 'contact', yawOffset: 0, lift: 0, fallback: [{ clip: 'sprint', cycles: 2 }, 'volley'] },
-  header: { pre: null, main: 'sp_header', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'roll'] },
-  skyfall: { pre: null, main: 'sp_skyfall', ev: 'contact', yawOffset: 0, lift: 1.2, fallback: [null, 'plunge'] },
-  rapid: { pre: null, main: 'sp_rapid', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'kick_high'] },
+  overhead: { pre: null, main: 'fx_overhead', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'sp_overhead'] },
+  volley: { pre: null, main: 'fx_volley', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'sp_volley'] },
+  spin: { pre: null, main: 'fx_spin_l', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'sp_spin'] },
+  stomp: { pre: { clip: 'sp_stomp', t0: 0, ev: 'land' }, main: 'fx_stomp', ev: 'contact', yawOffset: 0, lift: 0, fallback: [{ clip: 'sp_stomp', t0: 0, ev: 'land' }, 'sp_axe'] },
+  charge: { pre: { clip: 'power_up', t0: 0, t1: 0.80 }, main: 'fx_charge', ev: 'contact', yawOffset: 0, lift: 0, fallback: [{ clip: 'power_up', t0: 0, t1: 0.80 }, 'sp_charge'] },
+  heel: { pre: null, main: 'fx_heel', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'sp_heel'] },
+  flying: { pre: { clip: 'sprint', cycles: 2 }, main: 'fx_flying', ev: 'contact', yawOffset: 0, lift: 0, fallback: [{ clip: 'sprint', cycles: 2 }, 'sp_flying'] },
+  header: { pre: null, main: 'fx_header', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'sp_header'] },
+  skyfall: { pre: null, main: 'fx_skyfall', ev: 'contact', yawOffset: 0, lift: 1.7, fallback: [null, 'sp_skyfall'] },
+  rapid: { pre: null, main: 'fx_rapid_l', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'sp_rapid'] },
   summon: { pre: { clip: 'cast_raise', t0: 0, ev: 'release' }, main: 'point', ev: 'release', yawOffset: 0, lift: 0, fallback: [{ clip: 'cast_raise', t0: 0, ev: 'release' }, 'point'] },
 });
 
@@ -89,7 +93,6 @@ const MOUNT_LIFT = Object.freeze({ war_chariot: 0.6, ornithopter: 1.4 });
 const CELEBRATE = ['celebrate_backflip', 'flex', 'cheer', 'celebrate_slide'];
 const CELEBRATE_WAIT = (B.match && B.match.goal ? B.match.goal.netCamTicks : 40) + 24;   // 넣은 선수의 축하가 시작되는 시계 (gfx/goalview.js — 카메라가 그를 화면에 담는 박자)
 const CELEBRATE_ARMS = 24;                 // 그 앞: 공이 그물에 닿으면 팔부터 든다
-const DEFEAT = [['kneel_down', 'hold'], ['sad_head', 'loop'], ['defeat_tantrum', 'hold']];   // 제 골대에 넣은 선수
 const KICK_SUB = Object.freeze({
   ground: 'pass', through: 'pass', kickoff: 'pass', firm: 'shot', shot: 'shot', clear: 'shot', gkPunt: 'shot', lob: 'chip', chip: 'chip', gkThrow: 'gk_throw',
   curl: 'shot', shotCurl: 'shot', knuckle: 'shot', shotKnuckle: 'shot', cross: 'chip',   // 다음 팀의 새 킥 (ACTION_SLOTS)
@@ -132,6 +135,8 @@ export function createSpec() {
     hand: 0,   // 든 공의 자리: 0 두 손 사이 … 1 오른손 (골키퍼가 던지려고 들어 올릴 때)
     cut: null, cutT: 0,        // 급하게 꺾는 발: 걸음 위에 얹는 클립 'cut_l' | 'cut_r' 과 그 시각 (motion.js 의 _cut)
     style: null, part: null,   // 스타일 상점의 슛 폼 (motion.js 의 _style): 입은 스타일 { shot, drib, … } 과 부분 'shot.charge' | 'shot.firm' | …
+    // 공에 닿는 면 맞추기 (contact.js): surf = 닿을 면, cIn · cOut = 켜고 끄는 틱, cMax · cUp = 몸을 옮겨도 되는 m, plant = 디딤발 못 박기, turn = 보이는 몸을 더 돌릴 각, go = 공이 떠날 세계 각 (모르면 9), pre = 원터치 준비에서 공이 오기까지 남은 틱
+    surf: null, cIn: 0, cOut: 0, cMax: 0, cUp: 0, plant: 0, turn: 0, go: 9, pre: 0, fall: 0,
   };
 }
 
@@ -143,6 +148,7 @@ export function copySpec(d, s) {
   d.root = s.root; d.key = s.key; d.loco = s.loco; d.idleClip = s.idleClip; d.upper = s.upper; d.upperMode = s.upperMode; d.upperAt = s.upperAt;
   d.upperRate = s.upperRate; d.upperW = s.upperW; d.mod = s.mod; d.modFoot = s.modFoot; d.ride = s.ride; d.rideS = s.rideS; d.rideW = s.rideW;
   d.rideId = s.rideId; d.kMax = s.kMax; d.hand = s.hand; d.cut = s.cut; d.cutT = s.cutT; d.style = s.style; d.part = s.part;
+  d.surf = s.surf; d.cIn = s.cIn; d.cOut = s.cOut; d.cMax = s.cMax; d.cUp = s.cUp; d.plant = s.plant; d.turn = s.turn; d.go = s.go; d.pre = s.pre; d.fall = s.fall;
   for (let i = 0; i < s.marks.length; i++) d.marks[i] = s.marks[i];
   for (let i = 0; i < s.seg.length; i++) d.seg[i] = s.seg[i];
   return d;
@@ -155,6 +161,7 @@ function reset(o) {
   o.loco = 0; o.idleClip = null; o.upper = null; o.upperMode = 'state'; o.upperAt = 0; o.upperRate = 1; o.upperW = 0; o.mod = null; o.modFoot = 1;
   o.ride = 0; o.rideS = 0; o.rideW = 1; o.rideId = null; o.kMax = 2.5; o.hand = 0;
   o.style = null; o.part = null; o.cut = null; o.cutT = 0;
+  o.surf = null; o.cIn = 0; o.cOut = 0; o.cMax = 0; o.cUp = 0; o.plant = 0; o.turn = 0; o.go = 9; o.pre = 0; o.fall = 0;
   return o;
 }
 function set(o, clip, mode, cat) { o.clip = clip; o.mode = mode; o.cat = cat || o.cat; return o; }
@@ -177,7 +184,7 @@ function bargeLeft(match, p) {
   let best = null, bd = Infinity;
   for (const q of match.players) {
     if (q.team === p.team) continue;
-    const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
+    const dx = q.x - p.x, dz = q.z - p.z, d = hyp2(dx, dz);
     if (d > 4 || dx * fx + dz * fz < 0) continue;
     if (d < bd) { bd = d; best = q; }
   }
@@ -187,7 +194,7 @@ function bargeLeft(match, p) {
 /** 걸음 클립 이름 (14.3절의 move 줄) */
 function locoClip(p) {
   if (p.cutback > 0) return 'run_stop';
-  const sp = p.speed || Math.hypot(p.vx || 0, p.vz || 0);
+  const sp = p.speed || hyp2(p.vx || 0, p.vz || 0);
   if (sp < 4.5 && sp > 0.3) {
     const rel = Math.abs(wrap(Math.atan2(p.vx || 0, p.vz || 0) - p.yaw));
     if (rel > (120 * PI) / 180) return 'backpedal';
@@ -199,11 +206,26 @@ function locoClip(p) {
   return 'run';
 }
 
+/** 경기 중의 서기: 공이 가까우면 발볼로 통통(b), 멀면 한쪽에 기대어(c), 그 사이는 보통(a). 문턱을 둘로 두어 깜박이지 않게 */
+function readyOf(p, match, view) {
+  if (!view || !view.has('mv_ready_a')) return 'ready';
+  const b = match.ball, d = hyp2(b.x - p.x, b.z - p.z), was = view.memo.rdy;
+  const n = d < (was === 'mv_ready_b' ? 10 : 8) ? 'mv_ready_b' : d > (was === 'mv_ready_c' ? 20 : 23) ? 'mv_ready_c' : 'mv_ready_a';
+  return (view.memo.rdy = n);
+}
+
+/** 골이 난 뒤 · 휘슬 뒤에 저마다의 몸짓을 시작하기까지: 경기 중에 서 있던 그 자세 (옛 'ready' 는 다리를 크게 벌린 게걸음이었다) */
+function waitRow(o, view) {
+  const was = view.memo.rdy || (view.has('mv_ready_a') ? view.memo.rdy = pickOf(view.who, 2, 21) ? 'mv_ready_b' : 'mv_ready_a' : 'ready');
+  o.fade = 0.2;
+  return set(o, was, 'loop');
+}
+
 /** 서기 클립: 경기 중에는 언제나 준비 자세 (기지개 켜는 idle 은 경기 밖에서만 — 상대가 6 m 안인가로 바꾸면 서서 깜박였다) */
 function idleClipOf(p, match, view) {
-  if (p.isGK) return 'gk_ready';
+  if (p.isGK) return setClip(view);
   if (p.exhausted) return view && p.state === 'idle' && view.s > FOOT.tired && view.has('tired') ? 'tired' : 'idle';   // 힘이 다해 서 있으면 무릎에 손을 짚는다
-  return match.phase === 'play' || match.phase === 'kickoff' ? 'ready' : 'idle';
+  return match.phase === 'play' || match.phase === 'kickoff' ? readyOf(p, match, view) : 'idle';
 }
 
 function idleRow(o, p, match, view) {
@@ -213,26 +235,40 @@ function idleRow(o, p, match, view) {
   return set(o, c, 'loop', 'idle');
 }
 
+/** 멈추는 걸음 (FOOT.brake): 상태가 move → idle 로 바뀌어도 이어지도록 경기 틱으로 잰다. 앞으로 나오는 발로 버틴다. 다시 뛰면 곧 놓는다 */
+function brakeLayer(o, p, match, view) {
+  const K = FOOT.brake;
+  if (view.brk < 0) {
+    if (p.state !== 'move' || view.memo.cut !== undefined || !view.has('mv_brake_l') || !stopNow(p)) return;
+    view.brk = match.tick; view.brkClip = view.phi >= 0.35 && view.phi < 0.85 ? 'mv_brake_l' : 'mv_brake_r';
+  }
+  const t = match.tick - view.brk + view.s - Math.ceil(view.s), mx = p.moveX || 0, mz = p.moveZ || 0;
+  if (t < 0 || t >= K.play || p.hasBall || (mx * mx + mz * mz > 0.04 && (t > 5 || hyp2(p.vx || 0, p.vz || 0) > K.again))) { view.brk = -1; return; }
+  o.cut = view.brkClip; o.cutT = (K.end * Math.max(0, t)) / K.play;
+}
+
 /** 달리는 중의 축구 동작 (football.js 가 고른다): 넘어진 몸을 뛰어넘기 · 급히 꺾기. 그 줄을 채웠으면 true */
 function footRow(o, p, match, view) {
   const memo = view.memo, s = view.s, H = FOOT.hop, C = FOOT.cut;
+  brakeLayer(o, p, match, view);
   if (p.state !== 'move') return false;
   if (memo.hop !== undefined && s - memo.hop > H.len + 24) memo.hop = undefined;
   if (memo.hop === undefined && memo.cut === undefined && view.has('hurdle') && hopNow(p, match)) memo.hop = s;
   if (memo.hop !== undefined && s - memo.hop < H.len) {
-    set(o, 'hurdle', 'seg', 'air');
-    segOf(o, [memo.hop, memo.hop + H.len], [0, Math.min(H.end, view.dur('hurdle'))]);
+    const c = view.has('fl_hop') ? 'fl_hop' : 'hurdle';
+    set(o, c, 'seg', 'air');
+    segOf(o, [memo.hop, memo.hop + H.len], [0, Math.min(H.end, view.dur(c))]);
     return true;
   }
   // [꺾는 발 — 폼 담당] memo.cut = 꺾기 시작한 틱. 줄은 걸음 그대로 두고 cut · cutT 만 적는다 (걸음 위의 층: motion.js 의 _cut)
   if (memo.cut !== undefined && s > memo.cut + C.play + C.rest) memo.cut = undefined;
-  if (memo.cut === undefined && view.has('cut_l') && (p.cutback > 0 || !p.isGK)) {
+  if (memo.cut === undefined && view.has('mv_cut_l') && (p.cutback > 0 || !p.isGK)) {
     const side = cutSide(p, !!memo.cutTo) || (p.cutback > 0 ? (wrap(p.yaw - p.pyaw) >= 0 ? 1 : -1) : 0);
     if (!side || side !== memo.cutTo) { memo.cutTo = side; memo.cutAt = s; }                 // 스틱이 한 틱 튄 것은 꺾기가 아니다
-    if (side && (p.cutback > 0 || s - memo.cutAt >= C.sure)) { memo.cut = s; memo.cutClip = side > 0 ? 'cut_l' : 'cut_r'; memo.cutTo = 0; memo.cutOut = false; }
+    if (side && (p.cutback > 0 || s - memo.cutAt >= C.sure)) { memo.cut = s; memo.cutClip = side > 0 ? 'mv_cut_l' : 'mv_cut_r'; memo.cutTo = 0; memo.cutOut = false; }
   }
   if (memo.cut !== undefined && !memo.cutOut) {
-    const u = s - memo.cut, v = Math.hypot(p.vx || 0, p.vz || 0);
+    const u = s - memo.cut, v = hyp2(p.vx || 0, p.vz || 0);
     if (u >= C.play || (u >= C.min && v > C.off && p.vx * p.moveX + p.vz * p.moveZ > 0.6 * v)) memo.cutOut = true;
     else { o.cut = memo.cutClip; o.cutT = C.clip[0] + (C.clip[1] - C.clip[0]) * u / C.play; }
   }
@@ -241,18 +277,19 @@ function footRow(o, p, match, view) {
 
 /** 서 있기 · 이동 (공중 · 착지 포함) */
 function groundRow(o, p, match, view) {
-  if (!p.grounded && p.y > 0.02) {
+  if (airTail(o, p, match, view)) return o;      // 방금 끝난 공중 동작의 내려 딛기 · 일어나기를 마저 (airmap.js)
+  const mine = view.air.own;
+  if (!mine && !p.grounded && p.y > 0.02) {
     if (p.vy > 0) { o.at = -1; return set(o, 'jump', 'hold', 'air'); }
     return set(o, 'air', 'loop', 'air');
   }
-  if (view.landTicks >= 0 && view.landTicks < 18) { o.s = view.landTicks; return set(o, 'land', 'state', 'idle'); }
-  const sp = p.speed || Math.hypot(p.vx || 0, p.vz || 0);
+  if (!mine && view.landTicks >= 0 && view.landTicks < 18) { o.s = view.landTicks; return set(o, 'land', 'state', 'idle'); }
+  const sp = p.speed || hyp2(p.vx || 0, p.vz || 0);
   if (footRow(o, p, match, view)) return o;
   if (p.cutback > 0 && view.memo.cut === undefined) { o.at = 0.05; o.s = CUTBACK_TICKS - p.cutback; return set(o, 'run_stop', 'state', 'loco'); }
   o.loco = 1; o.idleClip = idleClipOf(p, match, view);   // motion.js 는 아래 clip 대신 속도 · 방향으로 섞는다
   const call = p.state === 'charge' || !view.has('call_ball') ? -1 : callTime(p, match);
   if (call >= 0) { o.upper = 'call_ball'; o.upperMode = 'hold'; o.upperAt = call; o.upperW = 0.9; }   // 공 달라고 손을 든다 (다리는 걸음 그대로)
-  if (p.cheer === 'run') { const h = habitOf(match, p.id); o.upper = h.run; o.upperMode = 'loop'; o.upperAt = h.runAt; o.upperRate = h.rate; o.upperW = 0.93; }   // 환호: 넣은 선수에게 달려가는 동료 (stage/venuecam.js · gfx/goalview.js)
   if (p.state === 'idle' || sp < 0.3) return idleRow(o, p, match, view);
   const c = locoClip(p);
   if (c === 'run_stop' && view.memo.cut === undefined) { o.at = 0.05; o.s = (B.player.turn.cutbackTicks || 10) - p.cutback; return set(o, c, 'state', 'loco'); }
@@ -276,7 +313,7 @@ function kickFoot(p, a, view) {
     let ux = 0, uz = 0;
     if (a.tx !== undefined && a.tz !== undefined) { ux = a.tx - p.x; uz = a.tz - p.z; }
     else if (a.ax !== undefined) { ux = a.ax; uz = a.az; }
-    const L = Math.hypot(ux, uz);
+    const L = hyp2(ux, uz);
     const side = L > 1e-3 ? (Math.sin(p.yaw) * uz - Math.cos(p.yaw) * ux) / L : 0;
     f = side > 0 ? 'L' : 'R';
     // 뛰면서 거의 앞으로 찰 때는 지금 앞으로 나오는 다리로 찬다 (딛고 있는 다리가 3틱 만에 뒤로 갔다 오던 튐). 발 능력치가 있는 선수는 sim 의 발 그대로
@@ -289,19 +326,24 @@ function kickFoot(p, a, view) {
 /** 이보다 옆으로 차면(각의 사인) 뛰던 다리와 상관없이 목표 쪽 발로 */
 const STRIDE_KICK = 0.82;
 
-function kickRow(o, p, view) {
+function kickRow(o, p, view, match) {
   const a = p.act || {};
+  if (p.sub !== 'gkThrow' && kickPlan(set(o, 'pass', 'sync', 'kick'), p, a, view, match)) {      // 축구의 차기 (kicks.js)
+    o.ev = 'contact'; o.sEv = a.contact ?? 3; o.sEnd = Math.max(o.sEv + 1, p.stateLen || o.sEv + 10);
+    if (view.st && p.sub === 'shot') { const k = view.memo.kick; o.style = view.st; o.part = a.oneTouch ? 'shot.first' : k === KICKS.curl || k === KICKS.curlOut ? 'shot.curl' : k === KICKS.knuckle ? 'shot.knuckle' : 'shot.firm'; }
+    return o;
+  }
   const base = KICK_SUB[p.sub] || 'pass';
   const foot = kickFoot(p, a, view);
   let clip = MIRRORED.has(base) && foot === 'L' ? base + '_l' : base;
   if (base === 'gk_throw') {
     if (view.memo.long === undefined) view.memo.long = view.memo.prevState === 'gkHold' && view.windClip ? view.windClip === 'gk_long' : longThrow(p, a);
     if (view.memo.long && view.has('gk_long')) clip = 'gk_long';
-    o.hand = 1;
+    o.hand = 1; clip = throwClip(view, clip);
   }
   set(o, clip, 'sync', 'kick');
   o.ev = base === 'gk_throw' ? 'release' : 'contact';
-  o.sEv = a.contact ?? 3;
+  o.sEv = (a.contact ?? 3) + (base === 'gk_throw' ? THROW_LAG : 0);      // 던지기는 팔이 앞으로 나온 다음에 공이 손을 떠난다 (chars.js 의 palm)
   o.sEnd = Math.max(o.sEv + 1, p.stateLen || o.sEv + 10);
   if (view.memo.stride) o.kMax = o.sEv <= 3 ? 1.1 : 1.6;     // 뛰다가 차는 킥 (kickFoot)
   o.mod = KICK_MOD[p.sub] || (a.curl ? 'curl' : a.knuckle ? 'knuckle' : a.cross ? 'cross' : (a.style && KICK_MOD[a.style]) || null);
@@ -315,8 +357,8 @@ function chargeRow(o, p, match, view) {
   const a = p.act || {};
   if (p.sub === 'special') { o.overlay = 'charge_ki'; o.ovW = clamp(view.s / 12, 0, 1); return o; }
   o.ov2 = o.overlay; o.ov2W = o.ovW; o.overlay = 'charge_lean'; o.ovW = clamp(view.s / Math.max(1, a.max || 60), 0, 1);
-  if (view.st && p.sub === 'shot') {
-    o.style = view.st; o.part = 'shot.charge';
+  if (p.sub === 'shot') {
+    if (view.st) { o.style = view.st; o.part = 'shot.charge'; }
     const gx = match.teams[p.team].dir * B.field.halfLength - p.x, L = Math.sqrt(gx * gx + p.z * p.z) || 1, F = p.d && p.d.foot;
     const side = (-Math.sin(p.yaw) * p.z - Math.cos(p.yaw) * gx) / L;
     o.modFoot = (F && !F.both && Math.abs(side) < FRONT ? F.main === 'L' : side > 0) ? -1 : 1;
@@ -338,6 +380,7 @@ function syncIdle(view, c, s, sEv, sEnd) {
 }
 
 function aerialRow(o, p, view, match) {
+  if (match && airRow(o, p, match, view)) return o;      // 헤딩 · 발리 · 오버헤드 (airmap.js). 아래는 그 클립들이 없을 때
   const a = p.act || {};
   const sEv = a.contact ?? 8, sEnd = Math.max(sEv + 1, p.stateLen || sEv + 20);
   if (p.sub === 'diving' || p.sub === 'divingHeader') {
@@ -377,9 +420,9 @@ function strikeClip(p, view) {
   return pickName(a.counter && ground ? style.counter : style[p.sub] || style.jab);
 }
 
-function strikeRow(o, p, view) {
+function strikeRow(o, p, view, match) {
   const a = p.act || {};
-  set(o, strikeClip(p, view), 'sync', 'strike');
+  set(o, tackleClip(strikeClip(p, view), p, match, view), 'sync', 'strike');
   o.ev = 'hit';
   o.sEv = a.startup ?? 5;
   o.sEnd = o.sEv + (a.active ?? 3) + (a.recovery ?? 12);
@@ -391,7 +434,7 @@ function bargeRow(o, p, match, view) {
   const memo = view.memo;
   if (memo.bargeLeft === undefined) memo.bargeLeft = bargeLeft(match, p);
   const a = p.act || {};
-  const c = memo.bargeLeft ? 'shoulder' : 'shoulder_r';
+  const c = view.has('sh_charge') ? (memo.bargeLeft ? 'sh_charge_l' : 'sh_charge') : memo.bargeLeft ? 'shoulder' : 'shoulder_r';
   set(o, c, 'seg', 'strike');
   // 돌진하는 동안 어깨를 거의 다 넣은 채로 가서, 몸이 정말 닿는 틱(act.hitAt)에 가장 깊은 자세가 온다. 못 닿으면 활성의 끝
   const st = a.startup ?? 3, ac = a.active ?? 10, end = Math.max(st + ac + 1, p.stateLen || st + ac + (a.recovery ?? 14));
@@ -402,14 +445,103 @@ function bargeRow(o, p, match, view) {
 function slideRow(o, p, view) {
   const memo = view.memo, a = p.act || {};
   if (memo.slideLeft === undefined) memo.slideLeft = !!(view.ball && view.ball.x > 0);
-  const c = memo.slideLeft ? 'slide_tackle_l' : 'slide_tackle';
+  const S = view.has(SLIDE.name) ? SLIDE : null, c = (S ? S.name : 'slide_tackle') + (memo.slideLeft ? '_l' : '');
   const st = a.startup ?? 5, ac = a.active ?? 24, end = Math.max(st + ac + 1, p.stateLen || st + ac + (a.recovery ?? 18));
   const D = view.dur(c);
   set(o, c, 'seg', 'strike');
+  if (S) { o.modFoot = memo.slideLeft ? -1 : 1; return segOf(o, [0, st, st + ac, end], S.seg); }      // 뻗는 발은 디딤 붙들기를 빨리 놓는다 (곧게 편 무릎이 거꾸로 꺾이던 것)
   return segOf(o, [0, st, st + ac, end], [0, Math.min(0.30, D), Math.min(1.10, D), Math.min(1.63, D)]);      // 0.30초 = 다리를 가장 멀리 뻗은 자세 (공 · 다리에 닿는 틱)
 }
 
-function staggerRow(o, p, match) {
+/**
+ * 넘어짐 · 날아감 (move2 묶음의 fl_*): 떠 있는 동안은 sim 이 땅에 닿을 틱에 클립의 body 가 오게 시각을 맞추고, 닿은 뒤로는 제 빠르기로 미끄러져 앉은 자세에서 멎는다.
+ * 셋(뒤로 · 앞으로 · 제자리)의 끝 자세가 일어나기(fl_up)의 처음 자세다. min = 넘어지는 데 꼭 쓰는 틱, up = 'down' 의 끝에서 일어나기에 쓰는 틱
+ */
+const FALL = Object.freeze({ min: 16, up: 20, back: [1.15, 1.95], stick: 0.9 });
+/** 날아가는 쪽(골반을 그쪽으로 돌린다): 앞이면 앞으로 구르고, 뒤면 등으로 떨어진다. 옆으로 밀린 몸은 사람과 때에 따라 둘 가운데 하나다 */
+function flyOf(p, view, tick) {
+  const v = hyp2(p.vx || 0, p.vz || 0), held = view.air.gy, rel = v > 0.4 ? wrap(Math.atan2(p.vx, p.vz) - (held === held ? held : p.yaw)) : PI, back = Math.abs(rel) > FALL.back[(p.id + (tick >> 3)) & 1];
+  view.fly = back ? 'fl_back' : 'fl_fwd'; view.flyYaw = back ? wrap(rel - PI) : rel; view.flyB = false;
+}
+const leftTicks = (p, g) => (60 * (p.vy + Math.sqrt(Math.max(0, p.vy * p.vy + 2 * g * Math.max(0, p.y))))) / g;
+
+function flyRow(o, p, match, view) {
+  const memo = view.memo, s = view.s, g = B.ball.gravityStd;
+  if (memo.fly === undefined) { memo.fly = s; flyOf(p, view, match ? match.tick : 0); }
+  const c = view.fly, t1 = view.tOf(c, 'body');
+  set(o, c, 'seg', 'hit');
+  o.yawOffset = view.flyYaw;
+  view.cr = 1;
+  const left = Math.max(0, leftTicks(p, g));
+  if (p.act && p.act.bounced) {
+    if (!view.flyB) { view.flyB = true; memo.b0 = s; }
+    o.liftKind = 'own'; o.lift = -FALL.stick * p.y;                                             // 튄 몸은 땅에 붙어 구른다 — 구르는 몸이 떠 있지 않게
+    const n = Math.max(1, s - memo.b0 + left), t2 = view.tOf(c, 'settle');
+    view.fT = t1 + (t2 - t1) * clamp((s - memo.b0) / n, 0, 1);
+    return segOf(o, [memo.b0, memo.b0 + n], [t1, t2]);
+  }
+  const n = Math.max(1, s - memo.fly + left);
+  view.fT = t1 * clamp((s - memo.fly) / n, 0, 1);
+  return segOf(o, [memo.fly, memo.fly + n], [0, t1]);
+}
+
+/**
+ * 골이 나거나 반이 끝난 틱에 넘어지고 있던 몸: 마저 떨어져 앉고(cr 1) 일어난(2) 뒤에야 환호 · 아쉬움으로 간다 — 공중에서 벌떡 서던 것.
+ * 떨어지는 빠르기는 몸의 높이(p.y)를, 그 뒤는 세계의 시계를 따른다. 골을 내준 골키퍼는 일어나지 않고 그대로 무릎을 꿇는다. true = 이 줄을 채웠다
+ */
+function carryRow(o, p, view, sadGk) {
+  if (view.air.tail) {
+    const c = view.air.tail, gk = sadGk && (c.startsWith('gk_fly') || c.startsWith('gk_low'));
+    if (!gk || view.air.tt < (c.startsWith('gk_fly') ? 0.72 : 0.58)) { if (airTail(o, p, null, view)) { view.cr = 0; return true; } }
+    else { view.air.tail = ''; view.cr = 3; }
+  }
+  if (!view.cr || view.cr === 3) return false;
+  const c = view.cr === 1 ? view.fly : 'fl_up', D = view.dur(c), up = p.y > 0.02;
+  if (view.cr === 1) {
+    const t1 = view.tOf(c, view.flyB ? 'settle' : 'body');
+    view.fT = up && view.fT < t1 ? view.fT + (t1 - view.fT) * Math.min(1, view.adt / Math.max(1, view.adt, leftTicks(p, B.ball.gravityStd))) : view.fT + view.adt / 60;
+    if (view.fT >= D) { if (sadGk) { view.cr = 3; return false; } view.cr = 2; view.fT = 0; }
+  } else { view.fT += view.adt / 60 * (p.cheer ? 1.6 : 1); if (view.fT >= D) { view.cr = 0; return false; } }
+  set(o, view.cr === 1 ? c : 'fl_up', 'hold', 'hit');
+  o.at = Math.max(1e-4, view.fT);
+  o.yawOffset = view.flyYaw * (view.cr === 1 ? 1 : 1 - smoothstep(0.25, 0.9, view.fT / D));
+  return true;
+}
+
+/** 몸을 던져 필살 슛을 막던 골키퍼: 이미 누웠으니 다시 서지 않고 그대로 땅에 닿는다 */
+const braced = (A) => A.gy === A.gy && (A.base === 'gk_fly' || A.base === 'gk_low');
+
+/** 'down' 과 'getup': 넘어지기 → 앉은 채 → 일어나기. 일어나기는 sim 의 끝 틱에 꼭 맞는다 */
+function fallRow(o, p, view) {
+  const s = view.s, gt = B.combat.knockdown.getupTicks, D = view.dur('fl_up'), memo = view.memo;
+  if (p.state === 'getup') {
+    set(o, 'fl_up', 'seg', 'hit');
+    view.cr = 2;
+    if (memo.up0 === undefined) memo.up0 = memo.prevState === 'down' ? view.upT : 0;
+    segOf(o, [0, gt], [memo.up0, D]);
+  } else {
+    if (memo.fell === undefined) { memo.fell = memo.prevState === 'launched' && view.fly ? 1 : 0; if (!memo.fell) { view.fly = 'fl_drop'; view.flyYaw = 0; view.flyB = false; if (braced(view.air)) memo.fell = 1; } view.upT = 0; }
+    const total = (p.act && p.act.total) || B.combat.knockdown.minTicks, s0 = Math.max(FALL.min, total - gt - FALL.up);
+    if (s < s0) {
+      const c = view.fly;
+      set(o, c, 'state', 'hit');
+      o.at = memo.fell ? view.tOf(c, view.flyB ? 'settle' : 'body') : 0;
+      if (!memo.fell) o.rate = Math.max(1, (view.dur(c) * 60) / (s0 + 4));
+      o.yawOffset = view.flyYaw;
+      view.cr = 1; view.fT = Math.min(view.dur(c), o.at + (s / 60) * o.rate);
+      return o;
+    }
+    view.cr = 2;
+    set(o, 'fl_up', 'seg', 'hit');
+    segOf(o, [s0, total], [0, D]);
+    view.upT = clamp((s - s0 + 1) / Math.max(1, total - s0), 0, 1) * D;
+  }
+  const u = clamp((p.state === 'getup' ? memo.up0 + (D - memo.up0) * clamp(s / gt, 0, 1) : view.upT) / D, 0, 1);
+  o.yawOffset = view.flyYaw * (1 - smoothstep(0.25, 0.9, u)); view.fT = u * D;
+  return o;
+}
+
+function staggerRow(o, p, match, view) {
   const a = p.act || {};
   o.cat = 'hit';
   if (p.sub === 'light') {
@@ -419,13 +551,19 @@ function staggerRow(o, p, match) {
     return set(o, 'hit_light', 'state');
   }
   if (p.sub === 'stumble') { o.at = 0.02; o.rate = 1.2; return set(o, 'stumble', 'state'); }
+  if (view.has('fl_hit')) {
+    if (a.from === 'back') { o.at = 0.1; o.rate = 1.3; return set(o, 'stumble', 'state'); }
+    o.at = 0;
+    return set(o, a.from === 'left' ? 'fl_hit_l' : a.from === 'right' ? 'fl_hit_r' : 'fl_hit', 'state');
+  }
   if (a.from === 'left') { o.at = 0.02; return set(o, 'stagger', 'state'); }
   if (a.from === 'right') { o.at = 0.02; return set(o, 'stagger_r', 'state'); }
   o.at = 0.08;
   return set(o, 'hit_heavy', 'state');
 }
 
-function launchedRow(o, p, view) {
+function launchedRow(o, p, match, view) {
+  if (view.has('fl_fwd')) return flyRow(o, p, match, view);
   const c = p.sub === 'blown' ? 'blown_away' : 'launched';
   set(o, c, 'state', 'hit');
   o.at = 0.02;
@@ -454,6 +592,7 @@ function downRow(o, p, view) {
   const x = getupX(p, s);
   // 발에 걸려 앞으로 엎어진 몸은 엎드린 자세(rise)에서 일어난다 — getup 상태까지 이어 기억한다
   if (p.state === 'down' && memo.trip === undefined) memo.trip = view.tripped = p.sub === 'normal' && !!p.act && p.act.cause === 'slide' && memo.prevState !== 'launched' && view.has('trip');
+  if (!gk && !view.tripped && view.has('fl_up')) return fallRow(o, p, view);
   if (x >= 0) {
     // 일어나기의 시각은 진행값 x (넉다운 마지막 36틱 + getup 24틱)로 — 상태 틱 s 로 재면 0.6초 일찍 섰다가 다시 누웠다
     const c = gk || view.tripped ? 'rise' : 'getup';
@@ -494,7 +633,7 @@ function stunRow(o, p) {
 const GK_TIP_Y = 2.0;
 /** 이보다 멀리 던지면 온몸으로 멀리 던지기 (m) */
 const GK_LONG = 15;
-function longThrow(p, a) { return a.tx !== undefined && Math.hypot(a.tx - p.x, a.tz - p.z) > GK_LONG; }
+function longThrow(p, a) { return a.tx !== undefined && hyp2(a.tx - p.x, a.tz - p.z) > GK_LONG; }
 
 /**
  * 공을 안은 골키퍼: ① 잡은 동작의 뒤를 잇는다(떠안기 · 높이 잡기는 그 클립의 접촉부터, 몸을 날렸으면 무릎에서 일어서기, 발밑 공은 덮치기 · 뛰며 줍기)
@@ -509,11 +648,12 @@ function gkHoldRow(o, p, match, view) {
   if (memo.hold0 === undefined) {
     memo.hold0 = ''; memo.t0 = 0; memo.n = 0; view.windClip = null;
     const from = memo.prevState, low = view.ballY < 0.75, v = p.speed || 0;
-    if (from === 'gkDive' && (memo.prevSub === 'L' || memo.prevSub === 'R')) { if (view.has('getup')) { memo.hold0 = 'getup'; memo.t0 = Math.min(0.75, view.dur('getup')); } }
+    if (holdStart(memo, view, low)) { /* 새 골키퍼 동작 (airmap.js) */ }
+    else if (from === 'gkDive' && (memo.prevSub === 'L' || memo.prevSub === 'R')) { if (view.has('getup')) { memo.hold0 = 'getup'; memo.t0 = Math.min(0.75, view.dur('getup')); } }
     else if (from === 'gkDive') memo.hold0 = view.gkClip && view.gkClip !== 'block_hit' && view.gkClip !== 'gk_tip' ? view.gkClip : '';
     else if (low) memo.hold0 = v > 2.6 && view.has('gk_scoop_run') ? 'gk_scoop_run' : view.has('gk_smother') ? 'gk_smother' : 'gk_scoop';
     else memo.hold0 = view.has('gk_parry') ? 'gk_parry' : '';
-    if (memo.hold0) {
+    if (memo.hold0 && !memo.t1) {
       const c = memo.hold0;
       if (c !== 'getup') memo.t0 = view.tOf(c, 'contact');
       const pull = GK_PULL[c] || 0;
@@ -525,19 +665,22 @@ function gkHoldRow(o, p, match, view) {
   // 던질 채비 (AI 는 minTicks, 사람 팀의 골키퍼는 maxTicks 부터 스스로 내준다)
   const G = B.gk.hold, at = match && match.teams[p.team].human >= 0 ? G.maxTicks : G.minTicks;
   if (match && s > at - 14 && s > memo.n) {
-    if (memo.wind === undefined) { const q = throwMate(match, p); memo.wind = q ? (Math.hypot(q.x - p.x, q.z - p.z) > GK_LONG && view.has('gk_long') ? 'gk_long' : 'gk_throw') : ''; memo.w0 = s; }
+    if (memo.wind === undefined) { const plan = p.cmd && p.cmd.gk, q = plan && plan.act === 'punt' ? null : throwMate(match, p); memo.wind = q ? (hyp2(q.x - p.x, q.z - p.z) > GK_LONG && view.has('gk_long') ? 'gk_long' : 'gk_throw') : ''; memo.w0 = s; }
+    if (memo.wind && s > at + 5) { memo.wind = ''; view.windClip = null; memo.unw = s; }      // 줄 때가 지났는데 던지지 않는다(길이 막혔다): 공을 다시 안는다. 팔을 뺀 채 굳어 있다가 뻥 차던 것
     if (memo.wind) {
-      const c = memo.wind, te = view.tOf(c, 'release'), t1 = te - 0.1;
-      view.windClip = c;
+      const c = throwClip(view, memo.wind), te = view.tOf(c, 'release'), t1 = te - 0.1;
+      view.windClip = memo.wind;
       set(o, c, 'seg');
       o.hand = clamp((s - memo.w0) / 10, 0, 1);
       o.fade = 0.16;
-      return segOf(o, [memo.w0, memo.w0 + 14], [Math.max(0, t1 - 0.2), t1]);
+      return segOf(o, [memo.w0, memo.w0 + 14, memo.w0 + 60], [Math.max(0, t1 - 0.2), t1 - 0.05, t1]);      // 오래 재고 있어도 굳지 않고 조금씩 더 당긴다
     }
   }
-  o.rate = 0.3;
-  if (memo.hold0 && memo.hold0 !== 'gk_parry' && GK_PULL[memo.hold0] && s < memo.n + 6) o.fade = 0.4;       // 굽힌 몸을 한 번에 펴지 않고 들어 올리며 일어선다
-  return set(o, 'carry', 'loop');
+  const hug = hugClip(view);
+  o.rate = hug === 'carry' ? 0.3 : 1;
+  if (memo.unw !== undefined && s < memo.unw + 10) { o.hand = 1 - smoothstep(0, 10, s - memo.unw); o.fade = 0.2; }
+  if (memo.hold0 && memo.hold0 !== 'gk_parry' && (hug !== 'carry' || GK_PULL[memo.hold0]) && s < memo.n + 6) o.fade = hug === 'carry' ? 0.4 : 0.22;       // 굽힌 몸을 한 번에 펴지 않고 들어 올리며 일어선다
+  return set(o, hug, 'loop');
 }
 
 /**
@@ -564,6 +707,7 @@ function gkDiveRow(o, p, view, match) {
   const a = p.act || {};
   const len = Math.max(2, p.stateLen || 40), rec = B.gk.diveRecoverTicks;
   const sEv = Math.max(1, len - rec);
+  if (diveRow(o, p, match, view, view.has('gk_set') ? reachW(p, view, match) : 0)) return o;      // 새 골키퍼 동작 (airmap.js)
   if (p.sub === 'L' || p.sub === 'R') {
     const c = p.sub === 'L' ? 'gk_dive_l' : 'gk_dive_r';
     const D = view.dur(c);
@@ -605,7 +749,7 @@ function onceThen(o, view, clip, next, nextMode, at = 0) {
 }
 
 /**
- * 그 영웅의 축하 (party.js) 를 시계 s0 부터. 'party' 묶음이 아직 오지 않았으면 sim 이 고른 예전 축하로.
+ * 그 영웅의 축하 (party.js) 를 시계 s0 부터 (골 장면이 줄을 적어 주지 않은 자리에서). 'joy2' 묶음이 아직 오지 않았으면 sim 이 고른 예전 축하로.
  * 끝나면 끝 자세 그대로('hold') 있거나 다음 클립을 돌린다
  */
 /** 축하 묶음을 아직 못 받았을 때의 축하 번호(0–3). sim 이 고른 것을 따르되, 한 경기에서 바로 앞 골과 같으면 다음 것으로 넘긴다 (보기 전용 — sim 의 값은 그대로다).
@@ -631,9 +775,10 @@ const CUT = { flex: 0.77, celebrate_backflip: 0.78 };
 
 function partyRow(o, view, i, s0, match) {
   const memo = view.memo;
-  if (!memo.party) { const P = partyOf(view.who); memo.party = P.clip.startsWith('proc:') || view.has(P.clip) ? P : PARTY[view.who] ? { clip: CELEBRATE[partyAt(match, i)], then: 'cheer', n: 1 } : PLAIN[partyAt(match, i)]; }
+  if (!memo.party) { const P = partyOf(view.who); memo.party = view.has(P.clip) ? P : PARTY[view.who] ? { clip: CELEBRATE[partyAt(match, i)], then: 'cheer', n: 1 } : PLAIN[partyAt(match, i)]; }
+  if (joyOf(memo.party.clip)) return celeRow(o, true, view, memo.party, s0);
   const P = memo.party, D = view.dur(P.clip) * (CUT[P.clip] || 1), len = Math.max(1, (D / view.speed(P.clip)) * 60), s = Math.max(0, view.s - s0);
-  if (P.clip === 'cheer' || P.clip === 'party_applaud' || P.clip === 'party_wave') return set(o, P.clip, 'loop');
+  if (P.clip === 'cheer') return set(o, P.clip, 'loop');
   if (s >= len * P.n) {
     if (P.then === 'hold') { o.at = -1; return set(o, P.clip, 'hold'); }
     if (P.then.startsWith('proc:') && !P.then.startsWith('proc:mt_')) { o.s = s - len * P.n; return set(o, P.then, 'state'); }
@@ -646,93 +791,117 @@ function partyRow(o, view, i, s0, match) {
 }
 
 /**
- * 산 세리머니 (stylecele.js 의 줄 C) 를 시계 s0 부터: 첫 클립을 n 번 → 끝 자세 그대로('hold') · 계속('loop') · 이어지는 클립.
- * 도는 클립은 제 시계(loop)로 돌고, 한 번 하는 클립은 상태 시계(state)로 튼다. travel 이 있으면 다리는 걸음 섞임이고 자리는 stage/venuecam.js 가 옮긴다
+ * 넣은 선수의 축하 한 줄 C (joy.js 의 joyRow: 상점의 세리머니 · 선수마다의 축하) 를 시계 s0 부터: 첫 클립 → 끝 자세 그대로('hold') · 계속('loop') · 이어지는 클립.
+ * 들어오는 골(p.cheer 'in')은 그 앞에서 달리는 고리를 간 거리로 돌리다가 같은 발에서 이어 받고, 제자리의 골(still)은 달려오는 앞토막을 건너뛴다. 자리는 joy.js 의 onWay 가 옮긴다
  */
-function celeRow(o, view, C, s0) {
-  const s = Math.max(0, view.s - s0);
-  o.fade = C.fade;
-  if (C.travel) { o.loco = 1; o.idleClip = 'idle'; o.upper = 'proc:st_stroll'; o.upperMode = 'loop'; o.upperW = 0.8; return set(o, C.clip, 'stride'); }
-  if (C.then === 'loop') return set(o, C.clip, 'loop');
-  const D = view.dur(C.clip) * (CUT[C.clip] || 1), len = Math.max(1, (D / view.speed(C.clip)) * 60);
-  if (C.then !== 'hold' && s >= len * C.n) { o.fade = 0.2; o.lift = skipAt(s - len * C.n); return set(o, C.then, 'loop'); }
-  if (C.n > 1) { const k = Math.min(C.n - 1, Math.floor(s / len)); set(o, C.clip, 'seg'); return segOf(o, [s0 + k * len, s0 + (k + 1) * len], [0, D]); }
+function celeRow(o, still, view, C, s0) {
+  const J = joyOf(C.clip), n = view.s - s0;
+  if (J && J.walk) { o.fade = still ? 0.3 : 0.2; return set(o, C.clip, 'stride'); }
+  if (J && !still && n < 0) { o.fade = 0.16; return set(o, runOf(C.clip), 'stride'); }
+  const clip = J && still && J.stand ? J.stand : C.clip, at = J && still ? joyOf(clip).still : 0, s = Math.max(0, n) + at * 60;
+  o.fade = J && !still ? 0.1 : 0.22;
+  if (C.then === 'loop') return set(o, clip, 'loop');
+  const len = Math.max(1, (view.dur(clip) / view.speed(clip)) * 60);
+  if (C.then !== 'hold' && s >= len) { o.fade = 0.2; return set(o, C.then, 'loop'); }
   o.s = s;
-  return set(o, C.clip, 'state');
+  return set(o, clip, 'state');
 }
 
 /** 환호의 섞기 시간(초): 환호끼리 · 달리기에서 안기로 · 안기에서 나올 때 */
-const CHEER_FADE = 0.18, HUG_IN = 0.18, HUG_OUT = 0.22;
+const CHEER_FADE = 0.2, HUG_IN = 0.16, HUG_OUT = 0.24;
 const ARMS = 0, CLAP = 1, FIST = 2;        // party.js 의 CHEERS 차례
 /** 곁의 동료 둘의 환호 [처음: 첫째, 둘째, 그다음: 첫째, 둘째]. 줄은 넣은 선수의 갈래 (없음 · 두 팔 · 손뼉 · 주먹 — party.js 의 starKind): 셋이 늘 서로 다르다 */
 const MATE = [[FIST, CLAP, CLAP, ARMS], [FIST, CLAP, CLAP, FIST], [FIST, ARMS, ARMS, FIST], [ARMS, CLAP, CLAP, ARMS]];
 
 /** 그 선수의 버릇으로 환호 하나를 돌린다 */
 function cheerLoop(o, h, kind, fade = CHEER_FADE) { o.rate = h.rate; o.fade = fade; return set(o, h.clips[kind], 'loop'); }
+/** 한 번 하는 클립을 s 틱에서 (정수로 오는 틱을 화면의 시각으로 고르게) */
+function once(o, clip, s, fade) { o.fade = fade; o.s = Math.max(0, s); return set(o, clip, 'state'); }
 
 /**
  * 골을 함께 기뻐하는 동료 (STYLE_SPEC 7.3). 곁으로 달려오는 둘에게는 골 장면이 껍데기에 cheer · cheerT(그 값이 된 뒤의 틱) · cheerK(첫째 0 · 둘째 1) · cheerNo(넣은 선수의 환호의 갈래 — 둘은 이것을 피한다)를 적는다.
  * 나머지는 제자리에서: 저마다 늦게 시작하고, 104틱에 화면이 넘어가면 환호를 바꾼다
  */
 function mateRow(o, p, view, match) {
-  const h = habitOf(match, p.id), s = match.goalTick >= 0 ? match.tick - match.goalTick : view.s, t = p.cheerT || 0;      // goalTick 은 다시 보기에만 있다 (replay.js)
-  if (p.cheer === 'stop') { o.fade = 0.22; o.s = t; return set(o, /_l$/.test(p.cheerV) ? 'proc:mt_stop_l' : 'proc:mt_stop', 'state'); }                              // 달려와 한 발을 앞에 디디며 멈춘다
-  if (p.cheer === 'wait') { o.fade = 0.14; o.s = t; return set(o, 'proc:mt_open', 'state'); }                              // 먼저 와서 팔을 벌리고 기다린다
-  if (p.cheer === 'hug') { o.fade = HUG_IN; o.s = t; return set(o, (p.cheerK ? 'proc:mt_hugb' : 'proc:mt_hug') + (p.cheerV || ''), 'state'); }
-  if (p.cheer === 'part') {                                                   // 팔부터 풀고 물러난 뒤에야 다음 환호로 팔을 든다
-    const u = parting(t);
-    o.lift = HUG.hop * 4 * u * (1 - u);
-    if (t < HUG.cheer) { o.fade = 0.12; o.s = t; return set(o, /_l$/.test(p.cheerV) ? 'proc:mt_part_l' : 'proc:mt_part', 'state'); }
-    return cheerLoop(o, h, MATE[p.cheerNo + 1 || 0][2 + (p.cheerK ? 1 : 0)], HUG_OUT);
+  const h = habitOf(match, p.id), s = match.goalTick >= 0 ? match.tick - match.goalTick : view.s, t = (p.cheerT || 0) + Math.min(0, view.s - p.stateTick);      // goalTick 은 다시 보기에만 있다 (replay.js)
+  switch (p.cheer) {
+    case 'run': o.fade = 0.2; return set(o, h.run, 'stride');                    // 넣은 선수에게 달려간다: 다리는 간 거리로 돈다
+    case 'stop': case 'wait': return once(o, 'joy_arrive' + h.side, t, 0.12);   // 한 발을 디디며 멈추고 두 팔을 벌려 맞이한다
+    case 'five': return once(o, 'joy_five' + (p.cheerV || ''), t, 0.14);
+    case 'hug': return once(o, (p.cheerK ? 'joy_hugb' : 'joy_hug') + (p.cheerV || ''), t, HUG_IN);
+    case 'part': {                                                              // 팔부터 풀고 물러난 뒤에야 다음 환호로 팔을 든다
+      const u = parting(t);
+      o.lift = HUG.hop * 4 * u * (1 - u);
+      if (t < HUG.cheer) return once(o, /_l$/.test(p.cheerV) ? 'joy_part_l' : 'joy_part', t, 0.14);
+      return cheerLoop(o, h, MATE[p.cheerNo + 1 || 0][2 + (p.cheerK ? 1 : 0)], HUG_OUT);
+    }
+    case 'star': return cheerLoop(o, h, FIST);                                  // 자책골의 가운데 사람
+    case 'baby': o.fade = 0.25; if (!p.cheerK) o.phase0 = 0.125; return set(o, 'joy_cradle' + h.side, 'loop');         // 셋이 함께 어르되 박자는 조금씩 어긋난다
+    default:
   }
-  if (p.cheer === 'star') return cheerLoop(o, h, FIST);                        // 자책골의 가운데 사람
-  if (p.cheer === 'baby') { o.fade = 0.25; if (!p.cheerK) o.phase0 = 0.125; return set(o, 'proc:st_baby', 'loop'); }         // 셋이 함께 어르되 박자는 조금씩 어긋난다
   if (p.cheerK !== undefined) return cheerLoop(o, h, MATE[p.cheerNo + 1 || 0][(p.cheerK ? 1 : 0) + (t < HUG.swap ? 0 : 2)]);   // 안지 않는 골: 도착하자마자 저마다
-  if (s < h.late) return set(o, 'ready', 'loop');
+  if (s < h.late) return waitRow(o, view);
+  if (p.isGK) { const n = s - h.late, D = view.dur('joy_keeper') * 60; return n < D ? once(o, 'joy_keeper', n, 0.2) : cheerLoop(o, h, n % 300 < 150 ? ARMS : CLAP); }      // 저 끝에서 혼자 솟구친다
   const cut = s >= CELEBRATE_WAIT - 24;                                        // 화면이 넣은 선수에게로 넘어갔다
-  if (p.isGK) return cheerLoop(o, h, cut ? ARMS : FIST);
   return cheerLoop(o, h, cut ? (h.kind === FIST ? CLAP : FIST) : s < 60 + h.late ? ARMS : h.kind === FIST ? ARMS : h.kind);
 }
 
 /** 경기가 끝난 뒤의 이긴 팀. sim 은 stateTick 을 멈춰 두므로 단계의 시계로 늦게 시작하고, 1.6초마다 저마다 다른 때에 환호를 바꾼다 */
-function winnerRow(o, p, match) {
+function winnerRow(o, p, match, view) {
   const h = habitOf(match, p.id), t = match.phase === 'fulltime' ? match.phaseTick : 1e3;
-  if (t < h.late) return set(o, 'ready', 'loop');
+  if (t < h.late) return waitRow(o, view);
   return cheerLoop(o, h, (h.kind + Math.floor((t + h.late * 4) / 96)) % 3);
 }
 
-/** 아쉬워하는 몸짓 하나 (party.js 의 sadOf). 묶음이 오기 전 · head_down 은 고개만 떨군다 */
-function sadRow(o, view, c) {
-  if (c !== 'head_down' && view.has(c)) {
-    if (c === 'sad_head') { o.phase0 = 0; return set(o, c, 'loop'); }
-    if (c !== 'party_shrug') return set(o, c, 'state');
-    onceThen(o, view, c, 'idle', 'loop');
-    if (o.clip === c) return o;
-  }
-  o.overlay = 'head_down'; o.ovW = 1;
-  return set(o, 'idle', 'loop');
+/** 아쉬워하는 몸짓 하나 (party.js 의 sadOf): 도는 것은 저마다 다른 데서 시작하고, 한 번 하는 것은 끝나면 이어 도는 것으로. 묶음이 오기 전에는 고개만 떨군다 */
+function sadRow(o, view, c, who, end = null) {
+  const m = sideOf(who), next = SAD_THEN[c];
+  if (!view.has(c + m)) { o.overlay = 'head_down'; o.ovW = 1; return set(o, 'idle', 'loop'); }
+  o.fade = 0.32;
+  if (next && end) return end.phase === 'fulltime' && end.phaseTick / 60 < view.dur(c + m) ? set(o, c + m, 'free') : set(o, next + m, 'loop');      // 종료 휘슬 뒤에는 상태 시계(stateTick)가 멎는다: 화면의 시계로 튼다
+  if (next) return onceThen(o, view, c + m, next + m, 'loop');
+  o.phase0 = 0.25 * pickOf(who, 5, 14);
+  return set(o, c + m, 'loop');
 }
 
+const INTRO = ['in_twist', 'in_hop', 'in_clap_l', 'in_shake', 'in_clap', 'in_shake_l', 'in_hop_l', 'in_twist'];
+/** 경기 전의 몸풀기 (둥글게 선 자리의 이웃끼리 다르게) — 주장은 손을 흔든다. chars.js 가 미리 굽는다 */
+export function introClip(id, lead) { return lead ? 'in_wave' : INTRO[(id * 3 + (id >= 5 ? 1 : 0)) % INTRO.length]; }
+
 function emoteRow(o, p, view, match) {
-  const lead = !!(p.act && p.act.lead);
+  const lead = !!(p.act && p.act.lead), memo = view.memo;
   o.cat = 'emote';
   const sub = p.sub || 'wait';
-  if (sub === 'intro') return lead ? onceThen(o, view, 'wave', 'idle', 'loop') : set(o, 'ready', 'loop');
+  if (sub !== 'intro' && (view.cr || view.air.tail)) {
+    const sadGk = p.isGK && !lead && sub.startsWith('defeat');
+    if (carryRow(o, p, view, sadGk)) return o;
+    if (view.cr === 3) {                                        // 몸을 던진 채 골을 내준 골키퍼: 누운 데서 무릎으로 → 땅을 친다
+      if (memo.b0 === undefined) memo.b0 = view.s;
+      const c = 'joy_gk_down' + sideOf(view.who), k = view.s - memo.b0 + 28;
+      o.fade = 0.34;
+      return k < view.dur(c) * 60 ? once(o, c, k, 0.34) : set(o, 'joy_gk_down2' + sideOf(view.who), 'loop');
+    }
+  }
+  if (sub === 'intro') {      // 경기 전: sim 의 상태 시계는 멎어 있다 — 스스로 도는 고리로, 사람마다 다른 몸풀기를 다른 때에
+    const c = introClip(p.id, lead);
+    o.phase0 = 0.23 * pickOf(view.who, 9, 3);
+    return view.has(c) ? set(o, c, 'loop') : lead ? onceThen(o, view, 'wave', 'idle', 'loop') : waitRow(o, view);
+  }
   if (sub.startsWith('celebrate')) {
     if (!lead) return mateRow(o, p, view, match);
     // 넣은 선수는 공이 그물에 박히는 것을 지켜보고 주먹을 한 번 당긴 뒤 두 팔을 들었다가, 카메라가 오는 박자에 제 축하를 시작한다 (FEEL F-11 · F-12)
-    if (view.s < CELEBRATE_WAIT) return view.s < CELEBRATE_ARMS ? set(o, 'ready', 'loop') : cheerLoop(o, habitOf(match, p.id), view.s < CELEBRATE_ARMS + 78 ? FIST : ARMS);
-    if (view.cele) return celeRow(o, view, view.cele, CELEBRATE_WAIT);        // 상점의 세리머니 (chars.js 가 골 장면에서 적는다)
+    if (p.cheer === 'star') return mateRow(o, p, view, match);
+    if (view.cele && (view.s >= CELEBRATE_WAIT || p.cheer === 'in')) return celeRow(o, p.cheer !== 'in', view, view.cele, CELEBRATE_WAIT);        // 상점의 세리머니 · 저마다의 축하 (chars.js 가 골 장면에서 적는다)
+    if (view.s < CELEBRATE_WAIT) return view.s < CELEBRATE_ARMS ? waitRow(o, view) : cheerLoop(o, habitOf(match, p.id), view.s < CELEBRATE_ARMS + 78 ? FIST : ARMS);
     return partyRow(o, view, clamp((Number(sub.slice(9)) || 1) - 1, 0, 3), CELEBRATE_WAIT, match);
   }
   if (sub.startsWith('defeat')) {
     const i = clamp((Number(sub.slice(6)) || 1) - 1, 0, 2);
-    if (!lead) return p.isGK ? set(o, 'kneel_down', 'state') : sadRow(o, view, sadOf(view.who, i));   // 골을 내준 골키퍼는 주저앉는다 (F-12 — 보기 전용)
-    const [c, m] = DEFEAT[i];
-    return set(o, c, m === 'hold' ? 'state' : 'loop');
+    return sadRow(o, view, lead ? worstOf(view.who) : p.isGK ? 'joy_gk_down' : sadOf(view.who, i), view.who);   // 골을 내준 골키퍼는 주저앉아 땅을 친다 (F-12 — 보기 전용)
   }
-  if (sub === 'victory') return winnerRow(o, p, match);
-  if (sub === 'lose') return lead ? set(o, 'kneel_down', 'state') : sadRow(o, view, sadOf(view.who));
+  if (sub === 'victory') return winnerRow(o, p, match, view);
+  if (sub === 'lose') return sadRow(o, view, lead ? worstOf(view.who) : sadOf(view.who), view.who, match);
+  if (match.phase === 'fulltime' || match.phase === 'ended') return sadRow(o, view, sadOf(view.who), view.who, match);      // 비겼다: 저마다 허리를 짚고 · 숨을 고르고 · 주저앉는다
   return set(o, 'idle', 'loop');
 }
 
@@ -800,7 +969,7 @@ function launchRow(o, p, view) {
     set(o, main, 'seg');
     o.ev = L.ev; o.lift = L.lift; o.liftKind = 'pre';
     o.root = LAUNCH_ROOT[main] || null;
-    return segOf(o, [sPre, W], [0, tEv]);
+    return airLaunch(segOf(o, [sPre, W], [0, tEv]), view, main, tEv, false);
   }
   // 발동 뒤: 접촉 시각부터 끝까지 state 로
   set(o, main, 'state');
@@ -809,7 +978,7 @@ function launchRow(o, p, view) {
   o.ev = L.ev; o.lift = L.lift; o.liftKind = 'post';
   o.align = 'post';
   o.root = LAUNCH_ROOT[main] || null;
-  return o;
+  return airLaunch(o, view, main, tEv, true);
 }
 
 function guardRow(o, p, match, view) {
@@ -904,25 +1073,35 @@ function specialRow(o, p, match, view) {
 export function resolveAnim(p, match, view) {
   const o = reset(view.out || createSpec());
   if (p.isGK && view.ball && p.state !== 'gkHold') view.ballY = view.ball.y;       // 잡기 직전 공의 높이 — 잡은 틱의 공은 벌써 가슴에 있다
+  airWatch(p, view);
+  if (view.cr) {      // 넘어지던 몸 (carryRow)
+    const st = p.state;
+    if (st !== 'launched' && st !== 'down' && st !== 'getup' && st !== 'emote' && !((st === 'move' || st === 'idle') && match && match.phase === 'goal' && !p.tp)) view.cr = 0;
+    else if (st === 'emote' && p.tp) view.cr = 0;
+    else if ((st === 'move' || st === 'idle') && view.cr !== 3 && carryRow(o, p, view, false)) return o;
+  }
   switch (p.state) {
-    case 'idle': case 'move': groundRow(o, p, match, view); break;
+    case 'idle': case 'move': if (!primeRow(o, p, match, view)) groundRow(o, p, match, view); break;
     case 'charge': groundRow(o, p, match, view); chargeRow(o, p, match, view); break;
-    case 'kick': kickRow(o, p, view); break;
+    case 'kick': kickRow(o, p, view, match); break;
     case 'aerial': aerialRow(o, p, view, match); break;
-    case 'strike': strikeRow(o, p, view); break;
+    case 'strike': strikeRow(o, p, view, match); break;
     case 'barge': bargeRow(o, p, match, view); break;
     case 'slide': slideRow(o, p, view); break;
-    case 'dodge': set(o, 'roll', 'seg', 'move'); segOf(o, [0, B.combat.dodge.total], [0.05, Math.min(1.20, view.dur('roll'))]); break;
+    case 'dodge':
+      if (view.has('fl_roll')) { set(o, 'fl_roll', 'seg', 'move'); segOf(o, [0, B.combat.dodge.total], [0.06, view.dur('fl_roll')]); break; }
+      set(o, 'roll', 'seg', 'move'); segOf(o, [0, B.combat.dodge.total], [0.05, Math.min(1.20, view.dur('roll'))]); break;
     case 'spin': {
       const ab = p.act && p.act.ab;
       if (ab && ab !== 'ab_roulette') { groundRow(o, p, match, view); break; }      // 산 기술: 몸은 가는 쪽을 보고 걸음 위에 자세를 얹는다 (motion.js 의 _trick)
       const len = ab ? p.stateLen || B.combat.spin.total : B.combat.spin.total;
-      set(o, p.sub === 'R' ? 'spin_move_l' : 'spin_move', 'seg', 'move'); segOf(o, [0, len], [0, Math.min(1.03, view.dur('spin_move'))]);
+      const own = view.has('mv_spin_l');      // 발목을 고친 판 (move2 묶음)
+      set(o, p.sub === 'R' ? (own ? 'mv_spin_r' : 'spin_move_l') : own ? 'mv_spin_l' : 'spin_move', 'seg', 'move'); segOf(o, [0, len], [0, Math.min(1.03, view.dur('spin_move'))]);
       // sim 도 이 동안 방향을 한 바퀴 돌리고 클립도 한 바퀴 돈다 — 두 바퀴로 겹쳐 다리가 보이지 않던 것: 뿌리의 바퀴를 골반에서 되돌린다
       o.yawOffset = ((p.sub === 'R' ? 1 : -1) * 2 * PI * Math.min(view.s, len)) / len; break;
     }
-    case 'stagger': staggerRow(o, p, match); break;
-    case 'launched': launchedRow(o, p, view); break;
+    case 'stagger': staggerRow(o, p, match, view); break;
+    case 'launched': launchedRow(o, p, match, view); break;
     case 'down': case 'getup': downRow(o, p, view); break;
     case 'stun': stunRow(o, p); break;
     case 'gkDive': gkDiveRow(o, p, view, match); break;
@@ -932,13 +1111,15 @@ export function resolveAnim(p, match, view) {
     case 'special': specialRow(o, p, match, view); break;
     default: idleRow(o, p, match); break;
   }
+  airStay(o, p, view);
   return o;
 }
 
 /** (그림 전용) 발동 동작의 rootLift. τ = 지금 클립 시각, meta = 그 클립의 메타 */
 export function liftOf(spec, tau, meta, tEv) {
   if (!spec.lift) return 0;
-  if (!spec.liftKind) return spec.lift;
+  if (!spec.liftKind || spec.liftKind === 'own') return spec.lift;
+  if (spec.liftKind === 'arc') return arcLift(spec.lift, tau, meta && meta.air, tEv);
   const air = meta && meta.air;
   if (air && air.t) {
     const tTake = air.t[0], tLand = air.t[1], tApex = air.tApex ?? (tTake + tLand) / 2;

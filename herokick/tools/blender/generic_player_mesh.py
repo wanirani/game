@@ -251,7 +251,7 @@ def torso_w(p, arm=None):
     q = np.array([abs(p[0]), p[1], p[2]])
     side = 'Left' if p[0] >= 0 else 'Right'
     if arm is None:
-        arm = 0.26 * float(sstep(0.105, 0.180, q[0])) * float(sstep(1.395, 1.460, p[1]))
+        arm = 0.14 * float(sstep(0.095, 0.180, q[0])) * float(sstep(1.395, 1.460, p[1]))
     sh = float(sstep(0.050, 0.165, q[0])) * float(sstep(1.335, 1.440, p[1])) * 0.80
     w = {k: v * (1 - arm) * (1 - sh) for k, v in spine_w(p[1]).items()}
     w[side + 'Shoulder'] = sh * (1 - arm); w[side + 'Arm'] = arm
@@ -500,10 +500,10 @@ TORSO = [
     (1.2250, 1.2250, 1.2250, 0.1610, 0.1090, -0.1030, 2.40),
     (1.3040, 1.3060, 1.3060, 0.1760, 0.1210, -0.1200, 2.45),
     (1.3600, 1.3640, 1.3640, 0.1850, 0.1220, -0.1290, 2.45),
-    (1.4200, 1.4160, 1.4240, 0.1810, 0.1060, -0.1290, 2.35),
-    (1.4770, 1.4520, 1.4740, 0.1500, 0.0840, -0.1150, 2.15),
-    (1.4990, 1.4680, 1.5010, 0.1080, 0.0670, -0.0970, 2.05),
-    (1.5090, 1.4750, 1.5160, 0.0720, 0.0520, -0.0760, 2.00),
+    (1.4180, 1.4160, 1.4240, 0.1800, 0.1070, -0.1300, 2.35),
+    (1.4745, 1.4520, 1.4740, 0.1480, 0.0850, -0.1170, 2.15),
+    (1.5030, 1.4690, 1.5060, 0.1030, 0.0680, -0.0980, 2.05),
+    (1.5190, 1.4780, 1.5230, 0.0700, 0.0530, -0.0770, 2.00),
 ]
 TC = 20
 HOLE = {(5, 4), (5, 5), (5, 6), (6, 6), (7, 6), (8, 6), (8, 5), (8, 4), (7, 4), (6, 4)}
@@ -530,7 +530,8 @@ def torso_pt(row, th, b, grow=0.0):
     zf = zf * (1 + 0.13 * w - 0.09 * s) + 0.018 * chest * w - 0.008 * chest * s + 0.060 * belly * w - 0.008 * belly * s + grow
     zb = zb * (1 + 0.13 * w - 0.08 * s) - 0.012 * chest * w - 0.008 * belly * w - grow
     if neck > 0:
-        k = lerp(1.0, (1 + 0.115 * w - 0.05 * s) / (1 + 0.165 * w - 0.100 * s), neck); wx *= k
+        # the head and its neck are the same size in every build, so the collar is too
+        wx *= lerp(1.0, (1 + 0.03 * w) / (1 + 0.165 * w - 0.100 * s), neck); zf *= lerp(1.0, (1 + 0.03 * w) / (1 + 0.13 * w - 0.09 * s), neck); zb *= lerp(1.0, (1 + 0.03 * w) / (1 + 0.13 * w - 0.08 * s), neck)
     e = 2.0 / n; sx = spow(math.sin(th), e); cz = spow(math.cos(th), e)
     y = ys + (yf - ys) * max(math.cos(th), 0) ** 1.5 + (yb - ys) * max(-math.cos(th), 0) ** 1.5
     z = -0.006 + (zf + 0.006) * cz if cz >= 0 else -0.006 - (zb + 0.006) * cz
@@ -543,7 +544,7 @@ def armhole_pt(i, b):
     c = np.array([0.1730 + 0.0300 * w - 0.0150 * s, 1.3890, -0.0330 - 0.0060 * w]); ax = unit([0.90, -0.43, -0.06])
     up = unit(np.array([0, 1.0, 0]) - ax * ax[1]); fr = np.cross(up, ax); fr = fr if fr[2] > 0 else -fr
     a = 2 * math.pi * i / 10; g = 1 + 0.13 * w - 0.09 * s
-    return c + fr * math.sin(a) * (0.0700 if math.sin(a) > 0 else 0.0600) * g - up * math.cos(a) * (0.0760 if math.cos(a) > 0 else 0.0755) * g
+    return c + fr * math.sin(a) * (0.0700 if math.sin(a) > 0 else 0.0600) * g - up * math.cos(a) * (0.0760 if math.cos(a) > 0 else 0.0785) * g
 
 
 def hole_k(i):
@@ -554,7 +555,10 @@ def hole_k(i):
 #   outline weight round the armhole, 0 = armpit, forward and up: none in the fold (the copy of the sleeve stood out of the chest as dark wedges)
 #   how far the normal of the cloth in that fold is turned to the look of the sleeve below it (generic_player.py verify() is the limit)
 FOLD_TURN = (0.50, 0.40, 0.18, 0.50, 0.40, 0.30, 0.40, 0.45, 0.35, 0.15)
-HOLE_LINE = (0.0, 0.0, 0.0, 0.0, 0.2, 0.5, 0.2, 0.0, 0.0, 0.0)
+#   how much of the arm each ring round the shoulder follows (armpit, top): the armhole, then down the sleeve. The turn is shared over
+#   four rings, so the cap stays low when the arm swings: with a steep step the cap stood up as a shoulder pad
+CAP_W = ((0.12, 0.16), (0.34, 0.26), (0.64, 0.46), (0.90, 0.72))
+HOLE_LINE = (0.0, 0.0, 0.0, 0.1, 0.6, 1.0, 0.6, 0.1, 0.0, 0.0)
 
 
 def shirt_mesh():
@@ -568,7 +572,7 @@ def shirt_mesh():
             else:
                 p3 = [torso_pt(r, 2 * math.pi * jj / TC, b, wave(r, jj)) - np.array([0, SAG[jj] * (1.0, 0.45)[r] if r < 2 else 0.0, 0]) for b in BUILDS]
             p3 = [p * np.array([sx, 1, 1]) for p in p3]
-            ids[r, j] = m.add(p3, torso_w(p3[0], lerp(0.14, 0.48, hole_k(LOOP.index((r, jj)))) if (r, jj) in HOLE else None))
+            ids[r, j] = m.add(p3, torso_w(p3[0], lerp(*CAP_W[0], hole_k(LOOP.index((r, jj)))) if (r, jj) in HOLE else None))
     # uv: front = columns -5 .. 5, back = 5 .. 15, by the way around at a middle row, height by y
     def uv(r, j, back):
         jj = ((j + 10) % 20) - 10
@@ -584,7 +588,7 @@ def shirt_mesh():
         if r >= 8:                                                     # the yoke: keep true widths near the neck
             u = lerp(u, x / 0.205 * (1 if not back else -1), 0.75 if r == 8 else 1.0)
         y = m.pos[ids[r, j]][0][1]
-        return uvr('shirt_back' if back else 'shirt_front', 0.5 + 0.5 * u, (1.5100 - y) / (1.5100 - 0.9080))
+        return uvr('shirt_back' if back else 'shirt_front', 0.5 + 0.5 * u, max(0.0, (1.5100 - y) / (1.5100 - 0.9080)))
     for r in range(len(TORSO) - 1):
         for j in range(TC):
             jj = j if j < 10 else 19 - j
@@ -618,7 +622,7 @@ def shirt_mesh():
     for side in (1, -1):
         loop = [ids[r, j if side > 0 else (20 - j) % 20] for r, j in LOOP]
         rows = [loop]
-        for t, rad, fl in ((0.020, (0.0665, 0.0635, 0.0465, 0.0690), 0.0), (0.072, (0.0665, 0.0650, 0.0560, 0.0660), 0.0008), (0.142, (0.0680, 0.0680, 0.0625, 0.0640), 0.0034), (0.112, (0.0575, 0.0575, 0.0530, 0.0550), 0.0)):
+        for t, rad, fl in ((0.018, (0.0545, 0.0550, 0.0335, 0.0610), 0.0), (0.044, (0.0575, 0.0580, 0.0445, 0.0615), 0.0004), (0.080, (0.0620, 0.0620, 0.0545, 0.0620), 0.0010), (0.112, (0.0655, 0.0650, 0.0585, 0.0622), 0.0022), (0.144, (0.0675, 0.0675, 0.0612, 0.0635), 0.0036), (0.112, (0.0575, 0.0575, 0.0530, 0.0550), 0.0)):
             row = []
             for i in range(10):
                 p3 = []
@@ -628,26 +632,26 @@ def shirt_mesh():
                     g = bw(b, 0.25, 0.14); r4 = tuple(x * g + fl * (1 if i % 2 else -1) for x in rad)
                     p3.append(ringpt(c, f, o, a, r4, 2.15) * np.array([side, 1, 1]))
                 q = p3[0] * np.array([side, 1, 1])
-                w = torso_w(p3[0], lerp(0.46, 0.84, hole_k(i)) if t < 0.05 else lerp(0.84, 1.0, hole_k(i))) if t < 0.09 else {('Left' if side > 0 else 'Right') + k[4:]: v for k, v in arm_w(q).items()}
+                w = torso_w(p3[0], lerp(*CAP_W[1 if t < 0.03 else 2 if t < 0.06 else 3], hole_k(i))) if t < 0.09 else {('Left' if side > 0 else 'Right') + k[4:]: v for k, v in arm_w(q).items()}
                 row.append(m.add(p3, w))
             rows.append(row)
-        for k in (0, 1):
+        for k in (0, 1, 2):
             for i, v in enumerate(rows[k]):
                 m.line[v] = HOLE_LINE[i]
         seam.append(rows)
-        for i, v in enumerate(rows[2]):                                # half way down the sleeve the line is back, on the inner side it stays thin
+        for i, v in enumerate(rows[3]):                                # half way down the sleeve the line is back, on the inner side it stays thin
             m.line[v] = 0.35 + 0.65 * float(sstep(0.1, 0.6, hole_k(i)))
-        vs = (0.0, 0.22, 0.60, 1.0)
+        vs = (0.0, 0.16, 0.34, 0.58, 0.78, 1.0)
         su = lambda v: [uvr('sleeve', i / 10, v) for i in range(11)]
-        for k in range(3):
+        for k in range(5):
             m.strip(rows[k], su(vs[k]), rows[k + 1], su(vs[k + 1]), wrap=True, flip=side > 0)
         lu2 = lambda v: [uvr('lining', 0.44 * i / 10, v, 1.0) for i in range(11)]
-        m.strip(rows[3], lu2(1.0), rows[4], lu2(0.0), wrap=True, flip=side > 0); m.inner |= set(rows[4])
+        m.strip(rows[5], lu2(1.0), rows[6], lu2(0.0), wrap=True, flip=side > 0); m.inner |= set(rows[6])
     # the cloth sinks into the armpit fold; shaded by that steep face it caught the light of the ground. Let it look out like the sleeve below it
     N = m.normals()
     for rows in seam:
         for i, v in enumerate(rows[1]):
-            k = FOLD_TURN[i]; m.nor[v] = np.array([unit(N[v, b] * (1 - k) + N[rows[2][i], b] * k) for b in range(3)])
+            k = FOLD_TURN[i]; m.nor[v] = np.array([unit(N[v, b] * (1 - k) + N[rows[3][i], b] * k) for b in range(3)])
     return m
 
 
@@ -664,19 +668,25 @@ D_ELB = unit(D_UARM + D_FARM)
 
 
 def arm_mesh():
+    """Bare arm: biceps in front, triceps behind, the long bulge of the forearm outside below the elbow, a flat wrist.
+    Three rings within 2 cm of the elbow, so it folds round at 130 degrees."""
     m = Mesh('arms')
     g = lambda b: bw(b, 0.28, 0.16)
     K = [  # centre, direction, radii front back outer inner, v
-        (on_uarm(0.088), D_UARM, (0.0525, 0.0505, 0.0490, 0.0480), 0.00),
-        (on_uarm(0.150), D_UARM, (0.0540, 0.0500, 0.0480, 0.0470), 0.20),
-        (on_uarm(L_UARM - 0.004), D_ELB, (0.0445, 0.0465, 0.0460, 0.0430), 0.38),
-        (on_farm(0.052), D_FARM, (0.0530, 0.0480, 0.0510, 0.0455), 0.54),
-        (on_farm(0.125), D_FARM, (0.0460, 0.0425, 0.0435, 0.0390), 0.73),
-        (on_farm(0.205), D_FARM, (0.0340, 0.0320, 0.0285, 0.0265), 0.91),
-        (on_farm(L_FARM + 0.004), D_FARM, (0.0305, 0.0295, 0.0225, 0.0222), 1.00),
+        (on_uarm(0.092), D_UARM, (0.0475, 0.0445, 0.0400, 0.0420), 0.00),      # under the sleeve: thin, so it never comes through the cloth
+        (on_uarm(0.140), D_UARM, (0.0555, 0.0515, 0.0468, 0.0465), 0.17),
+        (on_uarm(L_UARM - 0.046), D_UARM, (0.0490, 0.0485, 0.0435, 0.0425), 0.26),
+        (on_uarm(L_UARM - 0.020), unit(D_UARM * 2 + D_FARM), (0.0425, 0.0465, 0.0425, 0.0410), 0.33),
+        (on_uarm(L_UARM), D_ELB, (0.0400, 0.0475, 0.0435, 0.0415), 0.39),
+        (on_farm(0.020), unit(D_FARM * 2 + D_UARM), (0.0440, 0.0460, 0.0475, 0.0425), 0.45),
+        (on_farm(0.055), D_FARM, (0.0500, 0.0445, 0.0520, 0.0440), 0.55),
+        (on_farm(0.100), D_FARM, (0.0480, 0.0410, 0.0475, 0.0400), 0.66),
+        (on_farm(0.155), D_FARM, (0.0395, 0.0345, 0.0365, 0.0320), 0.80),
+        (on_farm(0.208), D_FARM, (0.0320, 0.0295, 0.0275, 0.0250), 0.92),
+        (on_farm(L_FARM + 0.004), D_FARM, (0.0295, 0.0275, 0.0225, 0.0218), 1.00),
     ]
-    st = [lambda b, c=c, d=d, r=r: (c, d, tuple(x * (g(b) if k < 5 else lerp(g(b), 1.0, 0.5)) for x in r), 2.1, None) for k, (c, d, r, v) in enumerate(K)]
-    tube(m, st, 8, math.pi, 'arm', [k[3] for k in K], arm_w, order=-1)
+    st = [lambda b, c=c, d=d, r=r, k=k: (c, d, tuple(x * (g(b) if k < 8 else lerp(g(b), 1.0, 0.5)) for x in r), 2.1, None) for k, (c, d, r, v) in enumerate(K)]
+    tube(m, st, 10, math.pi, 'arm', [k[3] for k in K], arm_w, order=-1)
     return m
 
 
@@ -687,14 +697,20 @@ def hand_frame():
     return W, f, palm, unit(th)
 
 
+#   finger: place across the hand, how far it starts, length, radius, bend at the knuckle and at the two joints (deg), spread
+FINGERS = (
+    (0.76, 0.0835, 0.0700, 0.0092, 14, 26, 16, 0.075), (0.26, 0.0875, 0.0785, 0.0095, 17, 30, 18, 0.018),
+    (-0.25, 0.0850, 0.0735, 0.0090, 22, 34, 20, -0.040), (-0.73, 0.0790, 0.0590, 0.0080, 27, 36, 22, -0.105),
+)
+
+
 def hand_mesh(name='hands', region='hand', fat=0.0, cuff=False):
-    """Mitten hand: a slab of ten points around that curls, tips of four lengths, and a thumb."""
+    """A relaxed hand: a palm of ten points around, four fingers of three joints that bend a little more towards the little one, a thumb.
+    The left half of the region is the back (one strip per finger), the right half the palm side."""
     m = Mesh(name); W, f, palm, th = hand_frame(); w = {'LeftHand': 1.0}
     #  along, half width, half thickness, curl (deg), arch of the back
-    ST = [(-0.010, 0.0262, 0.0190, 0, 0.0), (0.032, 0.0355, 0.0185, 2, 0.003), (0.082, 0.0400, 0.0145, 10, 0.004), (0.118, 0.0380, 0.0115, 24, 0.003)]
-    TIP = (0.150, 0.166, 0.160, 0.138)                                 # index .. little finger
-    pos = np.zeros(3); rows = []; path = []
-    prev = -0.010; p = W - f * 0.010
+    ST = [(-0.010, 0.0258, 0.0185, 0, 0.0), (0.026, 0.0325, 0.0180, 2, 0.003), (0.060, 0.0375, 0.0155, 6, 0.004), (0.088, 0.0378, 0.0118, 12, 0.004)]
+    rows = []; path = []; prev = -0.010; p = W - f * 0.010
     for s, hw, ht, cur, arch in ST:
         a = math.radians(cur); d = f * math.cos(a) + palm * math.sin(a)
         p = p + d * (s - prev); prev = s; path.append((p.copy(), d))
@@ -706,24 +722,15 @@ def hand_mesh(name='hands', region='hand', fat=0.0, cuff=False):
         for side, seq in ((1, across), (-1, across[::-1])):
             for x in seq:
                 t = ht * (0.62 if abs(x) == 1 else 1.0) + (arch * (1 - x * x) if side > 0 else 0) + fat * (0.8 if side > 0 else 0.6)
-                q3 = [c + th * x * (hw + fat * 0.7) * grow(b) + nb * side * t * grow(b) for b in BUILDS]
+                q3 = [c + d * (-0.007 * x * x if k == 3 and x < 0 else 0) + th * x * (hw + fat * 0.7) * grow(b) + nb * side * t * grow(b) for b in BUILDS]
                 row.append(m.add(q3, norm_w({'LeftForeArm': 0.35, 'LeftHand': 0.65}) if k == 0 else w))
         rows.append(row)
-    a = math.radians(40); d = f * math.cos(a) + palm * math.sin(a); c0, _ = path[-1]; nb = np.cross(d, th); nb = nb if nb @ palm < 0 else -nb
-    tips = []
-    for side, seq in ((1, range(5)), (-1, range(4, -1, -1))):
-        for i in seq:
-            ln = (TIP[0] - 0.010, (TIP[0] + TIP[1]) / 2 + 0.002, (TIP[1] + TIP[2]) / 2 + 0.003, (TIP[2] + TIP[3]) / 2, TIP[3] - 0.012)[i]
-            x = across[i] * 0.86
-            q3 = [c0 + d * (ln - ST[-1][0] + fat) + th * x * (0.0360 + fat * 0.7) * grow(b) + nb * side * (0.0062 + fat * 0.6) * grow(b) for b in BUILDS]
-            tips.append(m.add(q3, w))
-    rows.append(tips)
-    vs = (0.02, 0.20, 0.50, 0.72, 0.97)
+    vs = (0.02, 0.18, 0.40, 0.56)
     def uv(k, i):
         if i < 5:
             return uvr(region, 0.02 + 0.46 * i / 4, vs[k])
         return uvr(region, 0.52 + 0.46 * (9 - i) / 4, vs[k])
-    for k in range(4):
+    for k in range(3):
         for i in range(10):
             j = (i + 1) % 10
             ua = uv(k, i); ub = uv(k, j) if i not in (4, 9) else None
@@ -735,22 +742,51 @@ def hand_mesh(name='hands', region='hand', fat=0.0, cuff=False):
             else:
                 q = [(rows[k][i], ua), (rows[k][j], ub), (rows[k + 1][j], uv(k + 1, j)), (rows[k + 1][i], uv(k + 1, i))]
             m.face(*q)
+    kn = rows[3]                                                       # the end of the palm, between the roots of the fingers
     for i in range(4):
-        m.face((tips[i], uv(4, i)), (tips[i + 1], uv(4, i + 1)), (tips[8 - i], uv(4, i + 1)), (tips[9 - i], uv(4, i)))
+        m.face((kn[i], uv(3, i)), (kn[i + 1], uv(3, i + 1)), (kn[8 - i], uv(3, i + 1)), (kn[9 - i], uv(3, i)))
+    # fingers: rings of six, 0 = thumb side, over the back to the little side, then the palm side
+    c0, d0 = path[3]
+    for n, (x, s0, ln, r, a0, a1, a2, sp) in enumerate(FINGERS):
+        u0 = 0.02 + 0.115 * n + 0.012; u1 = 0.02 + 0.115 * (n + 1) - 0.012; steps = ((0.0, a0, 1.02), (0.46, a0 + a1 * 0.5, 0.97), (0.74, a0 + a1 + a2 * 0.5, 0.88), (0.94, a0 + a1 + a2, 0.66)); fv = (0.58, 0.74, 0.86, 0.95)
+        ax = unit(f + th * sp); c3 = [c0 - d0 * (0.0880 - s0 + 0.006) + th * x * (0.0378 + fat * 0.7) * grow(b) for b in BUILDS]; prev = 0.0; rg = []
+        bend = lambda deg: ax * math.cos(math.radians(deg)) + palm * math.sin(math.radians(deg))
+        seg = ((0.0, 0), (0.46, a0), (0.74, a0 + a1), (0.94, a0 + a1 + a2), (1.0, a0 + a1 + a2))
+        for k, (t, deg, k_) in enumerate(steps):
+            d = bend(deg); run = bend(seg[k][1]) * (seg[k][0] - prev) * (ln + 0.006 + fat); prev = seg[k][0]; c3 = [c + run for c in c3]; nb = np.cross(d, th); nb = unit(nb if nb @ palm < 0 else -nb); sd = unit(np.cross(nb, d)); sd = sd if sd @ th > 0 else -sd; rr = r * k_ + fat * 0.62
+            rg.append([m.add([c3[bi] + (sd * math.cos(q) * rr + nb * math.sin(q) * rr * (0.94 if math.sin(q) > 0 else 1.0)) * grow(b) for bi, b in enumerate(BUILDS)], w) for q in (2 * math.pi * i / 6 for i in range(6))])
+        run = bend(a0 + a1 + a2) * 0.06 * (ln + 0.006 + fat) + bend(a0 + a1 + a2) * (0.0015 + fat * 0.3); tip = m.add([c + run for c in c3], w)
+        lo = 0.52 - 0.02
+        def fu(k, i, palmside):                                        # i = 0..3 across the strip
+            q = u0 + (u1 - u0) * i / 3
+            return uvr(region, q + (lo if palmside else 0), fv[k])
+        for k in range(3):
+            for i in range(6):
+                j = (i + 1) % 6; ps = i >= 3; ia = (6 - i) if ps else i; ib = (6 - i - 1) if ps else i + 1
+                m.face((rg[k][i], fu(k, ia, ps)), (rg[k][j], fu(k, ib, ps)), (rg[k + 1][j], fu(k + 1, ib, ps)), (rg[k + 1][i], fu(k + 1, ia, ps)))
+        for i in range(6):
+            j = (i + 1) % 6; ps = i >= 3; ia = (6 - i) if ps else i; ib = (6 - i - 1) if ps else i + 1
+            m.face((rg[3][i], fu(3, ia, ps)), (rg[3][j], fu(3, ib, ps)), (tip, uvr(region, (u0 + u1) / 2 + (lo if ps else 0), 0.985)))
+        for k in range(4):                                             # between two fingers there is no room for a line
+            for i in range(6): m.line[rg[k][i]] = (0.25, 0.45, 0.65, 0.8)[k] if i in (0, 3) else (0.5, 0.8, 0.9, 0.9)[k]
+        m.line[tip] = 0.9
     # thumb: three rings of six and a tip, rooted inside the palm
     c1, d1 = path[1]
-    base = c1 + th * 0.0180 - f * 0.010 + palm * 0.006
-    dirs = [unit(f * 0.62 + th * 0.62 + palm * 0.42), unit(f * 0.80 + th * 0.40 + palm * 0.42), unit(f * 0.95 + th * 0.10 + palm * 0.36)]
-    pts = [base, base + dirs[0] * 0.036, base + dirs[0] * 0.036 + dirs[1] * 0.030, base + dirs[0] * 0.036 + dirs[1] * 0.030 + dirs[2] * 0.024]
-    rad = (0.0165, 0.0135, 0.0118); tr = []
-    for k in range(3):
+    base = c1 + th * 0.0150 - f * 0.010 + palm * 0.005
+    dirs = [unit(f * 0.62 + th * 0.62 + palm * 0.42), unit(f * 0.80 + th * 0.40 + palm * 0.42), unit(f * 0.95 + th * 0.10 + palm * 0.36), unit(f * 0.97 + th * 0.02 + palm * 0.34)]
+    pts = [base, base + dirs[0] * 0.040]; pts += [pts[1] + dirs[1] * 0.030]; pts += [pts[2] + dirs[2] * 0.021]; pts += [pts[3] + dirs[2] * 0.006]
+    rad = (0.0165, 0.0122, 0.0112, 0.0080); tr = []
+    for k in range(4):
         d = dirs[min(k, 2)]; x = unit(np.cross(d, palm)); y = np.cross(x, d)
         tr.append([m.add([pts[k] + (x * math.cos(a) + y * math.sin(a)) * (rad[k] + fat * 0.7) * grow(b) for b in BUILDS], w) for a in (2 * math.pi * i / 6 for i in range(6))])
-    tip = m.add([pts[3] + dirs[2] * fat] * 3, w)
+    tip = m.add([pts[4] + dirs[2] * fat] * 3, w)
     tu = lambda v: [uvr(region, 0.03 + 0.42 * i / 6, v) for i in range(7)]
-    for k in range(2):
-        m.strip(tr[k], tu(0.28 + 0.2 * k), tr[k + 1], tu(0.48 + 0.2 * k), wrap=True)
-    m.fan(tr[2], tu(0.68), tip, uvr(region, 0.24, 0.86))
+    tv = (0.20, 0.33, 0.44, 0.52)
+    for k in range(3):
+        m.strip(tr[k], tu(tv[k]), tr[k + 1], tu(tv[k + 1]), wrap=True)
+    m.fan(tr[3], tu(tv[3]), tip, uvr(region, 0.24, 0.55))
+    for i in range(6):
+        m.line[tr[0][i]] = 0.2
     if cuff:                                                           # glove cuff over the sleeve end
         K = [(on_farm(L_FARM - 0.034), (0.0400, 0.0390, 0.0330, 0.0330)), (on_farm(L_FARM - 0.004), (0.0385, 0.0375, 0.0305, 0.0305)), (W + f * 0.018, (0.0400, 0.0390, 0.0285, 0.0285))]
         st = [lambda b, c=c, r=r: (c, D_FARM, tuple(x * grow(b) for x in r), 2.2, None) for c, r in K]
@@ -762,16 +798,18 @@ def long_sleeve_mesh():
     """Keeper: the cloth goes on from inside the short sleeve to the wrist, with a few soft folds."""
     m = Mesh('gk_sleeves'); g = lambda b: bw(b, 0.27, 0.15)
     K = [
-        (on_uarm(0.085), D_UARM, (0.0560, 0.0550, 0.0520, 0.0520), 0.0010, 0.00),
-        (on_uarm(0.160), D_UARM, (0.0565, 0.0540, 0.0510, 0.0505), 0.0022, 0.20),
-        (on_uarm(L_UARM), D_ELB, (0.0500, 0.0525, 0.0510, 0.0485), 0.0036, 0.38),
-        (on_farm(0.055), D_FARM, (0.0555, 0.0515, 0.0530, 0.0485), 0.0028, 0.54),
-        (on_farm(0.130), D_FARM, (0.0490, 0.0460, 0.0455, 0.0425), 0.0024, 0.73),
-        (on_farm(0.205), D_FARM, (0.0385, 0.0375, 0.0320, 0.0320), 0.0010, 0.91),
-        (on_farm(L_FARM - 0.012), D_FARM, (0.0345, 0.0335, 0.0270, 0.0270), 0.0, 1.00),
+        (on_uarm(0.092), D_UARM, (0.0480, 0.0450, 0.0405, 0.0425), 0.0010, 0.00),
+        (on_uarm(0.145), D_UARM, (0.0575, 0.0545, 0.0490, 0.0500), 0.0018, 0.18),
+        (on_uarm(L_UARM - 0.024), unit(D_UARM * 2 + D_FARM), (0.0490, 0.0520, 0.0485, 0.0470), 0.0030, 0.32),
+        (on_uarm(L_UARM), D_ELB, (0.0465, 0.0530, 0.0495, 0.0475), 0.0030, 0.39),
+        (on_farm(0.024), unit(D_FARM * 2 + D_UARM), (0.0495, 0.0515, 0.0525, 0.0480), 0.0026, 0.46),
+        (on_farm(0.062), D_FARM, (0.0540, 0.0490, 0.0550, 0.0480), 0.0024, 0.57),
+        (on_farm(0.130), D_FARM, (0.0475, 0.0430, 0.0450, 0.0405), 0.0024, 0.73),
+        (on_farm(0.205), D_FARM, (0.0375, 0.0355, 0.0320, 0.0310), 0.0010, 0.91),
+        (on_farm(L_FARM - 0.012), D_FARM, (0.0335, 0.0320, 0.0270, 0.0265), 0.0, 1.00),
     ]
     st = [lambda b, c=c, d=d, r=r, k=k, f=f: (c, d, tuple(x * g(b) for x in r), 2.1, lambda i: f * (1 if (i + k) % 2 else -1)) for k, (c, d, r, f, v) in enumerate(K)]
-    tube(m, st, 8, math.pi, 'arm', [k[4] for k in K], arm_w, order=-1)
+    tube(m, st, 10, math.pi, 'arm', [k[4] for k in K], arm_w, order=-1)
     return m
 
 
@@ -864,21 +902,24 @@ D_KNEE = unit(D_THIGH + D_SHIN)
 
 
 def leg_mesh():
+    """Thigh above the knee (the inner bulge a little lower than the outer), the knee cap, the hollow behind it; rings close together round the joint."""
     m = Mesh('legs'); g = lambda b: bw(b, 0.23, 0.14)
     K = [
-        (on_thigh(0.600), D_THIGH, (0.0730, 0.0720, 0.0700, 0.0680), 0.00),
-        (on_thigh(0.800), D_THIGH, (0.0640, 0.0640, 0.0610, 0.0600), 0.26),
-        (on_thigh(0.930), D_KNEE, (0.0590, 0.0560, 0.0550, 0.0550), 0.45),
-        (on_shin(0.010), D_KNEE, (0.0580, 0.0500, 0.0530, 0.0530), 0.58),
-        (on_shin(0.090), D_KNEE, (0.0500, 0.0500, 0.0500, 0.0490), 0.72),
-        (on_shin(0.230), D_SHIN, (0.0460, 0.0530, 0.0480, 0.0470), 1.00),
+        (on_thigh(0.600), D_THIGH, (0.0690, 0.0680, 0.0620, 0.0660), 0.00),
+        (on_thigh(0.740), D_THIGH, (0.0670, 0.0650, 0.0605, 0.0645), 0.20),
+        (on_thigh(0.850), D_THIGH, (0.0625, 0.0610, 0.0585, 0.0625), 0.34),
+        (on_thigh(0.935), unit(D_THIGH * 2 + D_SHIN), (0.0560, 0.0550, 0.0530, 0.0545), 0.46),
+        (on_shin(0.000), D_KNEE, (0.0590, 0.0490, 0.0530, 0.0525), 0.57),
+        (on_shin(0.060), unit(D_THIGH + D_SHIN * 2), (0.0530, 0.0490, 0.0510, 0.0500), 0.67),
+        (on_shin(0.135), D_SHIN, (0.0475, 0.0530, 0.0500, 0.0485), 0.80),
+        (on_shin(0.230), D_SHIN, (0.0455, 0.0555, 0.0485, 0.0475), 1.00),
     ]
     st = [lambda b, c=c, d=d, r=r: (c, d, tuple(x * lerp(1.0, g(b), 1.0 if c[1] > 0.66 else 0.75) for x in r), 2.15, None) for c, d, r, v in K]
-    rows, _ = tube(m, st, 8, math.pi, 'leg', [k[3] for k in K], leg_w, order=-1)
-    # columns: 0 inner, 2 front, 4 outer, 6 back. In a sharp bend calf and thigh sink into each other and the outline copy showed as a dark sliver in the fold
-    for k, (side, back) in enumerate(((1.0, 0.5), (0.65, 0.1), (0.25, 0.0), (0.2, 0.0), (0.2, 0.0), (0.45, 0.2))):
-        for i in (0, 4, 5, 6, 7):
-            m.line[rows[k][i]] = side if i in (0, 4) else back
+    rows, _ = tube(m, st, 10, math.pi, 'leg', [k[3] for k in K], leg_w, order=-1)
+    # columns: 0 inner, 2-3 front, 5 outer, 7-8 back. In a sharp bend calf and thigh sink into each other and the outline copy showed as a dark sliver in the fold
+    for k, (side, back) in enumerate(((1.0, 0.5), (0.85, 0.3), (0.6, 0.1), (0.35, 0.0), (0.2, 0.0), (0.2, 0.0), (0.25, 0.1), (0.45, 0.2))):
+        for i in (0, 5, 6, 7, 8, 9):
+            m.line[rows[k][i]] = side if i in (0, 5) else back
     return m
 
 
@@ -889,11 +930,12 @@ def sock_mesh():
         (0.190, (0.0570, 0.0620, 0.0580, 0.0570), 0.04),
         (0.262, (0.0560, 0.0660, 0.0590, 0.0580), 0.17),
         (0.275, (0.0505, 0.0640, 0.0555, 0.0545), 0.20),
-        (0.390, (0.0500, 0.0710, 0.0590, 0.0580), 0.38),
-        (0.580, (0.0455, 0.0590, 0.0505, 0.0495), 0.60),
-        (0.810, (0.0395, 0.0440, 0.0400, 0.0390), 0.82),
-        (1.000, (0.0400, 0.0480, 0.0385, 0.0385), 0.93),
-        (1.200, (0.0420, 0.0500, 0.0360, 0.0360), 1.00),
+        (0.390, (0.0490, 0.0745, 0.0605, 0.0600), 0.38),
+        (0.500, (0.0465, 0.0685, 0.0560, 0.0565), 0.50),
+        (0.620, (0.0440, 0.0545, 0.0480, 0.0475), 0.62),
+        (0.810, (0.0385, 0.0410, 0.0380, 0.0372), 0.82),
+        (1.000, (0.0380, 0.0440, 0.0350, 0.0350), 0.93),
+        (1.200, (0.0400, 0.0460, 0.0330, 0.0330), 1.00),
     ]
     st = [lambda b, t=t, r=r: (on_shin(t) + np.array([0, 0, 0.018 * float(sstep(0.9, 1.2, t))]), D_SHIN if t < 0.95 else unit(D_SHIN + np.array([-0.06, -0.8, 0.16])), tuple(x * lerp(1.0, g(b), 1.0 - float(sstep(0.55, 0.95, t))) for x in r), 2.15, None) for t, r, v in K]
     rows, _ = tube(m, st, 10, math.pi, 'sock', [k[2] for k in K], leg_w, order=-1)
@@ -909,10 +951,10 @@ def boot_mesh():
     m = Mesh('boots')
     A = J['LeftFoot']; ax = unit([TOE_TIP[0] - A[0], 0, TOE_TIP[2] - A[2]]); lat = np.cross([0, 1, 0], ax); lat = lat if lat[0] > 0 else -lat
     o = np.array([A[0], 0, A[2]])
-    #  along, half width out, in, height, sole lift, side fullness
+    #  along, half width out, in, height, sole lift, side fullness. A slim, low toe; the sole stands 9 mm up on its studs
     K = [
-        (-0.0760, 0.0220, 0.0220, 0.0660, 0.0040, 0.92), (-0.0610, 0.0335, 0.0325, 0.1120, 0.0, 0.98), (-0.0120, 0.0400, 0.0385, 0.1360, 0.0, 1.0), (0.0400, 0.0405, 0.0390, 0.1230, 0.0030, 0.98),
-        (0.0850, 0.0435, 0.0405, 0.0850, 0.0040, 0.98), (0.1320, 0.0490, 0.0430, 0.0610, 0.0010, 1.0), (0.1750, 0.0440, 0.0395, 0.0490, 0.0020, 1.0), (0.2030, 0.0275, 0.0285, 0.0390, 0.0070, 1.0),
+        (-0.0740, 0.0205, 0.0205, 0.0640, 0.0130, 0.92), (-0.0590, 0.0300, 0.0292, 0.1040, 0.0095, 0.98), (-0.0120, 0.0352, 0.0340, 0.1230, 0.0090, 1.0), (0.0400, 0.0352, 0.0338, 0.1080, 0.0120, 0.98),
+        (0.0850, 0.0388, 0.0360, 0.0770, 0.0115, 0.97), (0.1320, 0.0428, 0.0375, 0.0565, 0.0090, 0.97), (0.1750, 0.0368, 0.0335, 0.0440, 0.0110, 0.97), (0.2010, 0.0215, 0.0225, 0.0350, 0.0165, 1.0),
     ]
     # around: (side -1 inner .. +1 outer, height part) ; first three lie under the sole
     AR = [(-0.86, 'b'), (0.0, 'b'), (0.86, 'b'), (1.0, 'e'), (0.97, 0.55), (0.60, 0.90), (0.0, 1.0), (-0.60, 0.90), (-0.97, 0.55), (-1.0, 'e')]
@@ -925,7 +967,7 @@ def boot_mesh():
         row = []
         for side, hh in AR:
             w = (wo if side >= 0 else wi)
-            y = lift if hh == 'b' else lift + 0.0150 if hh == 'e' else lift + 0.0150 + (h - 0.0150 - lift) * hh
+            y = lift if hh == 'b' else lift + 0.0110 if hh == 'e' else lift + 0.0110 + (h - 0.0110 - lift) * hh
             narrow = full if isinstance(hh, float) else 1.0
             p3 = [o + ax * s + lat * side * w * narrow * bw(b, 0.05, 0.03) + np.array([0, y, 0]) for b in BUILDS]
             row.append(m.add(p3, wt(p3[0], s)))
@@ -937,12 +979,21 @@ def boot_mesh():
         m.strip([rows[k][i] for i in upper], [uvr('boot', U(k), v) for v in vv], [rows[k + 1][i] for i in upper], [uvr('boot', U(k + 1), v) for v in vv])
         su = lambda kk: [uvr('sole', U(kk), v) for v in (0.0, 0.5, 1.0)]
         m.strip(rows[k][:3], su(k), rows[k + 1][:3], su(k + 1))
-    for k, s, h, flip in ((0, K[0][0] - 0.0085, 0.0300, True), (len(K) - 1, K[-1][0] + 0.0120, 0.0200, False)):
+    for k, s, h, flip in ((0, K[0][0] - 0.0085, 0.0300, True), (len(K) - 1, K[-1][0] + 0.0120, 0.0245, False)):
         c = m.add([o + ax * s + np.array([0, h, 0]) for b in BUILDS], wt(o + ax * s, s))
         uc = uvr('boot', 0.0 if flip else 1.0, 0.5)
         ring = [rows[k][i] for i in upper]
         m.fan(ring, [uvr('boot', U(k), v) for v in vv], c, uc, wrap=False, flip=flip)
         m.fan(rows[k][:3], [uvr('sole', U(k), v) for v in (0.0, 0.5, 1.0)], c, uvr('sole', 0.0 if flip else 1.0, 0.5), wrap=False, flip=flip)
+    fix_winding(m)
+    # studs: four under the ball of the foot, two under the heel. Four sides each, thinner towards the ground
+    for s, side in ((0.142, 1), (0.142, -1), (0.086, 1), (0.086, -1), (-0.040, 1), (-0.040, -1)):
+        k = next(i for i in range(len(K) - 1) if K[i + 1][0] > s); f = (s - K[k][0]) / (K[k + 1][0] - K[k][0]); half = lerp(K[k][1 if side > 0 else 2], K[k + 1][1 if side > 0 else 2], f); lift = lerp(K[k][4], K[k + 1][4], f)
+        c = o + ax * s + lat * side * half * 0.60; q = lambda r, y: [m.add([c + ax * u * r + lat * v * r + np.array([0, y, 0]) for b in BUILDS], wt(c, s)) for u, v in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
+        a, b = q(0.0078, lift + 0.0015), q(0.0046, 0.0006); uv = [uvr('sole', 0.5, 0.1)] * 5; turn = float(np.cross(ax, lat)[1]) < 0
+        m.strip(a, uv, b, uv, wrap=True, flip=turn); m.face(*[(v, uv[0]) for v in (b[::-1] if turn else b)])
+        for v in a + b:
+            m.line[v] = 0.0
     return m
 
 

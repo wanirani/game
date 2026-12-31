@@ -14,7 +14,7 @@
 // 어디로도 보내지 않는다. 사람을 알아볼 것은 적지 않는다 (이름 · 팀 · 점수 · 날짜 없음).
 
 export const PERF_DOC = 'perf';
-export const PERF_APP = '11.1';                     // 이 기록을 남긴 판 (시험판의 번호)
+export const PERF_APP = '12.0';                     // 이 기록을 남긴 판 (시험판의 번호)
 export const KEEP_MATCHES = 6;
 export const MAX_BYTES = 8 * 1024;
 export const LATE = 1.8;                         // 박자의 이 배를 넘으면 늦은 그림이다
@@ -26,7 +26,7 @@ const NAMES = 64;
 const EDGES = [10, 14, 19, 28, 37, 53, 75, 110, 170];      // 사이(ms)의 칸막이
 const MIN_SEC = 15;                              // 이보다 짧은 경기는 적지 않는다
 
-const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+const CLOCK = typeof performance !== 'undefined' ? performance : Date, nowMs = () => CLOCK.now();      // 온 세상의 이름 performance 를 묻는 것이 시각을 묻는 것보다 비싸다
 let live = null;
 export function noteThat(name) { if (live) live.saw(name); }
 

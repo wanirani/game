@@ -57,11 +57,11 @@ const css = fs.readdirSync(R('css')).filter((f) => f.endsWith('.css')).map((f) =
 const manifest = JSON.parse(text('assets/manifest.json'));
 const files = Object.keys(manifest.files);
 for (const f of files) must(fs.existsSync(R('assets/' + f)), '없는 파일: ' + f);
-const MIME = { webp: 'image/webp', mp3: 'audio/mpeg', mp4: 'video/mp4', glb: 'model/gltf-binary', json: 'application/json', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg', txt: 'text/plain' };
+const MIME = { webp: 'image/webp', mp3: 'audio/mpeg', mp4: 'video/mp4', glb: 'model/gltf-binary', json: 'application/json', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg', bin: 'application/octet-stream', txt: 'text/plain' };
 for (const f of files) must(MIME[f.split('.').pop()], '모르는 종류: ' + f);
 
 // 줄어드는 것(글 · 모델)은 gzip 으로 줄여 넣는다. 푸는 일은 비동기라서 모델은 fetch 를 지날 때, 글은 시작할 때 푼다
-const ZIP = /\.(js|css|json|txt|glb)$|^manifest$/;
+const ZIP = /\.(js|css|json|txt|glb|bin)$|^manifest$/;
 const pack = (id, buf) => {
   const z = ZIP.test(id), b = z ? zlib.gzipSync(buf, { level: 9 }) : Buffer.from(buf);
   return `<script type="text/plain" data-hk-file="${id}"${z ? ' data-z="1"' : ''}>${b.toString('base64')}</script>\n`;
@@ -135,7 +135,7 @@ const loader = `
   })).then(() => MODS.map((p) => blobs.get(p)));
   const str = (id) => T.get(id);
   const files = JSON.parse(str('manifest')), urls = {};
-  const zipped = (p) => /\\.(json|txt|glb)$/.test(p);
+  const zipped = (p) => /\\.(json|txt|glb|bin)$/.test(p);
   for (const p of Object.keys(files)) if (!zipped(p)) Object.defineProperty(urls, p, { enumerable: true, get: () => at(p) });
   const roster = str('src/data/roster.json');
 

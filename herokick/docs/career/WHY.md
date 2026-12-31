@@ -3454,7 +3454,7 @@ look 을 그 자리에서 바꾸고 onChange(열쇠) 를, 줄을 고르면 onVie
 외형 방의 이름표 둘과 줄 (GROW_SPEC 6.10). 이름표는 위 띠에 선다. 염색 셋은 머리 색 줄의 끝 세 칸이고, 머리 색의 값은 그대로 남는다
 ````
 
-### cmsf. `export const lookView = (key) => (['face', 'hair', 'hairCol', 'brow', 'beard'].includes(ke`
+### cmsf. `export const lookView = (key) => (['skin', 'face', 'hair', 'hairCol', 'brow', 'beard'].inc`
 
 ````text
 외형의 줄 → 선수를 보는 자리: 얼굴과 머리는 가까이에서, 축구화는 발 앞에서

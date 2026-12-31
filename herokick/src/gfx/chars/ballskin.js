@@ -23,6 +23,7 @@ import { flatMat, paint, alike } from '../flat.js';
 import { loadTexture, disposeObject } from '../gltf.js';
 import { OUTLINE_COLOR } from './outline.js';
 import { getBall, BALL_DEFAULT } from '../../data/balls.js';
+import { hyp3 } from '../../core/math.js';
 
 export { getBall, BALL_DEFAULT };
 
@@ -128,7 +129,7 @@ export function knuckleOf(b) {
 
 /** 옆으로 휘게 하는 회전 (rad/s, 부호 = 도는 방향: + 는 위에서 볼 때 반시계): ω 의 "진행 방향에 수직인 세로 축" 성분. 톱 · 백스핀(뜨고 떨어짐)과 구르는 회전은 뺀다 */
 export function curlSpin(b) {
-  const sp = Math.hypot(b.vx || 0, b.vy || 0, b.vz || 0);
+  const sp = hyp3(b.vx || 0, b.vy || 0, b.vz || 0);
   if (sp < 1e-3) return 0;
   const ux = (b.vx || 0) / sp, uy = (b.vy || 0) / sp, uz = (b.vz || 0) / sp;
   const k = 1 - uy * uy;
@@ -188,7 +189,7 @@ export class SpinTrail {
     const mode = this._setting();
     if (mode === 'off' || !b) { this.reset(); return; }
     if (b.tp) this.count = 0;
-    const speed = Math.hypot(b.vx || 0, b.vy || 0, b.vz || 0);
+    const speed = hyp3(b.vx || 0, b.vy || 0, b.vz || 0);
     const free = b.mode === 'free' && !b.hidden && !b.rolling && (b.y || 0) > (b.r || 0.11) * 1.2;   // 떠 있는 자유 공만
     let kn = free && speed >= KNUCKLE.minSpeed ? knuckleOf(b) : 0;
     if (mode === 'knuckle' && free && speed >= KNUCKLE.minSpeed) kn = 1;

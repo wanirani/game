@@ -104,7 +104,7 @@ function prematch(ui, { state: st, swap, level, focus, saw }) {
     build(s, kit) {
       kit.bg(groundOf(st.club.tier)).classList.add('cr-prem-bg');
       tint(s, me);
-      kit.after(700, () => ui.warmMatch({ tier: st.club.tier, special: !!spDef(st) }));
+      kit.after(700, () => ui.warmMatch({ tier: st.club.tier, special: !!spDef(st), squads: p.squads }));
       // 어디에서 뛰는가: 컵케이크 리그부터는 구장의 이름과 하늘, 날씨 한 마디까지
       const venue = p.venue || t('career.pre.venue', { city: (p.home ? me : opp).city }), stage = p.stage;
       // 'motes'(불빛 속의 먼지)는 보이기만 한다

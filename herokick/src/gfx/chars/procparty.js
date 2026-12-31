@@ -462,3 +462,4 @@ function cameraGeo() {
 }
 
 addClips(DEFS, { keyed, dragHands, absOf, plant, dress, hold });
+export { hold };

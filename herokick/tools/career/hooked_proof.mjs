@@ -347,7 +347,7 @@ async function old() {
     const s1 = await state(), moved = cup < 0 ? s1.season.round === s0.season.round + 1 : s1.season.cup.my.length === s0.season.cup.my.length + 1 && s1.season.round === s0.season.round;
     ok(`${tag}: 진짜 경기의 결과가 적혔다`, moved, `${JSON.stringify(last)} → ${cup < 0 ? s1.season.results.at(-1) : s1.season.cup.my.at(-1)}`);
     await enter(); await until('career_hub', 700);
-    const s2 = await state(), bare = (d) => JSON.stringify({ ...d, rev: 0, updatedAt: 0, sum: '' });
+    const s2 = await state(), bare = (d) => JSON.stringify({ ...d, rev: 0, updatedAt: 0, sum: '', gear: { ...d.gear, seen: ((d.gear && d.gear.seen) || []).filter((k) => k !== 'up.120') } });      // 소식이 석 장인 옛 저장은 12.0 의 장을 다음 운동장에서 본다: 본 표시는 견주지 않는다
     ok(`${tag}: 껐다 켜도 글자까지 같다`, bare(s1) === bare(s2));
   }
 }

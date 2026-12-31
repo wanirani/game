@@ -251,7 +251,7 @@ class Rig {
     for (let i = 0; i < 9; i++) {
       try { await this.pg.waitForFunction((n) => window.__cr.ui.cur && (window.__cr.ui.cur.name === 'career_up' || (window.__cr.ui.cur.name === n && (n === 'match' || window.__cr.ui.cur.items.length > 0))), name, { timeout: 15000 }); } catch { throw new Error(`${this.tag}: ${name} 화면이 오지 않는다 (지금 ${await this.name()})`); }
       // 소식은 화면이 선 지 0.42초 뒤에 온다. 저장에 볼 소식(up.*)이 남은 판에서만 그만큼 기다려 본다
-      const due = name !== 'career_up' && /^career_(hub|player|prematch)$/.test(name) && await this.pg.evaluate(() => { const s = window.__cr.state && window.__cr.state(); return !!s && !!s.gear && s.gear.fresh.some((k) => k.startsWith('up.')); });
+      const due = name !== 'career_up' && /^career_(hub|player|prematch)$/.test(name) && await this.pg.evaluate(() => { const s = window.__cr.state && window.__cr.state(); return !!s && !!s.gear && (s.gear.fresh.some((k) => k.startsWith('up.')) || (window.__cr.ui.cur.name === 'career_hub' && !s.gear.seen.includes('up.120'))); });      // 12.0 의 소식은 본 것을 gear.seen 에 적는다
       if (due) await this.pg.waitForFunction(() => window.__cr.ui.cur && window.__cr.ui.cur.name === 'career_up' && window.__cr.ui.cur.items.length > 0, null, { timeout: 900 }).catch(() => {}); else if (name !== 'career_up') await this.wait(120);
       if (name === 'career_up' || (await this.name()) !== 'career_up') break;
       await this.look('up' + i); await this.key('Enter'); await this.wait(260);
@@ -1419,7 +1419,7 @@ const PARTS = {
     if (!D) return skipOf('cup ' + size, '대진이 아직 껍데기다 (가)');
     const at = async (name, doc) => { const r = await Rig.open('cup.' + name, { size, touch, query }); await seat(r, doc); await toHub(r); return r; };
     const again = async (r) => { await r.page(); await toHub(r); return r.state(); };
-    const same = (a, b) => JSON.stringify({ ...a, rev: 0, updatedAt: 0, sum: 0 }) === JSON.stringify({ ...b, rev: 0, updatedAt: 0, sum: 0 });
+    const bare = (s) => JSON.stringify({ ...s, rev: 0, updatedAt: 0, sum: 0, gear: { ...s.gear, seen: s.gear.seen.filter((k) => k !== 'up.120') } }), same = (a, b) => bare(a) === bare(b);      // 옛 저장은 소식이 석 장이라 12.0 의 장은 다음에 온 운동장에서 본다 (한 번에 두 장): 본 표시는 견주지 않는다
     // 1. 8강: 킥오프한 뒤에 끄면 그 경기 앞으로 돌아오고, 쉬기는 없어진다. 이기면 다음은 리그의 경기다
     {
       const r = await at('quarter', D.quarter), pic = picOf(r, 'cup', size), s0 = await r.state();
@@ -1487,7 +1487,7 @@ const PARTS = {
         await r.until('career_cup_win', 1800); await r.look('cup.win'); await pic('08_win'); await r.must('next');
         await r.until('career_news', 1500); await r.look('cup.paper'); await pic('09_paper');
         await r.must('ok');
-        await r.wait(900);
+        await r.wait(900); if ((await r.name()) === 'career_up') await r.until('career_hub', 200);
         ok(`${r.tag}: 우승컵 → 1면 → 운동장`, ['career_hub', 'career_prematch'].includes(await r.name()) && same(s1, await r.state()), await r.name());
       }
       await r.done();

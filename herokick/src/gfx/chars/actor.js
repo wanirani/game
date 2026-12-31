@@ -98,7 +98,8 @@ export class Actor {
     this.hero = hero;
     this.placeholder = built.placeholder;
     this.generic = !!built.generic;      // 일반 선수의 몸 (generic.js)
-    this.height = (hero && hero.height) || HERO_HEIGHT;
+    this.tall = built.tall || 1;         // 일반 선수의 키 차이를 그림에서만 조금 키운다 (casting.js tallOf)
+    this.height = ((hero && hero.height) || HERO_HEIGHT) * this.tall;
     this.tris = built.tris;
     this.reason = built.reason;
     this.model = built.model;

@@ -16,6 +16,7 @@ import { capAt } from './chars/gear.js';
 import { mix, luma } from './chars/generic_paint.js';
 
 export const BUST_SIZE = 256, CUT_SIZE = 512;
+const BUST = 0.52, TALL = 1.86;            // 초상이 담는 높이 (m)와, 이보다 높은 머리는 카메라가 물러선다
 export const BUST_KEEP = 12, CUT_KEEP = 8;
 const REST_MS = 250;                    // 경기가 쉬는지 보는 사이
 const INK = '#0C101C', NONE = '#8FA3C8';
@@ -162,7 +163,7 @@ export function createPortraits(ctx) {
       S.cam.position.set(cx, cy + Math.sin(pitch) * d, cz + Math.cos(pitch) * d);
       S.cam.up.set(Math.sin(roll), Math.cos(roll), 0); S.cam.lookAt(cx, cy, cz); S.cam.updateMatrixWorld(true);
     };
-    const cap = capAt(actor), over = cap ? Math.max(0, cap.top - 0.075) : 0;      // 높은 모자(갓 · 냄비 · 안테나)는 그만큼 더 담는다
+    const cap = capAt(actor), over = Math.max(0, cap ? cap.top - 0.075 : (actor.skinned.geometry.userData.top || 0) - TALL);      // 높은 모자(갓 · 냄비 · 안테나)와 높은 머리는 그만큼 더 담는다
     const skel = actor.skinned.skeleton;
     let el, focus, bleed = null, src = 'body';
     if (what === 'bust') {
@@ -172,10 +173,10 @@ export function createPortraits(ctx) {
       const nk = bone('neck'), hd = bone('head');
       if (nk) nk.rotation.set(0.02, 6 * DEG, 0);
       if (hd) hd.rotation.set(-0.02, 7 * DEG, 0.02);
-      place(0, 1.6 + over / 2, 0, 0.56 + over, 2 * DEG);
+      place(0, 1.61 + over / 2, 0, BUST + over, 2 * DEG);
       expose(S, r, root);
-      el = develop(S, BUST_SIZE, 2.6); focus = [0.5, over ? (0.224 + over) / (0.56 + over) : 0.4];
-      el.hkEdges = edges(S, false); el.hkOver = (0.56 + over) / 0.56;
+      el = develop(S, BUST_SIZE, 2.6); focus = [0.5, over ? (BUST * 0.4 + over) / (BUST + over) : 0.4];
+      el.hkEdges = edges(S, false); el.hkOver = (BUST + over) / BUST;
     } else {
       const pick = CUT_POSES[poseKind(what)], P = (mirror && pick.left) || pick, sg = mirror ? -1 : 1;
       const dur = actor.animator.src.dur ? actor.animator.src.dur(P.clip) : 1;

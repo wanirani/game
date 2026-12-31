@@ -268,8 +268,9 @@ if (!opt.dry && !only) {
     for (const it of items) index.clips.push(it.meta);
   }
   index.clips.push(...extra);
+  { const has = new Set(index.clips.map((c) => c.n)); for (const c of old.clips) if ((c.alias || c.mirror) && !NEW_GROUPS.includes(c.g) && !has.has(c.n)) index.clips.push(c); }   // author.mjs 가 만든 묶음의 alias · mirror 줄은 그대로 남긴다
   const js = JSON.stringify(index).replace(/\{"n":/g, '\n{"n":').replace(/\],"clips":\[/, '],\n"clips":[').replace(/\],"ext":/, '\n],"ext":');
-  fs.writeFileSync(INDEX, js + '\n');
+  fs.writeFileSync(INDEX + '.tmp', js + '\n'); fs.renameSync(INDEX + '.tmp', INDEX);
 }
 
 // ── 5) 보고 ──

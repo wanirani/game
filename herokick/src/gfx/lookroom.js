@@ -15,8 +15,9 @@ import '../data/playerdef.js';
 import { BALANCE } from '../data/index.js';
 import { getClub } from '../data/career/leagues.js';
 import { genericModel, genericKey, loadGeneric } from './chars/generic.js';
+import { loadMen, doneMen } from './chars/men.js';
 import { styleMove, styleClips } from './chars/stylemove.js';
-import { celeWay } from './chars/party.js';
+import { IN, joyOf, newWay, layWay, onWay } from './chars/joy.js';
 import { BallView } from './chars/ball.js';
 import { capAt } from './chars/gear.js';
 
@@ -24,7 +25,7 @@ const DEG = Math.PI / 180, FOV = 22, KEEP_MS = 2500, QUIET_MS = 220;
 /** 보는 자리: 가운데의 높이(m, 키 180 기준), 화면에 담는 높이(m), 몸을 돌린 각. 머리와 발은 키를 따라 움직인다 */
 const VIEWS = Object.freeze({
   body: { y: 0.93, h: 2.06, yaw: -20 },
-  head: { y: 1.6, h: 0.66, yaw: -24, scale: true },
+  head: { y: 1.615, h: 0.58, yaw: -24, scale: true },
   feet: { y: 0.33, h: 0.94, yaw: -38, x: -0.06 },
   shoe: { y: 0.2, h: 0.62, yaw: -112, x: 0 },
   arm: { y: 1.16, h: 0.98, yaw: 62, x: -0.16, scale: true },
@@ -42,7 +43,7 @@ const STAGES = Object.freeze({ cele: { y: 1.02, h: 2.5, yaw: -12 }, shot: { y: 1
 const PLAY = Object.freeze({ w: 600, h: 660, far: 1000, fps: [30, 20], slowMs: 20, small: 0.75 });
 /** 되풀이의 마디: [이름, 틱] */
 const BEATS = Object.freeze({
-  cele: [['stand', 24], ['cele', 144], ['stand', 24]],
+  cele: [['stand', 24], ['cele', 144 + IN], ['stand', 24]],      // 달려 들어오는 몇 걸음부터
   shot: [['jog', 36], ['charge', 42], ['kick', 24], ['stand', 36]],
   first: [['jog', 36], ['wait', 14], ['kick', 20], ['stand', 36]],
   drib: [['run', 120], ['feint', 34], ['stop', 72]],
@@ -69,14 +70,15 @@ const KICKS = ['firm', 'curl', 'knuckle', 'first'], T = 1 / 60, R = BALANCE.ball
 function createShow(C) {
   const side = (id, team) => ({ id, team, slot: 'FW', role: 'FW', isGK: false, d: { height: 1.8, runSpeed: 5.4, foot: null }, x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, yaw: Math.PI / 2, pyaw: Math.PI / 2,
     tp: false, grounded: true, speed: 0, moveX: 0, moveZ: 0, sprinting: false, stride: 0, cutback: 0, scripted: false, state: 'idle', sub: null, stateTick: 0, stateLen: 0, act: null, ts: 1, hitStop: 0, inv: false,
-    hasBall: false, exhausted: false, ctrl: 0, protect: 0, shield: 0, call: 0, ki: 0 });
+    hasBall: false, exhausted: false, cheer: null, ctrl: 0, protect: 0, shield: 0, call: 0, ki: 0 });
   const p = side(0, 0), foe = side(1, 1);
   const b = { x: 0, y: R, z: 0, px: 0, py: R, pz: 0, vx: 0, vy: 0, vz: 0, tp: false, mode: 'free', owner: -1, r: R };
   const toy = { players: [p, foe], ball: b, phase: 'play', tick: 0, phaseTick: 0, teams: [{ dir: 1 }, { dir: -1 }], goal: { team: 0, scorer: 0 }, clash: null, core: null, simTick: 0, cine: null };
   const trick = { ab: '', side: 1, grade: 'perfect' }, slide = { startup: 5, active: 24, recovery: 18 }, trip = { cause: 'slide', total: LIE + DOWN.getupTicks };
   const lead = { lead: true }, charge = { max: 54 }, kick = { foot: 'R', contact: 5, done: false, tx: 0, tz: 0, goal: true, oneTouch: false, curl: 0, knuckle: false };
   const frame = { dt: 0, rawDt: 0, worldDt: 0 }, B = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
-  const S = { p, b, shelf: '', id: '', row: null, beats: null, i: 0, n: 0, turn: 0, hold: 0, roll: 0, ball: false, style: null, onKick: null, fixed: null, ex: 0, ez: 0, out: null, crew: [], len: 0 };      // out = 경기에서 보기의 사건을 듣는 곳, crew = 함께 뛰는 동료 [{ actor, p }]
+  const way = newWay();
+  const S = { p, b, shelf: '', id: '', row: null, lane: false, wx: 0, wz: 0, beats: null, i: 0, n: 0, turn: 0, hold: 0, roll: 0, ball: false, style: null, onKick: null, fixed: null, ex: 0, ez: 0, out: null, crew: [], len: 0 };      // out = 경기에서 보기의 사건을 듣는 곳, crew = 함께 뛰는 동료 [{ actor, p }]
 
   const enter = (state, sub = null, act = null, at = 0) => { p.state = state; p.sub = sub; p.act = act; p.stateTick = at - 1; };
   const go = (want, k) => { p.speed += (want - p.speed) * k; if (p.speed < 0.02) p.speed = 0; };
@@ -88,8 +90,11 @@ function createShow(C) {
   function beat(name) {
     if (name === 'cele') {
       S.row = styleMove(S.id, 'cele', C.src.has); S.actor.animator.view.cele = S.row;
-      p.yaw = Math.PI / 2 + ((S.row && S.row.yaw) || 0) * DEG;
-      if (S.row) enter('emote', 'celebrate1', lead, S.from);
+      const J = S.row && joyOf(S.row.clip);
+      S.lane = !!J;
+      if (J) layWay(way, S.row.clip, ((S.actor.rig ? S.actor.rig.hipY : 1.05) / 1.05) * S.actor.root.scale.y, 0, 0, Math.PI / 2 + (J.far ? 0.7 : 0), J.far ? 0 : -0.3);      // 경기와 같은 길 (joy.js)
+      S.wx = p.x - way.x[0]; S.wz = p.z - way.z[0];
+      if (S.row) enter('emote', 'celebrate1', lead, S.from - (J ? IN : 0));
     } else if (name === 'jog') {
       const k = S.fixed || KICKS[S.turn % KICKS.length];
       S.kick = k; S.turn += 1; S.beats = k === 'first' ? BEATS.first : BEATS.shot;
@@ -135,14 +140,14 @@ function createShow(C) {
       else if (name === 'charge') go(2.63, 0.4);
       else if (name === 'wait') { go(1.6, 0.12); roam(); }
       else if (name === 'kick') go(0, 0.15);
-      else if (name === 'cele') go((S.row && S.row.travel) || 0, 0.2);
+      else if (name === 'cele') go(0, 0.2);
       else { go(0, 0.2); roam(); }
       if (name === 'kick' && p.stateTick > p.stateLen) roam();
       p.vx = p.speed * Math.sin(p.yaw); p.vz = p.speed * Math.cos(p.yaw); p.moveX = p.speed > 0.3 ? Math.sin(p.yaw) : 0; p.moveZ = p.speed > 0.3 ? Math.cos(p.yaw) : 0;
-      if (name === 'cele' && S.row && S.row.slide) { const d = celeWay(S.row, u + 1) - celeWay(S.row, u); p.x += Math.sin(p.yaw) * d; p.z += Math.cos(p.yaw) * d; }     // 달려와 미끄러진다 (경기와 같은 길)
+      if (name === 'cele' && S.lane) onWay(p, way, u, S.wx, S.wz); else p.cheer = null;      // 달려와 서고, 미끄러지고, 걷는다
       if (name === 'trick') { if (S.id === 'ab_roulette') p.yaw = Math.PI / 2 + trick.side * -2 * Math.PI * Math.min(1, u / S.len); else if (S.id !== 'ab_burst') { const h = u / S.len; p.vz = -trick.side * (S.id === 'ab_step' && h < 0.3 ? -1.2 : h > 0.12 && h < 0.8 ? 4.4 : 0.8); } p.vx = p.speed; }
       else if (S.shelf === 'abil' && Math.abs(p.z) > 0.01 && (name === 'run' || name === 'stop')) p.vz = -p.z * 1.4;      // 옆으로 빠진 만큼 천천히 제 길로
-      p.x += p.vx * T; p.z += p.vz * T; p.stride = (p.stride + (p.speed * T) / 2.4) % 1;
+      p.x += p.vx * T; p.z += p.vz * T; if (!p.cheer) p.stride = (p.stride + (p.speed * T) / 2.4) % 1;
       if (S.shelf === 'cele' || (S.shelf === 'match' && S.id !== 'bt')) { b.x = p.x + 6; b.z = p.z; }        // 공은 없다 (고개는 앞을 본다)
       else if (S.shelf === 'abil' && (name === 'slide' || (name === 'go' && S.mode === 'slide'))) { if (!(b.vx > 0)) b.x = p.x + (name === 'go' ? 0.9 + (54 - u) * 0.05 : Math.max(0.55, 0.9 - u * 0.04)); b.y = R; b.z = p.z + 0.12; b.vx = 0; }
       else if (S.shelf === 'abil' && S.mode === 'header' && (name === 'go' || (name === 'header' && !kick.done))) { const left = name === 'go' ? 46 - u + 12 : 12 - u; b.x = p.x + 0.34 + left * 0.07; b.y = 1.98 + left * 0.012; b.z = 0; b.vx = 0; }
@@ -483,7 +488,7 @@ function createRoom(ctx) {
       const built = await genericModel(defs[i], { assets: ctx.assets, colors: want.colors, slotRole: 'FIELD', warn: () => {} });
       await breathe(); if (stop() || !built) return;
       const a = C._makeActor(built, defs[i], want.colors, -1);
-      a.root.scale.setScalar(defs[i].height / 1.8); a.root.visible = false; a.st = null;
+      a.root.scale.setScalar(defs[i].height / 1.8 * (a.tall || 1)); a.root.visible = false; a.st = null;
       if (a.animator.src !== C.src) { a.animator.dispose(); a.animator = new a.animator.constructor(a, C.src, { warn: (m) => C.warn(m), special: C._special }); }
       C._motion(a); a.animator.reset(); spin.add(a.root);
       mates.push({ actor: a, p: Object.assign({}, show.p, { id: 1, slot: 'MF', act: null, sub: null }), at: [out.M.WEDGE[i][0], out.M.WEDGE[i][1], 0.21 * (i + 1)], fresh: true });
@@ -610,5 +615,5 @@ function createRoom(ctx) {
 }
 
 export function openLookRoom(ctx) { room = room || createRoom(ctx); return room.open(); }
-export const warmLookRoom = (ctx) => loadGeneric(ctx.assets);
+export const warmLookRoom = (ctx) => Promise.all([loadGeneric(ctx.assets), loadMen(ctx.assets, []).finally(doneMen)]).then(([ok]) => ok);
 export const lookRoomInfo = () => (room ? room.info() : null);

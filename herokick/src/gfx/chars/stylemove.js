@@ -10,6 +10,7 @@
 // 이 파일은 data/career 를 들이지 않는다: 상점이 넘긴 id 만 안다.
 
 import { CELE } from './stylecele.js';
+import { rowClips } from './joy.js';
 import { FORMS } from './styleform.js';
 
 const at = (table, id) => (typeof id === 'string' && Object.prototype.hasOwnProperty.call(table, id) ? table[id] : null);
@@ -25,7 +26,7 @@ export function styleClips(style) {
   const out = new Set();
   for (const id of (style && Array.isArray(style.cele) && style.cele) || []) {
     const r = at(CELE, id);
-    if (r) for (const n of [r.clip, r.then, r.alt && r.alt.clip]) if (n && n !== 'hold' && n !== 'loop') out.add(n);
+    if (r) for (const n of rowClips(r)) out.add(n);
   }
   return [...out];
 }

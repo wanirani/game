@@ -14,7 +14,7 @@ const CALM_STEPS = 2;          // 1 이면 30 fps 로 그리는 기기에서 경
 
 const raf = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(() => fn(nowMs()), 16));
 const caf = (id) => (typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame(id) : clearTimeout(id));
-const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+const CLOCK = typeof performance !== 'undefined' ? performance : Date, nowMs = () => CLOCK.now();      // 온 세상의 이름 performance 를 묻는 것이 시각을 묻는 것보다 비싸다
 
 /** 이번 화면 갱신(모양 · 자리 · 넘기기) 바로 뒤에 fn 을 부른다. setTimeout 은 몇 ms 씩 늦어 쓰지 않는다 */
 function createLater(fn) {

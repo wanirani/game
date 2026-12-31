@@ -36,7 +36,7 @@ import { hash } from '../career/rng.js';
 import { LEAGUES } from '../data/career/leagues.js';
 import { attrName, myClub, num } from './career_view.js';
 import { clubArt } from './career_art.js';
-import { wantAll, sawAny } from '../career/gear.js';
+import { wantAll, sawAny, NEWS12 } from '../career/gear.js';
 import { trialIntent, drillIntent, DRILLS, loadPracticeRecords, medalOf } from './practice.js';
 import { coachLine, SAID } from './coach.js';
 import { bookOf } from '../career/book.js';
@@ -216,7 +216,7 @@ async function create(ui, env, slot, fixed) {
   for (;;) {
     const made = await careerCreate(ui, { seed, clubs, from });
     if (!made) return false;
-    const x = joinClub(createCareer(made.draft, seed, Date.now()), made.club);
+    const x = joinClub(createCareer(made.draft, seed, Date.now()), made.club), old = sawAny(x.state, NEWS12); if (old.ok) x.state = old.state;      // 새 선수에게 '새로 바뀐 점' 은 없다
     let wrote = null;
     const v = await careerSign(ui, { me: x.state.me, sign: x.sign, canBack: true, onStamp: () => { wrote = save(ui, env, x.state, 'season'); } });
     if (v !== 'ok') { from = made; continue; }

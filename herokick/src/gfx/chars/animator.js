@@ -6,6 +6,7 @@
 import * as THREE from '../three.js';
 import { resolveAnim, createSpec, liftOf, copySpec } from './animmap.js';
 import { procOf } from './procanim.js';
+import { airInit } from './airmap.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -20,17 +21,20 @@ export const CLIP_FALLBACK = Object.freeze({
   sp_skyfall: 'plunge', sp_stomp: 'ground_slam', sp_axe: 'heavy', sp_rapid: 'kick_high', celebrate_backflip: 'cheer', flex: 'cheer', victory: 'cheer',
   celebrate_slide: 'kneel_down', defeat_tantrum: 'kneel_down', taunt: 'roar', blown_away: 'launched', shocked: 'stun', stumble: 'stagger', burn_hop: 'backhop',
   knee: 'tackle_stand', elbow: 'thrust', hammer: 'heavy', kip_up: 'roll',
-  // 'party' 묶음 (경기가 시작된 뒤에 온다)과 새 축구 · 골키퍼 동작
-  party_applaud: 'cheer', party_wave: 'cheer', party_shrug: 'idle', sad_head: 'idle', sad_knees: 'kneel_down', tired: 'idle', call_ball: 'wave',
+  // 축구의 차기 (묶음 kick2)
+  k_pass: 'pass', k_pass_b: 'pass', k_in45: 'pass', k_in90: 'pass', k_out60: 'pass', k_heel: 'pass', k_place: 'pass', k_long: 'shot', k_cross: 'shot', k_clear: 'shot', k_drive: 'shot', k_drive_b: 'shot',
+  k_power: 'shot', k_hook: 'shot', k_curl_in: 'shot', k_curl_out: 'shot', k_knuckle: 'shot', k_punt: 'shot', k_chip: 'chip',
+  tired: 'idle', call_ball: 'wave',
+  joy_run_wide: 'run', joy_run_up: 'run', joy_run_fist: 'run', joy_run_point: 'run', joy_stroll: 'walk',      // 'joy2' 묶음도 늦게 온다. 나머지는 절차 자세로 (procanim.js 의 PROC_OF_LIST)
   back: 'backpedal', cut: 'run_stop', hurdle: 'jump', trip: 'stumble', gk_parry: 'block_hit', gk_tip: 'gk_catch_high', gk_smother: 'gk_scoop', gk_scoop_run: 'gk_scoop', gk_long: 'gk_throw',
 });
 /** 대신 트는 줄보다 절차 자세가 나은 것 */
 export const PROC_PREFER = Object.freeze({ punch1: 'jab', punch2: 'hook' });
 
-const IDLE_CLIPS = new Set(['idle', 'ready', 'gk_ready', 'idle_combat']);
+const IDLE_CLIPS = new Set(['idle', 'ready', 'gk_ready', 'gk_set', 'idle_combat']);
 const NOT_STANDING = new Set(['power_up', 'defeat_tantrum', 'blown_away', 'dash_strike', 'slide_tackle', 'slide_tackle_l']);
 const UPPER_KEYS = new Set(['spine', 'spine1', 'spine2', 'neck', 'head', 'shoulderL', 'armL', 'forearmL', 'handL', 'shoulderR', 'armR', 'forearmR', 'handR']);
-const DEFAULT_SPEC = createSpec();
+const DEFAULT_SPEC = createSpec(), SPEC_KEYS = Object.keys(DEFAULT_SPEC).filter((k) => k !== 'marks' && k !== 'seg');
 const OVERLAY_NAMES = ['look_ball', 'header_nod', 'reach_ball', 'charge_lean', 'charge_ki', 'pant', 'head_down', 'strain'];
 
 /**
@@ -38,7 +42,7 @@ const OVERLAY_NAMES = ['look_ball', 'header_nod', 'reach_ball', 'charge_lean', '
  * lib 이 null 이면 "클립 없음" 모드 (절차 자세만).
  */
 export function createClipSource(lib, proc) {
-  const picks = new Map();
+  const picks = new Map(), yes = new Set();
   const avail = (n) => { try { return !!lib && lib.has(n) && lib.loaded(n); } catch { return false; } };
   function pick(name) {
     if (picks.has(name)) return picks.get(name);
@@ -81,7 +85,7 @@ export function createClipSource(lib, proc) {
   }
   const src = {
     lib, proc, pick, meta, avail,
-    has: (name) => avail(name),
+    has: (name) => yes.has(name) || (avail(name) && (yes.add(name), true)),      // 온 클립은 다시 없어지지 않는다 (그림마다 묻는 곳이 많다)
     dur: (name) => { const m = meta(pick(name)); return (m && m.dur) || 1; },
     speed: (name) => { const m = meta(pick(name)); return (m && m.speed) || 1; },
     tOf: (name, ev) => tOfActual(pick(name), ev),
@@ -94,12 +98,14 @@ export function createClipSource(lib, proc) {
 class Memo {
   constructor() { this.wipe(); }
   wipe() {
-    this.prevState = this.prevSub = this.cut = this.cutTo = this.cutAt = this.cutClip = this.cutOut = this.hop = this.stride = this.kickFoot = this.bargeLeft = this.slideLeft = this.long = this.trip = undefined;
-    this.hold0 = this.t0 = this.t1 = this.n = this.wind = this.w0 = this.gkClip = this.party = this.sLast = this.cLast = this.base = this.stage = this.stageAt = this.relAt = undefined;
+    this.air = undefined;      // airmap.js: 이 상태의 공중 동작을 골랐는가
+    this.prevState = this.prevSub = this.cut = this.cutTo = this.cutAt = this.rdy = this.cutClip = this.cutOut = this.hop = this.stride = this.kickFoot = this.fall = this.bargeLeft = this.slideLeft = this.long = this.trip = undefined;
+    this.hold0 = this.t0 = this.t1 = this.n = this.wind = this.w0 = this.gkClip = this.party = this.sLast = this.cLast = this.base = this.stage = this.stageAt = this.relAt = this.kick = this.turn = this.go = this.prime = this.primeFoot = this.fly = this.b0 = this.up0 = this.fell = undefined;
   }
 }
 
 /** 새 동작이 쓰는 우리 칸 둘 (motion.js · posemix.js) */
+const UPPERS = new WeakMap();      // 클립 → 윗몸만 든 클립 (같은 뼈대의 배우들이 나눠 쓴다)
 const born = (a) => { a._moF = -1; a.hkPlan = null; return a; };
 
 /** 14.1절의 섞는 시간 규칙 */
@@ -131,7 +137,7 @@ export class Animator {
     this.lastSpec = createSpec();
     this.view = {
       hero: actor.model, who: actor.heroId, lib: src.lib, ball: new THREE.Vector3(), prev: null, out: createSpec(), s: 0, memo: new Memo(), landTicks: -1,
-      has: src.has, dur: src.dur, speed: src.speed, tOf: src.tOf, picked: src.pick, special: opts.special || (() => null), st: null, windClip: null, gkClip: '', tripped: false, cele: undefined,
+      has: src.has, dur: src.dur, speed: src.speed, tOf: src.tOf, picked: src.pick, special: opts.special || (() => null), st: null, yaw0: NaN, pf: 0, pfAt: -9, windClip: null, gkClip: '', tripped: false, fly: '', flyYaw: 0, flyB: false, upT: 0, cr: 0, fT: 0, cele: undefined, brk: -1, brkClip: '',
     };
     this.stride = { a: 0, b: 0, tick: -1 };
     this.entry = { state: null, sub: null, tick: -1, lastStateTick: 0, stage: null };
@@ -148,16 +154,17 @@ export class Animator {
     this.phaseV = 0;
     this.align = { x: 0, y: 0, z: 0, yaw: 0, tilt: 0, ax: 0, az: 0, release: null, warned: false };   // chars.js 의 공에 발 맞추기 (평행 이동 · 뿌리 돌림 · 기울임)
     this._v = new THREE.Vector3();
+    airInit(this.view);
     this.mo = null;                 // motion.js 의 동작 층 (경기 그림이 늦게 붙인다 — 붙으면 sync · tick 을 맡는다, 14.8절)
   }
 
   _layer() { return { name: null, action: null, tau: 0, mode: 'loop', spec: createSpec(), slot: 0, entryKey: '' }; }
 
   /** 실제 이름 → AnimationAction (칸 0 · 1: 같은 클립을 처음부터 다시 틀 때 섞을 수 있게) */
-  _action(actual, slot = 0) {
-    const key = actual + '#' + slot;
+  _action(actual, slot = 0, spare = false) {
+    const mix = this.mo && this.mo.mix, key = actual + '#' + (mix ? 0 : slot);      // 동작 층은 둘을 겹치지 않는다(관성 섞기): 다시 틀 때도 같은 것을 쓴다
     let a = this.actions.get(key);
-    if (a) return a;
+    if (a) { if (a._cacheIndex < 0 && !spare) mix.rank(a, key); return a; }
     let clip = null;
     try {
       clip = actual.startsWith('proc:') ? this.src.proc.clip(actual.slice(5), this.actor.rig) : this.src.lib.clip(actual, this.actor.model);
@@ -166,6 +173,7 @@ export class Animator {
       clip = this.src.proc.clip(procOf(actual), this.actor.rig);
     }
     if (!clip) return null;
+    if (mix) { this.actions.set(key, a = mix.action(clip)); if (!spare) mix.rank(a, key); return a; }      // 동작 층이 붙은 배우: three 의 action 을 만들지 않는다 (lightact.js)
     if (slot === 1) clip = new THREE.AnimationClip(clip.name + '#b', clip.duration, clip.tracks);
     a = born(this.mixer.clipAction(clip));
     a.setLoop(THREE.LoopRepeat, Infinity);
@@ -174,25 +182,36 @@ export class Animator {
     a.enabled = true;
     a.setEffectiveWeight(0);
     a.play();
+    if (this.mo) this.mo.mix.light(a);
     this.actions.set(key, a);
     return a;
   }
 
   /** 윗몸만 든 클립 (가슴 받기용) */
-  _upperAction(actual) {
-    const key = actual + '#upper';
-    if (this.actions.has(key)) return this.actions.get(key);
-    const base = this._action(actual, 0);
+  _upperAction(actual, spare = false) {
+    const key = actual + '#upper', mix = this.mo && this.mo.mix;
+    if (this.actions.has(key)) { const a = this.actions.get(key); if (a._cacheIndex < 0 && !spare) { this._action(actual, 0); mix.rank(a, key); } return a; }
+    const base = this._action(actual, 0, spare);
     if (!base) return null;
+    if (mix) {
+      if (!this.upBones) this.upBones = new Set(Object.entries(this.actor.rig.bones).filter(([k]) => UPPER_KEYS.has(k)).map(([, b]) => b.bone.name));
+      const a = mix.action(base.getClip(), this.upBones);
+      this.actions.set(key, a); if (!spare) mix.rank(a, key);
+      return a;
+    }
     const rig = this.actor.rig;
-    const names = new Set(Object.entries(rig.bones).filter(([k]) => UPPER_KEYS.has(k)).map(([, b]) => b.bone.name));
     const src = base.getClip();
-    const clip = new THREE.AnimationClip(src.name + '#upper', src.duration, src.tracks.filter((t) => names.has(t.name.split('.')[0])));
+    let clip = UPPERS.get(src);
+    if (!clip) {
+      const names = new Set(Object.entries(rig.bones).filter(([k]) => UPPER_KEYS.has(k)).map(([, b]) => b.bone.name));
+      UPPERS.set(src, clip = new THREE.AnimationClip(src.name + '#upper', src.duration, src.tracks.filter((t) => names.has(t.name.split('.')[0]))));
+    }
     const a = born(this.mixer.clipAction(clip));
     a.setLoop(THREE.LoopRepeat, Infinity);
     a.paused = true;
     a.setEffectiveWeight(0);
     a.play();
+    if (this.mo) this.mo.mix.light(a);
     this.actions.set(key, a);
     return a;
   }
@@ -324,7 +343,7 @@ export class Animator {
     this.stride.tick = -1;
     this.entry.state = null; this.entry.sub = null; this.entry.tick = -1; this.entry.lastStateTick = 0; this.entry.stage = null;
     this.land.tick = -1; this.land.ticks = -1; this.land.grounded = true;
-    this.view.memo.wipe();
+    this.view.memo.wipe(); this.view.air.clear();
     for (const n of OVERLAY_NAMES) this.ov[n] = 0;
     this.upper = null; this.cine = null; this.lift = 0; this.yawOffset = 0; this.hidden = false;
     if (this.actor.look) { this.actor.look.yaw = 0; this.actor.look.pitch = 0; }
@@ -333,9 +352,9 @@ export class Animator {
 
   /** 가슴으로 받기: block_hit 의 0.03–0.38초를 윗몸에만 0.35초 */
   chestTrap() {
-    const actual = this.src.pick('block_hit');
+    const own = this.src.has('tr_chest'), actual = this.src.pick(own ? 'tr_chest' : 'block_hit');      // 달리며 가슴으로: 윗몸만 (airmap.js)
     const a = this._upperAction(actual);
-    if (a) this.upper = { action: a, t: 0, len: 0.35, t0: 0.03 };
+    if (a) this.upper = { action: a, t: 0, len: own ? 0.4 : 0.35, t0: own ? 0.16 : 0.03 };
   }
 
   /**
@@ -424,7 +443,7 @@ export class Animator {
 
   _cineSpec() {
     const c = this.cine, o = this.view.out;
-    for (const k of Object.keys(DEFAULT_SPEC)) if (k !== 'marks' && k !== 'seg') o[k] = DEFAULT_SPEC[k];
+    for (let i = 0; i < SPEC_KEYS.length; i++) { const k = SPEC_KEYS[i]; o[k] = DEFAULT_SPEC[k]; }
     o.clip = c.name; o.cat = 'special'; o.rate = c.speed;
     o.mode = c.hold != null ? 'hold' : 'free';
     o.at = c.hold != null ? c.hold : 0;

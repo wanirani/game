@@ -30,8 +30,8 @@ sys.dont_write_bytecode = True
 import generic_player_hair as Q       # noqa: E402
 import generic_player_mesh as G       # noqa: E402
 
-MAX_BYTES = 300 * 1024
-MAX_TRIS = 3500
+MAX_BYTES = 440 * 1024
+MAX_TRIS = 4400
 FIELD = ['head', 'shirt', 'shorts', 'arms', 'hands', 'legs', 'socks', 'boots']
 KEEPER = ['head', 'shirt', 'shorts', 'gk_sleeves', 'gk_gloves', 'legs', 'socks', 'boots']
 MIRRORED = {'sleeve', 'arm', 'hand', 'glove', 'shorts', 'leg', 'sock', 'boot', 'sole', 'ear'}

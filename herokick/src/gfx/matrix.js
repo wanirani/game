@@ -37,13 +37,14 @@ export function mul(o, a, b) {
 class Seen {
   constructor(o) {
     this.draws = !!(o.isMesh || o.isLine || o.isPoints || o.isSprite || o.isLight || o.isLOD) || o.updateMatrixWorld !== PLAIN || (!!o.isGroup && o.renderOrder !== 0);
-    this.turn = -1; this.notes = null; this.unseen = null; this.parent = null; this.p = o.position; this.q = o.quaternion; this.s = o.scale; this.a = this.b = this.c = this.d = this.e = this.f = this.g = this.h = this.i = this.j = NaN;
+    this.turn = -1; this.notes = null; this.unseen = null; this.parent = null; this.p = o.position; this.q = o.quaternion; this.s = o.scale; this.at = new Float64Array(10).fill(NaN);
   }
   /** 달라졌으면 새 값을 적고 참 */
   take() {
-    const { p, q, s } = this;
-    if (this.a === p.x && this.b === p.y && this.c === p.z && this.d === q._x && this.e === q._y && this.f === q._z && this.g === q._w && this.h === s.x && this.i === s.y && this.j === s.z) return false;
-    this.a = p.x; this.b = p.y; this.c = p.z; this.d = q._x; this.e = q._y; this.f = q._z; this.g = q._w; this.h = s.x; this.i = s.y; this.j = s.z;
+    const p = this.p, q = this.q, s = this.s, A = this.at;
+    const x = p.x, y = p.y, z = p.z, a = q._x, b = q._y, c = q._z, w = q._w, sx = s.x, sy = s.y, sz = s.z;
+    if (A[0] === x && A[1] === y && A[2] === z && A[3] === a && A[4] === b && A[5] === c && A[6] === w && A[7] === sx && A[8] === sy && A[9] === sz) return false;
+    A[0] = x; A[1] = y; A[2] = z; A[3] = a; A[4] = b; A[5] = c; A[6] = w; A[7] = sx; A[8] = sy; A[9] = sz;
     return true;
   }
 }

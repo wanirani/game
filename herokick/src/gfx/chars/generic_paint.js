@@ -6,10 +6,12 @@
 // 같은 값이면 언제나 같은 그림이다: 무작위도 시각도 쓰지 않는다. 얼굴 열은 피부 톤과 무관하게 고른다.
 // 옷 주름과 턱 밑의 큰 그늘은 몸의 꼭짓점 색에 구워져 있다. 여기서는 색 · 선 · 옅은 붓 자국만 얹는다.
 
+import { LOOK_PICK, NO_BAND } from '../../data/playerdef.js';
 import { SKIN, HAIR, TINT, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } from '../../data/career/look_paint.js';
 
 /** 등 번호와 이름의 글꼴 (경기 화면과 같은 제목 글꼴). 캔버스는 받지 않은 웹 글꼴로 그리지 못하므로 generic.js 가 먼저 받는다 */
 export const SHIRT_FONT = '"HK Title", "Noto Sans KR", "Arial Black", sans-serif';
+
 
 /**
  * 얼굴 열. 앞의 여섯은 순서도 값도 고치지 않는다: 있는 선수의 얼굴이 바뀐다. 그림: brow [두께, 바깥 끝이 올라간 만큼(음수 = 처진다), 아래로 내린 만큼], eye [반 너비, 반 높이, 바깥 끝이 올라간 만큼, 두 눈이 벌어진 px],
@@ -46,20 +48,24 @@ export const ACC = Object.freeze({ headband: 1, wristband: 2, longSleeve: 3 });
 const STUBBLE = 3, LONG = 1, SHORT = 2;                          // beard 3 · sock 1 · 2
 
 const int = (v, d, lo, hi) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
-const LOPSIDED = [0, 4, 5, 6, 7, 10, 11];                       // 좌우가 다른 머리 모양: 이것만 뒤집을 뜻이 있다
+const LOPSIDED = [0, 4, 5, 6, 7, 10, 11, 13, 14, 20, 21, 22, 23];                       // 좌우가 다른 머리 모양: 이것만 뒤집을 뜻이 있다
 /** 외형 값 → 표에 있는 값만 남긴 사본. 빠진 칸 · 범위 밖은 기본값. brow 눈썹 · sock 양말 · tint 염색(0 = 머리 색 그대로) · flip 머리 모양을 거울로 (GROW_SPEC 6.8 · 6.10) */
 export function normLook(look) {
   const l = look || {};
-  const acc = int(l.acc, 0, 0, 3), hair = int(l.hair, 0, 0, 11);
+  const acc = int(l.acc, 0, 0, 3), hair = int(l.hair, 0, 0, LOOK_PICK.hair - 1);
   return {
     skin: int(l.skin, 2, 1, SKIN.length - 1), hair, hairCol: int(l.hairCol, 0, 0, HAIR.length - 1),
-    face: int(l.face, 0, 0, FACES.length - 1), beard: int(l.beard, 0, 0, 3), boots: int(l.boots, 0, 0, BOOTS.length - 1),
-    acc: acc === ACC.headband && hair === 10 ? 0 : acc,        // 땋은 머리 위에는 머리띠가 고르게 놓이지 않는다
+    face: int(l.face, 0, 0, LOOK_PICK.face - 1), beard: int(l.beard, 0, 0, LOOK_PICK.beard - 1), boots: int(l.boots, 0, 0, BOOTS.length - 1),
+    acc: acc === ACC.headband && NO_BAND.includes(hair) ? 0 : acc,
     brow: int(l.brow, 0, 0, 2), sock: int(l.sock, 0, 0, 2), tint: int(l.tint, 0, 0, TINT.length - 1), flip: LOPSIDED.includes(hair) ? int(l.flip, 0, 0, 1) : 0,
   };
 }
 
 // ── 색 ───────────────────────────────────────────────────────────────────────
+/** 경기의 밝은 해와 톤 매핑이 밝은 살을 잿빛으로 날린다. 질감에서는 표의 색보다 붉고 짙게 두어 옆에 선 영웅의 살과 어울리게 한다 */
+const skinOf = (n) => mix(SKIN[n], ['', '#c2683c', '#c2683c', '#c2683c', '#a85c34', '#9c5a36'][n], [0, 0.26, 0.34, 0.3, 0.18, 0.22][n]);
+/** 살빛 · 본디 머리색 · 염색을 얹은 머리색: 두상(men.js)도 같은 색을 쓴다 */
+export const tones = (look, man) => ({ skin: skinOf(look.skin), own: (man && man.root) || HAIR[man && man.own !== null ? man.own : look.hairCol], hair: TINT[look.tint] || (man && man.top) || HAIR[look.hairCol], tint: look.tint > 0 });
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const hex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 export const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return hex(p.map((v, i) => v + (q[i] - v) * t)); };
@@ -88,12 +94,25 @@ export function kitPaint(kit, gk) {
 /** 골키퍼 윗옷에 맞는 바지: 같은 색을 어둡게, 검은 옷이면 밝은 회색 */
 export const keeperShorts = (c) => (luma(c) < 0.22 ? mix(c, WHITE, 0.55) : mix(c, '#141824', 0.62));
 
+// 같은 옷의 바탕(천 · 무늬 · 주름, 글자와 살 없이)은 한 번만 칠해 두고 얹는다: 한 경기의 몸 열이 옷 네 벌을 나눠 입는다
+const CLOTH = new Map(), CLOTHS = 6; let clothTimer = 0;
+function clothOf(key, w, h, scale, paint) {
+  let c = CLOTH.get(key);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = w * scale; c.height = h * scale; const q = c.getContext('2d'); q.scale(scale, scale); paint(q);
+    CLOTH.set(key, c); if (CLOTH.size > CLOTHS) CLOTH.delete(CLOTH.keys().next().value);
+    clearTimeout(clothTimer); clothTimer = setTimeout(() => CLOTH.clear(), 8000);
+  }
+  return c;
+}
+
 export function paintGeneric(g, uv, o) {
   const L = uv.landmarks, look = o.look, K = kitPaint(o.kit, o.gk);
   const R = (k) => (Array.isArray(k) ? k : uv.regions[k].rect);
-  const fill = (k, c) => { g.fillStyle = c; g.fillRect(...R(k)); };
-  const grad = (k, stops) => { const [x, y, w, h] = R(k), l = g.createLinearGradient(0, y, 0, y + h); for (const [t, c] of stops) l.addColorStop(t, c); g.fillStyle = l; g.fillRect(x, y, w, h); };
-  const clip = (k, fn) => { g.save(); g.beginPath(); g.rect(...R(k)); g.clip(); fn(...R(k)); g.restore(); };
+  const fill = (k, c) => { if (gone.includes(k)) return; g.fillStyle = c; g.fillRect(...R(k)); };
+  const grad = (k, stops) => { if (gone.includes(k)) return; const [x, y, w, h] = R(k), l = g.createLinearGradient(0, y, 0, y + h); for (const [t, c] of stops) l.addColorStop(t, c); g.fillStyle = l; g.fillRect(x, y, w, h); };
+  const gone = o.man ? ['face', 'ear', 'neck', 'scalp', 'hair', 'lock', 'beard'] : [];       // 새 두상(men.js)을 쓰는 몸: 옛 머리의 칸은 칠하지 않는다
+  const clip = (k, fn) => { if (gone.includes(k)) return; g.save(); g.beginPath(); g.rect(...R(k)); g.clip(); fn(...R(k)); g.restore(); };
   /** 가장자리가 스며드는 타원 붓 자국 (rot = 라디안) */
   const soft = (x, y, rx, ry, c, a, rot = 0) => {
     g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(rx, ry);
@@ -104,9 +123,8 @@ export function paintGeneric(g, uv, o) {
   const stroke = (c, w, a, fn) => { g.save(); g.globalAlpha = a; g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); fn(g); g.stroke(); g.restore(); };
   const shape = (c, a, fn) => { g.save(); g.globalAlpha = a; g.fillStyle = c; g.beginPath(); fn(g); g.closePath(); g.fill(); g.restore(); };
 
-  const base = SKIN[look.skin], own = HAIR[look.hairCol], hair = TINT[look.tint] || own, deepSkin = look.skin >= 4;
-  // 경기의 밝은 해와 톤 매핑이 밝은 살을 잿빛으로 날린다. 질감에서는 표의 색보다 붉고 짙게 두어 옆에 선 영웅의 살과 어울리게 한다
-  const skin = [null, mix(base, '#c2683c', 0.26), mix(base, '#c2683c', 0.34), mix(base, '#c2683c', 0.3), mix(base, '#a85c34', 0.18), mix(base, '#9c5a36', 0.22)][look.skin];
+  const own = HAIR[look.hairCol], hair = TINT[look.tint] || own, deepSkin = look.skin >= 4;
+  const skin = skinOf(look.skin);
   const beardCol = mix(own, luma(own) < 0.25 ? '#8a6a56' : skin, 0.27);                      // 수염은 머리보다 한 단 밝다. 수염과 눈썹은 염색하지 않는다
   const sh = mix(skin, deepSkin ? '#33130c' : '#8a3a22', look.skin === 5 ? 0.33 : deepSkin ? 0.40 : 0.34);        // 그늘
   const dp = mix(skin, deepSkin ? '#1c0705' : '#2a0c08', deepSkin ? 0.80 : 0.66);           // 가장 짙은 선
@@ -114,7 +132,7 @@ export function paintGeneric(g, uv, o) {
   const hi = mix(skin, deepSkin ? '#ffcf9c' : '#fff0d8', look.skin === 5 ? 0.42 : deepSkin ? 0.36 : 0.34);           // 빛을 받는 면. 짙은 살은 붉은 금빛으로 밝혀야 멀리서도 생김새가 읽힌다
   const stubbled = [1, 3, 10, 11].includes(look.hair);                                       // 옆이나 온 머리를 민 조각: 머리 바탕이 까슬한 두피다
   // 꾸밈 (gear.js): 제 차례에 층의 이름으로 부른다. o.gear = null | (층, 값들) → 그 층을 대신 칠했는가
-  const tools = { skin, sh, hi, soft, long: o.gk || look.acc === ACC.longSleeve, gk: o.gk }, put = (layer, x) => !!o.gear && o.gear(layer, x ? { ...tools, ...x } : tools, K);
+  const tools = { man: !!o.man, skin, sh, hi, soft, long: o.gk || look.acc === ACC.longSleeve, gk: o.gk }, put = (layer, x) => !!o.gear && o.gear(layer, x ? { ...tools, ...x } : tools, K);
   const armL = o.armL || null, side = armL ? ['arm', armL] : ['arm'];                  // 왼팔을 따로 칠하면 팔의 자리가 둘이다
   g.clearRect(0, 0, uv.size[0], uv.size[1]);
   fill('spare', '#808080');
@@ -271,7 +289,7 @@ export function paintGeneric(g, uv, o) {
 
   // ── 머리카락 ──
   const hLo = mix(hair, luma(hair) > 0.6 ? '#6a5a50' : BLACK, luma(hair) > 0.6 ? 0.34 : 0.42), hHi = mix(hair, luma(hair) < 0.2 ? '#9a8272' : '#fff0d0', luma(hair) < 0.2 ? 0.36 : 0.36);
-  for (const [k, n] of [['hair', 1], ['lock', 2], ['beard', 3]]) {
+  if (!o.man) for (const [k, n] of [['hair', 1], ['lock', 2], ['beard', 3]]) {
     grad(k, k === 'lock' ? [[0, mix(hair, hLo, 0.4)], [0.35, hair], [0.7, mix(hair, hHi, 0.35)], [1, mix(hair, hLo, 0.25)]]
       : k === 'beard' ? [[0, mix(beardCol, skin, 0.66)], [0.2, mix(beardCol, skin, 0.5)], [0.46, mix(beardCol, skin, 0.2)], [0.8, beardCol], [1, mix(beardCol, hLo, 0.35)]]
         : [[0, mix(hair, hHi, 0.15)], [0.18, mix(hair, hHi, 0.42)], [0.34, hair], [1, mix(hair, hLo, 0.75)]]);
@@ -371,7 +389,38 @@ export function paintGeneric(g, uv, o) {
       for (const s of [0, 1]) stroke(trim, 1.8, 0.85, (q) => { const e = s ? x + w - 3 : x + 3; q.moveTo(e, y + h * 0.44); q.lineTo(e, y + h - 6); });     // 옆선
     });
   };
-  panel('shirt_front'); panel('shirt_back');
+  const sleeves = () => clip('sleeve', (x, y, w, h) => {
+    if (bought && (pattern === 1 || pattern === 3)) weave(x, y, w, h * 1.4, false);
+    if (pattern === 2) { g.fillStyle = S; g.fillRect(x, y + h * 0.36, w, h * 0.24); }
+    soft(x + w * 0.5, y + h * 0.3, 20, 16, lit, 0.45); soft(x, y + h * 0.6, 14, 26, lo, 0.6); soft(x + w, y + h * 0.6, 14, 26, lo, 0.6);
+    fold(x + w * 0.05, y + h * 0.40, x + w * 0.36, y + h * 0.62, 3, 1.8, 0.9); fold(x + w * 0.95, y + h * 0.36, x + w * 0.62, y + h * 0.60, -3, 1.8, 0.85); fold(x + w * 0.40, y + h * 0.74, x + w * 0.62, y + h * 0.70, 2, 1.4, 0.6);
+    for (const e of [0, 1]) for (const [t, v, a] of [[0.0, 0.0, 0.62], [0.12, 0.02, 0.5], [0.24, 0.03, 0.3]]) soft(x + w * (e ? 1 - t : t), y + h * v, 11, 12, fLo, a * fA);     // 솔기 쪽: 겨드랑이의 그늘이 몸판에서 소매로 이어진다
+    g.fillStyle = trim; g.fillRect(x, y + h - 8, w, 5.4);
+  });
+  const s2 = far(S, P) > 60 ? P : trim, sLo = mix(S, luma(S) > 0.8 ? '#5a6478' : BLACK, luma(S) > 0.8 ? 0.4 : 0.38), sLit = mix(S, WHITE, luma(S) > 0.8 ? 0.12 : 0.26);
+  const shorts = () => {
+    fill('shorts', S);
+    clip('shorts', (x, y, w, h) => {
+      soft(x + 4, y + h * 0.5, 17, 30, sLo, 0.6); soft(x + w - 4, y + h * 0.5, 17, 30, sLo, 0.6); soft(x + w * 0.24, y + h * 0.55, 18, 26, sLit, 0.5); soft(x + w * 0.76, y + h * 0.4, 18, 22, sLit, 0.4);
+      const crease = (x0, y0, x1, y1, n, wd) => { soft(x + w * (x0 + x1) / 2, y + h * (y0 + y1) / 2, 14, 4, sLo, 0.4, Math.atan2((y1 - y0) * h, (x1 - x0) * w)); shape(sLo, 0.55, (q) => { q.moveTo(x + w * x0, y + h * y0); q.quadraticCurveTo(x + w * (x0 + x1) / 2 + wd, y + h * (y0 + y1) / 2 + n + wd, x + w * x1, y + h * y1); q.quadraticCurveTo(x + w * (x0 + x1) / 2 - wd, y + h * (y0 + y1) / 2 + n - wd, x + w * x0, y + h * y0); }); };
+      crease(0.03, 0.50, 0.22, 0.30, -3, 1.6); crease(0.04, 0.62, 0.20, 0.52, 2, 1.4); crease(0.30, 0.20, 0.34, 0.86, 3, 1.5); crease(0.97, 0.52, 0.78, 0.40, -3, 1.6); crease(0.96, 0.66, 0.80, 0.62, 2, 1.4); crease(0.66, 0.24, 0.62, 0.84, -3, 1.5);
+      soft(x + w * 0.5, y + 4, w * 0.5, 8, sLo, 0.6);                        // 윗옷 밑단의 그늘
+      g.fillStyle = s2; g.fillRect(x + w * 0.465, y, w * 0.07, h); g.fillRect(x, y + h - 4.6, w, 3);
+      g.fillStyle = mix(S, BLACK, 0.22); g.fillRect(x, y + 7, w, 1.2);
+    });
+  };
+  const sock = () => {
+    fill('sock', P);
+    clip('sock', (x, y, w, h) => {
+      soft(x + w * 0.5, y + h * 0.42, 24, 34, lit, 0.4); soft(x, y + h * 0.6, 16, 50, lo, 0.6); soft(x + w, y + h * 0.6, 16, 50, lo, 0.6);
+      for (let i = 0; i < w; i += 4) { g.fillStyle = mix(P, BLACK, 0.5); g.globalAlpha = 0.09; g.fillRect(x + i, y, 1.2, h); }
+      g.globalAlpha = 1; g.fillStyle = trim; g.fillRect(x, y + 4, w, 8); g.fillRect(x, y + 15, w, 3);
+      for (let i = 0; i < 3; i++) soft(x + w * (0.25 + i * 0.25), y + h * 0.9, 13, 2.2, lo, 0.7, 0.25 * (i - 1));
+    });
+  };
+  const cloth = () => { panel('shirt_front'); panel('shirt_back'); fill('sleeve', P); sleeves(); shorts(); sock(); };
+  if (o.gear || typeof document === 'undefined') cloth();                 // 꾸민 사람의 옷은 저만의 것이다
+  else g.drawImage(clothOf([P, S, trim, pattern, o.scale || 1].join(), ...uv.size, o.scale || 1, (q) => { const back = g; g = q; cloth(); g = back; }), 0, 0, ...uv.size);
 
   const edge = luma(ink) > luma(P) ? mix(P, BLACK, 0.5) : mix(P, WHITE, 0.65);
   /** 칸에 꼭 맞는 글자: 너비와 높이를 재서 맞춘다 */
@@ -409,15 +458,6 @@ export function paintGeneric(g, uv, o) {
     clip('shirt_front', () => { for (const [q, c, r] of [[15, '#3a2404', 0.58], [10.6, '#ffd23f', 0.47]]) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 5 - 0.5) * Math.PI, d = i % 2 ? q * r : q; g.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); } g.closePath(); g.fill(); } });
   }
   if (o.gear) for (const k of ['shirt_front', 'shirt_back']) clip(k, () => put('logo', { back: k === 'shirt_back' }));
-  fill('sleeve', P);
-  clip('sleeve', (x, y, w, h) => {
-    if (bought && (pattern === 1 || pattern === 3)) weave(x, y, w, h * 1.4, false);
-    if (pattern === 2) { g.fillStyle = S; g.fillRect(x, y + h * 0.36, w, h * 0.24); }
-    soft(x + w * 0.5, y + h * 0.3, 20, 16, lit, 0.45); soft(x, y + h * 0.6, 14, 26, lo, 0.6); soft(x + w, y + h * 0.6, 14, 26, lo, 0.6);
-    fold(x + w * 0.05, y + h * 0.40, x + w * 0.36, y + h * 0.62, 3, 1.8, 0.9); fold(x + w * 0.95, y + h * 0.36, x + w * 0.62, y + h * 0.60, -3, 1.8, 0.85); fold(x + w * 0.40, y + h * 0.74, x + w * 0.62, y + h * 0.70, 2, 1.4, 0.6);
-    for (const e of [0, 1]) for (const [t, v, a] of [[0.0, 0.0, 0.62], [0.12, 0.02, 0.5], [0.24, 0.03, 0.3]]) soft(x + w * (e ? 1 - t : t), y + h * v, 11, 12, fLo, a * fA);     // 솔기 쪽: 겨드랑이의 그늘이 몸판에서 소매로 이어진다
-    g.fillStyle = trim; g.fillRect(x, y + h - 8, w, 5.4);
-  });
   if (o.gk || look.acc === ACC.longSleeve) {                              // 긴 소매 (gk_sleeves 조각이 팔 칸을 쓴다)
     grad('arm', [[0, mix(P, lo, 0.35)], [0.3, P], [0.5, mix(P, lit, 0.4)], [0.62, mix(P, lo, 0.4)], [0.8, P], [1, mix(P, lo, 0.2)]]);
     clip('arm', (x, y, w, h) => { for (let i = 0; i < 4; i++) soft(x + w * (0.25 + 0.17 * i), y + h * (0.5 + 0.09 * (i % 2)), 13, 2.2, lo, 0.6, 0.3 * (i % 2 ? 1 : -1)); g.fillStyle = trim; g.fillRect(x, y + h - 7, w, 7); });
@@ -428,22 +468,7 @@ export function paintGeneric(g, uv, o) {
   fill('lining', mix(P, BLACK, 0.55)); clip('lining', (x, y, w, h) => { g.fillStyle = mix(S, BLACK, 0.55); g.fillRect(x + w / 2, y, w / 2, h); });      // 왼쪽 반은 윗옷, 오른쪽 반은 바지의 안감
   fill('headband', far(trim, hair) > 90 ? trim : WHITE); fill('tie', far(trim, hair) > 90 ? trim : '#c9372c');
 
-  const s2 = far(S, P) > 60 ? P : trim, sLo = mix(S, luma(S) > 0.8 ? '#5a6478' : BLACK, luma(S) > 0.8 ? 0.4 : 0.38), sLit = mix(S, WHITE, luma(S) > 0.8 ? 0.12 : 0.26);
-  fill('shorts', S);
-  clip('shorts', (x, y, w, h) => {
-    soft(x + 4, y + h * 0.5, 17, 30, sLo, 0.6); soft(x + w - 4, y + h * 0.5, 17, 30, sLo, 0.6); soft(x + w * 0.24, y + h * 0.55, 18, 26, sLit, 0.5); soft(x + w * 0.76, y + h * 0.4, 18, 22, sLit, 0.4);
-    const crease = (x0, y0, x1, y1, n, wd) => { soft(x + w * (x0 + x1) / 2, y + h * (y0 + y1) / 2, 14, 4, sLo, 0.4, Math.atan2((y1 - y0) * h, (x1 - x0) * w)); shape(sLo, 0.55, (q) => { q.moveTo(x + w * x0, y + h * y0); q.quadraticCurveTo(x + w * (x0 + x1) / 2 + wd, y + h * (y0 + y1) / 2 + n + wd, x + w * x1, y + h * y1); q.quadraticCurveTo(x + w * (x0 + x1) / 2 - wd, y + h * (y0 + y1) / 2 + n - wd, x + w * x0, y + h * y0); }); };
-    crease(0.03, 0.50, 0.22, 0.30, -3, 1.6); crease(0.04, 0.62, 0.20, 0.52, 2, 1.4); crease(0.30, 0.20, 0.34, 0.86, 3, 1.5); crease(0.97, 0.52, 0.78, 0.40, -3, 1.6); crease(0.96, 0.66, 0.80, 0.62, 2, 1.4); crease(0.66, 0.24, 0.62, 0.84, -3, 1.5);
-    soft(x + w * 0.5, y + 4, w * 0.5, 8, sLo, 0.6);                        // 윗옷 밑단의 그늘
-    g.fillStyle = s2; g.fillRect(x + w * 0.465, y, w * 0.07, h); g.fillRect(x, y + h - 4.6, w, 3);
-    g.fillStyle = mix(S, BLACK, 0.22); g.fillRect(x, y + 7, w, 1.2);
-  });
-  fill('sock', P);
-  clip('sock', (x, y, w, h) => {
-    soft(x + w * 0.5, y + h * 0.42, 24, 34, lit, 0.4); soft(x, y + h * 0.6, 16, 50, lo, 0.6); soft(x + w, y + h * 0.6, 16, 50, lo, 0.6);
-    for (let i = 0; i < w; i += 4) { g.fillStyle = mix(P, BLACK, 0.5); g.globalAlpha = 0.09; g.fillRect(x + i, y, 1.2, h); }
-    g.globalAlpha = 1; g.fillStyle = trim; g.fillRect(x, y + 4, w, 8); g.fillRect(x, y + 15, w, 3);
-    for (let i = 0; i < 3; i++) soft(x + w * (0.25 + i * 0.25), y + h * 0.9, 13, 2.2, lo, 0.7, 0.25 * (i - 1));
+  if (look.sock) clip('sock', (x, y, w, h) => {
     if (look.sock === SHORT) {                                             // 짧은 양말: 위는 정강이의 살, 발목 위에 단
       const c = y + h * 0.56, l = g.createLinearGradient(0, y, 0, c); l.addColorStop(0, mix(skin, sh, 0.1)); l.addColorStop(1, mix(skin, sh, 0.3));
       g.fillStyle = l; g.fillRect(x, y, w, c - y);
@@ -460,19 +485,18 @@ export function paintGeneric(g, uv, o) {
 
   if (!put('boot')) {
     const B = BOOTS[look.boots], bd = luma(B) > 0.5 ? mix(B, '#1a1a22', 0.78) : mix(B, WHITE, 0.82), bLo = mix(B, luma(B) > 0.8 ? '#4a5468' : BLACK, 0.36);
+    const two = luma(B) > 0.8 ? '#2b3140' : luma(B) < 0.12 ? '#f2b61c' : mix(B, BLACK, 0.62), knit = mix(B, luma(B) > 0.5 ? BLACK : WHITE, 0.12);
     fill('boot', B);
     clip('boot', (x, y, w, h) => {
       const m = y + h / 2;
-      soft(x + w * 0.86, m, 22, 20, mix(B, WHITE, 0.45), 0.55); soft(x + 6, m, 16, 34, bLo, 0.9);
-      g.fillStyle = bLo; g.beginPath(); g.roundRect(x + w * 0.34, m - 6.5, w * 0.34, 13, 5); g.fill();
-      for (let i = 0; i < 6; i++) stroke(bd, 1.8, 1, (q) => { const lx = x + w * (0.375 + i * 0.055); q.moveTo(lx, m - 5.6); q.lineTo(lx + (i % 2 ? 2 : -2), m + 5.6); });
-      g.fillStyle = bd; g.fillRect(x + w * 0.80, m - 24, w * 0.14, 48);   // 앞코의 반듯한 덮개. 옆면에 휘어진 무늬를 그리지 않는다: 진짜 상표처럼 보인다
-      for (const s of [-1, 1]) {
-        stroke(bLo, 1.1, 0.8, (q) => { q.moveTo(x + w * 0.70, m + s * 5); q.quadraticCurveTo(x + w * 0.76, m + s * 17, x + w * 0.72, m + s * 28); });
-        g.fillStyle = mix(bd, B, 0.35); g.fillRect(x, s > 0 ? y + h - 5 : y, w, 5);
-      }
+      g.fillStyle = two; g.fillRect(x, y, w * 0.30, h); g.beginPath(); g.moveTo(x + w * 0.30, y); g.lineTo(x + w * 0.44, y); g.lineTo(x + w * 0.30, m); g.lineTo(x + w * 0.44, y + h); g.lineTo(x + w * 0.30, y + h); g.fill();      // 뒤축과 목은 다른 색: 요즘 축구화의 두 가지 색
+      soft(x + 6, m, 13, 34, mix(two, BLACK, 0.5), 0.8);
+      g.globalAlpha = 0.55; for (let i = 0; i < 7; i++) stroke(knit, 1.2, 0.8, (q) => { const lx = x + w * (0.70 + i * 0.036); q.moveTo(lx, m - 26); q.quadraticCurveTo(lx + 5, m, lx, m + 26); }); g.globalAlpha = 1;      // 발등과 앞코의 짠 결
+      g.fillStyle = bLo; g.beginPath(); g.roundRect(x + w * 0.35, m - 5, w * 0.31, 10, 4); g.fill();
+      for (let i = 0; i < 6; i++) stroke(bd, 1.5, 1, (q) => { const lx = x + w * (0.38 + i * 0.05); q.moveTo(lx, m - 4.6); q.lineTo(lx + (i % 2 ? 2 : -2), m + 4.6); });
+      soft(x + w * 0.80, m, 20, 7, mix(B, WHITE, 0.55), 0.55); for (const s of [-1, 1]) { soft(x + w * 0.62, m + s * 17, 30, 3.4, mix(B, WHITE, 0.6), 0.45); soft(x + w * 0.70, m + s * 29, 40, 5, bLo, 0.75); }
     });
-    fill('sole', mix(bd, '#707880', 0.35));
+    fill('sole', luma(B) > 0.8 || luma(B) < 0.12 ? '#b9bec6' : mix(two, '#b9bec6', 0.25));
   }
   if (!o.gear || o.gk) fill('glove', '#e6e7e6');                          // 꾸민 필드 선수는 장갑 칸을 왼팔과 손목 고리가 쓴다
   if (!o.gear || o.gk) clip('glove', (x, y, w, h) => {

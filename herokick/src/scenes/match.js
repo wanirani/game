@@ -24,7 +24,7 @@ const LOADED = 0.8;                  // 로딩 막대에서 여기까지는 파�
 // 시점 단추가 도는 차례 (설정 cameraView 의 값 — gfx/camera.js 와 같은 BALANCE.camera.viewOrder)와 알림 길이 (실제 틱)
 const VIEW_ORDER = (BALANCE.camera.viewOrder || ['diagonal', 'broadcast', 'close']).slice();
 const VIEW_TOAST_TICKS = BALANCE.input.viewToastTicks;
-const perfNow = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+const CLOCK = typeof performance !== 'undefined' ? performance : Date, perfNow = () => CLOCK.now();      // 온 세상의 이름 performance 를 묻는 것이 시각을 묻는 것보다 비싸다
 
 let session = null;
 

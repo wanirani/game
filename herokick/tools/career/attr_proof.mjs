@@ -28,11 +28,11 @@ const ok = (id, pass, text) => { n += 1; if (!pass) bad += 1; console.log(`${pas
 export const meOf = (id, a, base = 45, role = 'FW') => ({ role, foot: 'R', h: 178, w: 72, lv: 40, attr: ATTRS.map((x) => (x === id ? a : base)), body: { at: null }, sp: { slots: {}, known: {} }, rebuild: 2 });
 
 const flat = (o) => ({ ...o.d, ...o.d.foot, ...o.stats, ...o.own });
-/** 표본 저장의 선수들 (11.1 이 처음 연 날) + 흩뿌린 선수 n 명. 난수는 이름에서 나온다 */
+/** 표본 저장의 선수들 (11.1 이 처음 연 날: 11.1 이 적은 저장은 이미 body 가 있으므로 열리는지만 본다) + 흩뿌린 선수 n 명. 난수는 이름에서 나온다 */
 async function people(n) {
   const S = await load('src/career/state.js'), { hashRng, randInt: int } = await load('src/career/rng.js'), { startAttrs, weightRange, zeros } = await load('src/career/attrs.js'), { attrCap } = await load('src/career/growth.js');
   const dir = path.join(ROOT, 'tools/career/saves'), out = [];
-  for (const f of fs.readdirSync(dir).filter((x) => /^(t\d+|next)\.json$/.test(x)).sort()) for (const [k, d] of Object.entries(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')))) { const m = S.migrate(d); if (m.ok) out.push([`${f}:${k}`, m.doc]); else ok('G8', false, `${f}:${k} 가 열리지 않는다: ${m.code}`); }
+  for (const f of fs.readdirSync(dir).filter((x) => /^(t\d+|next)\.json$/.test(x)).sort()) for (const [k, d] of Object.entries(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')))) { const m = S.migrate(d); if (m.ok) { if (!d.me.body) out.push([`${f}:${k}`, m.doc]); } else ok('G8', false, `${f}:${k} 가 열리지 않는다: ${m.code}`); }
   const real = out.length;
   for (let i = 0; i < n; i++) {
     const r = hashRng('attr_proof', i), role = ['FW', 'MF', 'DF', 'GK'][i % 4], h = int(r, 160, 200), [lo, hi] = weightRange(h), w = int(r, lo, hi), foot = ['R', 'L', 'B'][int(r, 0, 2)], lv = int(r, 1, 40), cap = attrCap(lv);

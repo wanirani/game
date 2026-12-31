@@ -11,7 +11,8 @@
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
 import { Shell, ACTING, STAGED } from '../shell.js';
-import { HUG, celeStep, hugTurn, starKind, sceneOf, setRun, hugOf, hugWear, joinAt } from '../chars/party.js';
+import { HUG, FIVE, hugTurn, fiveTurn, starKind, sceneOf, setRun, suitRun, nearOf, hugOf, fiveOf, hugWear, joinAt } from '../chars/party.js';
+import { LEG, IN, joyOf, newWay, pickWay, turnWay, onWay, slant } from '../chars/joy.js';
 
 const F = BALANCE.field;
 const TICK = 1 / (BALANCE.tickRate || 60);
@@ -20,9 +21,8 @@ const MG = (BALANCE.match && BALANCE.match.goal) || {};
 const NET = MG.netCamTicks ?? 104, CELEB = MG.celebrateTicks ?? 160;
 const FAR = 6.2, NEAR = GS.celebDist ?? 4.6;              // 사람을 비울 거리 · 카메라가 서는 거리 m
 const SPEED = (GS.join && GS.join.speed) || 4;
-const CELE_AT = NET + 24;                                    // 세리머니가 시작하는 틱 (animmap 의 CELEBRATE_WAIT 와 같은 수)
+const CELE_AT = NET + IN;                                    // 세리머니가 시작하는 틱 (animmap 의 CELEBRATE_WAIT 와 같은 수)
 const NEARER = 0.5;                                          // 동료가 떠나는 자리를 이만큼 가까이 (멈추는 데 걸리는 틱을 벌충한다) m
-const DEG = Math.PI / 180;
 /** 축하하는 자리의 한계 m: 카메라가 울타리를 넘거나 골대 안에 서지 않게 */
 const BOX = [18.5, 8.5];
 const TURN = 0.32;                                           // 넣은 선수가 카메라에서 비껴 서는 각
@@ -83,17 +83,16 @@ export function pickSide(sights, x, z, yaw, next = 0) {
 }
 
 const DUST = { scale: 1 }, _p = new THREE.Vector3();
-const smooth = (k) => { const t = k < 0 ? 0 : k > 1 ? 1 : k; return t * t * (3 - 2 * t); };
 
 /**
  * placeCast(match, scorerId, sights, move) → { x, z, yaw(카메라 쪽), seats: Map(id → { x, z, yaw, from, k }), hug }   순수 함수.
  * 카메라의 눈으로 잰다: u 카메라에서 앞으로, v 오른쪽으로. from 이 있으면 거기서 달려온다 (k 첫째 0 · 둘째 1).
- * move 는 넣은 선수의 산 세리머니 줄(chars/stylecele.js) | null. hug 는 두 동료가 안는 골인가 (그때 자리는 서로 HUG.gap)
+ * move 는 넣은 선수의 축하 줄(chars/joy.js 의 joyRow) | null. hug · five 는 두 동료가 안는 골 · 손을 마주치는 골인가 (그때 자리는 서로 HUG.gap · FIVE.gap). m 은 동료가 모이는 쪽
  */
 export function placeCast(match, scorerId, sights, move = null) {
   const sc = match.players[scorerId], own = !!(match.goal && match.goal.own && match.goal.scorer === scorerId);
   const x = Math.max(-BOX[0], Math.min(BOX[0], sc.x)), z = Math.max(-BOX[1], Math.min(BOX[1], sc.z));
-  const scene = sceneOf(match, scorerId), a = pickSide(sights, x, z, sc.yaw || 0, scene.back), moves = !!(move && (move.travel || move.slide));
+  const scene = sceneOf(match, scorerId), a = pickSide(sights, x, z, sc.yaw || 0, scene.back), J = move && joyOf(move.clip), moves = !!J && J.far;      // 옆으로 걷거나 미끄러지는 축하
   const ux = -Math.sin(a), uz = -Math.cos(a), vx = -uz, vz = ux;          // 앞 · 오른쪽
   const cx = x - ux * FAR, cz = z - uz * FAR;
   const at = (u, v) => [cx + ux * u + vx * v, cz + uz * u + vz * v];
@@ -103,14 +102,13 @@ export function placeCast(match, scorerId, sights, move = null) {
   const mates = own ? [] : others.filter((p) => p.team === sc.team && !p.isGK && p.state === 'emote')
     .sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z) || p.id - q.id).slice(0, 2);
   // 둘 다 한쪽에 모이는 골: 첫째가 안쪽, 둘째가 바깥에 서서 마주 본다. 넣은 선수의 다른 쪽은 비운다. 모이는 쪽은 골마다 왼쪽 · 오른쪽 (옆으로 가는 세리머니는 늘 왼쪽 — 그는 오른쪽으로 간다)
-  const hug = mates.length === 2 && hugTurn(match, move), pair = mates.length === 2 && (hug || moves), m = pair && !(move && move.yaw) && !moves ? scene.side : -1;
-  // 옆으로 가는 세리머니는 뒤로 물러선 자리에서 시작한다 (끝에서 화면 안에 남게)
-  const turned = a - m * TURN, go = turned + ((move && move.yaw) || 0) * DEG + ((move && move.drift) || 0) * DEG, back = (move && move.back) || 0;
-  seats.set(scorerId, { x: x - Math.sin(go) * back, z: z - Math.cos(go) * back, yaw: turned });
+  const hug = mates.length === 2 && hugTurn(match, move), five = mates.length === 2 && fiveTurn(match, scorerId, move), pair = mates.length === 2 && (hug || five || moves), m = pair && !moves ? scene.side : -1;
+  const turned = a - m * TURN;
+  seats.set(scorerId, { x, z, yaw: turned });
   if (pair) {
-    const gap = hug ? HUG.gap : HUG.after, A = move && move.travel ? at(FAR + 1.0, m * 1.55) : at(FAR + 0.75, m * 1.25), B = at(FAR + 0.75, m * (1.25 + gap)), to = Math.atan2(B[0] - A[0], B[1] - A[1]);
-    seats.set(mates[0].id, { x: A[0], z: A[1], yaw: hug ? to : a - m * 0.5, open: a + m * 0.35, from: at(FAR + 3.4, m * 4.6), k: 0 });
-    seats.set(mates[1].id, { x: B[0], z: B[1], yaw: hug ? to + Math.PI : a - m * 0.8, open: a - m * 0.55, from: at(FAR + 4.6, m * 5.1), k: 1 });
+    const gap = hug ? HUG.gap : five ? FIVE.gap : HUG.after, w = J && J.walk ? 0.3 : 0, A = at(FAR + 0.75 + w * 0.8, m * (1.25 + w)), B = at(FAR + 0.75 + w * 0.8, m * (1.25 + w + gap)), to = Math.atan2(B[0] - A[0], B[1] - A[1]);
+    seats.set(mates[0].id, { x: A[0], z: A[1], yaw: hug || five ? to : a - m * 0.5, open: a + m * 0.35, from: at(FAR + 3.4, m * 4.6), k: 0 });
+    seats.set(mates[1].id, { x: B[0], z: B[1], yaw: hug || five ? to + Math.PI : a - m * 0.8, open: a - m * 0.55, from: at(FAR + 4.6, m * 5.1), k: 1 });
   } else mates.forEach((p, i) => {
     const side = (i ? -1 : 1) * (mates.length > 1 && (mates[0].x - mates[1].x) * vx + (mates[0].z - mates[1].z) * vz < 0 ? -1 : 1);
     const [tx, tz] = at(FAR + 0.75 + i * 0.3, side * (1.25 + i * 0.1)), [fx, fz] = at(FAR + 3.4 + i * 1.2, side * (4.6 + i * 0.5));
@@ -142,7 +140,7 @@ export function placeCast(match, scorerId, sights, move = null) {
     seats.set(p.id, { x: inX(tx), z: inZ(tz), yaw: Math.atan2(x - tx, z - tz) + side * 0.9 });
     k += 1;
   }
-  return { x, z, yaw: a, seats, hug, arc: pair && m > 0 ? -1 : 1 };
+  return { x, z, yaw: a, seats, hug, five, m, arc: pair && m > 0 ? -1 : 1 };
 }
 
 /** 구장의 골 장면. arena.js 가 goalCam 으로 내놓고 camera/goalseq.js(shoot) 와 gfx/replay.js(view) 가 부른다 */
@@ -151,7 +149,8 @@ export function createGoalStage(sights) {
   const out = { match: null, alpha: 1 };
   const shells = [];                                        // 경기와 선수의 껍데기 (gfx/shell.js)
   let match0 = null, goal = null, seats = null, view = null, last = -1, star = -1, hug = null, kind = -1, fx = null, puffAt = -1;
-  const face = { a: 0, b: 0, at: 0 };                      // 넣은 선수가 세리머니 때문에 더 돌아서는 각 (화면이 넘어간 뒤에 고르면 16틱에 걸쳐 돈다)
+  const way = newWay();                                    // 넣은 선수가 달려 들어와 서는 길 (chars/joy.js)
+  let home = null, lane = 1;                                // 그가 서는 자리 · 동료가 모이는 쪽
 
   function cast(match, id, move) {
     const c = placeCast(match, id, sights, move);
@@ -160,35 +159,35 @@ export function createGoalStage(sights) {
     shot.f.set(Math.sin(c.yaw), 0, Math.cos(c.yaw)); shot.arc = c.arc;
     shot.l.set(shot.f.z, 0, -shot.f.x);
     seats = c.seats;
-    const J = [...seats.values()].filter((s) => s.from).sort((p, q) => p.k - q.k);
-    for (const s of J) {
+    const ids = [...seats.keys()].filter((k) => seats.get(k).from).sort((p, q) => seats.get(p).k - seats.get(q).k), J = ids.map((k) => seats.get(k));
+    J.forEach((s, i) => {
       const D = Math.hypot(s.x - s.from[0], s.z - s.from[1]) || 1, u = Math.min(NEARER, D * 0.2) / D;
       s.from = [s.from[0] + (s.x - s.from[0]) * u, s.from[1] + (s.z - s.from[1]) * u];
-      setRun(s, s.from, NET, SPEED);
-    }
-    if (c.hug && J.length === 2) {
-      const ids = [...seats.keys()].filter((k) => seats.get(k).from).sort((p, q) => seats.get(p).k - seats.get(q).k);
-      hug = hugOf(J[0], J[1], sceneOf(match, id).ticks, NET + CELEB);
+      setRun(suitRun(match, s, ids[i]), s.from, NET, SPEED);
+    });
+    if ((c.hug || c.five) && J.length === 2) {
+      hug = c.hug ? hugOf(J[0], J[1], sceneOf(match, id).ticks, NET + CELEB) : fiveOf(J[0], J[1]);
       hugWear(match, J[0], ids[0], J[1], ids[1], c.yaw);
     }
-    face.a = face.b = ((move && move.yaw) || 0) * DEG; face.at = -99;
+    home = c; lane = c.m; way.clip = '';
+    if (move && joyOf(move.clip)) pickWay(way, move.clip, LEG[id], c.x, c.z, c.yaw, lane, nearOf(J, NET, hug));
   }
 
-  /** 넣은 선수: 산 세리머니가 옆으로 돌아서거나(yaw) 걸어가면(travel) 그만큼 */
+  /** 넣은 선수: 달려 들어와 서서 제 축하를 한다. 들어오는 동안 단추로 다른 축하를 고르면 그 자리에서 길을 다시 편다 */
   function starAt(q, s, pt, move) {
-    const want = ((move && move.yaw) || 0) * DEG, now = (t) => face.a + (face.b - face.a) * smooth((t - face.at) / 16);
-    if (want !== face.b) { face.a = now(pt); face.b = want; face.at = pt; }
-    q.yaw = s.yaw + now(pt); q.pyaw = s.yaw + now(pt - 1);
-    const go = s.yaw + want + ((move && move.drift) || 0) * DEG, ux = Math.sin(go), uz = Math.cos(go);
-    celeStep(q, move, pt - CELE_AT, s.x, s.z, go);
+    const own = match0 && match0.goal.own, k = pt - NET;
+    q.cheer = own ? 'star' : null;
+    if (own || !move || !joyOf(move.clip)) { q.yaw = q.pyaw = s.yaw; return; }
+    if (!way.clip) pickWay(way, move.clip, LEG[q.id], home.x, home.z, home.yaw, lane, null);
+    else if (way.clip !== move.clip) turnWay(way, move.clip, k, home.x, home.z, home.yaw + lane * slant(move.clip));
+    onWay(q, way, k);
     // 무릎으로 미끄러지는 동안 무릎 밑에서 흙먼지가 뒤로 인다 (경기장 바닥의 색)
-    const n = pt - CELE_AT - (move && move.slide ? move.slide[0] : 1e9);
-    if (fx && n >= 1 && n < move.slide[2] * 0.8 && puffAt !== (n >> 2)) {
+    const n = move.clip === 'joy_slide' ? pt - CELE_AT - 30 : -1;
+    if (fx && n >= 1 && n < 44 && puffAt !== (n >> 2)) {
       puffAt = n >> 2;
-      DUST.scale = n < 6 ? 2.6 : 1.5 * (1 - n / move.slide[2]) + 0.5;
-      fx.spawn('dust', _p.set(q.x + ux * 0.1, 0, q.z + uz * 0.1), DUST);
+      DUST.scale = n < 6 ? 2.6 : 1.5 * (1 - n / 50) + 0.5;
+      fx.spawn('dust', _p.set(q.x + Math.sin(q.yaw) * 0.1, 0, q.z + Math.cos(q.yaw) * 0.1), DUST);
     }
-    q.cheer = match0 && match0.goal.own ? 'star' : null;
   }
   const here = (match, id) => (match.players[id] && match.players[id].state !== 'out' ? id : -1);
 

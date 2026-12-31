@@ -118,7 +118,7 @@ function goalStage(V, cat, C, F) {
         x: Math.max(-23, Math.min(23, sx + (r() - 0.5) * 16)), z: Math.max(-14, Math.min(14, sz + (r() - 0.5) * 12)) }));
       const who = team * 5 + 1 + ((i >> 1) % 4);
       Object.assign(players[who], { x: sx, z: sz });
-      const match = { phase: 'goal', phaseTick: 41, players, goal: { scorer: who, own: i % 17 === 0, team } };
+      const five = (t) => ({ slots: [0, 1, 2, 3, 4].map((k) => ({ def: { id: `v${t}${k}`, kind: 'npc', ext: true, height: 1.65 + 0.06 * ((k * 2 + t + i) % 5) } })) }), match = { phase: 'goal', phaseTick: 41, players, cfg: { home: five(0), away: five(1) }, goal: { scorer: who, own: i % 17 === 0, team } };      // cfg: 환호의 버릇(party.js habits)이 사람을 여기서 찾는다
       const before = JSON.stringify(match);
       const a = C.placeCast(match, who, sights), b = C.placeCast(match, who, sights);
       if (JSON.stringify([...a.seats]) !== JSON.stringify([...b.seats]) || a.yaw !== b.yaw) bad.same++;

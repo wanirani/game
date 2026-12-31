@@ -86,7 +86,8 @@ const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)
 const ZIG = [[0.767, 0.03], [0.167, 0.44], [0.7, 0.5], [0.267, 0.97]];
 
 /** seeded atlas: 10 cells of 128², R = tint weight, G = rim highlight, A = coverage */
-function buildAtlas(seed = 7) {
+/** 자국 질감의 화소를 한 줄씩 칠한다 → { data, y 다음 줄, row(y) } */
+function painter(seed) {
   const rnd = mulberry(seed);
   const data = new Uint8Array(ATW * ATH * 4);
   const noise = new Float32Array(64 * 64);
@@ -104,7 +105,7 @@ function buildAtlas(seed = 7) {
     data[o] = Math.round(Math.min(1, Math.max(0, r)) * 255); data[o + 1] = Math.round(Math.min(1, Math.max(0, g)) * 255);
     data[o + 2] = 0; data[o + 3] = Math.round(Math.min(1, Math.max(0, a)) * 255);
   };
-  for (let y = 0; y < CELL; y++) {
+  const row = (y) => {
     for (let x = 0; x < CELL; x++) {
       const u = (x + 0.5) / CELL, v = (y + 0.5) / CELL;     // v = 1 is the mark's forward end (+local z)
       const cx = u - 0.5, cy = v - 0.5, r = Math.hypot(cx, cy) * 2, ang = Math.atan2(cy, cx);
@@ -194,8 +195,16 @@ function buildAtlas(seed = 7) {
         put(FAN, x, y, 1, 0, a);
       }
     }
-  }
-  const tex = new THREE.DataTexture(data, ATW, ATH, THREE.RGBAFormat);
+  };
+  return { data, y: 0, row };
+}
+let half = null;      // 메뉴에서 쉬는 동안 칠하던 것
+/** 메뉴에서 쉬는 동안 (scenes/warm.js): gap 의 틈마다 한 줄씩 미리 칠한다. 다 못 칠한 줄은 createMarks 가 마저 칠한다 */
+export async function atlasAhead(gap) { const p = half = half || painter(7); while (p.y < CELL && await gap(3)) if (p.y < CELL) p.row(p.y++); }
+function buildAtlas() {
+  const p = half || painter(7); half = null;
+  while (p.y < CELL) p.row(p.y++);
+  const tex = new THREE.DataTexture(p.data, ATW, ATH, THREE.RGBAFormat);
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
@@ -213,7 +222,7 @@ export function createMarks(total = 64) {
   const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);   // XZ plane, local +z = forward (v = 1)
   const aD = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('aD', aD);
-  const atlas = buildAtlas(7);
+  const atlas = buildAtlas();
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uAtlas: { value: null } }]);
   uniforms.uAtlas.value = atlas;
   const mat = new THREE.ShaderMaterial({

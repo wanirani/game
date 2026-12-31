@@ -257,7 +257,7 @@
 .cr-body > .cr-room3d { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - max(16px, 20 * var(--u))); }
 .cr-body { touch-action: pan-y; cursor: grab; } .cr-body:active { cursor: grabbing; }
 .cr-body-turn { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; color: var(--dim); pointer-events: none; transition: opacity .25s; } .cr-body-turned .cr-body-turn, .cr-body-near .cr-body-turn { opacity: 0; }
-.cr-body-near .cr-room3d { -webkit-mask-image: linear-gradient(#000 74%, transparent 98%); mask-image: linear-gradient(#000 74%, transparent 98%); }
+.cr-body-near .cr-room3d { --m: linear-gradient(#000 74%, transparent 98%), radial-gradient(62% 66% at 50% 44%, #000 78%, transparent 100%); -webkit-mask-image: var(--m); -webkit-mask-composite: source-in; mask-image: var(--m); mask-composite: intersect; }
 
 /* ── 리그 ── */
 .cr-page { position: absolute; left: var(--edge); right: var(--edger); top: calc(var(--top) + 6 * var(--u)); bottom: calc(var(--acth) + 8 * var(--u)); }

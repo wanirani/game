@@ -132,7 +132,7 @@ function pageProbe() {
     const sim = await import('/src/sim/index.js');
     let input = null;
     try { input = await import('/src/sim/input.js'); } catch { input = null; }
-    AP.hk = hk; AP.ctx = ctx; AP.sim = sim; AP.inputMod = input;
+    AP.hk = hk; AP.ctx = ctx; if (ctx.chars) ctx.chars.all = true; AP.sim = sim; AP.inputMod = input;
     AP.frameOrder = [ctx.stage, ctx.chars, ctx.fx, ctx.camera, ctx.ui && ctx.ui.hud, ctx.audio].filter(Boolean);
     AP.eventOrder = [ctx.camera, ctx.stage, ctx.chars, ctx.fx, ctx.ui && ctx.ui.hud, ctx.audio].filter(Boolean);
     AP.sub = Math.max(1, opts.sub || 1);
@@ -795,10 +795,10 @@ function baseline(M, sub) {
   const aMin = actorFrames / (60 * sub) / 60;
   const yawSnapRoot = histAbove(M.yawRoot, 0.5, L.YAW_SNAP);
   const yawSnapPel = histAbove(M.yawPelvis, 0.5, L.YAW_SNAP);
-  const loco = ['run', 'sprint', 'dribble', 'walk', 'backpedal', 'strafe_l', 'strafe_r', 'carry'];
+  const loco = ['run', 'sprint', 'dribble', 'walk', 'backpedal', 'strafe_l', 'strafe_r', 'carry', 'mv_run', 'mv_sprint', 'mv_jog', 'mv_drib', 'mv_walk', 'mv_back', 'mv_back_l', 'mv_back_r', 'mv_side_l', 'mv_side_r'];
   let fN = 0, fS = 0, fB = 0;
   for (const k of loco) { const f = M.foot[k]; if (f) { fN += f.n; fS += f.slide; fB += f.body; } }
-  const idleK = ['idle', 'ready', 'gk_ready', 'idle_combat'];
+  const idleK = ['idle', 'ready', 'gk_ready', 'idle_combat', 'mv_ready_a', 'mv_ready_b', 'mv_ready_c', 'gk_set'];
   let iN = 0, iS = 0;
   for (const k of idleK) { const f = M.foot[k]; if (f) { iN += f.n; iS += f.slide; } }
   const fMv = M.foot['@move'], fId = M.foot['@idle'], fMs = M.foot['@move·디딤'], fIs = M.foot['@idle·디딤'];

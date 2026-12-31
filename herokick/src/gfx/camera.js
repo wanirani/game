@@ -228,7 +228,7 @@ export class CameraDirector {
       for (const z of this._zooms) if (z.on && z.out < 0 && z.t >= z.inSec && (z.deg < 0 ? -1 : 1) === sign && Math.abs(z.deg) > held) held = Math.abs(z.deg);
       mag = Math.min(ZOOM_CAP, mag + held);
     }
-    for (const z of this._zooms) {
+    for (let zI = 0, zS = this._zooms; zI < zS.length; zI++) { const z = zS[zI];
       if (!z.on || z.t >= z.inSec) continue;
       if ((z.deg < 0 ? -1 : 1) === sign) {
         if (mag > Math.abs(z.deg)) { z.deg = sign * mag; z.outSec = Math.max(z.outSec, outSec); }
@@ -240,7 +240,7 @@ export class CameraDirector {
     }
     // 같은 쪽으로 다 들어가 머무는 펀치가 있으면 그 자리에서 이어 간다: 놓았다가 다시 들어가는 흔들림이 없다.
     // 더 깊으면 지금 깊이에서 더 들어가고, 얕으면 깊이는 그대로 두고 머묾과 돌아오는 길만 새 펀치의 것으로 바꾼다
-    for (const z of this._zooms) {
+    for (let zI = 0, zS = this._zooms; zI < zS.length; zI++) { const z = zS[zI];
       if (!z.on || z.out >= 0 || z.t < z.inSec || (z.deg < 0 ? -1 : 1) !== sign) continue;
       if (mag > Math.abs(z.deg) + 1e-3 && (free || this._fovDir !== -sign || this._flipsUsed(inSec) < FOV_REV.max)) {
         z.from = z.deg; z.deg = sign * mag; z.t = 0; z.inSec = inSec;
@@ -260,7 +260,7 @@ export class CameraDirector {
       }
     }
     let slot = this._zooms[0];
-    for (const z of this._zooms) { if (!z.on) { slot = z; break; } if (z.t > slot.t) slot = z; }
+    for (let zI = 0, zS = this._zooms; zI < zS.length; zI++) { const z = zS[zI]; if (!z.on) { slot = z; break; } if (z.t > slot.t) slot = z; }
     slot.on = true; slot.deg = sign * mag; slot.from = 0; slot.inSec = inSec; slot.hold = recoil ? 0 : hold; slot.outSec = outSec; slot.t = 0; slot.out = -1; slot.wait = free;
     slot.ride = !recoil && !!(opts && opts.ride);
     return true;
@@ -776,7 +776,7 @@ export class CameraDirector {
   /** 줌 펀치들을 한 프레임 굴려 시야각에 얹는다: 좁히는 쪽은 가장 깊은 것, 넓히는 쪽은 가장 큰 것 (1.3절: 겹치면 큰 쪽) */
   _applyZoom(dt) {
     let neg = 0, pos = 0;
-    for (const z of this._zooms) {
+    for (let zI = 0, zS = this._zooms; zI < zS.length; zI++) { const z = zS[zI];
       if (!z.on) continue;
       z.t += dt;
       let v;

@@ -14,7 +14,7 @@
 
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
-import { damp, clamp } from '../../core/math.js';
+import { damp, clamp, hyp2 } from '../../core/math.js';
 
 const C = BALANCE.camera;
 const SP = C.special;                    // 필살 돌파 · 수비 때 시전자에게 다가가는 빠르기 (pull…)
@@ -70,7 +70,7 @@ function smooth01(k) { const t = k < 0 ? 0 : k > 1 ? 1 : k; return t * t * (3 - 
 export function controlledId(match) {
   const t = match && match.teams;
   if (!t) return -1;
-  for (const team of t) if (team && team.ctrl >= 0 && team.human >= 0) return team.ctrl;
+  for (let i = 0; i < t.length; i++) { const team = t[i]; if (team && team.ctrl >= 0 && team.human >= 0) return team.ctrl; }
   return -1;
 }
 
@@ -82,7 +82,7 @@ export function attackSign(match) {
   const t = match && match.teams;
   if (!t) return 1;
   let sign = 0, humans = 0;
-  for (const team of t) {
+  for (let teamI = 0, teamS = t; teamI < teamS.length; teamI++) { const team = teamS[teamI];
     if (!team || !(team.human >= 0)) continue;
     humans += 1;
     if (humans === 1) sign = team.dir < 0 ? -1 : 1;
@@ -121,12 +121,12 @@ export function viewAim(match, alpha, opts, view, out) {
   }
   const vx = setup ? 0 : b.vx || 0, vz = setup ? 0 : b.vz || 0, vy = setup ? 0 : b.vy || 0;
   let lx = vx * T.leadSec, lz = vz * T.leadSec;
-  const ll = Math.hypot(lx, lz);
+  const ll = hyp2(lx, lz);
   if (ll > T.leadMax) { lx *= T.leadMax / ll; lz *= T.leadMax / ll; }
   tx += lx; tz += lz;
-  const speed = Math.hypot(vx, vz);
+  const speed = hyp2(vx, vz);
   let dist = view.distance;
-  if (p && Math.hypot(p.x - b.x, p.z - b.z) < C.zoom.nearWhenDist) dist = view.distanceNear;
+  if (p && hyp2(p.x - b.x, p.z - b.z) < C.zoom.nearWhenDist) dist = view.distanceNear;
   if (speed > C.zoom.farWhenBallSpeed) dist = view.distanceFar;
   const hs = view.heightStart ?? C.zoom.heightStart;
   if (!setup && by > hs) dist += (by - hs) * (view.perBallHeight ?? C.zoom.perBallHeight);
@@ -173,7 +173,7 @@ export function viewAim(match, alpha, opts, view, out) {
       need = Math.max(need, fitDistance(out.x, out.ly, out.z, bx + vx * t, ly, bz + vz * t, pitch, yaw, fov, aspect, fit.soft));
     }
     // 조종 선수는 공 가까이(ctrlRange)에 있을 때만 — 멀리 걷어 낸 공을 쫓을 때 찬 선수까지 담으려고 끝까지 물러나지 않게
-    if (fit.ctrl && p && Math.hypot(px - bx, pz - bz) < (fit.ctrlRange || 16)) {
+    if (fit.ctrl && p && hyp2(px - bx, pz - bz) < (fit.ctrlRange || 16)) {
       need = Math.max(need, fitDistance(out.x, out.ly, out.z, px, py + CTRL_Y, pz, pitch, yaw, fov, aspect, fit.soft));
     }
     // 공이 골라인에서 fit.goal m 안이면 그 골문 가운데도 담는다 — 조종 선수가 멀리 있어 목표점이 끌려가도 지키는 골 · 노리는 골이 보이게.
@@ -203,7 +203,7 @@ function clearCorner(match, opts, view, sign, dist, out, bx, by, bz, p, px, py, 
   S.x = out.x; S.z = out.z; S.dist = dist;
   S.side = 0; S.fwd = 0; S.big = 0; S.max = K.max * zoom;
   cornerPoint(S, bx, by, bz);
-  if (p && Math.hypot(px - bx, pz - bz) < K.range) cornerPoint(S, px, py + K.bodyY, pz);
+  if (p && hyp2(px - bx, pz - bz) < K.range) cornerPoint(S, px, py + K.bodyY, pz);
   const q = match.ball.pass, r = q && q.kind === 'cross' && q.to >= 0 ? match.players[q.to] : null;
   if (r && match.teams[r.team] && match.teams[r.team].human >= 0) {
     cornerPoint(S, r.x, K.bodyY, r.z);
@@ -310,7 +310,7 @@ function framePitch(view, d) { const F = view.frame; return lerpN(F.pitchNear, F
 
 const _mem0 = () => ({ far: 0, ix: 0, iz: 0, iw: 0, goal: 0, side: 1, by: -1, held: 0, lost: 0, duel: 0, fly: 0, ahead: 0, base: 0, s: 0, t: 0, ok: false });
 
-function mounted(match, id) { const E = match.ents; if (E) for (const e of E) if (e.type === 'mount' && e.data && e.data.rider === id) return true; return false; }
+function mounted(match, id) { const E = match.ents; if (E) for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.type === 'mount' && e.data && e.data.rider === id) return true; } return false; }
 const EYE_X = 28.6;                                               // 눈의 |x| 끝 (끝 관중석의 앞줄은 27)
 const FAR_CTRL = 11;                                              // 필살 슛 뒤에 조종 선수를 담는 거리를 늘리는 만큼 (m)
 const BAND_TOP = 0.3;                                             // 띠 아래 끝 (화면 가운데에서 위로 잰 몫)
@@ -334,17 +334,17 @@ export function frameAim(match, alpha, opts, view, out, mem, dt, now) {
     const w = lerpN(T.playerWeight, F.flyWeight, mem.fly);
     tx = lerpN(bx, px, w); tz = lerpN(bz, pz, w);
   }
-  const vx = setup ? 0 : b.vx || 0, vz = setup ? 0 : b.vz || 0, vy = setup ? 0 : b.vy || 0, speed = Math.hypot(vx, vz);
-  let lx = vx * F.lead, lz = vz * F.lead; const ll = Math.hypot(lx, lz);
+  const vx = setup ? 0 : b.vx || 0, vz = setup ? 0 : b.vz || 0, vy = setup ? 0 : b.vy || 0, speed = hyp2(vx, vz);
+  let lx = vx * F.lead, lz = vz * F.lead; const ll = hyp2(lx, lz);
   if (ll > F.leadMax) { lx *= F.leadMax / ll; lz *= F.leadMax / ll; }
   tx += lx; tz += lz;
   const caster = opts.caster ?? -1, cp = caster >= 0 ? match.players[caster] : null;
   if (cp) { const w = opts.casterWeight ?? C.special.casterWeight; tx = lerpN(tx, cp.x, w); tz = lerpN(tz, cp.z, w); }
 
   // ── 바탕 거리: 몸싸움 · 드리블 near, 공이 자유롭거나 멀면 mid, 빠른 공은 far 쪽 ──
-  const gap = p ? Math.hypot(px - bx, pz - bz) : 9;
+  const gap = p ? hyp2(px - bx, pz - bz) : 9;
   let foe = 99;
-  if (p) for (const q of match.players) if (q.team !== p.team && !q.isGK) { const g = Math.hypot(q.x - px, q.z - pz); if (g < foe) foe = g; }
+  if (p) for (let i = 0, L = match.players; i < L.length; i++) { const q = L[i]; if (q.team !== p.team && !q.isGK) { const g = hyp2(q.x - px, q.z - pz); if (g < foe) foe = g; } }
   const duel = p && gap < F.duelBall && foe < F.duelFoe ? 1 : 0;
   mem.duel = snap ? duel : damp(mem.duel, duel, 0.3, dt);
   let want = lerpN(near, F.mid * zoom, smooth01((gap - 2.5) / 4));
@@ -415,7 +415,7 @@ export function frameAim(match, alpha, opts, view, out, mem, dt, now) {
       if (snap || mem.iw < 0.3) { mem.ix = qx; mem.iz = qz; } else { mem.ix = damp(mem.ix, qx, F.aimHalf, dt); mem.iz = damp(mem.iz, qz, F.aimHalf, dt); }
     }
     mem.iw = snap ? (q ? 1 : 0) : damp(mem.iw, q ? 1 : 0, 0.07, dt);
-    if (mem.iw > 0.03 && !cp) { const v = optional(R, d, s, t, mem.ix, CTRL_Y, mem.iz, (long ? F.capLong : F.capPass * reach(F, Math.hypot(mem.ix - bx, mem.iz - bz))) * zoom, mem.iw, bx, bz); d = v.d; s = v.s; t = v.t; }
+    if (mem.iw > 0.03 && !cp) { const v = optional(R, d, s, t, mem.ix, CTRL_Y, mem.iz, (long ? F.capLong : F.capPass * reach(F, hyp2(mem.ix - bx, mem.iz - bz))) * zoom, mem.iw, bx, bz); d = v.d; s = v.s; t = v.t; }
     // 가까운 동료: 조금만 물러나면 보이는 만큼만 (capMate)
     const has = p && p.hasBall ? id : -1;
     if (snap || has !== mem.by) { mem.by = has; mem.held = 0; } else mem.held += dt;
@@ -424,7 +424,7 @@ export function frameAim(match, alpha, opts, view, out, mem, dt, now) {
     if (p && !cp) {
       let n = 0;                                                  // 가까운 동료부터 (먼 동료를 놓더라도 가까운 동료는 남는다)
       for (const o of match.players) if (o.team === p.team && !o.isGK && o.id !== id && o.id !== to) {
-        const g = Math.hypot(o.x - px, o.z - pz); let i = n++;
+        const g = hyp2(o.x - px, o.z - pz); let i = n++;
         while (i > 0 && _mates[i - 1].g > g) { _mates[i].g = _mates[i - 1].g; _mates[i].o = _mates[i - 1].o; i--; }
         _mates[i].g = g; _mates[i].o = o;
       }
@@ -503,7 +503,7 @@ export function createFollow(name) {
     const b = match && match.ball;
     if (!b) { lastBall.ok = false; return false; }
     const bx = lerpN(b.px ?? b.x, b.x, alpha), bz = lerpN(b.pz ?? b.z, b.z, alpha);
-    const jumped = lastBall.ok && Math.hypot(bx - lastBall.x, bz - lastBall.z) > JUMP_M;
+    const jumped = lastBall.ok && hyp2(bx - lastBall.x, bz - lastBall.z) > JUMP_M;
     lastBall.x = bx; lastBall.z = bz; lastBall.ok = true;
     return jumped;
   }

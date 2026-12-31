@@ -25,7 +25,7 @@ import { SHIP, SPON_RULE, LESSONS, SP_LESSONS, SP_OPEN } from '../../data/career
 import { AB_CATS, abilityOf } from '../../data/abilities.js';
 import { wantInfo, freshAll, brandMark, abilMark, bestOf, teachText, goodsPic } from './career_shop.js';
 import { gearOf, FIRST_GIFT } from '../../data/career/gear.js';
-import { gearDef } from '../../career/gear.js';
+import { gearDef, NEWS12 } from '../../career/gear.js';
 import { wishRow } from './career_league.js';
 import { cardOf, wornKit, rankText, goalText, scoutLine, crowdText } from '../career_view.js';
 import { dialog } from '../stagekit.js';
@@ -46,6 +46,7 @@ function hubNews(st) {
   else if (has('110') && !has('rebuild')) out.push([['up.110'], ['', '.look', '.cut', '.top'].map((x) => t('career.up.110' + x)), SHIP.yard && 'yard']);
   for (const k of ['sp3', 'sp2']) if (has(k)) { out.push([['up.sp2', 'up.sp3'], [t('career.up.' + k)]]); break; }
   if (has('111') && SHIP.sp3 && st.me.role !== 'GK' && st.me.lv < SP_OPEN[1]) out[0][1].splice(1, 0, t(SHIP.third ? 'career.up.111.sp3' : 'career.up.111.sp', { a: SP_OPEN[1], b: SP_OPEN[2] }));
+  if (st.gear && !st.gear.seen.includes(NEWS12)) out.push([[NEWS12], ['', '.look'].map((x) => t('career.up.120' + x))]);
   return out;
 }
 
@@ -168,7 +169,7 @@ function hub(ui, { state: st, memory = false, level = null, medal = null, saw = 
       kit.bg(groundOf(tier)).classList.add('cr-hub-bg');
       tint(s, me);
       careerBar(kit, st, { tab: 'home', memory, keep: true });
-      if (pre) kit.after(1200, () => ui.warmMatch({ tier: st.club.tier, special: !!spDef(st) }));      // 여기서 쉬는 동안 다음 경기의 것을
+      if (pre) kit.after(1200, () => ui.warmMatch({ tier: st.club.tier, special: !!spDef(st), squads: pre.squads }));      // 여기서 쉬는 동안 다음 경기의 것을
 
       // 다음 상대
       const L = el('div', 'cr-foe', s);

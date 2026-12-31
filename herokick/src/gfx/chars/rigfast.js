@@ -10,6 +10,7 @@ import * as THREE from '../three.js';
 import { compose, mul } from '../matrix.js';
 
 const slow = THREE.Object3D.prototype.updateWorldMatrix;
+const ONE = new Int16Array(1);
 
 function askChain(up, down) {
   const r = this.hkRig;
@@ -36,7 +37,7 @@ export class FastRig {
     this._free();
     const N = this.nodes = [], par = [], end = [];
     (function walk(o, p) { const i = N.push(o) - 1; par.push(p); for (const c of o.children) walk(c, i); end[i] = N.length; })(this.root, -1);
-    this.par = Int16Array.from(par); this.end = Int16Array.from(end);
+    this.par = Int16Array.from(par); this.end = Int16Array.from(end); this.all = Int16Array.from(par, (_, i) => i);
     this.path = par.map((_, i) => { const l = []; for (let k = i; k >= 0; k = par[k]) l.push(k); return Int16Array.from(l.reverse()); });      // 뿌리에서 이 마디까지
     // 뼈의 자리와 크기는 붙박이라 외워 둔다 (한 마디에 x y z · sx sy sz). 움직이는 것 = 골반 · 클립이 자리나 크기를 옮기는 뼈 · 뼈가 아닌 마디
     this.loose = Uint8Array.from(N, (o) => (!o.isBone || o.hkLoose ? 1 : 0));
@@ -55,39 +56,53 @@ export class FastRig {
   detach() { this._free(); this.nodes = null; delete this.root.updateMatrixWorld; }
 
   /** 마디 하나의 세계 행렬 (부모의 것은 그대로 믿는다) */
-  one(i) {
-    const p = this.par[i], w = this.wor[i];
-    if (i > 0 && !this.loose[i]) { this._bone(i, w, this.wor[p]); return; }
-    if (this.auto[i]) compose(this.loc[i], this.pos[i], this.rot[i], this.scl[i]);
-    if (p >= 0) mul(w, this.wor[p], this.loc[i]);
-    else if (this.root.parent) mul(w, this.root.parent.matrixWorld.elements, this.loc[i]);
-    else for (let k = 0, l = this.loc[i]; k < 16; k++) w[k] = l[k];
+  one(i) { ONE[0] = i; this._run(ONE, 0, 1); }
+
+  /**
+   * 줄 L 의 from … to−1 번째 마디를 차례로 셈한다. 자리와 크기가 붙박이인 뼈(거의 모두)는 compose 와 mul 을 이은 것을 그 자리에서 (뼈의 matrix 는 적지 않는다: 읽는 곳이 없다).
+   * 마디마다 함수를 부르지 않고 한 고리에서 돈다: 한 그림에 육백 번이 넘는 셈이라 부르고 배열을 찾는 값이 셈보다 컸다
+   */
+  _run(L, from, to) {
+    const par = this.par, loose = this.loose, rot = this.rot, f = this.fix, wor = this.wor;
+    for (let n = from; n < to; n++) {
+      const i = L[n], p = par[i], o = wor[i];
+      if (p < 0 || loose[i] !== 0) { this._loose(i, p, o); continue; }
+      const a = wor[p], q = rot[i], e = i * 6, sx = f[e + 3], sy = f[e + 4], sz = f[e + 5];
+      const x = q._x, y = q._y, z = q._z, w = q._w, x2 = x + x, y2 = y + y, z2 = z + z;
+      const xx = x * x2, xy = x * y2, xz = x * z2, yy = y * y2, yz = y * z2, zz = z * z2, wx = w * x2, wy = w * y2, wz = w * z2;
+      const a0 = a[0], a1 = a[1], a2 = a[2], a4 = a[4], a5 = a[5], a6 = a[6], a8 = a[8], a9 = a[9], a10 = a[10], a12 = a[12], a13 = a[13], a14 = a[14];
+      let u = (1 - (yy + zz)) * sx, v = (xy + wz) * sx, t = (xz - wy) * sx;
+      o[0] = a0 * u + a4 * v + a8 * t; o[1] = a1 * u + a5 * v + a9 * t; o[2] = a2 * u + a6 * v + a10 * t; o[3] = 0;
+      u = (xy - wz) * sy; v = (1 - (xx + zz)) * sy; t = (yz + wx) * sy;
+      o[4] = a0 * u + a4 * v + a8 * t; o[5] = a1 * u + a5 * v + a9 * t; o[6] = a2 * u + a6 * v + a10 * t; o[7] = 0;
+      u = (xz + wy) * sz; v = (yz - wx) * sz; t = (1 - (xx + yy)) * sz;
+      o[8] = a0 * u + a4 * v + a8 * t; o[9] = a1 * u + a5 * v + a9 * t; o[10] = a2 * u + a6 * v + a10 * t; o[11] = 0;
+      u = f[e]; v = f[e + 1]; t = f[e + 2];
+      o[12] = a0 * u + a4 * v + a8 * t + a12; o[13] = a1 * u + a5 * v + a9 * t + a13; o[14] = a2 * u + a6 * v + a10 * t + a14; o[15] = 1;
+    }
   }
-  /** 자리와 크기가 붙박이인 뼈: compose 와 mul 을 이은 것 (뼈의 matrix 는 적지 않는다. 읽는 곳이 없다) */
-  _bone(i, o, a) {
-    const q = this.rot[i], f = this.fix, e = i * 6, sx = f[e + 3], sy = f[e + 4], sz = f[e + 5];
-    const x = q._x, y = q._y, z = q._z, w = q._w, x2 = x + x, y2 = y + y, z2 = z + z;
-    const xx = x * x2, xy = x * y2, xz = x * z2, yy = y * y2, yz = y * z2, zz = z * z2, wx = w * x2, wy = w * y2, wz = w * z2;
-    const a0 = a[0], a1 = a[1], a2 = a[2], a4 = a[4], a5 = a[5], a6 = a[6], a8 = a[8], a9 = a[9], a10 = a[10];
-    let u = (1 - (yy + zz)) * sx, v = (xy + wz) * sx, t = (xz - wy) * sx;
-    o[0] = a0 * u + a4 * v + a8 * t; o[1] = a1 * u + a5 * v + a9 * t; o[2] = a2 * u + a6 * v + a10 * t; o[3] = 0;
-    u = (xy - wz) * sy; v = (1 - (xx + zz)) * sy; t = (yz + wx) * sy;
-    o[4] = a0 * u + a4 * v + a8 * t; o[5] = a1 * u + a5 * v + a9 * t; o[6] = a2 * u + a6 * v + a10 * t; o[7] = 0;
-    u = (xz + wy) * sz; v = (yz - wx) * sz; t = (1 - (xx + yy)) * sz;
-    o[8] = a0 * u + a4 * v + a8 * t; o[9] = a1 * u + a5 * v + a9 * t; o[10] = a2 * u + a6 * v + a10 * t; o[11] = 0;
-    u = f[e]; v = f[e + 1]; t = f[e + 2];
-    o[12] = a0 * u + a4 * v + a8 * t + a[12]; o[13] = a1 * u + a5 * v + a9 * t + a[13]; o[14] = a2 * u + a6 * v + a10 * t + a[14]; o[15] = 1;
+  /** 자리나 크기가 움직이는 마디 · 뿌리 · 뼈가 아닌 마디 */
+  _loose(i, p, w) {
+    const l = this.loc[i];
+    if (this.auto[i]) compose(l, this.pos[i], this.rot[i], this.scl[i]);
+    if (p >= 0) mul(w, this.wor[p], l);
+    else if (this.root.parent) mul(w, this.root.parent.matrixWorld.elements, l);
+    else for (let k = 0; k < 16; k++) w[k] = l[k];
   }
 
   /** 뿌리에서 이 마디까지 */
-  chain(i) { const P = this.path[i]; for (let k = 0; k < P.length; k++) this.one(P[k]); }
+  chain(i) { const P = this.path[i]; this._run(P, 0, P.length); }
   /** 두 마디까지 (같이 지나는 앞부분은 한 번만) */
-  pair(i, j) { const P = this.path[i], Q = this.path[j]; this.chain(i); for (let k = 0; k < Q.length; k++) if (k >= P.length || P[k] !== Q[k]) this.one(Q[k]); }
+  pair(i, j) {
+    const P = this.path[i], Q = this.path[j]; let k = 0;
+    while (k < P.length && k < Q.length && P[k] === Q[k]) k++;
+    this._run(P, 0, P.length); this._run(Q, k, Q.length);
+  }
 
-  span(from, to) { for (let i = from; i < to; i++) this.one(i); }
+  span(from, to) { this._run(this.all, from, to); }
   world() {
     const at = this.at, P = this.pos[0], Q = this.rot[0], S = this.scl[0];
-    this.span(0, this.par.length);
+    this._run(this.all, 0, this.par.length);
     at[0] = P.x; at[1] = P.y; at[2] = P.z; at[3] = Q._x; at[4] = Q._y; at[5] = Q._z; at[6] = Q._w; at[7] = S.x; at[8] = S.y; at[9] = S.z;
     this.count += 1;
   }

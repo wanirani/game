@@ -46,7 +46,29 @@ function qmul(a, ao, b, bo, o, oo) {
   o[oo + 2] = aw * bz + ax * by - ay * bx + az * bw; o[oo + 3] = aw * bw - ax * bx - ay * by - az * bz;
 }
 const qconj = (a, ao, o) => { o[0] = -a[ao]; o[1] = -a[ao + 1]; o[2] = -a[ao + 2]; o[3] = a[ao + 3]; return o; };
-function qnorm(a, o) { const l = Math.hypot(a[o], a[o + 1], a[o + 2], a[o + 3]) || 1; a[o] /= l; a[o + 1] /= l; a[o + 2] /= l; a[o + 3] /= l; }
+function qnorm(a, o) { const l = Math.sqrt(a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2] + a[o + 3] * a[o + 3]) || 1; a[o] /= l; a[o + 1] /= l; a[o + 2] /= l; a[o + 3] /= l; }
+/** 열쇠마다 out = 고르게(A · q · B): qmul 둘과 qnorm 을 이은 것과 끝자리까지 같다 (클립을 푸는 일 · 굽는 일의 거의 전부라 펴서 쓴다) */
+function turnAll(A, q, B, out, n) {
+  const ax = A[0], ay = A[1], az = A[2], aw = A[3], bx = B[0], by = B[1], bz = B[2], bw = B[3];
+  for (let i = 0; i < n * 4; i += 4) {
+    const qx = q[i], qy = q[i + 1], qz = q[i + 2], qw = q[i + 3];
+    const x = aw * qx + ax * qw + ay * qz - az * qy, y = aw * qy - ax * qz + ay * qw + az * qx, z = aw * qz + ax * qy - ay * qx + az * qw, w = aw * qw - ax * qx - ay * qy - az * qz;
+    out[i] = w * bx + x * bw + y * bz - z * by; out[i + 1] = w * by - x * bz + y * bw + z * bx; out[i + 2] = w * bz + x * by - y * bx + z * bw; out[i + 3] = w * bw - x * bx - y * by - z * bz;
+    const l = Math.sqrt(out[i] * out[i] + out[i + 1] * out[i + 1] + out[i + 2] * out[i + 2] + out[i + 3] * out[i + 3]) || 1; out[i] /= l; out[i + 1] /= l; out[i + 2] /= l; out[i + 3] /= l;
+  }
+}
+/** 푼 자리에 그대로: q = 고르게(P · (q · L) · B), 앞 열쇠와 부호를 맞춘다 */
+function bareAll(P, p, q, L, B, n) {
+  const px = P[p], py = P[p + 1], pz = P[p + 2], pw = P[p + 3], lx = L[0], ly = L[1], lz = L[2], lw = L[3], bx = B[0], by = B[1], bz = B[2], bw = B[3];
+  for (let i = 0; i < n * 4; i += 4) {
+    const qx = q[i], qy = q[i + 1], qz = q[i + 2], qw = q[i + 3];
+    const x = qw * lx + qx * lw + qy * lz - qz * ly, y = qw * ly - qx * lz + qy * lw + qz * lx, z = qw * lz + qx * ly - qy * lx + qz * lw, w = qw * lw - qx * lx - qy * ly - qz * lz;
+    const u = pw * x + px * w + py * z - pz * y, v = pw * y - px * z + py * w + pz * x, r = pw * z + px * y - py * x + pz * w, s = pw * w - px * x - py * y - pz * z;
+    q[i] = s * bx + u * bw + v * bz - r * by; q[i + 1] = s * by - u * bz + v * bw + r * bx; q[i + 2] = s * bz + u * by - v * bx + r * bw; q[i + 3] = s * bw - u * bx - v * by - r * bz;
+    const l = Math.sqrt(q[i] * q[i] + q[i + 1] * q[i + 1] + q[i + 2] * q[i + 2] + q[i + 3] * q[i + 3]) || 1; q[i] /= l; q[i + 1] /= l; q[i + 2] /= l; q[i + 3] /= l;
+    if (i && q[i - 4] * q[i] + q[i - 3] * q[i + 1] + q[i - 2] * q[i + 2] + q[i - 1] * q[i + 3] < 0) { q[i] = -q[i]; q[i + 1] = -q[i + 1]; q[i + 2] = -q[i + 2]; q[i + 3] = -q[i + 3]; }
+  }
+}
 function qrot(q, qo, v, o) {   // o = q · v
   const x = v[0], y = v[1], z = v[2], qx = q[qo], qy = q[qo + 1], qz = q[qo + 2], qw = q[qo + 3];
   const tx = 2 * (qy * z - qz * y), ty = 2 * (qz * x - qx * z), tz = 2 * (qx * y - qy * x);
@@ -105,18 +127,25 @@ function parseGLB(buf) {
   if (!json) throw new Error('animlib: GLB without JSON');
   return { json, bin };
 }
-function accessor(g, index) {   // → Float32Array (정규화 정수는 실수로)
+function accessor(g, index) {   // → Float32Array (정규화 정수는 실수로). 한 클립의 줄들은 같은 시각표를 가리킨다: 방금 읽은 것이면 그것을 준다
+  if (g.last === index) return g.clock;
   const a = g.json.accessors[index], n = { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type], bv = g.json.bufferViews[a.bufferView];
   const base = (bv.byteOffset ?? 0) + (a.byteOffset ?? 0), out = new Float32Array(a.count * n);
-  const size = a.componentType === 5126 ? 4 : a.componentType === 5122 ? 2 : 1, stride = bv.byteStride || size * n;
+  const size = a.componentType === 5126 ? 4 : a.componentType === 5122 ? 2 : 1, stride = bv.byteStride || size * n, at = g.bin.byteOffset + base;
+  if (stride === size * n && size > 1 && at % size === 0) {      // 이어져 담긴 것(우리 묶음은 모두 그렇다)은 배열로 바로 읽는다
+    if (size === 4) out.set(new Float32Array(g.bin.buffer, at, out.length));
+    else { const v = new Int16Array(g.bin.buffer, at, out.length); for (let i = 0; i < v.length; i++) out[i] = v[i] === -32768 ? -1 : v[i] / 32767; }
+    if (n === 1) { g.last = index; g.clock = out; }
+    return out;
+  }
   for (let i = 0; i < a.count; i++) for (let k = 0; k < n; k++) {
     const o = base + i * stride + k * size;
     out[i * n + k] = a.componentType === 5126 ? g.bin.getFloat32(o, true) : a.componentType === 5122 ? Math.max(-1, g.bin.getInt16(o, true) / 32767) : Math.max(-1, g.bin.getInt8(o) / 127);
   }
   return out;
 }
-/** 묶음 GLB → Map(클립 이름 → 정규 클립 {dur, rot: Map(key → {times, q}), root: {times, p} | null}) */
-async function canonFromGroup(buf, breathe) {
+/** 묶음 GLB → 클립을 푸는 함수 (이름) → 정규 클립 {dur, rot: Map(key → {times, q}), root: {times, p} | null} | null. 클립은 부를 때 하나씩 푼다: 한 경기에 쓰는 것은 묶음의 절반이다 */
+function openGroup(buf) {
   const g = parseGLB(buf), J = g.json, N = J.nodes.length;
   const nodes = J.nodes.map((n) => ({ name: n.name ?? '', parent: -1, children: n.children ?? [], t: n.translation ?? [0, 0, 0], r: n.rotation ?? [0, 0, 0, 1], s: n.scale ?? [1, 1, 1] }));
   nodes.forEach((n, i) => { for (const c of n.children) nodes[c].parent = i; });
@@ -133,30 +162,27 @@ async function canonFromGroup(buf, breathe) {
   const jn = joints.map((j) => ({ name: nodes[j].name, children: nodes[j].children.filter((c) => jset.has(c)).map((c) => joints.indexOf(c)) }));
   const key = keyMap(jn), keyOfNode = new Map(); for (const [k, ji] of key) keyOfNode.set(joints[ji], k);
   const hips = joints[key.get('hips')], hipY = WP[hips * 3 + 1] || 1;
-  const out = new Map(), a = [0, 0, 0, 1], b = [0, 0, 0, 1], c = [0, 0, 0, 1];
+  const clips = new Map((J.animations ?? []).map((an) => [an.name, { animations: [an] }])), a = [0, 0, 0, 1], b = [0, 0, 0, 1];
+  const bake = (J) => {
   for (const an of J.animations ?? []) {
-    const clip = { dur: 0, rot: new Map(), root: null };
+    const clip = { dur: 0, rot: new Map(), root: null }; let clock = null;      // 한 클립의 뼈들은 같은 시각표를 쓴다: 한 장만 둔다
     for (const ch of an.channels) {
       const node = ch.target.node, k = keyOfNode.get(node); if (!k) continue;
-      const s = an.samplers[ch.sampler], times = accessor(g, s.input), val = accessor(g, s.output);
+      const s = an.samplers[ch.sampler], read = accessor(g, s.input), times = clock && clock.length === read.length && clock.every((t, i) => t === read[i]) ? clock : (clock = read), val = accessor(g, s.output);
       if (times.length) clip.dur = Math.max(clip.dur, times[times.length - 1]);
       if (ch.target.path === 'rotation') {       // D = P · L · L(rest)⁻¹ · P⁻¹
-        const q = new Float32Array(val.length), Lr = nodes[node].r;
-        for (let i = 0; i < times.length; i++) {
-          qmul(val, i * 4, qconj(Lr, 0, a), 0, b, 0); qmul(PR, node * 4, b, 0, c, 0); qmul(c, 0, qconj(PR, node * 4, a), 0, q, i * 4); qnorm(q, i * 4);
-          if (i && q[i * 4 - 4] * q[i * 4] + q[i * 4 - 3] * q[i * 4 + 1] + q[i * 4 - 2] * q[i * 4 + 2] + q[i * 4 - 1] * q[i * 4 + 3] < 0) for (let e = 0; e < 4; e++) q[i * 4 + e] = -q[i * 4 + e];
-        }
-        clip.rot.set(k, { times, q });
+        bareAll(PR, node * 4, val, qconj(nodes[node].r, 0, a), qconj(PR, node * 4, b), times.length);
+        clip.rot.set(k, { times, q: val });
       } else if (ch.target.path === 'translation' && k === 'hips') {   // 골반 이동 ÷ 골반 높이 (모델 공간)
         const p = new Float32Array(val.length), sc = WS[node] / hipY, rt = nodes[node].t;
         for (let i = 0; i < times.length; i++) { qrot(PR, node * 4, [val[i * 3] - rt[0], val[i * 3 + 1] - rt[1], val[i * 3 + 2] - rt[2]], v); p[i * 3] = v[0] * sc; p[i * 3 + 1] = v[1] * sc; p[i * 3 + 2] = v[2] * sc; }
         clip.root = { times, p };
       }
     }
-    out.set(an.name, clip);
-    if (breathe) await breathe();              // 묶음 하나가 수십 ms 다: 클립마다 그림에 자리를 내준다
+    return clip;
   }
-  return out;
+  };
+  return (name) => (clips.has(name) ? bake(clips.get(name)) : null);
 }
 /** 정규 클립의 좌우 거울상: 좌우 뼈를 맞바꾸고 회전 (x,y,z,w) → (x,−y,−z,w), 골반 이동 x → −x */
 function mirrorCanon(src) {
@@ -212,12 +238,14 @@ export function timeForImpact(meta, tau, tauHit, total, ev) {
  * opt: { base: 'assets/clips/' (index.json 과 묶음 GLB 가 있는 곳, / 로 끝남), fetch: 대신 쓸 fetch (node 검사용) }
  */
 export function createAnimLib(THREE, opt = {}) {
-  const base = opt.base ?? 'assets/clips/', doFetch = opt.fetch ?? ((u) => fetch(u)), breathe = opt.breathe ?? null;
+  const base = opt.base ?? 'assets/clips/', doFetch = opt.fetch ?? ((u) => fetch(u));
   const lib = { index: null };
   const entries = new Map();        // 이름 → index 의 줄
   const groupFile = new Map();      // 묶음 → 파일
-  const groupData = new Map();      // 묶음 → Promise<Map(이름 → 정규 클립)>
+  const groupData = new Map();      // 묶음 → Promise<{ buf 받은 바이트, open 푸는 함수 (openGroup) | null }>
+  const packs = new Map();          // 묶음 → 받은 것 (groupData 의 값)
   const canon = new Map();          // 이름 → 정규 클립 (받은 것 · 거울상 포함)
+  const kept = new Set();           // 구운 뒤에도 다시 보는 정규 클립의 이름 (lib.rest)
   const rigs = new Map();           // 뼈대 서명 → {rig, clips: Map}
   const rigOfSkel = new WeakMap();  // THREE.Skeleton → 뼈대 서명
 
@@ -249,9 +277,8 @@ export function createAnimLib(THREE, opt = {}) {
     if (!groupData.has(g)) groupData.set(g, (async () => {
       const file = groupFile.get(g); if (!file) throw new Error('animlib: unknown group ' + g);
       const res = await doFetch(base + file); if (!res.ok) throw new Error('animlib: ' + file + ' -> ' + res.status);
-      const m = await canonFromGroup(await res.arrayBuffer(), breathe);
-      for (const [n, c] of m) if (entries.has(n)) canon.set(n, c);
-      return m;
+      const buf = await res.arrayBuffer(), G = { buf, open: openGroup(buf) };
+      packs.set(g, G); return G;
     })().catch((e) => { groupData.delete(g); throw e; }));
     return groupData.get(g);
   }
@@ -263,12 +290,22 @@ export function createAnimLib(THREE, opt = {}) {
     await Promise.all([...gs].map(loadGroup));
     return lib;
   };
-  lib.loaded = (name) => { const r = lib.index && resolve(name); return !!r && canon.has(r.entry.n); };
-  function canonOf(name) {
+  lib.loaded = (name) => { const r = lib.index && resolve(name); return !!r && packs.has(r.entry.g); };
+  /**
+   * 이 경기에 쓸 클립은 다 구웠다: 묶음의 목차(JSON 을 푼 것)를 놓는다. baked 면 구운 뒤에 다시 볼 일이 없는 정규 클립도 놓는다
+   * (모두 같은 뼈대일 때. 영웅은 저마다 새로 구우므로 둔다). 바이트는 그대로 있어, 다시 부르면 그 클립만 다시 푼다
+   */
+  lib.rest = (baked = false) => { for (const G of packs.values()) G.open = null; if (baked) { tamed.clear(); for (const n of [...canon.keys()]) if (!kept.has(n)) canon.delete(n); } };
+  /** 정규 클립을 미리 풀어 둔다 (받지 않은 것은 지나간다) */
+  lib.open = (name) => { if (lib.loaded(name)) canonOf(name); };
+  /** keep = 구운 뒤에도 다시 본다 (닿는 자리 재기: contact.js · pointOn) */
+  function canonOf(name, keep = false) {
+    if (keep) kept.add(name);
     if (canon.has(name)) return canon.get(name);
     const e = entries.get(name); if (!e) throw new Error('animlib: unknown clip ' + name);
-    if (!e.alias && !e.mirror) throw new Error('animlib: clip ' + name + ' is not loaded yet - await lib.load(["' + name + '"])');
-    const src = canonOf(e.alias ?? e.mirror), c = e.mirror ? mirrorCanon(src) : src;
+    const G = !e.alias && !e.mirror ? packs.get(e.g) : null, own = G && (G.open ?? (G.open = openGroup(G.buf)))(name);
+    if (!e.alias && !e.mirror && !own) throw new Error('animlib: clip ' + name + ' is not loaded yet - await lib.load(["' + name + '"])');
+    const src = own || canonOf(e.alias ?? e.mirror), c = e.mirror ? mirrorCanon(src) : src;
     canon.set(name, c); return c;
   }
 
@@ -318,13 +355,13 @@ export function createAnimLib(THREE, opt = {}) {
   }
   lib.scaleOf = (hero) => { need(); return rigOf(hero).rig.hipY / (lib.index.hip || 1.05); };
 
-  // 받은 클립의 손목은 사람이 꺾을 수 없는 만큼(최대 111°) 꺾인다: 축하 · 아쉬움 · 이야기 동작은 모두 28° 부터 부드럽게 눌러 45° 를 넘지 않게 한다 (손의 회전은 아래팔에 대한 것이다)
-  const WRIST = { party: 1, emote: 1, story: 1 }, W0 = (28 * Math.PI) / 180, W1 = Math.PI / 4, tamed = new Map();
+  // 받은 클립의 손목은 사람이 꺾을 수 없는 만큼(최대 111°) 꺾인다: 축하 · 아쉬움 · 이야기 동작은 28° 부터 부드럽게 눌러 45°, 나머지는 40° 부터 눌러 62° 를 넘지 않게 한다 (손의 회전은 아래팔에 대한 것이다)
+  const DEG = Math.PI / 180, SOFT = [28 * DEG, 45 * DEG], HARD = [40 * DEG, 62 * DEG], WRIST = { party: SOFT, emote: SOFT, story: SOFT, combat: HARD, magic: HARD, reactions: HARD, enemy: HARD, locomotion: HARD, air2: HARD, react: HARD, soccer: HARD, keeper: HARD, fight: HARD, special: [50 * DEG, 74 * DEG] }, tamed = new Map();
   function wristOf(name, k, tr) {
     const e = entries.get(name);
     if (!tr || !/^hand[LR]$/.test(k) || !e || !WRIST[e.g]) return tr;
     const key = name + k; if (tamed.has(key)) return tamed.get(key);
-    const q = new Float32Array(tr.q);
+    const q = new Float32Array(tr.q), [W0, W1] = WRIST[e.g];
     for (let i = 0; i < q.length; i += 4) {
       const s = q[i + 3] < 0 ? -1 : 1, a = 2 * Math.acos(Math.min(1, q[i + 3] * s)); if (a <= W0) continue;
       const b = W0 + (W1 - W0) * (1 - Math.exp(-(a - W0) / (W1 - W0))), m = (Math.sin(b / 2) / Math.sin(a / 2)) * s;
@@ -336,15 +373,19 @@ export function createAnimLib(THREE, opt = {}) {
   /** 정규 클립 → 이 뼈대의 THREE.AnimationClip.  L_b = P_b⁻¹ · D_b · W_b(rest),  골반 위치 = 부모⁻¹ · (쉬는 자리 + 이동 × 골반 높이) */
   function build(name, rig) {
     const c = canonOf(name), tracks = [], a = [0, 0, 0, 1], b = [0, 0, 0, 1];
+    // 뼈마다의 값을 한 장에 이어 담는다 (한 경기에 클립 천오백 개 × 뼈 스물셋: 저마다 제 버퍼를 두면 쓰레기 줍기가 볼 것이 그만큼 는다)
+    let size = (c.root ? c.root.times.length : 1) * 3, at = 0;
+    for (const k of KEYS) if (rig.bones[k]) { const tr = c.rot.get(k); size += (tr ? tr.times.length : 1) * 4; }
+    const all = new Float32Array(size), take = (n) => all.subarray(at, at += n);
     for (const k of KEYS) {
       const B = rig.bones[k]; if (!B) continue;
-      const tr = wristOf(name, k, c.rot.get(k)), n = tr ? tr.times.length : 1, vals = new Float32Array(n * 4);
+      const tr = wristOf(name, k, c.rot.get(k)), n = tr ? tr.times.length : 1, vals = take(n * 4);
       qconj(B.P, 0, a);
-      if (tr) for (let i = 0; i < n; i++) { qmul(a, 0, tr.q, i * 4, b, 0); qmul(b, 0, B.W, 0, vals, i * 4); qnorm(vals, i * 4); }
+      if (tr) turnAll(a, tr.q, B.W, vals, n);
       else { qmul(a, 0, B.W, 0, vals, 0); qnorm(vals, 0); }   // 이 클립이 안 움직이는 뼈 → 쉬는 자세로 못 박는다 (앞 클립의 자세가 남지 않게)
       tracks.push(new THREE.QuaternionKeyframeTrack(B.name + '.quaternion', tr ? tr.times : [0], vals));
     }
-    const H = rig.bones.hips, rt = c.root, n = rt ? rt.times.length : 1, pv = new Float32Array(n * 3);
+    const H = rig.bones.hips, rt = c.root, n = rt ? rt.times.length : 1, pv = take(n * 3);
     for (let i = 0; i < n; i++) {
       _p.set(H.pos[0] + (rt ? rt.p[i * 3] : 0) * rig.hipY, H.pos[1] + (rt ? rt.p[i * 3 + 1] : 0) * rig.hipY, H.pos[2] + (rt ? rt.p[i * 3 + 2] : 0) * rig.hipY).applyMatrix4(H.Pinv);
       pv[i * 3] = _p.x; pv[i * 3 + 1] = _p.y; pv[i * 3 + 2] = _p.z;
@@ -360,8 +401,8 @@ export function createAnimLib(THREE, opt = {}) {
     if (!R.clips.has(name)) R.clips.set(name, build(name, R.rig));
     return R.clips.get(name);
   };
-  /** 이 뼈대에 맞춰 구운 클립을 버린다 (배우를 치울 때). 같은 뼈대가 다시 오면 새로 굽는다 */
-  lib.forget = (hero) => { let sk = null; hero.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o.skeleton; }); const sig = sk && rigOfSkel.get(sk); if (sig) rigs.delete(sig); };
+  /** 이 뼈대에 맞춰 구운 클립을 버린다 (배우를 치울 때). 같은 뼈대가 다시 오면 새로 굽는다. 배우는 이미 없고 뼈대의 서명만 남았으면 { sig } 로 */
+  lib.forget = (hero) => { if (hero.sig) { rigs.delete(hero.sig); return; } let sk = null; hero.traverse((o) => { if (!sk && o.isSkinnedMesh) sk = o.skeleton; }); const sig = sk && rigOfSkel.get(sk); if (sig) rigs.delete(sig); };
   /** mixer.clipAction + 메타대로 설정: 순환/한 번, 한 번짜리는 끝 자세 유지, 권장 배속 */
   lib.action = (mixer, name, hero) => {
     const meta = lib.meta(name), act = mixer.clipAction(lib.clip(name, hero ?? mixer.getRoot()));
@@ -397,7 +438,7 @@ export function createAnimLib(THREE, opt = {}) {
   /** 접촉점을 이 영웅의 몸으로: { ev, t, limb, spd, p: Vector3, dir: Vector3 } (모델 공간) | null */
   lib.pointOn = (hero, name, ev, i = 0) => {
     const meta = lib.meta(name), pt = pointOf(meta, ev, i); if (!pt) return null;
-    const { rig } = rigOf(hero), c = canonOf(name), p = fkPoint(rig, c, pt.t, pt.limb); if (!p) return null;
+    const { rig } = rigOf(hero), c = canonOf(name, true), p = fkPoint(rig, c, pt.t, pt.limb); if (!p) return null;
     const out = { ...pt, p: new THREE.Vector3(p[0], pt.ev === 'land' || pt.ev === 'body' ? 0 : p[1], p[2]), dir: pt.dir ? new THREE.Vector3(pt.dir[0], pt.dir[1], pt.dir[2]) : null };
     if (pt.dir) { const h = 1 / 120, a = fkPoint(rig, c, Math.max(0, pt.t - h), pt.limb), b = fkPoint(rig, c, Math.min(meta.dur, pt.t + h), pt.limb); out.dir.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).multiplyScalar(1 / (2 * h)); if (pt.rv) { const sc = rig.hipY / (lib.index.hip || 1.05); out.dir.x += pt.rv[0] * sc; out.dir.z += pt.rv[2] * sc; }   // rv = 클립에서 뺀 이동의 속도 (세계 기준 방향이 되게 도로 더한다)
       const l = out.dir.length(); if (l > 1e-6) out.dir.multiplyScalar(1 / l); else out.dir.set(pt.dir[0], pt.dir[1], pt.dir[2]); }

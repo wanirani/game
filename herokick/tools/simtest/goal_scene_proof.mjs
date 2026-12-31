@@ -593,7 +593,8 @@ if (want.includes('stand')) {
 if (want.includes('party')) {
   console.log('\n[party] 축하는 영웅이 정한다. 축하 묶음이 없으면 이어진 골의 축하가 서로 다르다');
   const A = await import(pathToFileURL(path.join(ROOT, 'src/gfx/chars/animmap.js')).href);
-  const show = (who, has) => (match, k, lead = true) => { const o = A.resolveAnim({ id: 3, state: 'emote', sub: 'celebrate' + k, act: { lead }, ki: 0 }, match, { s: 200, who, has, dur: () => 4, speed: () => 1, memo: {} }); return o.clip; };
+  const { airInit } = await import(pathToFileURL(path.join(ROOT, 'src/gfx/chars/airmap.js')).href);
+  const show = (who, has) => (match, k, lead = true) => { const v = { s: 200, who, has, dur: () => 4, speed: () => 1, memo: {} }; airInit(v); const o = A.resolveAnim({ id: 3, state: 'emote', sub: 'celebrate' + k, act: { lead }, ki: 0 }, match, v); return o.clip; };
   const D = await import(pathToFileURL(path.join(ROOT, 'src/data/index.js')).href);
   await D.loadData();
   const nations = D.listTeams().filter((t) => !t.custom).map((t) => D.resolveTeam(t.id)), clipOf = {};

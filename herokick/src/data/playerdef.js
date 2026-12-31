@@ -256,10 +256,14 @@ const OPTIONAL = ['nameEn', 'no', 'ext', 'look', 'spPow', 'cry', 'voice', 'ult',
 // kiMul 은 필살기 셋을 낀 도전 모드 선수의 기력이 차는 빠르기(0.5 ~ 1). 없으면 1 이다
 // abil · abilHand 는 도전 모드의 기술 [[id, 단계] …] 이고 sim/ability.js 만 읽는다. gear 는 꾸밈 { 자리: id } 이고 그림만 읽는다. 비어 있으면 칸 자체를 넣지 않는다 (SHOP_SPEC 8.4)
 // club · ovr 는 화면이 쓰는 꼬리표 (gen.js), style 은 동작의 이름표 (career/style.js). sim 은 셋 다 읽지 않는다
+/** 고를 수 있는 얼굴 · 머리 모양 · 수염의 수. 뽑기에 쓰는 career_balance.js 의 create.look 과 따로다: 그 수를 늘리면 뽑히는 사람이 모두 바뀐다 */
+export const LOOK_PICK = Object.freeze({ face: 26, hair: 26, beard: 9 });
+/** 머리띠가 고르게 놓이지 않는 머리: 땋은 머리 · 드레드 */
+export const NO_BAND = Object.freeze([10, 16]);
 /** 외형 칸과 [최소, 최대] (8.1). acc 는 장식(0 이면 없음). cele 는 세리머니(8.6), voice 는 만들기에서 고른 목소리(커리어 문서가 외형과 함께 담는다) */
 export const LOOK_RANGE = Object.freeze({
-  skin: Object.freeze([1, 5]), hair: Object.freeze([0, 11]), hairCol: Object.freeze([0, 10]), face: Object.freeze([0, 9]),
-  beard: Object.freeze([0, 3]), boots: Object.freeze([0, 11]), acc: Object.freeze([0, 9]), cele: Object.freeze([0, 2]), voice: Object.freeze([0, 2]),
+  skin: Object.freeze([1, 5]), hair: Object.freeze([0, LOOK_PICK.hair - 1]), hairCol: Object.freeze([0, 10]), face: Object.freeze([0, LOOK_PICK.face - 1]),
+  beard: Object.freeze([0, LOOK_PICK.beard - 1]), boots: Object.freeze([0, 11]), acc: Object.freeze([0, 9]), cele: Object.freeze([0, 2]), voice: Object.freeze([0, 2]),
   brow: Object.freeze([0, 2]), tint: Object.freeze([0, 3]), sock: Object.freeze([0, 2]), flip: Object.freeze([0, 1]),       // 눈썹 · 염색 · 양말 (GROW_SPEC 9.2) · 머리 모양의 좌우 뒤집기(생성된 선수만, 6.8). 없으면 0
 });
 /** 능력치로 셈한 내 선수의 몸 def.body 의 칸 이름 (GROW_SPEC 10.1). 도전 모드의 내 선수(kind 'custom')에게만 붙고 sim/players.js 가 읽는다. 셈은 career/body.js */

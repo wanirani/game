@@ -4,6 +4,7 @@
 // 여기의 함수는 모두 순수 함수라 브라우저 없이 도는 검사(tools/feelprobe/flight.mjs)도 같은 값을 쓴다.
 
 import { BALANCE } from '../data/index.js';
+import { hyp2, hyp3 } from '../core/math.js';
 
 const RADIUS = BALANCE.ball.radius;                 // 진짜 반지름 0.11 m (그림도 이 크기에서 시작한다)
 const DEG = Math.PI / 180;
@@ -99,7 +100,7 @@ export const FLIGHT_CAM = Object.freeze({
 export function flightPose(x, z, goalX, out) {
   const F = FLIGHT_CAM;
   let dx = goalX - x, dz = -z;
-  const d = Math.hypot(dx, dz) || 1;
+  const d = hyp2(dx, dz) || 1;
   dx /= d; dz /= d;
   // 옆 = 공 길에 수직인 두 쪽 가운데 z 가 차는 점의 반대쪽(가운데 쪽). 한가운데서 찬 슛은 중계 카메라 쪽(+z)
   const want = Math.abs(z) > 0.3 ? -Math.sign(z) : 1;
@@ -116,12 +117,12 @@ export function flightPose(x, z, goalX, out) {
 
 /** 비행 카메라의 보는 점과 화각을 시전자(발 · 머리)와 골문(네 귀)에 맞춘다: 셋이 화면에 꽉 차게. o = flightPose 의 값 → 화각(도), o.lx · ly · lz 를 고친다 */
 export function fitFlight(o, x, z, goalX, aspect) {
-  const F = FLIGHT_CAM, G = BALANCE.field.goal, base = Math.atan2(o.lz - o.pz, o.lx - o.px), L = Math.hypot(o.lx - o.px, o.lz - o.pz);
+  const F = FLIGHT_CAM, G = BALANCE.field.goal, base = Math.atan2(o.lz - o.pz, o.lx - o.px), L = hyp2(o.lx - o.px, o.lz - o.pz);
   let y0 = 1e9, y1 = -1e9, p0 = 1e9, p1 = -1e9, low = 1e9;
   for (let i = 0; i < 6; i++) {
     const dx = (i < 2 ? x : goalX) - o.px, dz = (i < 2 ? z : i < 4 ? -G.halfWidth : G.halfWidth) - o.pz, dy = (i < 2 ? i * 2.1 : i & 1 ? G.height : 0) - o.py;
     let yaw = Math.atan2(dz, dx) - base; if (yaw > Math.PI) yaw -= 2 * Math.PI; else if (yaw < -Math.PI) yaw += 2 * Math.PI;
-    const pitch = Math.atan2(dy, Math.hypot(dx, dz));
+    const pitch = Math.atan2(dy, hyp2(dx, dz));
     if (yaw < y0) y0 = yaw; if (yaw > y1) y1 = yaw; if (pitch < p0) p0 = pitch; if (pitch > p1) p1 = pitch; if (i > 1 && pitch < low) low = pitch;
   }
   const t = Math.max(Math.tan((p1 - p0) / 2) * F.padY, (Math.tan((y1 - y0) / 2) * F.padX) / Math.max(1, aspect || 1.6));
@@ -139,7 +140,7 @@ export function landingOf(b, g, airDrag, phys, out) {
   const h = 1 / 60, dc = Math.exp(-B.spinDecayAir * h);
   let x = b.x, y = b.y, z = b.z, vx = b.vx || 0, vy = b.vy || 0, vz = b.vz || 0, wx = b.wx || 0, wy = b.wy || 0, wz = b.wz || 0;
   for (let i = 1; i <= 180; i++) {
-    const sp = Math.hypot(vx, vy, vz);
+    const sp = hyp3(vx, vy, vz);
     const ax = -k * sp * vx + mk * (wy * vz - wz * vy), ay = -g - k * sp * vy + mk * (wz * vx - wx * vz), az = -k * sp * vz + mk * (wx * vy - wy * vx);
     vx += ax * h; vy += ay * h; vz += az * h;
     x += vx * h; y += vy * h; z += vz * h;
